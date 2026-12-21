@@ -72,20 +72,20 @@ export default function App() {
         <div className="bg-tech-chip bg-tech--6"><span>telemetry // 60fps</span></div>
       </div>
       <div className="desk-props" id="deskProps" aria-hidden="true">
-        <img src="/assets/prop-ribbon.png" alt="" className="desk-prop desk-prop--ribbon-l" decoding="async" />
-        <img src="/assets/prop-ribbon.png" alt="" className="desk-prop desk-prop--ribbon-r" decoding="async" />
-        <img src="/assets/prop-spool.png" alt="" className="desk-prop desk-prop--spool" decoding="async" />
-        <img src="/assets/prop-key-a.png" alt="" className="desk-prop desk-prop--key-a1" decoding="async" />
-        <img src="/assets/prop-key-z.png" alt="" className="desk-prop desk-prop--key-z" decoding="async" />
-        <img src="/assets/prop-key-amp.png" alt="" className="desk-prop desk-prop--key-amp" decoding="async" />
-        <img src="/assets/prop-ink.png" alt="" className="desk-prop desk-prop--ink" decoding="async" />
+        <img src="/assets/prop-ribbon.webp" alt="" className="desk-prop desk-prop--ribbon-l" decoding="sync" />
+        <img src="/assets/prop-ribbon.webp" alt="" className="desk-prop desk-prop--ribbon-r" decoding="sync" />
+        <img src="/assets/prop-spool.webp" alt="" className="desk-prop desk-prop--spool" decoding="sync" />
+        <img src="/assets/prop-key-a.webp" alt="" className="desk-prop desk-prop--key-a1" decoding="sync" />
+        <img src="/assets/prop-key-z.webp" alt="" className="desk-prop desk-prop--key-z" decoding="sync" />
+        <img src="/assets/prop-key-amp.webp" alt="" className="desk-prop desk-prop--key-amp" decoding="sync" />
+        <img src="/assets/prop-ink.webp" alt="" className="desk-prop desk-prop--ink" decoding="sync" />
       </div>
       <div className="paper-backdrop" id="paperBackdrop" aria-hidden="true"></div>
 
       <div className="typewriter-assembly" id="assembly">
         {/* LAYER 1: Rear platen & paper rest */}
         <img
-          src="/assets/typewriter-back-textured.png"
+          src="/assets/typewriter-back-textured.webp"
           alt=""
           width="1600"
           height="960"
@@ -114,7 +114,7 @@ export default function App() {
 
         {/* LAYER 3: High-Definition Orangish Chassis */}
         <img
-          src="/assets/typewriter-front-textured.png"
+          src="/assets/typewriter-front-textured.webp"
           alt="Orangish retro-cyberpunk mechanical typewriter"
           width="1600"
           height="960"

@@ -9,7 +9,7 @@
       --paper-card-bg: rgba(255, 252, 245, 0.65);
       --paper-rule-color: rgba(27, 24, 21, 0.45);
       --paper-pattern:
-        url('/assets/paper-page.png') center / 100% 100% no-repeat;
+        url('/assets/paper-page.webp') center / 100% 100% no-repeat;
       --backdrop-pattern: none;
       --font-mono: 'IBM Plex Mono', 'Courier Prime', monospace;
       --font-serif: 'Instrument Serif', Georgia, serif;
@@ -251,7 +251,7 @@
       position: absolute;
       inset: 0;
       background:
-        url('/assets/grain.png') repeat,
+        url('/assets/grain.webp') repeat,
         #e7dfd1;
       opacity: 1;
       pointer-events: none;
@@ -263,7 +263,7 @@
       position: absolute;
       inset: 0;
       background:
-        url('/assets/grain.png') repeat,
+        url('/assets/grain.webp') repeat,
         #f5efe5;
       opacity: 0;
       pointer-events: none;
@@ -564,7 +564,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: url('/assets/grain.png') repeat;
+      background: url('/assets/grain.webp') repeat;
       opacity: 0.72;
       pointer-events: none;
       z-index: 0;
@@ -917,7 +917,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: url('/assets/grain.png') repeat;
+      background: url('/assets/grain.webp') repeat;
       opacity: 0.72;
       pointer-events: none;
     }
@@ -988,7 +988,7 @@
       inset: 0;
       z-index: 7;
       background:
-        url('/assets/grain.png') repeat,
+        url('/assets/grain.webp') repeat,
         #f5efe5;
       height: 100vh;
       display: flex;
