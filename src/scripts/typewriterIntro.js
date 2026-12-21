@@ -25,7 +25,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const scrollCue = document.getElementById('scrollCue');
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
-  const soundIcon = document.getElementById('soundIcon');
 
   const MANIFESTO = 'TECHNOVATION';
 
@@ -197,7 +196,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     soundEnabled = !soundEnabled;
     if (soundEnabled) ensureAudio();
     soundToggle.setAttribute('aria-pressed', String(soundEnabled));
-    soundIcon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
   });
 
   let manualPaperOffset = 0;

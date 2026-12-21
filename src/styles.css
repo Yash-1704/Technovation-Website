@@ -1,3 +1,28 @@
+    /* Preloaded same-origin critical fonts (zero external CDN roundtrip, zero FOUT) */
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-style: normal;
+      font-weight: 700;
+      font-display: block;
+      src: url('/fonts/ibm-plex-mono-latin-700-normal.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'Instrument Serif';
+      font-style: italic;
+      font-weight: 400;
+      font-display: block;
+      src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+    }
+
     :root {
       --paper-bond: #f3ecde;
       --paper-edge: #dfd5c2;
@@ -225,6 +250,18 @@
       background: var(--accent-orange);
       border-color: #b44306;
       color: #fffaf4;
+    }
+
+    .hud-btn .sound-icon--on { display: none; }
+    .hud-btn[aria-pressed='true'] .sound-icon--off { display: none; }
+    .hud-btn[aria-pressed='true'] .sound-icon--on { display: block; }
+
+    .ui-icon {
+      width: 1em;
+      height: 1em;
+      display: inline-block;
+      vertical-align: -0.125em;
+      flex: 0 0 auto;
     }
 
     /* Scroll Track & Sticky Stage */

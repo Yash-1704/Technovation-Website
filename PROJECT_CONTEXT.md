@@ -9,7 +9,7 @@ Living reference for the Technovation 2026 website repository. **Update this fil
 - **Build tool:** Vite 6 (`@vitejs/plugin-react`)
 - **Animation / Smooth Scroll:** `gsap` (ScrollTrigger) + `lenis` (`autoRaf: false`, synced via `gsap.ticker`)
 - **3D Rendering:** `three` (`^0.160.0`)
-- **Icons / Fonts:** Font Awesome 6.5.2 & Google Fonts (CDN in `index.html`)
+- **Icons / Fonts:** Self-hosted `@fontsource` latin fonts + 3 preloaded critical `.woff2` files in `public/fonts/` (`IBM Plex Mono` 400/700, `Instrument Serif` 400 italic, `font-display: block`). Inline SVGs replace Font Awesome CDN — **zero external CDN requests**.
 
 ## Commands
 - `npm run dev` — start local Vite dev server
@@ -19,7 +19,9 @@ Living reference for the Technovation 2026 website repository. **Update this fil
 ## Project Structure
 ```text
 ├── assets/                     # Original source PNG/GLB assets (untouched backups)
-├── public/assets/              # Served static assets at /assets/* (includes optimized .webp)
+├── public/
+│   ├── assets/                 # Served static assets at /assets/* (includes optimized .webp)
+│   └── fonts/                  # 3 preloaded critical latin .woff2 fonts (50.4 KB total)
 ├── index.html                  # Vite entry HTML with <link rel="preload"> for hero WebP assets
 ├── vite.config.js              # Vite + React plugin config
 ├── package.json                # Dependencies and scripts
@@ -62,3 +64,4 @@ Living reference for the Technovation 2026 website repository. **Update this fil
 - **2026-12-21 — Smooth scroll & jitter fixes:** Added `lenis`, synced with `gsap.ticker` + `ScrollTrigger`, switched to `scrub: true`, cached layout reads in `typewriterIntro.js`, increased transform/clipPath precision, deduplicated `origamiCanvas.js` renders, gated off-screen `teamGallery.js` WebGL loop, and removed continuous `drop-shadow` filter churn on `.bg-ship`.
 - **2026-12-21 — Instant asset loading:** Converted all 10 active intro PNGs in `public/assets/` to WebP (`2,827.2 KB → 281.6 KB`, `-90.0%`), switched `App.jsx` and `styles.css` to `.webp` with `decoding="sync"`, added `<link rel="preload" as="image" type="image/webp">` tags in `index.html`, and created `PROJECT_CONTEXT.md`.
 - **2026-12-21 — Frame-0 keys, props, and Three.js code-splitting:** Rendered all 30 `.tw-key` buttons directly in React JSX (instead of imperative `useEffect` creation), synced initial CSS transforms for `.desk-props` (`scale(0.86)`) and `.paper` (`translate3d(0, 62%, 0)`) with `p = 0` across desktop/tablet/mobile, and dynamically `import()`ed `origamiCanvas.js` (idle warm-up) and `teamGallery.js` (`IntersectionObserver` near `#teamSection`). Critical JS dropped `809.65 kB → 327.26 kB` (`-60%`), eliminating the 1–2s key/prop delay.
+- **2026-12-21 — Zero external CDNs & instant self-hosted fonts:** Replaced Google Fonts & Font Awesome 6.5.2 CDNs with self-hosted `@fontsource` latin fonts (3 critical above-the-fold `.woff2` files preloaded from `public/fonts/` with `font-display: block`) and inline SVG icons. Zero external network requests on load.
