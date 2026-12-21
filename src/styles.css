@@ -282,7 +282,7 @@
       z-index: 1;
       pointer-events: none;
       transform-origin: 50% 50%;
-      transform: translate3d(-50%, -54%, 0) scale(0.5);
+      transform: translate3d(-50%, -54%, 0) scale(0.86);
       will-change: transform, opacity;
     }
 
@@ -434,6 +434,16 @@
       50% { transform: translate3d(-7px, 10px, 0) rotate(-2.5deg); }
     }
 
+    @media (max-width: 900px) {
+      .typewriter-assembly { transform: translate3d(0, 8vh, 0) scale(0.88); }
+      .desk-props { transform: translate3d(-50%, -54%, 0) scale(0.88); }
+    }
+
+    @media (max-width: 640px) {
+      .typewriter-assembly { transform: translate3d(0, 10vh, 0) scale(0.92); }
+      .desk-props { transform: translate3d(-50%, -54%, 0) scale(0.92); }
+    }
+
     @media (max-width: 768px) {
       .bg-tech--1, .bg-tech--3 { display: none; }
       .bg-tech-chip { font-size: 9px; padding: 4px 8px; }
@@ -545,7 +555,7 @@
       font-family: var(--font-mono);
       color: var(--ink);
       will-change: transform, opacity;
-      transform: translate3d(0, 78%, 0);
+      transform: translate3d(0, 62%, 0);
       transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
       pointer-events: auto;
     }
