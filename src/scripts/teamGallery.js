@@ -1,4 +1,11 @@
 import * as THREE from 'three';
+import '@fontsource/dm-mono/latin-400.css';
+import '@fontsource/dm-mono/latin-500.css';
+import '@fontsource/newsreader/latin-400.css';
+import '@fontsource/newsreader/latin-500.css';
+import '@fontsource/newsreader/latin-400-italic.css';
+import '@fontsource/oswald/latin-500.css';
+import '@fontsource/oswald/latin-600.css';
 
 export function initTeamGallery() {
 const section = document.getElementById('teamSection');
@@ -155,6 +162,7 @@ const section = document.getElementById('teamSection');
     function openList() {
       listEl.classList.add('is-open');
       listEl.setAttribute('aria-hidden', 'false');
+      listEl.inert = false;
       gui.classList.add('is-hidden');
       galleryBtn.setAttribute('aria-pressed', 'false');
       listBtn.setAttribute('aria-pressed', 'true');
@@ -163,6 +171,7 @@ const section = document.getElementById('teamSection');
     function closeList() {
       listEl.classList.remove('is-open');
       listEl.setAttribute('aria-hidden', 'true');
+      listEl.inert = true;
       if (!pageEl.classList.contains('is-open')) gui.classList.remove('is-hidden');
       galleryBtn.setAttribute('aria-pressed', 'true');
       listBtn.setAttribute('aria-pressed', 'false');
@@ -178,12 +187,14 @@ const section = document.getElementById('teamSection');
       pageMeta.textContent = `${m.group} · Technovation ${m.year}`;
       pageEl.classList.add('is-open');
       pageEl.setAttribute('aria-hidden', 'false');
+      pageEl.inert = false;
       gui.classList.add('is-hidden');
     }
 
     function closeMemberPage() {
       pageEl.classList.remove('is-open');
       pageEl.setAttribute('aria-hidden', 'true');
+      pageEl.inert = true;
       if (!listEl.classList.contains('is-open')) gui.classList.remove('is-hidden');
     }
 

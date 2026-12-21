@@ -300,8 +300,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const zoomT = easeOutCubic(clamp(p / 0.08, 0, 1));
     const scale = baseScale + zoomT * (endScale - baseScale);
     const startY = baseY + zoomT * (endY - baseY);
-    deskProps.style.transform = `translate3d(-50%, -54%, 0) scale(${(baseScale + zoomT * 0.24).toFixed(4)})`;
-    deskProps.style.opacity = (1 - zoomT).toFixed(3);
+    if (deskProps) {
+      deskProps.style.transform = `translate3d(-50%, -54%, 0) scale(${(baseScale + zoomT * 0.24).toFixed(4)})`;
+      deskProps.style.opacity = (1 - zoomT).toFixed(3);
+    }
 
     // Phase 2 (0.00 -> 0.26): Pure scroll-driven — lift paper slightly (0 -> 0.06), then smoothly type TECHNOVATION (0.06 -> 0.26)
     const preLiftT = easeOutCubic(clamp(p / 0.06, 0, 1));
