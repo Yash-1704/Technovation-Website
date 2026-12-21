@@ -83,7 +83,12 @@ export default function App() {
     <>
   <div className="hud" aria-label="Sound control">
     <button id="soundToggle" className="hud-btn" type="button" aria-pressed="false" aria-label="Toggle sound" title="Toggle sound">
-      <i id="soundIcon" className="fa-solid fa-volume-xmark" aria-hidden="true"></i>
+      <svg className="ui-icon sound-icon--off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5zm9.7 4.3-1.4-1.4L17 10.2l-2.3-2.3-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3 2.3-2.3z"/>
+      </svg>
+      <svg className="ui-icon sound-icon--on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5zm4.5 2.5a6.5 6.5 0 0 1 0 9l-1.4-1.4a4.5 4.5 0 0 0 0-6.2l1.4-1.4zm2.8-2.8a10.5 10.5 0 0 1 0 14.6l-1.4-1.4a8.5 8.5 0 0 0 0-11.8l1.4-1.4z"/>
+      </svg>
     </button>
   </div>
 
@@ -215,10 +220,14 @@ export default function App() {
         <span className="scroll-cue-row">
           <span className="scroll-cue-serif">Scroll</span>
           <span className="scroll-cue-mono">to unveil</span>
-          <i className="fa-solid fa-arrow-down-long scroll-arrow" aria-hidden="true"></i>
+          <svg className="ui-icon scroll-arrow" viewBox="0 0 16 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 2v19M3 16l5 5 5-5"/>
+          </svg>
         </span>
         <span className="scroll-cue-ornament" aria-hidden="true">
-          <i className="fa-solid fa-chevron-down"></i>
+          <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"/>
+          </svg>
         </span>
       </button>
 
@@ -228,20 +237,28 @@ export default function App() {
       <nav className="tv-nav" aria-label="Primary navigation">
         <div className="tv-nav-left">
           <a href="#introTrack" className="tv-pill tv-pill--dark tv-pill--icon" aria-label="Back to typewriter intro">
-            <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5M11 18l-6-6 6-6"/>
+            </svg>
           </a>
           <a href="#mainSite" className="tv-pill tv-pill--peach tv-pill--icon" aria-label="Home">
-            <i className="fa-solid fa-house" aria-hidden="true"></i>
+            <svg className="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/>
+            </svg>
           </a>
           <a href="#join" className="tv-pill tv-pill--peach tv-pill--icon" aria-label="Contact">
-            <i className="fa-solid fa-phone" aria-hidden="true"></i>
+            <svg className="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6.6 10.8a15.4 15.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2z"/>
+            </svg>
           </a>
           <a href="#projects" className="tv-pill tv-pill--peach">projects</a>
           <a href="#events" className="tv-pill tv-pill--cream">events</a>
           <a href="#teamSection" className="tv-pill tv-pill--cream">team</a>
         </div>
         <a href="#join" className="tv-pill tv-pill--dark">
-          <i className="fa-solid fa-phone" aria-hidden="true"></i>
+          <svg className="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6.6 10.8a15.4 15.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2z"/>
+          </svg>
           <span>join us</span>
         </a>
       </nav>
@@ -562,8 +579,8 @@ export default function App() {
 
     <div className="team-gui" id="teamGui">
       <div className="team-arrows">
-        <button className="team-arrow-btn" id="teamPrevBtn" type="button" aria-label="Previous member"><i className="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-        <button className="team-arrow-btn" id="teamNextBtn" type="button" aria-label="Next member"><i className="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        <button className="team-arrow-btn" id="teamPrevBtn" type="button" aria-label="Previous member"><svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <button className="team-arrow-btn" id="teamNextBtn" type="button" aria-label="Next member"><svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
 
       <div className="team-hint" id="teamHint">
