@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { initSmoothScroll } from './scripts/smoothScroll';
 import { initTypewriterIntro } from './scripts/typewriterIntro';
-import { initOrigamiCanvas } from './scripts/origamiCanvas';
-import { initTeamGallery } from './scripts/teamGallery';
+
+const KEY_ROWS = [
+  { top: 71.0, leftStart: 27.6, leftEnd: 72.2, labels: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'] },
+  { top: 78.6, leftStart: 29.2, leftEnd: 70.6, labels: ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';'] },
+  { top: 86.2, leftStart: 26.8, leftEnd: 73.0, labels: ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'] }
+];
 
 export default function App() {
   const initializedRef = useRef(false);
@@ -12,9 +16,67 @@ export default function App() {
     initializedRef.current = true;
 
     const lenis = initSmoothScroll();
-    initTypewriterIntro(lenis);
-    initOrigamiCanvas();
-    initTeamGallery();
+
+    let origamiLoading = false;
+    let origamiLoaded = false;
+    let teamLoading = false;
+    let teamLoaded = false;
+    let introApi = null;
+
+    const loadOrigami = () => {
+      if (origamiLoading || origamiLoaded) return;
+      origamiLoading = true;
+      import('./scripts/origamiCanvas')
+        .then(({ initOrigamiCanvas }) => {
+          initOrigamiCanvas();
+          origamiLoaded = true;
+          if (introApi && typeof introApi.syncOrigami === 'function') {
+            introApi.syncOrigami();
+          }
+        })
+        .catch(() => {
+          origamiLoading = false;
+        });
+    };
+
+    const loadTeamGallery = () => {
+      if (teamLoading || teamLoaded) return;
+      teamLoading = true;
+      import('./scripts/teamGallery')
+        .then(({ initTeamGallery }) => {
+          initTeamGallery();
+          teamLoaded = true;
+        })
+        .catch(() => {
+          teamLoading = false;
+        });
+    };
+
+    introApi = initTypewriterIntro(lenis, {
+      onNeedOrigami: loadOrigami,
+      onNeedTeamGallery: loadTeamGallery,
+    });
+
+    // Warm up the 3D origami canvas shortly after first paint so scroll handoff is instant
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(loadOrigami, { timeout: 600 });
+    } else {
+      window.setTimeout(loadOrigami, 150);
+    }
+
+    // Lazy-load the heavy 3D team gallery only when approaching #teamSection
+    const teamSection = document.getElementById('teamSection');
+    if (teamSection && 'IntersectionObserver' in window) {
+      const teamLoadObs = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          teamLoadObs.disconnect();
+          loadTeamGallery();
+        }
+      }, { rootMargin: '1000px 0px' });
+      teamLoadObs.observe(teamSection);
+    } else {
+      loadTeamGallery();
+    }
   }, []);
 
   return (
@@ -128,6 +190,19 @@ export default function App() {
         {/* LAYER 4: Physical 3D Keycaps & Nameplate */}
         <div className="key-overlay" id="keyOverlay" aria-hidden="true">
           <div className="tw-badge">TECHIES</div>
+          {KEY_ROWS.flatMap((row) => {
+            const step = (row.leftEnd - row.leftStart) / (row.labels.length - 1);
+            return row.labels.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                className="tw-key"
+                style={{ left: `${(row.leftStart + step * i).toFixed(2)}%`, top: `${row.top}%` }}
+              >
+                {label}
+              </button>
+            ));
+          })}
         </div>
       </div>
 

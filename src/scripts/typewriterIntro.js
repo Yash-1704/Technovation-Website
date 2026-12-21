@@ -5,7 +5,8 @@ gsap.registerPlugin(ScrollTrigger);
 window.gsap = gsap;
 window.ScrollTrigger = ScrollTrigger;
 
-export function initTypewriterIntro(lenis) {
+export function initTypewriterIntro(lenis, callbacks = {}) {
+  const { onNeedOrigami, onNeedTeamGallery } = callbacks;
   const track = document.getElementById('introTrack');
   const bgSpaceTech = document.getElementById('bgSpaceTech');
   const deskProps = document.getElementById('deskProps');
@@ -42,27 +43,44 @@ export function initTypewriterIntro(lenis) {
   const keyNodes = [];
   const charToKeyIndex = new Map();
 
-  KEY_ROWS.forEach((row) => {
-    const step = (row.leftEnd - row.leftStart) / (row.labels.length - 1);
-    row.labels.forEach((label, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tw-key';
-      btn.textContent = label;
-      btn.style.left = `${(row.leftStart + step * i).toFixed(2)}%`;
-      btn.style.top = `${row.top}%`;
+  // Reuse keys rendered directly in JSX for instant frame-0 paint (fallback to creation if missing)
+  const existingKeys = keyOverlay ? Array.from(keyOverlay.querySelectorAll('.tw-key')) : [];
+  if (existingKeys.length > 0) {
+    existingKeys.forEach((btn) => {
+      const label = (btn.textContent || '').trim();
       btn.addEventListener('pointerdown', () => {
         if (soundEnabled) ensureAudio();
         pressVisualKey(label);
         playClack(false);
         handleInteractiveChar(label.toLowerCase());
       });
-      keyOverlay.appendChild(btn);
       const idx = keyNodes.length;
       keyNodes.push(btn);
       charToKeyIndex.set(label.toLowerCase(), idx);
     });
-  });
+  } else {
+    KEY_ROWS.forEach((row) => {
+      const step = (row.leftEnd - row.leftStart) / (row.labels.length - 1);
+      row.labels.forEach((label, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tw-key';
+        btn.textContent = label;
+        btn.style.left = `${(row.leftStart + step * i).toFixed(2)}%`;
+        btn.style.top = `${row.top}%`;
+        btn.addEventListener('pointerdown', () => {
+          if (soundEnabled) ensureAudio();
+          pressVisualKey(label);
+          playClack(false);
+          handleInteractiveChar(label.toLowerCase());
+        });
+        keyOverlay.appendChild(btn);
+        const idx = keyNodes.length;
+        keyNodes.push(btn);
+        charToKeyIndex.set(label.toLowerCase(), idx);
+      });
+    });
+  }
 
   function pressVisualKey(char) {
     if (!keyNodes.length) return;
@@ -384,6 +402,10 @@ export function initTypewriterIntro(lenis) {
       }
     }
 
+    if (p >= 0.05 && typeof onNeedOrigami === 'function') {
+      onNeedOrigami();
+    }
+
     if (p >= 0.35 && !hasTorn) {
       hasTorn = true;
       playPaperRip();
@@ -513,6 +535,7 @@ export function initTypewriterIntro(lenis) {
   document.querySelectorAll('a[href="#teamSection"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
+      if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
       const teamEl = document.getElementById('teamSection');
       if (teamEl) {
         scrollToTarget(teamEl, true);
@@ -540,4 +563,8 @@ export function initTypewriterIntro(lenis) {
   }
 
   renderFrame();
+
+  return {
+    syncOrigami: () => renderFrame(currentProgress),
+  };
 }
