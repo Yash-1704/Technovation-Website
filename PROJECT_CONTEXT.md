@@ -1,0 +1,62 @@
+# Technovation Website — Project Context
+
+Living reference for the Technovation 2026 website repository. **Update this file after every meaningful change.**
+
+---
+
+## Tech Stack
+- **Framework:** React 18 (`react`, `react-dom`)
+- **Build tool:** Vite 6 (`@vitejs/plugin-react`)
+- **Animation / Smooth Scroll:** `gsap` (ScrollTrigger) + `lenis` (`autoRaf: false`, synced via `gsap.ticker`)
+- **3D Rendering:** `three` (`^0.160.0`)
+- **Icons / Fonts:** Font Awesome 6.5.2 & Google Fonts (CDN in `index.html`)
+
+## Commands
+- `npm run dev` — start local Vite dev server
+- `npm run build` — build production bundle into `dist/`
+- `npm run preview` — preview `dist/` locally
+
+## Project Structure
+```text
+├── assets/                     # Original source PNG/GLB assets (untouched backups)
+├── public/assets/              # Served static assets at /assets/* (includes optimized .webp)
+├── index.html                  # Vite entry HTML with <link rel="preload"> for hero WebP assets
+├── vite.config.js              # Vite + React plugin config
+├── package.json                # Dependencies and scripts
+├── Project_Idea.md             # Raw club ideas (e.g., Smriti music/playlist theme note)
+├── PROJECT_CONTEXT.md          # This file
+└── src/
+    ├── main.jsx                # React root mount + imports styles.css
+    ├── styles.css              # Global stylesheet (paper themes, typewriter, hero, team gallery)
+    ├── App.jsx                 # Full page JSX; initializes all modules once via useRef guard
+    └── scripts/
+        ├── smoothScroll.js     # Lenis smooth scroll synced with GSAP ticker + ScrollTrigger
+        ├── typewriterIntro.js  # Scroll-driven typewriter intro, audio clacks, tear, hero wipe
+        ├── origamiCanvas.js    # Three.js 4-fold paper -> dart airplane sequence
+        └── teamGallery.js      # Three.js 3D team gallery hall, list view, and profile view
+```
+
+## Key Technical Notes
+- **Cross-module bridge:** `window.__origamiBridge = { update }` connects `typewriterIntro.js` to `origamiCanvas.js`.
+- **Single RAF loop for scroll:** `lenis` drives wheel/trackpad smoothing (`lerp: 0.1`), `gsap.ticker` calls `lenis.raf(time * 1000)` with `lagSmoothing(0)`, and `ScrollTrigger` uses `scrub: true` when Lenis is active (no double-smoothing).
+- **Layout thrash prevention:** `typewriterIntro.js` caches `trackTop`, `scrollable`, and `paperMatch` rather than calling `getBoundingClientRect()` on every scroll frame.
+- **Off-screen WebGL gating:** `teamGallery.js` uses an `IntersectionObserver` (`rootMargin: '120px 0px'`) to skip rendering while scrolled away in the intro/hero.
+- **Origami render deduplication:** `origamiCanvas.js` checks a serialized `stateKey` before re-rendering.
+- **Asset optimization:** All actively used intro images (`typewriter-front-textured`, `typewriter-back-textured`, `paper-page`, `prop-spool`, `prop-ribbon`, `prop-key-a`, `prop-key-z`, `prop-key-amp`, `prop-ink`, `grain`) are served as **WebP** (`public/assets/*.webp`), shrinking total above-the-fold image payload from **2,827.2 KB → 281.6 KB (-90.0%)**, and preloaded in `index.html` with `decoding="sync"`.
+
+## Unused Assets in `public/assets/` (kept for future use)
+- `cyberpunk_typewriter.glb` (1,466 KB)
+- `typewriter-front.png`, `typewriter-back.png`
+- `prop-letter.png`, `prop-confidential.png`, `prop-chapter.png`, `prop-notes.png`, `prop-paper-cascade.png`
+- Original PNG versions of the converted WebP assets remain in `assets/` and `public/assets/`.
+
+## Known Follow-Ups / Ideas
+- Consider removing the unused PNG/GLB duplicates from `public/assets/` once confirmed not needed (reduces `dist/` size, does not affect initial page load).
+- Optionally split `App.jsx` into smaller components (`TypewriterIntro`, `Hero`, `TeamGallery`, `SoundHud`).
+- Optionally add `manualChunks` in `vite.config.js` to split `three` and `gsap` from the main app chunk (clears Vite's >500 kB chunk warning).
+- Revisit `Project_Idea.md` when ready to update content/theme.
+
+## Change Log
+- **2026-12-21 — React + Vite migration:** Converted standalone 4,175-line `index.html` into React 18 + Vite 6 with zero visual/behavioral changes; copied `assets/` to `public/assets/`.
+- **2026-12-21 — Smooth scroll & jitter fixes:** Added `lenis`, synced with `gsap.ticker` + `ScrollTrigger`, switched to `scrub: true`, cached layout reads in `typewriterIntro.js`, increased transform/clipPath precision, deduplicated `origamiCanvas.js` renders, gated off-screen `teamGallery.js` WebGL loop, and removed continuous `drop-shadow` filter churn on `.bg-ship`.
+- **2026-12-21 — Instant asset loading:** Converted all 10 active intro PNGs in `public/assets/` to WebP (`2,827.2 KB → 281.6 KB`, `-90.0%`), switched `App.jsx` and `styles.css` to `.webp` with `decoding="sync"`, added `<link rel="preload" as="image" type="image/webp">` tags in `index.html`, and created `PROJECT_CONTEXT.md`.
