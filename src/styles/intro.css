@@ -967,7 +967,6 @@
       overflow: hidden;
     }
 
-    .team-section:not(.is-in-view) .team-gui,
     .team-pill {
       opacity: 0;
       pointer-events: none;

@@ -7,6 +7,7 @@
       width: 100%;
       height: 220vh;
       background:
+        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.14) 74px, rgba(223, 90, 18, 0.14) 75px, transparent 75px),
         url('/assets/grain.webp') repeat,
         #e7dfd1;
     }
@@ -18,6 +19,8 @@
       height: 100vh;
       height: 100dvh;
       background:
+        radial-gradient(ellipse 80% 60% at 30% 18%, rgba(255, 250, 242, 0.36), transparent 72%),
+        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.14) 74px, rgba(223, 90, 18, 0.14) 75px, transparent 75px),
         url('/assets/grain.webp') repeat,
         #e7dfd1;
       color: #23211f;
@@ -47,6 +50,9 @@
       line-height: 1;
       letter-spacing: 0.01em;
       color: #23211f;
+      text-shadow:
+        0 2px 0 rgba(255, 250, 244, 0.85),
+        0 4px 10px rgba(27, 24, 21, 0.10);
       will-change: transform, opacity;
     }
 
@@ -55,7 +61,7 @@
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: clamp(16px, 2.2vw, 34px);
       align-items: start;
-      padding-bottom: clamp(28px, 4vh, 46px);
+      padding: 8px 10px clamp(32px, 4.5vh, 52px);
     }
 
     .dept-item {
@@ -94,15 +100,37 @@
       position: relative;
       width: 100%;
       height: clamp(380px, 68vh, 700px);
-      background: #e7dfd1;
-      border: 1.5px solid rgba(35, 33, 31, 0.22);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      padding: 5px;
+      background: #fffaf4;
+      border: 1.5px solid rgba(27, 24, 21, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 3px rgba(27, 24, 21, 0.18),
+        4px 10px 18px -4px rgba(27, 24, 21, 0.24),
+        10px 22px 38px -8px rgba(27, 24, 21, 0.22);
+      transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .dept-art-clip {
+      position: relative;
       width: 100%;
       height: 100%;
       overflow: hidden;
+      border: 1px solid rgba(27, 24, 21, 0.24);
+      background: #e7dfd1;
+    }
+
+    .dept-art-clip::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow:
+        inset 0 2px 7px rgba(27, 24, 21, 0.22),
+        inset 0 -1px 3px rgba(255, 255, 255, 0.2);
     }
 
     .dept-art-img {
@@ -115,8 +143,13 @@
     }
 
     .dept-card:hover .dept-art-wrap {
-      transform: translateY(-4px);
+      transform: translateY(-6px);
       border-color: var(--dept-accent, #df5a12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 4px 6px rgba(27, 24, 21, 0.16),
+        8px 18px 30px -5px rgba(27, 24, 21, 0.30),
+        16px 32px 48px -10px rgba(27, 24, 21, 0.24);
     }
 
     .dept-card:hover .dept-art-img {
@@ -127,11 +160,16 @@
       position: absolute;
       left: -7px;
       bottom: -14px;
+      z-index: 2;
       width: calc(100% + 14px);
       margin: 0;
       padding: 7px 8px;
       background: #fffaf4;
       border: 2px solid var(--dept-accent, #df5a12);
+      box-shadow:
+        0 3px 0 #23211f,
+        3px 9px 16px -2px rgba(27, 24, 21, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
       color: #23211f;
       font-family: 'Permanent Marker', var(--font-serif), cursive;
       font-weight: 400;
@@ -334,6 +372,12 @@
       }
       .dept-art-wrap {
         height: clamp(330px, 58dvh, 450px);
+        padding: 4px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 2px 3px rgba(27, 24, 21, 0.16),
+          3px 8px 14px -3px rgba(27, 24, 21, 0.24),
+          6px 16px 26px -6px rgba(27, 24, 21, 0.20);
       }
       .dept-name-box {
         left: -4px;

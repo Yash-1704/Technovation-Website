@@ -797,7 +797,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         scrollTrigger: {
           trigger: teamObserverEl,
           start: 'top 92%',
-          end: 'top 6%',
+          end: 'top 12%',
           scrub: lenis ? 0.55 : 0.9,
           invalidateOnRefresh: true,
           onEnter: () => {
@@ -809,22 +809,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (teamVeil) {
         teamTl.fromTo(teamVeil,
           { opacity: 1 },
-          { opacity: 0, duration: 0.72, ease: 'power2.out' },
+          { opacity: 0, duration: 0.65, ease: 'power2.out' },
           0
         );
       }
       if (teamCanvasWrap) {
         teamTl.fromTo(teamCanvasWrap,
           { scale: lowEnd ? 1.04 : 1.09, y: lowEnd ? 24 : 46, opacity: 0.25 },
-          { scale: 1, y: 0, opacity: 1, duration: 0.85, ease: 'power3.out' },
-          0.05
+          { scale: 1, y: 0, opacity: 1, duration: 0.78, ease: 'power3.out' },
+          0.04
         );
       }
       if (teamHudEls.length) {
         teamTl.fromTo(teamHudEls,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.08, duration: 0.45, ease: 'power2.out' },
-          0.38
+          { y: 22, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.06, duration: 0.36, ease: 'power2.out' },
+          0.24
         );
       }
     }
