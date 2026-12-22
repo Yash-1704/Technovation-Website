@@ -1,6 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { initSmoothScroll } from './scripts/smoothScroll';
-import { initTypewriterIntro } from './scripts/typewriterIntro';
 
 const KEY_ROWS = [
   { top: 71.0, leftStart: 27.6, leftEnd: 72.2, labels: ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'] },
@@ -14,8 +12,6 @@ export default function App() {
   useEffect(() => {
     if (initializedRef.current) return;
     initializedRef.current = true;
-
-    const lenis = initSmoothScroll();
 
     let origamiLoading = false;
     let origamiLoaded = false;
@@ -52,25 +48,50 @@ export default function App() {
         });
     };
 
-    introApi = initTypewriterIntro(lenis, {
-      onNeedOrigami: loadOrigami,
-      onNeedTeamGallery: loadTeamGallery,
-    });
-
     // Ensure hidden team overlays are inert on mount (prevents aria-hidden focusable warning)
     const teamListEl = document.getElementById('teamList');
     const teamPageEl = document.getElementById('teamPage');
     if (teamListEl) teamListEl.inert = true;
     if (teamPageEl) teamPageEl.inert = true;
 
-    // Defer 3D origami warmup until first user interaction (keeps Lighthouse TBT near 0 ms)
-    const interactionEvents = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'];
-    const onFirstInteract = () => {
-      interactionEvents.forEach((ev) => window.removeEventListener(ev, onFirstInteract));
+    let scrollBooted = false;
+    let pendingClickEl = null;
+    const bootScrollIntro = () => {
+      if (scrollBooted) return;
+      scrollBooted = true;
+      bootEvents.forEach((ev) => window.removeEventListener(ev, onFirstBootEvent));
+      Promise.all([
+        import('./scripts/smoothScroll'),
+        import('./scripts/typewriterIntro'),
+      ]).then(([{ initSmoothScroll }, { initTypewriterIntro }]) => {
+        const lenis = initSmoothScroll();
+        introApi = initTypewriterIntro(lenis, {
+          onNeedOrigami: loadOrigami,
+          onNeedTeamGallery: loadTeamGallery,
+        });
+        if (pendingClickEl) {
+          const target = pendingClickEl;
+          pendingClickEl = null;
+          target.click();
+        }
+      });
+    };
+
+    const bootEvents = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'pointermove', 'keydown'];
+    const onFirstBootEvent = (e) => {
+      if (e.type === 'pointerdown' && e.target && typeof e.target.closest === 'function') {
+        const btn = e.target.closest('#scrollCue, #soundToggle, a[href^="#"]');
+        if (btn) pendingClickEl = btn;
+      }
+      bootScrollIntro();
       loadOrigami();
     };
-    interactionEvents.forEach((ev) => window.addEventListener(ev, onFirstInteract, { passive: true, once: true }));
-    window.setTimeout(loadOrigami, 3500);
+
+    if (window.scrollY > 4 || window.location.hash) {
+      bootScrollIntro();
+    } else {
+      bootEvents.forEach((ev) => window.addEventListener(ev, onFirstBootEvent, { passive: true, once: true }));
+    }
 
     // Lazy-load the heavy 3D team gallery only when approaching #teamSection
     const teamSection = document.getElementById('teamSection');
@@ -200,14 +221,14 @@ export default function App() {
         {/* LAYER 1: Rear platen & paper rest */}
         <img
           src="/assets/typewriter-back-textured-1200.webp"
-          srcSet="/assets/typewriter-back-textured-800.webp 800w, /assets/typewriter-back-textured-1200.webp 1200w"
-          sizes="(max-width: 796px) 118vw, 940px"
+          srcSet="/assets/typewriter-back-textured-520.webp 520w, /assets/typewriter-back-textured-800.webp 800w, /assets/typewriter-back-textured-1200.webp 1200w"
+          sizes="(max-width: 640px) 72vw, (max-width: 900px) 88vw, 940px"
           alt=""
           width="1600"
           height="960"
           className="tw-layer tw-back"
           decoding="sync"
-          fetchPriority="high"
+          fetchpriority="high"
         />
 
         {/* LAYER 2: Vintage Cotton-Bond HTML Paper */}
@@ -231,14 +252,14 @@ export default function App() {
         {/* LAYER 3: High-Definition Orangish Chassis */}
         <img
           src="/assets/typewriter-front-textured-1200.webp"
-          srcSet="/assets/typewriter-front-textured-800.webp 800w, /assets/typewriter-front-textured-1200.webp 1200w"
-          sizes="(max-width: 796px) 118vw, 940px"
+          srcSet="/assets/typewriter-front-textured-520.webp 520w, /assets/typewriter-front-textured-800.webp 800w, /assets/typewriter-front-textured-1200.webp 1200w"
+          sizes="(max-width: 640px) 72vw, (max-width: 900px) 88vw, 940px"
           alt="Orangish retro-cyberpunk mechanical typewriter"
           width="1600"
           height="960"
           className="tw-layer tw-front"
           decoding="sync"
-          fetchPriority="high"
+          fetchpriority="high"
         />
 
 
@@ -268,7 +289,7 @@ export default function App() {
         <canvas id="origamiCanvas"></canvas>
       </div>
 
-      {/* Single-source-of-truth curved trail + split paper curtain (no dot, no duplicate overlap line) */}
+      {/* Single-source-of-truth curved trail + progressive V-unzip paper curtain with interlocking teeth */}
       <svg
         className="zip-curved-svg"
         id="zipCurvedSvg"
@@ -292,37 +313,90 @@ export default function App() {
               strokeLinecap="round"
             />
           </mask>
+          <path
+            id="zipSeamPath"
+            d="M 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000"
+            fill="none"
+          />
         </defs>
 
-        {/* Left/Upper curtain half — clean paper edge, slides up-left with left props */}
+        {/* Left/Upper curtain half — soft edge shadow, paper fill, kraft tape & left zipper teeth */}
         <g id="zipHalfTop">
           <path
-            d="M -20 -20 L 700 -20 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1020 L -20 1020 Z"
+            id="zipShadowLeft"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
+            fill="none"
+            stroke="rgba(24, 18, 12, 0.16)"
+            strokeWidth="28"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+          <path
+            id="zipCurtainLeft"
+            d="M -40 -400 L 700 -400 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1400 L -40 1400 Z"
             fill="url(#zipPaperPattern)"
           />
           <path
-            id="zipEdgeTop"
-            d="M 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000"
+            id="zipTapeLeft"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
             fill="none"
-            stroke="rgba(27, 24, 21, 0.2)"
-            strokeWidth="1.5"
+            stroke="#d6cab6"
+            strokeWidth="14"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+          <path
+            id="zipTeethLeft"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
+            fill="none"
+            stroke="#241f1b"
+            strokeWidth="8.5"
+            strokeDasharray="4.5 9.5"
+            strokeDashoffset="0"
+            strokeLinecap="butt"
             vectorEffect="non-scaling-stroke"
             opacity="0"
           />
         </g>
 
-        {/* Right/Lower curtain half — exact complement, slides down-right with right props */}
+        {/* Right/Lower curtain half — exact complement with right zipper teeth */}
         <g id="zipHalfBottom">
           <path
-            d="M 700 -20 L 1020 -20 L 1020 1020 L 300 1020 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
+            id="zipShadowRight"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
+            fill="none"
+            stroke="rgba(24, 18, 12, 0.2)"
+            strokeWidth="30"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+          <path
+            id="zipCurtainRight"
+            d="M 700 -400 L 1040 -400 L 1040 1400 L 300 1400 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
             fill="url(#zipPaperPattern)"
           />
           <path
-            id="zipEdgeBottom"
-            d="M 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000"
+            id="zipTapeRight"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
             fill="none"
-            stroke="rgba(27, 24, 21, 0.2)"
-            strokeWidth="1.5"
+            stroke="#d6cab6"
+            strokeWidth="14"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+          <path
+            id="zipTeethRight"
+            d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
+            fill="none"
+            stroke="#241f1b"
+            strokeWidth="8.5"
+            strokeDasharray="4.5 9.5"
+            strokeDashoffset="7"
+            strokeLinecap="butt"
             vectorEffect="non-scaling-stroke"
             opacity="0"
           />
@@ -342,13 +416,16 @@ export default function App() {
         />
       </svg>
 
-      {/* Zipper Pull Tab — starts at trail origin (500,500), unzips UP along the trail, then drops */}
+      {/* Zipper Pull Tab — engages at top (700,0), unzips smoothly down S-curve to (300,1000), then drops */}
       <div className="zip-curved-tab" id="zipCurvedTab" aria-hidden="true">
-        <svg viewBox="0 0 36 58" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="6" y="2" width="24" height="20" rx="5" fill="#df5a12" stroke="#1b1815" strokeWidth="2.2"/>
-          <rect x="11" y="7" width="14" height="9" rx="2" fill="#fbf7ee" stroke="#1b1815" strokeWidth="1.5"/>
-          <path d="M12 22 H24 L26.5 49 C26.8 53 23.6 56 18 56 C12.4 56 9.2 53 9.5 49 Z" fill="#1b1815" stroke="#fbf7ee" strokeWidth="1.4"/>
-          <circle cx="18" cy="44" r="4" fill="#f5efe5"/>
+        <svg viewBox="0 0 40 66" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="2" width="28" height="23" rx="6" fill="#df5a12" stroke="#1b1815" strokeWidth="2.2"/>
+          <rect x="11" y="7" width="18" height="10" rx="2.5" fill="#fbf7ee" stroke="#1b1815" strokeWidth="1.5"/>
+          <line x1="20" y1="7" x2="20" y2="17" stroke="#df5a12" strokeWidth="1.6"/>
+          <rect x="16" y="21" width="8" height="7" rx="2" fill="#f5efe5" stroke="#1b1815" strokeWidth="1.6"/>
+          <path d="M13 27 H27 L29.5 55 C29.8 60 26.2 64 20 64 C13.8 64 10.2 60 10.5 55 Z" fill="#1b1815" stroke="#fbf7ee" strokeWidth="1.4"/>
+          <circle cx="20" cy="49" r="4.2" fill="#f5efe5"/>
+          <line x1="20" y1="32" x2="20" y2="41" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round"/>
         </svg>
       </div>
 
@@ -726,7 +803,7 @@ export default function App() {
 
   <section className="team-section" id="teamSection" aria-label="Meet the Team 3D Gallery">
     <div className="team-canvas-wrap" id="teamCanvasWrap">
-      <div className="team-pill" id="teamPill" role="button" tabIndex="0">OPEN PROFILE</div>
+      <div className="team-pill" id="teamPill" role="button" tabIndex={0}>OPEN PROFILE</div>
     </div>
 
     <div className="team-gui" id="teamGui">

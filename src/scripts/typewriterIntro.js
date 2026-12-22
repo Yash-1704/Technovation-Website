@@ -1,3 +1,10 @@
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '@fontsource/ibm-plex-mono/latin-600.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/space-grotesk/latin-400.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-600.css';
+import '@fontsource/space-grotesk/latin-700.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -21,10 +28,17 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const bgSideRight = document.getElementById('bgSideRight');
   const paperCraftStage = document.getElementById('paperCraftStage');
   const zipCurvedSvg = document.getElementById('zipCurvedSvg');
+  const zipSeamPath = document.getElementById('zipSeamPath');
   const zipHalfTop = document.getElementById('zipHalfTop');
   const zipHalfBottom = document.getElementById('zipHalfBottom');
-  const zipEdgeTop = document.getElementById('zipEdgeTop');
-  const zipEdgeBottom = document.getElementById('zipEdgeBottom');
+  const zipShadowLeft = document.getElementById('zipShadowLeft');
+  const zipCurtainLeft = document.getElementById('zipCurtainLeft');
+  const zipTapeLeft = document.getElementById('zipTapeLeft');
+  const zipTeethLeft = document.getElementById('zipTeethLeft');
+  const zipShadowRight = document.getElementById('zipShadowRight');
+  const zipCurtainRight = document.getElementById('zipCurtainRight');
+  const zipTapeRight = document.getElementById('zipTapeRight');
+  const zipTeethRight = document.getElementById('zipTeethRight');
   const launchTrailReveal = document.getElementById('launchTrailReveal');
   const launchTrailPath = document.getElementById('launchTrailPath');
   const zipCurvedTab = document.getElementById('zipCurvedTab');
@@ -36,13 +50,95 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
 
-  // Pre-measure SVG launch curve once (single source of truth for BOTH trail and 3D plane!)
+  // Pre-measure SVG launch curve & full S-seam once (single source of truth!)
   const trailLen = launchTrailPath && typeof launchTrailPath.getTotalLength === 'function'
     ? launchTrailPath.getTotalLength()
     : 600;
   if (launchTrailReveal) {
     launchTrailReveal.style.strokeDasharray = `${trailLen.toFixed(1)}`;
     launchTrailReveal.style.strokeDashoffset = `${trailLen.toFixed(1)}`;
+  }
+
+  const SEAM_SAMPLES = 40;
+  const seamPoints = [];
+  const seamLen = zipSeamPath && typeof zipSeamPath.getTotalLength === 'function'
+    ? zipSeamPath.getTotalLength()
+    : 1120;
+  if (zipSeamPath && typeof zipSeamPath.getPointAtLength === 'function') {
+    for (let i = 0; i <= SEAM_SAMPLES; i++) {
+      const s = i / SEAM_SAMPLES;
+      const pt = zipSeamPath.getPointAtLength(s * seamLen);
+      seamPoints.push({ s, x: pt.x, y: pt.y });
+    }
+  }
+
+  let lastZipGeomKey = '';
+  function updateProgressiveZipGeometry(u) {
+    if (!seamPoints.length) return;
+    const key = u <= 0 ? '0' : u.toFixed(4);
+    if (key === lastZipGeomKey) return;
+    lastZipGeomKey = key;
+
+    const leftX = new Array(seamPoints.length);
+    const leftY = new Array(seamPoints.length);
+    const rightX = new Array(seamPoints.length);
+    const rightY = new Array(seamPoints.length);
+    const leftToothX = new Array(seamPoints.length);
+    const rightToothX = new Array(seamPoints.length);
+
+    for (let i = 0; i < seamPoints.length; i++) {
+      const pt = seamPoints[i];
+      const dist = u > pt.s ? (u - pt.s) : 0;
+      const openW = dist > 0 ? 250 * Math.pow(dist, 1.32) : 0;
+      leftX[i] = pt.x - openW;
+      leftY[i] = pt.y;
+      rightX[i] = pt.x + openW;
+      rightY[i] = pt.y;
+      leftToothX[i] = leftX[i] - 3.0;
+      rightToothX[i] = rightX[i] + 3.0;
+    }
+
+    // Build edge paths from bottom -> top so stroke-dasharray teeth stay rock-solid anchored
+    let leftSeamD = '';
+    let rightSeamD = '';
+    let leftTeethD = `M ${leftToothX[seamPoints.length - 1].toFixed(1)} ${(leftY[seamPoints.length - 1] + 60).toFixed(1)} L ${leftToothX[seamPoints.length - 1].toFixed(1)} ${leftY[seamPoints.length - 1].toFixed(1)}`;
+    let rightTeethD = `M ${rightToothX[seamPoints.length - 1].toFixed(1)} ${(rightY[seamPoints.length - 1] + 60).toFixed(1)} L ${rightToothX[seamPoints.length - 1].toFixed(1)} ${rightY[seamPoints.length - 1].toFixed(1)}`;
+
+    for (let i = seamPoints.length - 2; i >= 0; i--) {
+      leftTeethD += ` L ${leftToothX[i].toFixed(1)} ${leftY[i].toFixed(1)}`;
+      rightTeethD += ` L ${rightToothX[i].toFixed(1)} ${rightY[i].toFixed(1)}`;
+    }
+    leftTeethD += ` L ${leftToothX[0].toFixed(1)} -120`;
+    rightTeethD += ` L ${rightToothX[0].toFixed(1)} -120`;
+
+    // Cast drop-shadows ONLY along the peeled-open portion so they never bleed across the closed seam
+    for (let i = 0; i < seamPoints.length; i++) {
+      if (rightX[i] - leftX[i] > 6) {
+        const cmd = leftSeamD ? ' L' : 'M';
+        leftSeamD += `${cmd} ${leftX[i].toFixed(1)} ${leftY[i].toFixed(1)}`;
+        rightSeamD += `${cmd} ${rightX[i].toFixed(1)} ${rightY[i].toFixed(1)}`;
+      }
+    }
+
+    // Build filled curtain polygons top -> bottom with generous outer bounds
+    let leftCurtainD = `M -600 -400 L ${leftX[0].toFixed(1)} -400`;
+    let rightCurtainD = `M 1600 -400 L ${rightX[0].toFixed(1)} -400`;
+    for (let i = 0; i < seamPoints.length; i++) {
+      leftCurtainD += ` L ${leftX[i].toFixed(1)} ${leftY[i].toFixed(1)}`;
+      rightCurtainD += ` L ${rightX[i].toFixed(1)} ${rightY[i].toFixed(1)}`;
+    }
+    leftCurtainD += ` L ${leftX[seamPoints.length - 1].toFixed(1)} 1400 L -600 1400 Z`;
+    rightCurtainD += ` L ${rightX[seamPoints.length - 1].toFixed(1)} 1400 L 1600 1400 Z`;
+
+    if (zipShadowLeft) zipShadowLeft.setAttribute('d', leftSeamD || 'M -999 -999');
+    if (zipCurtainLeft) zipCurtainLeft.setAttribute('d', leftCurtainD);
+    if (zipTapeLeft) zipTapeLeft.setAttribute('d', leftTeethD);
+    if (zipTeethLeft) zipTeethLeft.setAttribute('d', leftTeethD);
+
+    if (zipShadowRight) zipShadowRight.setAttribute('d', rightSeamD || 'M -999 -999');
+    if (zipCurtainRight) zipCurtainRight.setAttribute('d', rightCurtainD);
+    if (zipTapeRight) zipTapeRight.setAttribute('d', rightTeethD);
+    if (zipTeethRight) zipTeethRight.setAttribute('d', rightTeethD);
   }
 
   let cachedRunwayMaxW = 680;
@@ -236,8 +332,26 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     src.start(now);
   }
 
+  function playZipperTick() {
+    if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3000 + Math.random() * 500, now);
+    filter.Q.setValueAtTime(3.2, now);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.065, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start(now);
+  }
+
   scrollCue.addEventListener('click', () => {
-    const targetY = Math.round((track.offsetHeight - window.innerHeight) * 0.35);
+    const targetY = Math.round((track.offsetHeight - window.innerHeight) * 0.27);
     window.scrollTo({ top: targetY, behavior: 'smooth' });
   });
 
@@ -302,6 +416,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   let lastCharCount = 0;
   let lastSoundAt = 0;
+  let lastZipTickBucket = -1;
   let hasTorn = false;
   let currentProgress = 0;
   let rafId = 0;
@@ -328,6 +443,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
   function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
   function smoothstep(edge0, edge1, x) {
     const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
     return t * t * (3 - 2 * t);
@@ -352,8 +468,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const baseY = isPhone ? 10 : (isTablet ? 8 : 6);
     const endY = isPhone ? 16 : (isTablet ? 14 : 14);
 
-    // Phase 1 (0 -> 0.08): Gentle scroll zoom from large default typewriter to hero typewriter
-    const zoomT = easeOutCubic(clamp(p / 0.08, 0, 1));
+    // Phase 1 (0 -> 0.06): Gentle scroll zoom from large default typewriter to hero typewriter
+    const zoomT = easeOutCubic(clamp(p / 0.06, 0, 1));
     const scale = baseScale + zoomT * (endScale - baseScale);
     const startY = baseY + zoomT * (endY - baseY);
     if (deskProps) {
@@ -361,15 +477,15 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       deskProps.style.opacity = (1 - zoomT).toFixed(3);
     }
 
-    // Phase 2 (0.00 -> 0.26): Pure scroll-driven — lift paper slightly (0 -> 0.06), then smoothly type TECHNOVATION (0.06 -> 0.26)
-    const preLiftT = easeOutCubic(clamp(p / 0.06, 0, 1));
-    const feedT = clamp((p - 0.06) / 0.20, 0, 1);
+    // Phase 2 (0.00 -> 0.20): Pure scroll-driven — lift paper slightly (0 -> 0.045), then smoothly type TECHNOVATION (0.045 -> 0.20)
+    const preLiftT = easeOutCubic(clamp(p / 0.045, 0, 1));
+    const feedT = clamp((p - 0.045) / 0.155, 0, 1);
     const startPaperY = 62;
     const readyPaperY = 26;
     const endTypePaperY = 18;
 
-    // Phase 3 (0.26 -> 0.39): Constant 6:5 page detaches with bottom zig-zag tear + zooms gently + typewriter slides off bottom
-    const detachRaw = clamp((p - 0.26) / 0.13, 0, 1);
+    // Phase 3 (0.20 -> 0.30): Constant 6:5 page detaches with bottom zig-zag tear + zooms gently + typewriter slides off bottom
+    const detachRaw = clamp((p - 0.20) / 0.10, 0, 1);
     const detachT = easeInOutCubic(detachRaw);
     const preLiftY = startPaperY - preLiftT * (startPaperY - readyPaperY);
     const typePaperY = preLiftY - feedT * (readyPaperY - endTypePaperY);
@@ -378,7 +494,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     paper.classList.toggle('is-torn', detachRaw > 0.16);
 
     const cursorFade = 1 - clamp(detachRaw * 4, 0, 1);
-    const cursorActive = (p > 0.045 || userTypedText !== null) && cursorFade > 0.05;
+    const cursorActive = (p > 0.035 || userTypedText !== null) && cursorFade > 0.05;
     cursor.style.display = cursorActive ? 'inline-block' : 'none';
     cursor.style.visibility = cursorActive ? 'visible' : 'hidden';
     cursor.style.opacity = cursorFade.toFixed(3);
@@ -408,15 +524,15 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const chassisOpacity = 1 - smoothstep(0.72, 0.94, detachRaw);
     const chassisTransform = `translate3d(0, ${chassisSlideY.toFixed(2)}vh, 0)`;
 
-    if (twBack) {
+    if (twBack && (p > 0 || twBack.style.transform)) {
       twBack.style.transform = chassisTransform;
       twBack.style.opacity = chassisOpacity.toFixed(3);
     }
-    if (twFront) {
+    if (twFront && (p > 0 || twFront.style.transform)) {
       twFront.style.transform = chassisTransform;
       twFront.style.opacity = chassisOpacity.toFixed(3);
     }
-    if (keyOverlay) {
+    if (keyOverlay && (p > 0 || keyOverlay.style.transform)) {
       keyOverlay.style.transform = chassisTransform;
       keyOverlay.style.opacity = chassisOpacity.toFixed(3);
     }
@@ -424,33 +540,38 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       paperSlot.classList.toggle('is-detached', detachRaw > 0.16);
     }
 
-    // Clean 1-frame pixel-locked handoff from detached DOM paper to 3D Three.js sheet at p = 0.388
-    const swapped = p >= 0.388;
+    // Clean 1-frame pixel-locked handoff from detached DOM paper to 3D Three.js sheet at p = 0.298
+    const swapped = p >= 0.298;
     paperBackdrop.style.opacity = '0';
     assembly.style.transform = `translate3d(0, ${pageY.toFixed(3)}vh, 0) scale(${pageScale.toFixed(4)})`;
     paper.style.opacity = swapped ? '0' : '1';
     assembly.style.opacity = swapped ? '0' : '1';
-    edgeNote.style.opacity = ((1 - zoomT) * 0.42).toFixed(3);
+    edgeNote.style.opacity = (1 - zoomT).toFixed(3);
 
-    // Phase 4 (0.39 -> 0.78): Unhurried, real rigid-body 4-step 3D origami folding
-    // Phase 5a (0.78 -> 0.86): 3D dart plane launches along Excalidraw 1 curved dotted trail
-    // Phase 5b (0.86 -> 0.945): THAT EXACT curved trail unzips open revealing "Technovation"
-    // Phase 5c (0.91 -> 1.00): Same plane enters from outer right, lands on extended "T" runway & T shrinks!
+    // Phase 4 (0.30 -> 0.60): Unhurried, real rigid-body 4-step 3D origami folding
+    // Phase 5a (0.60 -> 0.68): 3D dart plane launches along curved dotted trail (500,500 -> 700,0)
+    // Phase 5b (0.665 -> 0.905): Generous ~211vh zipper lock-on, progressive V-unzip sweep & parting curtains
+    // Phase 5c (0.895 -> 1.00): Plane enters from outer right, lands on extended "T" runway & T shrinks!
     const craftIn = swapped ? 1 : 0;
-    const settleT = easeInOutCubic(clamp((p - 0.39) / 0.05, 0, 1));
-    const fold1 = easeInOutCubic(clamp((p - 0.43) / 0.08, 0, 1));
-    const fold2 = easeInOutCubic(clamp((p - 0.51) / 0.08, 0, 1));
-    const fold3 = easeInOutCubic(clamp((p - 0.59) / 0.09, 0, 1));
-    const fold4 = easeInOutCubic(clamp((p - 0.68) / 0.10, 0, 1));
-    const flyT = clamp((p - 0.78) / 0.08, 0, 1);
-    const curtainInT = smoothstep(0.845, 0.87, p);
-    const zipT = easeInOutCubic(clamp((p - 0.87) / 0.075, 0, 1));
-    const approachT = easeOutCubic(clamp((p - 0.91) / 0.038, 0, 1));
-    const rollT = easeInOutCubic(clamp((p - 0.948) / 0.048, 0, 1));
+    const settleT = easeInOutCubic(clamp((p - 0.30) / 0.04, 0, 1));
+    const fold1 = easeInOutCubic(clamp((p - 0.33) / 0.065, 0, 1));
+    const fold2 = easeInOutCubic(clamp((p - 0.395) / 0.065, 0, 1));
+    const fold3 = easeInOutCubic(clamp((p - 0.46) / 0.07, 0, 1));
+    const fold4 = easeInOutCubic(clamp((p - 0.53) / 0.07, 0, 1));
+    const flyT = clamp((p - 0.60) / 0.08, 0, 1);
+
+    const curtainInT = smoothstep(0.665, 0.695, p);
+    const teethInT = smoothstep(0.675, 0.715, p);
+    const tabInT = smoothstep(0.69, 0.72, p);
+    const unzipSweepT = easeInOutSine(clamp((p - 0.715) / 0.12, 0, 1));
+    const partT = easeInOutCubic(clamp((p - 0.815) / 0.09, 0, 1));
+    const heroRevealT = easeOutCubic(clamp((p - 0.73) / 0.16, 0, 1));
+    const approachT = easeOutCubic(clamp((p - 0.895) / 0.05, 0, 1));
+    const rollT = easeInOutCubic(clamp((p - 0.945) / 0.052, 0, 1));
 
     // Capture paperMatch BEFORE handoff (including exact DOM font & tracking ratios so text never shrinks!)
     let paperMatch = cachedPaperMatch;
-    if (paper && p >= 0.33 && p <= 0.42 && Math.abs(p - lastPaperMatchP) > 0.008) {
+    if (paper && p >= 0.25 && p <= 0.33 && Math.abs(p - lastPaperMatchP) > 0.008) {
       const pr = paper.getBoundingClientRect();
       if (pr.width > 10) {
         let fontRatio = 0.0584;
@@ -475,23 +596,34 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
     }
 
-    if (p >= 0.05 && typeof onNeedOrigami === 'function') {
+    if (p >= 0.04 && typeof onNeedOrigami === 'function') {
       onNeedOrigami();
     }
 
-    if (p >= 0.35 && !hasTorn) {
+    if (p >= 0.27 && !hasTorn) {
       hasTorn = true;
       playPaperRip();
-    } else if (p < 0.30) {
+    } else if (p < 0.23) {
       hasTorn = false;
     }
 
+    // Subtle crisp zipper tooth clicks when sound is enabled
+    if (unzipSweepT > 0.02 && unzipSweepT < 0.98) {
+      const zipBucket = Math.floor(unzipSweepT * 28);
+      if (zipBucket !== lastZipTickBucket) {
+        lastZipTickBucket = zipBucket;
+        playZipperTick();
+      }
+    } else {
+      lastZipTickBucket = -1;
+    }
+
     // Keep bulletin sticky notes & doodles persistent through launch & unzipping!
-    // (They ride directly off-screen on each split paper half instead of fading out early.)
+    // (They nudge outward with the V-unzip, then glide off-screen on each split paper half.)
     if (bgSpaceTech) {
-      const bgEndFade = 1 - smoothstep(0.925, 0.955, p);
+      const bgEndFade = 1 - smoothstep(0.89, 0.915, p);
       bgSpaceTech.style.opacity = bgEndFade.toFixed(3);
-      bgSpaceTech.style.transform = zipT > 0.001
+      bgSpaceTech.style.transform = (unzipSweepT > 0.001 || partT > 0.001)
         ? 'translate3d(0, 0, 0)'
         : `translate3d(0, ${(-p * 18).toFixed(3)}px, 0)`;
     }
@@ -499,7 +631,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     // Sample EXACT flight coordinate & tangent from launchTrailPath (single source of truth!)
     let flightPoint = null;
     if (launchTrailPath && flyT > 0.001 && typeof launchTrailPath.getPointAtLength === 'function') {
-      const vw = window.innerWidth;
       const vh = window.innerHeight;
       const d = flyT * trailLen;
       const pt = launchTrailPath.getPointAtLength(d);
@@ -512,7 +643,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
 
     if (paperCraftStage) {
-      const stageVisible = craftIn * (1 - smoothstep(0.855, 0.875, p));
+      const stageVisible = craftIn * (1 - smoothstep(0.675, 0.695, p));
       paperCraftStage.style.opacity = stageVisible.toFixed(3);
 
       if (window.__origamiBridge && typeof window.__origamiBridge.update === 'function') {
@@ -530,28 +661,38 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
     }
 
-    // Single dotted classroom trail -> splits along exact same curve (ZERO duplicate lines, NO dot!)
-    const splitXSvg = zipT * 820;
-    const splitYSvg = zipT * 520;
-    const splitXPx = (splitXSvg / 1000) * window.innerWidth;
-    const splitYPx = (splitYSvg / 1000) * window.innerHeight;
+    // Progressive V-Unzip along full S-curve -> parted curtains gliding off-screen
+    updateProgressiveZipGeometry(unzipSweepT);
+    const splitXSvg = partT * 900;
+    const splitYSvg = partT * 140;
+    const propShiftXSvg = unzipSweepT * 65 + splitXSvg;
+    const propShiftYSvg = unzipSweepT * 20 + splitYSvg;
+    const propShiftXPx = (propShiftXSvg / 1000) * vw;
+    const propShiftYPx = (propShiftYSvg / 1000) * window.innerHeight;
 
     if (zipCurvedSvg) {
-      const svgVisible = smoothstep(0.77, 0.785, p) * (1 - smoothstep(0.935, 0.955, p));
+      const svgVisible = smoothstep(0.59, 0.605, p) * (1 - smoothstep(0.895, 0.918, p));
       zipCurvedSvg.style.opacity = svgVisible.toFixed(3);
 
-      // Trail grows strictly from the 3D plane's tail tip (500,500) -> (700,0), then fades once halves move
+      // Trail grows from 3D plane's tail tip (500,500) -> (700,0), then crossfades into zipper track
       if (launchTrailReveal) {
         launchTrailReveal.style.strokeDashoffset = (trailLen * (1 - flyT)).toFixed(2);
       }
       if (launchTrailPath) {
-        launchTrailPath.style.opacity = (1 - smoothstep(0.87, 0.895, p)).toFixed(3);
+        launchTrailPath.style.opacity = (1 - smoothstep(0.685, 0.715, p)).toFixed(3);
       }
 
-      // Curtain halves stay seamless (no extra lower stroke!) until unzipping starts
-      const seamEdgeAlpha = smoothstep(0.01, 0.14, zipT) * (1 - smoothstep(0.82, 1.0, zipT));
-      if (zipEdgeTop) zipEdgeTop.style.opacity = seamEdgeAlpha.toFixed(3);
-      if (zipEdgeBottom) zipEdgeBottom.style.opacity = seamEdgeAlpha.toFixed(3);
+      // Soft cast shadows appear as the seam peels open & fade as curtains clear
+      const shadowAlpha = smoothstep(0.02, 0.16, unzipSweepT) * (1 - smoothstep(0.75, 1.0, partT));
+      if (zipShadowLeft) zipShadowLeft.style.opacity = shadowAlpha.toFixed(3);
+      if (zipShadowRight) zipShadowRight.style.opacity = shadowAlpha.toFixed(3);
+
+      // Kraft zipper tape & interlocking teeth materialize cleanly once plane clears top
+      const teethAlpha = teethInT * (1 - smoothstep(0.8, 1.0, partT));
+      if (zipTapeLeft) zipTapeLeft.style.opacity = teethAlpha.toFixed(3);
+      if (zipTeethLeft) zipTeethLeft.style.opacity = teethAlpha.toFixed(3);
+      if (zipTapeRight) zipTapeRight.style.opacity = teethAlpha.toFixed(3);
+      if (zipTeethRight) zipTeethRight.style.opacity = teethAlpha.toFixed(3);
 
       if (zipHalfTop) {
         zipHalfTop.style.opacity = curtainInT.toFixed(3);
@@ -563,41 +704,50 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
     }
 
-    // Left & right classroom bulletin props physically ride away on their respective paper halves!
+    // Left & right classroom bulletin props gently drift with V-open & ride off-screen with curtains
     if (bgSideLeft) {
-      bgSideLeft.style.transform = `translate3d(-${splitXPx.toFixed(2)}px, -${splitYPx.toFixed(2)}px, 0)`;
+      bgSideLeft.style.transform = `translate3d(-${propShiftXPx.toFixed(2)}px, -${propShiftYPx.toFixed(2)}px, 0)`;
     }
     if (bgSideRight) {
-      bgSideRight.style.transform = `translate3d(${splitXPx.toFixed(2)}px, ${splitYPx.toFixed(2)}px, 0)`;
+      bgSideRight.style.transform = `translate3d(${propShiftXPx.toFixed(2)}px, ${propShiftYPx.toFixed(2)}px, 0)`;
     }
 
-    // Zipper pull tab starts AT the start of the trail (500,500), unzips UP to (700,0), then drops!
-    if (zipCurvedTab && launchTrailPath) {
-      const tabOpacity = smoothstep(0.862, 0.876, p) * (1 - smoothstep(0.92, 0.942, p));
+    // Zipper Pull Tab — engages at top (700,0), unzips smoothly down S-curve to (300,1000), exits bottom
+    if (zipCurvedTab && zipSeamPath) {
+      const tabExitT = smoothstep(0.822, 0.848, p);
+      const tabOpacity = tabInT * (1 - tabExitT);
       zipCurvedTab.style.opacity = tabOpacity.toFixed(3);
-      if (tabOpacity > 0.01 && typeof launchTrailPath.getPointAtLength === 'function') {
-        const d = clamp(zipT, 0, 1) * trailLen;
-        const pA = launchTrailPath.getPointAtLength(Math.max(0, d - 6));
-        const pB = launchTrailPath.getPointAtLength(Math.min(trailLen, d + 6));
-        const pt = launchTrailPath.getPointAtLength(d);
-        const px = (pt.x / 1000) * window.innerWidth;
-        const py = (pt.y / 1000) * window.innerHeight;
-        // Drop cleanly off the bottom-ish once zipT passes 0.85? Actually lift off cleanly along trail top
-        const ang = (Math.atan2((pB.y - pA.y) * window.innerHeight, (pB.x - pA.x) * window.innerWidth) * 180 / Math.PI) + 90;
-        zipCurvedTab.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -35%) rotate(${ang.toFixed(1)}deg)`;
+      if (tabOpacity > 0.01 && typeof zipSeamPath.getPointAtLength === 'function') {
+        const vh = window.innerHeight;
+        const d = clamp(unzipSweepT, 0, 1) * seamLen;
+        const pA = zipSeamPath.getPointAtLength(Math.max(0, d - 6));
+        const pB = zipSeamPath.getPointAtLength(Math.min(seamLen, d + 6));
+        const pt = zipSeamPath.getPointAtLength(d);
+        const px = (pt.x / 1000) * vw;
+        const py = (pt.y / 1000) * vh;
+        const entryOffsetY = (1 - tabInT) * -28;
+        const exitOffsetY = tabExitT * 68;
+        const tabScale = 0.72 + tabInT * 0.28;
+        const tangentDeg = Math.atan2((pB.y - pA.y) * vh, (pB.x - pA.x) * vw) * 180 / Math.PI;
+        const ang = tangentDeg - 90;
+        zipCurvedTab.style.transform = `translate3d(${px.toFixed(1)}px, ${(py + entryOffsetY + exitOffsetY).toFixed(1)}px, 0) translate(-50%, -21%) rotate(${ang.toFixed(1)}deg) scale(${tabScale.toFixed(3)})`;
       }
     }
 
-    // Hero Reveal: waits cleanly behind the closed curved curtain so unzipping reveals it immediately
+    // Hero Reveal: peeks cleanly inside the widening V-slit and rises with smooth stage depth
     if (mainSiteEl) {
       const overScroll = scrollY - (cachedTrackTop + scrollable);
       const exitScrollT = overScroll > 0 ? clamp(overScroll / (window.innerHeight * 0.75), 0, 1) : 0;
       mainSiteEl.style.opacity = curtainInT > 0.15 ? '1' : '0';
       mainSiteEl.style.clipPath = 'none';
-      mainSiteEl.style.pointerEvents = zipT > 0.55 ? 'auto' : 'none';
-      mainSiteEl.classList.toggle('is-revealed', zipT > 0.25);
+      mainSiteEl.style.pointerEvents = partT > 0.45 ? 'auto' : 'none';
+      mainSiteEl.classList.toggle('is-revealed', unzipSweepT > 0.06);
       if (tvShellEl) {
-        tvShellEl.style.transform = `translate3d(0, ${(-exitScrollT * 28).toFixed(2)}px, 0) scale(${(1 - exitScrollT * 0.03).toFixed(4)})`;
+        const revealY = (1 - heroRevealT) * 16;
+        const revealScale = 0.962 + heroRevealT * 0.038;
+        const finalY = revealY - exitScrollT * 28;
+        const finalScale = revealScale * (1 - exitScrollT * 0.03);
+        tvShellEl.style.transform = `translate3d(0, ${finalY.toFixed(2)}px, 0) scale(${finalScale.toFixed(4)})`;
         tvShellEl.style.opacity = (1 - exitScrollT * 0.65).toFixed(3);
       }
     }
@@ -615,7 +765,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       tvRunwayDashes.style.opacity = (1 - smoothstep(0.35, 0.78, rollT)).toFixed(3);
     }
     if (tvRunwayPlane) {
-      const planeAlpha = smoothstep(0.905, 0.922, p);
+      const planeAlpha = smoothstep(0.888, 0.905, p);
       tvRunwayPlane.style.opacity = planeAlpha.toFixed(3);
       const outerStartX = cachedRunwayMaxW + Math.max(260, window.innerWidth * 0.38);
       const outerStartY = -Math.max(110, window.innerHeight * 0.18);
