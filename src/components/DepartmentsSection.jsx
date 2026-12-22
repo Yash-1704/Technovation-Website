@@ -166,31 +166,68 @@ export default function DepartmentsSection() {
               </div>
             </header>
 
-            <div className="dept-page-article" key={activeDept.id}>
-              <h2 className="dept-page-title" id="deptPageTitle">{activeDept.name}</h2>
-              <p className="dept-page-tagline">{activeDept.tagline}</p>
+            <article
+              className="dept-pop-canvas"
+              key={activeDept.id}
+              style={{ '--dept-accent': activeDept.accent }}
+            >
+              <p className="dept-pop-sidestamp" aria-hidden="true">{activeDept.sideStamp}</p>
 
-              <div className="dept-page-prose">
-                {activeDept.paragraphs.map((text, idx) => (
-                  <p key={idx} className="dept-page-intro">{text}</p>
-                ))}
+              <div className="dept-pop-stage">
+                <svg className="dept-pop-ornament dept-pop-star-a" viewBox="0 0 32 32" aria-hidden="true">
+                  <polygon points="16,2 20,11 30,12 22,19 25,29 16,23 7,29 10,19 2,12 12,11" fill="#f3c14b" stroke="#23211f" strokeWidth="2" strokeLinejoin="round"/>
+                </svg>
+                <svg className="dept-pop-ornament dept-pop-star-b" viewBox="0 0 32 32" aria-hidden="true">
+                  <polygon points="16,2 20,11 30,12 22,19 25,29 16,23 7,29 10,19 2,12 12,11" fill="#f3c14b" stroke="#23211f" strokeWidth="2" strokeLinejoin="round"/>
+                </svg>
+                <svg className="dept-pop-ornament dept-pop-burst" viewBox="0 0 40 30" aria-hidden="true">
+                  <path d="M4 15 L18 15 M7 6 L20 12 M7 24 L20 18" stroke="#23211f" strokeWidth="2.4" strokeLinecap="round"/>
+                </svg>
+
+                <div className="dept-pop-grid">
+                  {activeDept.comicPanels.map((panel, idx) => (
+                    <section
+                      key={panel.tag}
+                      className={`dept-pop-frame dept-pop-frame--${idx + 1}`}
+                    >
+                      <div className="dept-pop-inner">
+                        <span className="dept-pop-tag">{panel.tag}</span>
+                        <h3 className="dept-pop-panel-title">{panel.title}</h3>
+                        <p className="dept-pop-panel-body">{panel.body}</p>
+                      </div>
+                    </section>
+                  ))}
+
+                  <div className="dept-pop-center-title">
+                    <h2 className="dept-page-title" id="deptPageTitle">{activeDept.name}</h2>
+                  </div>
+                </div>
               </div>
 
-              <p className="dept-page-meta">{activeDept.focusLine}</p>
+              <footer className="dept-pop-footer">
+                <p className="dept-page-tagline">{activeDept.tagline}</p>
+                <div className="dept-pop-actions-row">
+                  <p className="dept-page-meta">{activeDept.focusLine}</p>
+                  <div className="dept-page-actions">
+                    <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
+                      meet the team
+                    </a>
+                    <button
+                      type="button"
+                      className="tv-pill tv-pill--peach"
+                      onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
+                    >
+                      next division
+                    </button>
+                  </div>
+                </div>
+              </footer>
 
-              <div className="dept-page-actions">
-                <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
-                  meet the team
-                </a>
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach"
-                  onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
-                >
-                  next division
-                </button>
+              <div className="dept-pop-corner" aria-hidden="true">
+                <span>{activeDept.index}</span>
+                <span>DEPT</span>
               </div>
-            </div>
+            </article>
           </div>
         </div>,
         document.body

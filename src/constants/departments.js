@@ -7,11 +7,30 @@ export const DEPARTMENTS = [
     image: '/assets/dept-technical.webp',
     imageAlt: 'Fisheye anime illustration of a builder coding beside whiteboards and hardware PCBs for Technical',
     tagline: 'If it blinks, compiles, routes packets, or rolls across the floor — it starts on our workbench.',
-    paragraphs: [
-      'Technical is where half-baked sketches on whiteboards turn into custom PCBs, autonomous bots, and live web platforms. We spend late nights debugging firmware over serial monitors, tuning computer vision models, and wiring servers that power Technovation flagships.',
-      'No gatekeeping by year or stack — whether you are soldering your first sensor array or shipping React, Python, and embedded C++, you learn by breaking things in Room 402 and fixing them alongside builders who care.',
-    ],
     focusLine: 'Robotics · IoT · Applied AI · Web Systems',
+    sideStamp: 'DIVISION 01 · TECHNOVATION NETWORKING CLUB · ROOM 402 LAB',
+    comicPanels: [
+      {
+        tag: '01 // WHO WE ARE',
+        title: 'Engineering Core',
+        body: 'The hardware, firmware, and software engine of Technovation — turning whiteboard sketches into working machines and live platforms.',
+      },
+      {
+        tag: '02 // WHAT WE DO',
+        title: 'Build & Prototype',
+        body: 'We design custom PCBs, wire sensors on ESP32 and robotics rigs, train applied AI vision models, and code club web apps.',
+      },
+      {
+        tag: '03 // IN THE CLUB',
+        title: 'Workshops & Demos',
+        body: 'We mentor newcomers through hands-on robotics, Linux, and networking bootcamps, and run live tech infrastructure during events.',
+      },
+      {
+        tag: '04 // STACK & ETHOS',
+        title: 'Zero Gatekeeping',
+        body: 'React, Python, C/C++, ROS2, and soldering irons — learn by breaking real builds and shipping alongside builders who care.',
+      },
+    ],
   },
   {
     id: 'content',
@@ -21,11 +40,30 @@ export const DEPARTMENTS = [
     image: '/assets/dept-content.webp',
     imageAlt: 'Multi-panel anime notebook writing desk illustration for Content department',
     tagline: 'Great engineering falls flat if nobody understands why it matters.',
-    paragraphs: [
-      'Content turns late-night builds into sharp essays, punchy stage scripts, launch manifests, and club chronicles people actually read. We shape the voice you hear in our trailers, on stage between live demos, and across every line of copy on this site.',
-      'From framing keynote pitches for hackathon finalists to interviewing student builders and maintaining technical writeups, every sentence is tuned to carry personality without hollow fluff.',
-    ],
     focusLine: 'Editorial · Stage Scripts · Technical Writeups · Zines',
+    sideStamp: 'DIVISION 02 · TECHNOVATION ARCHIVE · VOICE & STORYTELLING',
+    comicPanels: [
+      {
+        tag: '01 // WHO WE ARE',
+        title: 'The Club Voice',
+        body: 'Technovation’s storytellers, scriptwriters, and technical editors shaping how every build is explained and remembered.',
+      },
+      {
+        tag: '02 // WHAT WE DO',
+        title: 'Copy & Chronicles',
+        body: 'We write launch manifestos, keynote pitches, trailer voiceovers, documentation zines, and web copy that avoids hollow fluff.',
+      },
+      {
+        tag: '03 // IN THE CLUB',
+        title: 'Stage & Coverage',
+        body: 'From interviewing student finalists after midnight hackathons to scripting live event anchoring, we turn work into narrative.',
+      },
+      {
+        tag: '04 // FOCUS & CRAFT',
+        title: 'Sharp & Human',
+        body: 'Editorial essays, UX microcopy, scripts, and project writeups crafted so engineers and newcomers alike stay hooked.',
+      },
+    ],
   },
   {
     id: 'pr-outreach',
@@ -35,11 +73,30 @@ export const DEPARTMENTS = [
     image: '/assets/dept-pr.webp',
     imageAlt: 'Illustrated crowd and speakers presenting in an auditorium for PR and Outreach',
     tagline: 'Building in a closed room is never enough — we put Technovation in front of the crowd.',
-    paragraphs: [
-      'PR & Outreach connects our lab to sponsors, founders, guest speakers, and student builders across campuses. We pitch partners who fund hardware builds, host inter-college drives, and bring packed auditoriums to every launch.',
-      'Behind every crowded workshop and seamless hackathon check-in is a crew negotiating sponsorships, managing public relations, and turning first-time visitors into regulars from minute one.',
-    ],
     focusLine: 'Sponsorships · Community · Speaker Relations · Campus Drives',
+    sideStamp: 'DIVISION 03 · TECHNOVATION OUTREACH · SPONSORS & COMMUNITY',
+    comicPanels: [
+      {
+        tag: '01 // WHO WE ARE',
+        title: 'Frontline Connectors',
+        body: 'The bridge between Room 402 builders and industry mentors, sponsors, guest speakers, and student communities.',
+      },
+      {
+        tag: '02 // WHAT WE DO',
+        title: 'Partnerships & Growth',
+        body: 'We pitch sponsors who fund hardware builds, lock in speaker lineups, run campus drives, and lead public relations.',
+      },
+      {
+        tag: '03 // IN THE CLUB',
+        title: 'Packed Auditoriums',
+        body: 'Behind every sold-out workshop and seamless hackathon check-in is our crew welcoming guests from minute one.',
+      },
+      {
+        tag: '04 // FOCUS & REACH',
+        title: 'Real Opportunities',
+        body: 'Sponsor decks, inter-college collaborations, speaker hosting, and onboarding new talent straight into active teams.',
+      },
+    ],
   },
   {
     id: 'graphics',
@@ -49,11 +106,30 @@ export const DEPARTMENTS = [
     image: '/assets/dept-graphics.webp',
     imageAlt: 'Graphic ink and halftone anime art studio for Graphics department',
     tagline: 'Every poster on the corridor wall, every hoodie, every UI frame — drawn with intent.',
-    paragraphs: [
-      'Graphics defines how Technovation feels before a single word is read. We design print posters, tactile stickers, zine spreads, custom mascots, and web interfaces that break cleanly away from generic template tech-club branding.',
-      'Whether pulling bold ink shapes across textured paper, grading anime-inspired key art, or building interactive typography systems, every frame balances raw analog warmth with sharp visual hierarchy.',
-    ],
     focusLine: 'Brand Systems · Print Posters · UI & Illustration · Merch',
+    sideStamp: 'DIVISION 04 · TECHNOVATION STUDIO · PRINT, UI & IDENTITY',
+    comicPanels: [
+      {
+        tag: '01 // WHO WE ARE',
+        title: 'Visual Architects',
+        body: 'Illustrators, layout designers, and interface crafters defining how Technovation looks before a single word is read.',
+      },
+      {
+        tag: '02 // WHAT WE DO',
+        title: 'Identity & Print',
+        body: 'We create flagship event posters, sticker packs, merch hoodies, print zines, mascot illustrations, and web UI directions.',
+      },
+      {
+        tag: '03 // IN THE CLUB',
+        title: 'Zero Templates',
+        body: 'No generic dark gradients — we work with analog paper textures, crisp ink linework, and expressive typography systems.',
+      },
+      {
+        tag: '04 // FOCUS & CRAFT',
+        title: 'Ink Meets Interface',
+        body: 'Poster art, Figma systems, custom type pairings, and social visuals cohesive from physical walls to live screens.',
+      },
+    ],
   },
   {
     id: 'production',
@@ -63,10 +139,29 @@ export const DEPARTMENTS = [
     image: '/assets/dept-production.webp',
     imageAlt: 'Fisheye camera lens anime frame of figure in orange hoodie for Production department',
     tagline: 'We catch the sparks, the chaos, and the crowd reaction — and cut it so you feel it twice.',
-    paragraphs: [
-      'Production runs every camera, microphone, light rig, and edit timeline when Technovation goes live. From moody midnight launch teasers and fast-paced motion reels to full auditorium audio-visuals, we turn raw workshop energy into cinema.',
-      'No lifeless stock transitions or template slides — we shoot handheld, grade frame by frame, layer mechanical sound design, and archive every milestone so it still hits years later.',
-    ],
     focusLine: 'Cinematography · Motion Design · Sound · Live Stage AV',
+    sideStamp: 'DIVISION 05 · TECHNOVATION MEDIA · FILM, MOTION & STAGE AV',
+    comicPanels: [
+      {
+        tag: '01 // WHO WE ARE',
+        title: 'Camera & Cut Crew',
+        body: 'The filmmakers, motion designers, sound tinkerers, and stage AV crew capturing every spark across the club.',
+      },
+      {
+        tag: '02 // WHAT WE DO',
+        title: 'Teasers & Reels',
+        body: 'We direct midnight launch trailers, cut fast-paced hackathon aftermovies, craft motion graphics, and design mechanical SFX.',
+      },
+      {
+        tag: '03 // IN THE CLUB',
+        title: 'Live Stage Control',
+        body: 'When Technovation takes the auditorium, we run cameras, lighting cues, audio feeds, and real-time stage visuals.',
+      },
+      {
+        tag: '04 // FOCUS & ARCHIVE',
+        title: 'Raw Energy Preserved',
+        body: 'Handheld cinematography, frame-accurate pacing, audio mixing, and visual archives built to hit hard years later.',
+      },
+    ],
   },
 ];
