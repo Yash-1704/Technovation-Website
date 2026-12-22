@@ -109,63 +109,67 @@ export default function App() {
     <div className="stage" id="stage">
       <div className="stage-warmth" id="stageWarmth" aria-hidden="true"></div>
       <div className="bg-space-tech" id="bgSpaceTech" aria-hidden="true">
-        {/* Two airy Origami Planes (opposite corners for breathing room) */}
-        <svg className="bg-ship bg-ship--1" viewBox="0 0 120 90" fill="none">
-          <polygon points="108,14 14,44 48,54" fill="#fbf7ee" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <polygon points="108,14 48,54 64,78" fill="#dfd5c4" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <polygon points="108,14 64,78 92,62" fill="#f3ecde" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <circle cx="24" cy="48" r="2.5" fill="#df5a12" opacity="0.85" />
-        </svg>
+        {/* Left-half props — persist and physically ride away on the left zip curtain */}
+        <div className="bg-zip-side" id="bgSideLeft">
+          <svg className="bg-ship bg-ship--1" viewBox="0 0 120 90" fill="none">
+            <polygon points="108,14 14,44 48,54" fill="#fbf7ee" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <polygon points="108,14 48,54 64,78" fill="#dfd5c4" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <polygon points="108,14 64,78 92,62" fill="#f3ecde" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <circle cx="24" cy="48" r="2.5" fill="#df5a12" opacity="0.85" />
+          </svg>
 
-        <svg className="bg-ship bg-ship--2" viewBox="0 0 120 90" fill="none">
-          <polygon points="12,18 106,44 72,54" fill="#fbf7ee" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <polygon points="12,18 72,54 56,76" fill="#dfd5c4" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <polygon points="12,18 56,76 28,62" fill="#f3ecde" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
-          <path d="M84 42 L98 46" stroke="#df5a12" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
-        </svg>
+          <svg className="bg-doodle bg-doodle--loop" viewBox="0 0 120 70" fill="none">
+            <path d="M8 54 C30 50, 56 14, 42 12 C28 10, 26 40, 62 42 C82 43, 98 30, 112 18" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="4 4"/>
+            <path d="M104 16 L113 17 L110 26" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
 
-        {/* Subtle hand-drawn classroom notebook doodles (low-opacity ink line art) */}
-        <svg className="bg-doodle bg-doodle--loop" viewBox="0 0 120 70" fill="none">
-          <path d="M8 54 C30 50, 56 14, 42 12 C28 10, 26 40, 62 42 C82 43, 98 30, 112 18" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="4 4"/>
-          <path d="M104 16 L113 17 L110 26" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+          <svg className="bg-doodle bg-doodle--stars" viewBox="0 0 70 70" fill="none">
+            <path d="M28 10 L31 23 L44 26 L31 29 L28 42 L25 29 L12 26 L25 23 Z" stroke="#df5a12" strokeWidth="1.5" strokeLinejoin="round"/>
+            <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" stroke="#1b1815" strokeWidth="1.4" strokeLinejoin="round"/>
+          </svg>
 
-        <svg className="bg-doodle bg-doodle--bulb" viewBox="0 0 64 76" fill="none">
-          <path d="M32 10 C19 10, 12 20, 12 30 C12 38, 18 43, 21 50 H43 C46 43, 52 38, 52 30 C52 20, 45 10, 32 10 Z" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M24 56 H40 M26 62 H38 M29 68 H35" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round"/>
-          <path d="M32 2 V6 M10 14 L13 17 M54 14 L51 17 M4 30 H8 M56 30 H60" stroke="#df5a12" strokeWidth="1.6" strokeLinecap="round"/>
-        </svg>
-
-        <svg className="bg-doodle bg-doodle--brackets" viewBox="0 0 88 52" fill="none">
-          <path d="M26 10 L10 26 L26 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M50 8 L38 44" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round"/>
-          <path d="M62 10 L78 26 L62 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-
-        <svg className="bg-doodle bg-doodle--stars" viewBox="0 0 70 70" fill="none">
-          <path d="M28 10 L31 23 L44 26 L31 29 L28 42 L25 29 L12 26 L25 23 Z" stroke="#df5a12" strokeWidth="1.5" strokeLinejoin="round"/>
-          <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" stroke="#1b1815" strokeWidth="1.4" strokeLinejoin="round"/>
-        </svg>
-
-        {/* 4 Angled, Uncongested Bulletin Sticky Notes */}
-        <div className="bg-note bg-note--yellow bg-note--pin bg-tech--1">
-          <span className="bg-note-tag">JS · INIT</span>
-          <code>const club = "tech.26"</code>
+          <div className="bg-note bg-note--yellow bg-note--pin bg-tech--1">
+            <span className="bg-note-tag">JS · INIT</span>
+            <code>const club = "tech.26"</code>
+          </div>
+          <div className="bg-note bg-note--index bg-note--pin-dark bg-tech--2">
+            <span className="bg-note-tag">GIT · MAIN</span>
+            <code>$ git push origin main</code>
+            <span className="bg-note-sub">✓ 200 OK · shipped</span>
+          </div>
         </div>
-        <div className="bg-note bg-note--index bg-note--pin-dark bg-tech--2">
-          <span className="bg-note-tag">GIT · MAIN</span>
-          <code>$ git push origin main</code>
-          <span className="bg-note-sub">✓ 200 OK · shipped</span>
-        </div>
-        <div className="bg-note bg-note--mint bg-note--tape bg-tech--3">
-          <span className="bg-note-tag">LAB TODO</span>
-          <code>[x] code · [x] solder</code>
-          <span className="bg-note-sub">[ ] sleep</span>
-        </div>
-        <div className="bg-note bg-note--blue bg-note--pin bg-tech--4">
-          <span className="bg-note-tag">ABES · ROOM 402</span>
-          <code>systems · hardware</code>
-          <span className="bg-note-sub">ai · networking</span>
+
+        {/* Right-half props — persist and physically ride away on the right zip curtain */}
+        <div className="bg-zip-side" id="bgSideRight">
+          <svg className="bg-ship bg-ship--2" viewBox="0 0 120 90" fill="none">
+            <polygon points="12,18 106,44 72,54" fill="#fbf7ee" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <polygon points="12,18 72,54 56,76" fill="#dfd5c4" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <polygon points="12,18 56,76 28,62" fill="#f3ecde" stroke="#1b1815" strokeOpacity="0.32" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M84 42 L98 46" stroke="#df5a12" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+          </svg>
+
+          <svg className="bg-doodle bg-doodle--bulb" viewBox="0 0 64 76" fill="none">
+            <path d="M32 10 C19 10, 12 20, 12 30 C12 38, 18 43, 21 50 H43 C46 43, 52 38, 52 30 C52 20, 45 10, 32 10 Z" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M24 56 H40 M26 62 H38 M29 68 H35" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round"/>
+            <path d="M32 2 V6 M10 14 L13 17 M54 14 L51 17 M4 30 H8 M56 30 H60" stroke="#df5a12" strokeWidth="1.6" strokeLinecap="round"/>
+          </svg>
+
+          <svg className="bg-doodle bg-doodle--brackets" viewBox="0 0 88 52" fill="none">
+            <path d="M26 10 L10 26 L26 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M50 8 L38 44" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round"/>
+            <path d="M62 10 L78 26 L62 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+
+          <div className="bg-note bg-note--mint bg-note--tape bg-tech--3">
+            <span className="bg-note-tag">LAB TODO</span>
+            <code>[x] code · [x] solder</code>
+            <span className="bg-note-sub">[ ] sleep</span>
+          </div>
+          <div className="bg-note bg-note--blue bg-note--pin bg-tech--4">
+            <span className="bg-note-tag">ABES · ROOM 402</span>
+            <code>systems · hardware</code>
+            <span className="bg-note-sub">ai · networking</span>
+          </div>
         </div>
       </div>
       <div className="desk-props" id="deskProps" aria-hidden="true">
@@ -264,6 +268,90 @@ export default function App() {
         <canvas id="origamiCanvas"></canvas>
       </div>
 
+      {/* Single-source-of-truth curved trail + split paper curtain (no dot, no duplicate overlap line) */}
+      <svg
+        className="zip-curved-svg"
+        id="zipCurvedSvg"
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <pattern id="zipPaperPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+            <rect width="36" height="36" fill="#e7dfd1" />
+            <line x1="0" y1="35.5" x2="36" y2="35.5" stroke="rgba(27, 24, 21, 0.032)" strokeWidth="1" />
+            <line x1="35.5" y1="0" x2="35.5" y2="36" stroke="rgba(27, 24, 21, 0.024)" strokeWidth="1" />
+          </pattern>
+          <mask id="launchTrailMask">
+            <path
+              id="launchTrailReveal"
+              d="M 500 500 C 605 390, 665 215, 700 0"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="22"
+              strokeLinecap="round"
+            />
+          </mask>
+        </defs>
+
+        {/* Left/Upper curtain half — clean paper edge, slides up-left with left props */}
+        <g id="zipHalfTop">
+          <path
+            d="M -20 -20 L 700 -20 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1020 L -20 1020 Z"
+            fill="url(#zipPaperPattern)"
+          />
+          <path
+            id="zipEdgeTop"
+            d="M 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000"
+            fill="none"
+            stroke="rgba(27, 24, 21, 0.2)"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+        </g>
+
+        {/* Right/Lower curtain half — exact complement, slides down-right with right props */}
+        <g id="zipHalfBottom">
+          <path
+            d="M 700 -20 L 1020 -20 L 1020 1020 L 300 1020 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
+            fill="url(#zipPaperPattern)"
+          />
+          <path
+            id="zipEdgeBottom"
+            d="M 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000"
+            fill="none"
+            stroke="rgba(27, 24, 21, 0.2)"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+            opacity="0"
+          />
+        </g>
+
+        {/* ONE single classic classroom dotted trail (same exact curve drives the 3D plane!) */}
+        <path
+          id="launchTrailPath"
+          d="M 500 500 C 605 390, 665 215, 700 0"
+          fill="none"
+          stroke="#1b1815"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeDasharray="9 11"
+          mask="url(#launchTrailMask)"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* Zipper Pull Tab — starts at trail origin (500,500), unzips UP along the trail, then drops */}
+      <div className="zip-curved-tab" id="zipCurvedTab" aria-hidden="true">
+        <svg viewBox="0 0 36 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="2" width="24" height="20" rx="5" fill="#df5a12" stroke="#1b1815" strokeWidth="2.2"/>
+          <rect x="11" y="7" width="14" height="9" rx="2" fill="#fbf7ee" stroke="#1b1815" strokeWidth="1.5"/>
+          <path d="M12 22 H24 L26.5 49 C26.8 53 23.6 56 18 56 C12.4 56 9.2 53 9.5 49 Z" fill="#1b1815" stroke="#fbf7ee" strokeWidth="1.4"/>
+          <circle cx="18" cy="44" r="4" fill="#f5efe5"/>
+        </svg>
+      </div>
+
       <button className="scroll-cue" id="scrollCue" type="button">
         <span className="scroll-cue-row">
           <span className="scroll-cue-serif">Scroll</span>
@@ -314,9 +402,25 @@ export default function App() {
       {/* Hero Wordmark + Stickers + Circular Arrow CTA */}
       <section className="tv-hero" aria-label="Technovation 2026 Hero">
         <div className="tv-hero-row">
-          <div className="tv-wordmark-wrap">
-            <h1 className="tv-wordmark">
-              technovat<span className="tv-letter-i">i<svg className="tv-peace-hand" viewBox="0 0 64 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <div className="tv-wordmark-wrap" id="tvWordmarkWrap">
+            {/* Paper plane approaching from outer right screen, rolling on extended T & landing on T */}
+            <svg className="tv-runway-plane" id="tvRunwayPlane" viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g stroke="#1b1815" strokeWidth="2.4" strokeLinejoin="round">
+                <polygon points="6,14 94,22 60,36" fill="#fbf7ee"/>
+                <polygon points="6,14 60,36 52,56" fill="#dfd5c4"/>
+                <polygon points="6,14 52,56 30,40" fill="#f3ecde"/>
+              </g>
+              <line x1="78" y1="26" x2="64" y2="31" stroke="#df5a12" strokeWidth="2.8" strokeLinecap="round"/>
+            </svg>
+
+            <h1 className="tv-wordmark" id="tvWordmark">
+              <span className="tv-letter-t" id="tvLetterT">
+                <span className="sr-only">T</span>
+                {/* Native-weight geometric capital T whose actual top bar extends rightward as the runway */}
+                <span className="tv-t-stem" aria-hidden="true"></span>
+                <span className="tv-t-bar" id="tvRunwayBar" aria-hidden="true"></span>
+                <span className="tv-runway-dashes" id="tvRunwayDashes" aria-hidden="true"></span>
+              </span>echnovat<span className="tv-letter-i">i<svg className="tv-peace-hand" viewBox="0 0 64 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 {/* Robot peace-sign hand */}
                 <g stroke="#23211f" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                   {/* Index finger (peace) */}

@@ -17,8 +17,57 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const paperSlot = assembly ? assembly.querySelector('.paper-slot') : null;
   const paper = document.getElementById('paper');
   const paperBackdrop = document.getElementById('paperBackdrop');
+  const bgSideLeft = document.getElementById('bgSideLeft');
+  const bgSideRight = document.getElementById('bgSideRight');
   const paperCraftStage = document.getElementById('paperCraftStage');
+  const zipCurvedSvg = document.getElementById('zipCurvedSvg');
+  const zipHalfTop = document.getElementById('zipHalfTop');
+  const zipHalfBottom = document.getElementById('zipHalfBottom');
+  const zipEdgeTop = document.getElementById('zipEdgeTop');
+  const zipEdgeBottom = document.getElementById('zipEdgeBottom');
+  const launchTrailReveal = document.getElementById('launchTrailReveal');
+  const launchTrailPath = document.getElementById('launchTrailPath');
+  const zipCurvedTab = document.getElementById('zipCurvedTab');
+  const tvWordmark = document.getElementById('tvWordmark');
+  const tvLetterT = document.getElementById('tvLetterT');
+  const tvRunwayBar = document.getElementById('tvRunwayBar');
+  const tvRunwayDashes = document.getElementById('tvRunwayDashes');
+  const tvRunwayPlane = document.getElementById('tvRunwayPlane');
+  const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
+
+  // Pre-measure SVG launch curve once (single source of truth for BOTH trail and 3D plane!)
+  const trailLen = launchTrailPath && typeof launchTrailPath.getTotalLength === 'function'
+    ? launchTrailPath.getTotalLength()
+    : 600;
+  if (launchTrailReveal) {
+    launchTrailReveal.style.strokeDasharray = `${trailLen.toFixed(1)}`;
+    launchTrailReveal.style.strokeDashoffset = `${trailLen.toFixed(1)}`;
+  }
+
+  let cachedRunwayMaxW = 680;
+  let cachedTWidth = 64;
+  function measureRunway() {
+    if (tvWordmark && tvWordmark.offsetWidth > 20) {
+      cachedRunwayMaxW = tvWordmark.offsetWidth;
+    }
+    if (tvLetterT && tvLetterT.offsetWidth > 10) {
+      cachedTWidth = tvLetterT.offsetWidth;
+    }
+    if (tvRunwayBar) {
+      tvRunwayBar.style.width = `${cachedRunwayMaxW}px`;
+    }
+    if (tvRunwayDashes) {
+      tvRunwayDashes.style.width = `${cachedRunwayMaxW}px`;
+    }
+  }
+  measureRunway();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measureRunway();
+      scheduleRender();
+    });
+  }
   const tvShellEl = mainSiteEl ? mainSiteEl.querySelector('.tv-shell') : null;
   const typedOutput = document.getElementById('typedOutput');
   const cursor = document.getElementById('cursor');
@@ -267,6 +316,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cachedTrackTop = track.offsetTop;
     cachedPaperMatch = null;
     lastPaperMatchP = -1;
+    measureRunway();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measureRunway();
+      scheduleRender();
+    });
+  }
   }
 
   function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
@@ -376,26 +432,43 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     assembly.style.opacity = swapped ? '0' : '1';
     edgeNote.style.opacity = ((1 - zoomT) * 0.42).toFixed(3);
 
-    // Phase 4 (0.39 -> 0.86): Unhurried, real rigid-body 4-step 3D origami folding
-    // Phase 5 (0.86 -> 1.00): 3D dart paper airplane glides & reveals the hero section
+    // Phase 4 (0.39 -> 0.78): Unhurried, real rigid-body 4-step 3D origami folding
+    // Phase 5a (0.78 -> 0.86): 3D dart plane launches along Excalidraw 1 curved dotted trail
+    // Phase 5b (0.86 -> 0.945): THAT EXACT curved trail unzips open revealing "Technovation"
+    // Phase 5c (0.91 -> 1.00): Same plane enters from outer right, lands on extended "T" runway & T shrinks!
     const craftIn = swapped ? 1 : 0;
-    const settleT = easeInOutCubic(clamp((p - 0.39) / 0.06, 0, 1));
-    const fold1 = easeInOutCubic(clamp((p - 0.45) / 0.09, 0, 1));
-    const fold2 = easeInOutCubic(clamp((p - 0.54) / 0.09, 0, 1));
-    const fold3 = easeInOutCubic(clamp((p - 0.63) / 0.11, 0, 1));
-    const fold4 = easeInOutCubic(clamp((p - 0.74) / 0.12, 0, 1));
-    const flyT = clamp((p - 0.86) / 0.13, 0, 1);
+    const settleT = easeInOutCubic(clamp((p - 0.39) / 0.05, 0, 1));
+    const fold1 = easeInOutCubic(clamp((p - 0.43) / 0.08, 0, 1));
+    const fold2 = easeInOutCubic(clamp((p - 0.51) / 0.08, 0, 1));
+    const fold3 = easeInOutCubic(clamp((p - 0.59) / 0.09, 0, 1));
+    const fold4 = easeInOutCubic(clamp((p - 0.68) / 0.10, 0, 1));
+    const flyT = clamp((p - 0.78) / 0.08, 0, 1);
+    const curtainInT = smoothstep(0.845, 0.87, p);
+    const zipT = easeInOutCubic(clamp((p - 0.87) / 0.075, 0, 1));
+    const approachT = easeOutCubic(clamp((p - 0.91) / 0.038, 0, 1));
+    const rollT = easeInOutCubic(clamp((p - 0.948) / 0.048, 0, 1));
 
-    // Capture paperMatch only near the handoff window (avoids forced reflow on every frame)
+    // Capture paperMatch BEFORE handoff (including exact DOM font & tracking ratios so text never shrinks!)
     let paperMatch = cachedPaperMatch;
-    if (paper && p >= 0.37 && p <= 0.45 && Math.abs(p - lastPaperMatchP) > 0.008) {
+    if (paper && p >= 0.33 && p <= 0.42 && Math.abs(p - lastPaperMatchP) > 0.008) {
       const pr = paper.getBoundingClientRect();
       if (pr.width > 10) {
+        let fontRatio = 0.0584;
+        let trackingRatio = 0.00817;
+        if (paperBodyEl) {
+          const cs = window.getComputedStyle(paperBodyEl);
+          const fPx = parseFloat(cs.fontSize);
+          const lsPx = parseFloat(cs.letterSpacing);
+          if (!Number.isNaN(fPx) && fPx > 0) fontRatio = fPx / pr.width;
+          if (!Number.isNaN(lsPx)) trackingRatio = lsPx / pr.width;
+        }
         paperMatch = {
           width: pr.width,
           height: pr.height,
           cx: pr.left + pr.width * 0.5,
-          cy: pr.top + pr.height * 0.5
+          cy: pr.top + pr.height * 0.5,
+          fontRatio,
+          trackingRatio
         };
         cachedPaperMatch = paperMatch;
         lastPaperMatchP = p;
@@ -413,14 +486,33 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       hasTorn = false;
     }
 
+    // Keep bulletin sticky notes & doodles persistent through launch & unzipping!
+    // (They ride directly off-screen on each split paper half instead of fading out early.)
     if (bgSpaceTech) {
-      const bgFadeOut = 1 - smoothstep(0.88, 0.99, p);
-      bgSpaceTech.style.opacity = bgFadeOut.toFixed(3);
-      bgSpaceTech.style.transform = `translate3d(0, ${(-p * 28).toFixed(3)}px, 0) scale(${(1 + p * 0.04).toFixed(4)})`;
+      const bgEndFade = 1 - smoothstep(0.925, 0.955, p);
+      bgSpaceTech.style.opacity = bgEndFade.toFixed(3);
+      bgSpaceTech.style.transform = zipT > 0.001
+        ? 'translate3d(0, 0, 0)'
+        : `translate3d(0, ${(-p * 18).toFixed(3)}px, 0)`;
+    }
+
+    // Sample EXACT flight coordinate & tangent from launchTrailPath (single source of truth!)
+    let flightPoint = null;
+    if (launchTrailPath && flyT > 0.001 && typeof launchTrailPath.getPointAtLength === 'function') {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const d = flyT * trailLen;
+      const pt = launchTrailPath.getPointAtLength(d);
+      const pA = launchTrailPath.getPointAtLength(Math.max(0, d - 6));
+      const pB = launchTrailPath.getPointAtLength(Math.min(trailLen, d + 6));
+      const px = (pt.x / 1000) * vw;
+      const py = (pt.y / 1000) * vh;
+      const angleRad = Math.atan2(-(pB.y - pA.y) * vh, (pB.x - pA.x) * vw);
+      flightPoint = { x: px, y: py, angleRad };
     }
 
     if (paperCraftStage) {
-      const stageVisible = craftIn * (1 - smoothstep(0.97, 1.0, p));
+      const stageVisible = craftIn * (1 - smoothstep(0.855, 0.875, p));
       paperCraftStage.style.opacity = stageVisible.toFixed(3);
 
       if (window.__origamiBridge && typeof window.__origamiBridge.update === 'function') {
@@ -432,31 +524,115 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           fold3,
           fold4,
           flyT,
-          paperMatch
+          paperMatch,
+          flightPoint
         });
       }
     }
 
-    // Hero Reveal: Technovation 2026 homepage wipes open behind the flying paper airplane
+    // Single dotted classroom trail -> splits along exact same curve (ZERO duplicate lines, NO dot!)
+    const splitXSvg = zipT * 820;
+    const splitYSvg = zipT * 520;
+    const splitXPx = (splitXSvg / 1000) * window.innerWidth;
+    const splitYPx = (splitYSvg / 1000) * window.innerHeight;
+
+    if (zipCurvedSvg) {
+      const svgVisible = smoothstep(0.77, 0.785, p) * (1 - smoothstep(0.935, 0.955, p));
+      zipCurvedSvg.style.opacity = svgVisible.toFixed(3);
+
+      // Trail grows strictly from the 3D plane's tail tip (500,500) -> (700,0), then fades once halves move
+      if (launchTrailReveal) {
+        launchTrailReveal.style.strokeDashoffset = (trailLen * (1 - flyT)).toFixed(2);
+      }
+      if (launchTrailPath) {
+        launchTrailPath.style.opacity = (1 - smoothstep(0.87, 0.895, p)).toFixed(3);
+      }
+
+      // Curtain halves stay seamless (no extra lower stroke!) until unzipping starts
+      const seamEdgeAlpha = smoothstep(0.01, 0.14, zipT) * (1 - smoothstep(0.82, 1.0, zipT));
+      if (zipEdgeTop) zipEdgeTop.style.opacity = seamEdgeAlpha.toFixed(3);
+      if (zipEdgeBottom) zipEdgeBottom.style.opacity = seamEdgeAlpha.toFixed(3);
+
+      if (zipHalfTop) {
+        zipHalfTop.style.opacity = curtainInT.toFixed(3);
+        zipHalfTop.setAttribute('transform', `translate(-${splitXSvg.toFixed(2)} -${splitYSvg.toFixed(2)})`);
+      }
+      if (zipHalfBottom) {
+        zipHalfBottom.style.opacity = curtainInT.toFixed(3);
+        zipHalfBottom.setAttribute('transform', `translate(${splitXSvg.toFixed(2)} ${splitYSvg.toFixed(2)})`);
+      }
+    }
+
+    // Left & right classroom bulletin props physically ride away on their respective paper halves!
+    if (bgSideLeft) {
+      bgSideLeft.style.transform = `translate3d(-${splitXPx.toFixed(2)}px, -${splitYPx.toFixed(2)}px, 0)`;
+    }
+    if (bgSideRight) {
+      bgSideRight.style.transform = `translate3d(${splitXPx.toFixed(2)}px, ${splitYPx.toFixed(2)}px, 0)`;
+    }
+
+    // Zipper pull tab starts AT the start of the trail (500,500), unzips UP to (700,0), then drops!
+    if (zipCurvedTab && launchTrailPath) {
+      const tabOpacity = smoothstep(0.862, 0.876, p) * (1 - smoothstep(0.92, 0.942, p));
+      zipCurvedTab.style.opacity = tabOpacity.toFixed(3);
+      if (tabOpacity > 0.01 && typeof launchTrailPath.getPointAtLength === 'function') {
+        const d = clamp(zipT, 0, 1) * trailLen;
+        const pA = launchTrailPath.getPointAtLength(Math.max(0, d - 6));
+        const pB = launchTrailPath.getPointAtLength(Math.min(trailLen, d + 6));
+        const pt = launchTrailPath.getPointAtLength(d);
+        const px = (pt.x / 1000) * window.innerWidth;
+        const py = (pt.y / 1000) * window.innerHeight;
+        // Drop cleanly off the bottom-ish once zipT passes 0.85? Actually lift off cleanly along trail top
+        const ang = (Math.atan2((pB.y - pA.y) * window.innerHeight, (pB.x - pA.x) * window.innerWidth) * 180 / Math.PI) + 90;
+        zipCurvedTab.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -35%) rotate(${ang.toFixed(1)}deg)`;
+      }
+    }
+
+    // Hero Reveal: waits cleanly behind the closed curved curtain so unzipping reveals it immediately
     if (mainSiteEl) {
-      const revealT = easeOutCubic(clamp((p - 0.87) / 0.12, 0, 1));
       const overScroll = scrollY - (cachedTrackTop + scrollable);
       const exitScrollT = overScroll > 0 ? clamp(overScroll / (window.innerHeight * 0.75), 0, 1) : 0;
-      mainSiteEl.style.opacity = clamp(revealT * 1.4, 0, 1).toFixed(3);
-      if (revealT > 0 && revealT < 0.995) {
-        const cx = (30 + flyT * 52).toFixed(2);
-        const cy = (65 - flyT * 42).toFixed(2);
-        const r = (revealT * 145).toFixed(2);
-        mainSiteEl.style.clipPath = `circle(${r}% at ${cx}% ${cy}%)`;
-      } else {
-        mainSiteEl.style.clipPath = revealT >= 0.995 ? 'none' : 'circle(0% at 30% 65%)';
-      }
-      mainSiteEl.style.pointerEvents = revealT > 0.45 ? 'auto' : 'none';
-      mainSiteEl.classList.toggle('is-revealed', revealT > 0.22);
+      mainSiteEl.style.opacity = curtainInT > 0.15 ? '1' : '0';
+      mainSiteEl.style.clipPath = 'none';
+      mainSiteEl.style.pointerEvents = zipT > 0.55 ? 'auto' : 'none';
+      mainSiteEl.classList.toggle('is-revealed', zipT > 0.25);
       if (tvShellEl) {
         tvShellEl.style.transform = `translate3d(0, ${(-exitScrollT * 28).toFixed(2)}px, 0) scale(${(1 - exitScrollT * 0.03).toFixed(4)})`;
         tvShellEl.style.opacity = (1 - exitScrollT * 0.65).toFixed(3);
       }
+    }
+
+    // Native geometric capital "T" crossbar extends rightward as the runway, then shrinks seamlessly into T
+    const targetBarScale = clamp(cachedTWidth / Math.max(1, cachedRunwayMaxW), 0.05, 0.22);
+    const barScaleX = 1 - rollT * (1 - targetBarScale);
+    const currentRunwayRightX = cachedRunwayMaxW * barScaleX;
+    if (tvRunwayBar) {
+      tvRunwayBar.style.transform = `scaleX(${barScaleX.toFixed(4)})`;
+    }
+    if (tvRunwayDashes) {
+      const clipRightPct = ((1 - barScaleX) * 100).toFixed(2);
+      tvRunwayDashes.style.clipPath = `inset(0 ${clipRightPct}% 0 0)`;
+      tvRunwayDashes.style.opacity = (1 - smoothstep(0.35, 0.78, rollT)).toFixed(3);
+    }
+    if (tvRunwayPlane) {
+      const planeAlpha = smoothstep(0.905, 0.922, p);
+      tvRunwayPlane.style.opacity = planeAlpha.toFixed(3);
+      const outerStartX = cachedRunwayMaxW + Math.max(260, window.innerWidth * 0.38);
+      const outerStartY = -Math.max(110, window.innerHeight * 0.18);
+      const planeW = cachedTWidth * 0.854;
+      const parkedX = (cachedTWidth - planeW) * 0.5;
+      const planeX = rollT > 0
+        ? currentRunwayRightX * (1 - rollT) + parkedX * rollT
+        : outerStartX + (currentRunwayRightX - outerStartX) * approachT;
+      const planeY = rollT > 0
+        ? Math.sin(rollT * Math.PI) * -4
+        : outerStartY * (1 - approachT) - Math.sin(approachT * Math.PI) * 18;
+      const planeRot = rollT > 0
+        ? -2 * (1 - rollT)
+        : -16 * (1 - approachT) - 2 * approachT;
+      const planeScale = 1.2 - approachT * 0.18 - rollT * 0.08;
+      tvRunwayPlane.style.transform = `translate3d(${planeX.toFixed(2)}px, ${planeY.toFixed(2)}px, 0) rotate(${planeRot.toFixed(2)}deg) scale(${planeScale.toFixed(3)})`;
+      tvRunwayPlane.classList.toggle('is-landed', rollT >= 0.96);
     }
   }
 
