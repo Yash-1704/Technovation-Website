@@ -1,8 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { build as esbuild } from 'esbuild';
+import { build as esbuild, transform as esbuildTransform } from 'esbuild';
 import { createRequire } from 'node:module';
 
 function ssrPrerenderAndInlineCssPlugin() {
@@ -15,11 +17,26 @@ function ssrPrerenderAndInlineCssPlugin() {
     configureServer(server) {
       devServer = server;
     },
+    handleHotUpdate({ file, server }) {
+      const norm = file.replace(/\\/g, '/');
+      if (norm.endsWith('/src/styles/tokens.css') || norm.endsWith('/src/styles/intro.css')) {
+        server.ws.send({ type: 'full-reload' });
+      }
+    },
     async transformIndexHtml(html) {
       let appHtml = '';
       if (devServer) {
         const { default: App } = await devServer.ssrLoadModule('/src/App.jsx');
         appHtml = renderToString(React.createElement(React.StrictMode, null, React.createElement(App)));
+        const rawCss = [
+          fs.readFileSync(path.resolve('src/styles/tokens.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/intro.css'), 'utf8'),
+        ].join('\n');
+        const { code: minCss } = await esbuildTransform(rawCss, { loader: 'css', minify: true });
+        html = html.replace(
+          /<link rel="stylesheet"[^>]*href="\/src\/styles\/index\.css"[^>]*\/?>/,
+          () => `<style>${minCss}</style>`
+        );
       } else {
         if (!cachedBuildHtml) {
           const result = await esbuild({
@@ -34,7 +51,7 @@ function ssrPrerenderAndInlineCssPlugin() {
               {
                 name: 'ssr-stub-client-scripts',
                 setup(build) {
-                  build.onResolve({ filter: /^\.\/scripts\// }, (args) => ({
+                  build.onResolve({ filter: /^\.\/engine\// }, (args) => ({
                     path: args.path,
                     namespace: 'ssr-stub',
                   }));
@@ -61,8 +78,8 @@ function ssrPrerenderAndInlineCssPlugin() {
       const htmlAsset = bundle['index.html'];
       if (!htmlAsset || typeof htmlAsset.source !== 'string') return;
       let html = htmlAsset.source;
-      // Inline the main render-blocking index-*.css directly into <head> for instant FCP/LCP
-      const linkMatch = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/index-[^"]+\.css)"[^>]*>/);
+      // Inline the main render-blocking CSS bundle directly into <head> for instant FCP/LCP
+      const linkMatch = html.match(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/);
       if (linkMatch) {
         const cssKey = linkMatch[1].replace(/^\//, '');
         const cssAsset = bundle[cssKey];
@@ -78,4 +95,12 @@ function ssrPrerenderAndInlineCssPlugin() {
 
 export default defineConfig({
   plugins: [react(), ssrPrerenderAndInlineCssPlugin()],
+  server: {
+    host: true,
+    port: 5173,
+  },
+  preview: {
+    host: true,
+    port: 4173,
+  },
 });

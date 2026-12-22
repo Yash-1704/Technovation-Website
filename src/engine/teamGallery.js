@@ -1,3 +1,4 @@
+import '../styles/team.css';
 import * as THREE from 'three';
 import '@fontsource/dm-mono/latin-400.css';
 import '@fontsource/dm-mono/latin-500.css';
@@ -6,6 +7,7 @@ import '@fontsource/newsreader/latin-500.css';
 import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/oswald/latin-500.css';
 import '@fontsource/oswald/latin-600.css';
+import { isLowEndDevice } from '../utils/device';
 
 export function initTeamGallery() {
 const section = document.getElementById('teamSection');
@@ -46,11 +48,17 @@ const section = document.getElementById('teamSection');
       { name: 'Harshit Gupta', role: 'Production Lead', group: 'Teams', year: '2026', bio: 'Directing media coverage, stage production, and digital storytelling for Technovation.' }
     ];
 
+    const isLowEnd = isLowEndDevice();
+
     function makePortraitDataUrl(member, idx) {
+      const w = isLowEnd ? 378 : 567;
+      const h = isLowEnd ? 508 : 763;
+      const sc = w / 567;
       const c = document.createElement('canvas');
-      c.width = 567;
-      c.height = 763;
+      c.width = w;
+      c.height = h;
       const ctx = c.getContext('2d');
+      ctx.scale(sc, sc);
 
       // Warm archival cotton-bond card background
       ctx.fillStyle = '#fbf7ee';
@@ -208,8 +216,11 @@ const section = document.getElementById('teamSection');
     const smallMQ = window.matchMedia('(max-width: 819px), (orientation: portrait) and (max-width: 1100px), (orientation: landscape) and (max-height: 500px)');
     const reducedMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !isLowEnd,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.25 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.prepend(renderer.domElement);
 
@@ -223,11 +234,13 @@ const section = document.getElementById('teamSection');
     const H = 6.2;
 
     function makeWallTex(topCol, midCol, botCol, repeatX) {
-      const w = 512, h = 512;
+      const w = isLowEnd ? 256 : 512, h = isLowEnd ? 256 : 512;
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      const wainscotY = Math.round(h * (1 - 0.98 / H));
+      if (isLowEnd) ctx.scale(0.5, 0.5);
+      const lw = 512, lh = 512;
+      const wainscotY = Math.round(lh * (1 - 0.98 / H));
 
       // Upper coloured Venetian limewash plaster wall
       const g = ctx.createLinearGradient(0, 0, 0, wainscotY);
@@ -236,11 +249,12 @@ const section = document.getElementById('teamSection');
       g.addColorStop(0.85, botCol);
       g.addColorStop(1, topCol);
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, wainscotY);
+      ctx.fillRect(0, 0, lw, wainscotY);
 
       // Multi-layered limewash mineral clouds & brush texture
-      for (let i = 0; i < 680; i++) {
-        const px = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * w;
+      const cloudCount = isLowEnd ? 240 : 680;
+      for (let i = 0; i < cloudCount; i++) {
+        const px = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * lw;
         const py = ((Math.sin(i * 78.233) * 19341.123) % 1 + 1) % 1 * wainscotY;
         const rx = 18 + (i % 38);
         const ry = 10 + (i % 20);
@@ -253,8 +267,9 @@ const section = document.getElementById('teamSection');
       }
 
       // Fine stucco plaster grain
-      for (let i = 0; i < 1400; i++) {
-        const gx = ((Math.sin(i * 91.7) * 15731.7) % 1 + 1) % 1 * w;
+      const stuccoCount = isLowEnd ? 450 : 1400;
+      for (let i = 0; i < stuccoCount; i++) {
+        const gx = ((Math.sin(i * 91.7) * 15731.7) % 1 + 1) % 1 * lw;
         const gy = ((Math.sin(i * 37.3) * 28411.3) % 1 + 1) % 1 * wainscotY;
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.045)' : 'rgba(15, 12, 8, 0.05)';
         ctx.fillRect(gx, gy, 2, 2);
@@ -262,34 +277,34 @@ const section = document.getElementById('teamSection');
 
       // Crown cornice molding + brushed brass picture rail
       ctx.fillStyle = '#efe7d8';
-      ctx.fillRect(0, 0, w, 14);
+      ctx.fillRect(0, 0, lw, 14);
       ctx.fillStyle = 'rgba(25, 20, 14, 0.28)';
-      ctx.fillRect(0, 14, w, 5);
+      ctx.fillRect(0, 14, lw, 5);
       ctx.fillStyle = '#c8a366';
-      ctx.fillRect(0, 23, w, 3);
+      ctx.fillRect(0, 23, lw, 3);
       ctx.fillStyle = 'rgba(20, 14, 8, 0.22)';
-      ctx.fillRect(0, 26, w, 3);
+      ctx.fillRect(0, 26, lw, 3);
 
       // Limestone dado rail & shadow lip
       ctx.fillStyle = '#f2ebdd';
-      ctx.fillRect(0, wainscotY - 10, w, 11);
+      ctx.fillRect(0, wainscotY - 10, lw, 11);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.fillRect(0, wainscotY - 10, w, 2);
+      ctx.fillRect(0, wainscotY - 10, lw, 2);
       ctx.fillStyle = 'rgba(25, 20, 14, 0.28)';
-      ctx.fillRect(0, wainscotY + 1, w, 6);
+      ctx.fillRect(0, wainscotY + 1, lw, 6);
 
       // Lower warm limestone wainscoting
-      const wg = ctx.createLinearGradient(0, wainscotY + 1, 0, h - 18);
+      const wg = ctx.createLinearGradient(0, wainscotY + 1, 0, lh - 18);
       wg.addColorStop(0, '#e5dccb');
       wg.addColorStop(1, '#cfc2ad');
       ctx.fillStyle = wg;
-      ctx.fillRect(0, wainscotY + 4, w, h - wainscotY - 22);
+      ctx.fillRect(0, wainscotY + 4, lw, lh - wainscotY - 22);
 
       // Framed recessed wainscot paneling (2 panels per tile)
       const panelTop = wainscotY + 14;
-      const panelH = h - wainscotY - 40;
-      [20, w / 2 + 20].forEach((px) => {
-        const pw = w / 2 - 40;
+      const panelH = lh - wainscotY - 40;
+      [20, lw / 2 + 20].forEach((px) => {
+        const pw = lw / 2 - 40;
         ctx.strokeStyle = 'rgba(32, 24, 16, 0.18)';
         ctx.lineWidth = 3;
         ctx.strokeRect(px, panelTop, pw, panelH);
@@ -300,11 +315,11 @@ const section = document.getElementById('teamSection');
 
       // Warm bronze-walnut baseboard + floor contact AO
       ctx.fillStyle = '#534334';
-      ctx.fillRect(0, h - 18, w, 16);
+      ctx.fillRect(0, lh - 18, lw, 16);
       ctx.fillStyle = 'rgba(255, 240, 220, 0.16)';
-      ctx.fillRect(0, h - 18, w, 2);
+      ctx.fillRect(0, lh - 18, lw, 2);
       ctx.fillStyle = 'rgba(14, 10, 6, 0.42)';
-      ctx.fillRect(0, h - 4, w, 4);
+      ctx.fillRect(0, lh - 4, lw, 4);
 
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -314,8 +329,10 @@ const section = document.getElementById('teamSection');
     }
 
     // Outer wall: Deep Archival Olive-Sage; Inner pillar: Warm Terracotta Clay
+    const outerWallSegs = isLowEnd ? 72 : 160;
+    const innerPillarSegs = isLowEnd ? 56 : 120;
     const outerWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R, R, H, 160, 1, true),
+      new THREE.CylinderGeometry(R, R, H, outerWallSegs, 1, true),
       new THREE.MeshBasicMaterial({
         map: makeWallTex('#3f4f44', '#516457', '#3a493e', 14),
         side: THREE.BackSide
@@ -325,7 +342,7 @@ const section = document.getElementById('teamSection');
     scene.add(outerWall);
 
     const innerPillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(RIN, RIN, H, 120, 1, true),
+      new THREE.CylinderGeometry(RIN, RIN, H, innerPillarSegs, 1, true),
       new THREE.MeshBasicMaterial({
         map: makeWallTex('#9c563f', '#b3674d', '#8e4c37', 10),
         side: THREE.FrontSide
@@ -335,9 +352,11 @@ const section = document.getElementById('teamSection');
     scene.add(innerPillar);
 
     // Honed travertine stone gallery floor with radial slab joints & wall AO
+    const floorSize = isLowEnd ? 512 : 1024;
     const floorCanvas = document.createElement('canvas');
-    floorCanvas.width = 1024; floorCanvas.height = 1024;
+    floorCanvas.width = floorSize; floorCanvas.height = floorSize;
     const fctx = floorCanvas.getContext('2d');
+    if (isLowEnd) fctx.scale(0.5, 0.5);
     const rInPx = 512 * (RIN / R);
     const fg = fctx.createRadialGradient(512, 512, rInPx, 512, 512, 512);
     fg.addColorStop(0, '#a89880');
@@ -367,15 +386,16 @@ const section = document.getElementById('teamSection');
     const floorTex = new THREE.CanvasTexture(floorCanvas);
     floorTex.colorSpace = THREE.SRGBColorSpace;
 
+    const circleSegs = isLowEnd ? 64 : 160;
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(R, 160),
+      new THREE.CircleGeometry(R, circleSegs),
       new THREE.MeshBasicMaterial({ map: floorTex })
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
     const ceiling = new THREE.Mesh(
-      new THREE.CircleGeometry(R, 160),
+      new THREE.CircleGeometry(R, circleSegs),
       new THREE.MeshBasicMaterial({ color: '#e9e2d5', side: THREE.BackSide })
     );
     ceiling.rotation.x = -Math.PI / 2;
@@ -439,7 +459,7 @@ const section = document.getElementById('teamSection');
     const PY = 1.95;
 
     function makeBentGlowGeo(rr, sign) {
-      const geo = new THREE.PlaneGeometry(1.75 * PW, 1.6 * PH, 32, 1);
+      const geo = new THREE.PlaneGeometry(1.75 * PW, 1.6 * PH, isLowEnd ? 12 : 32, 1);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
@@ -627,10 +647,12 @@ const section = document.getElementById('teamSection');
       return a;
     }
 
+    let needsRender = true;
     function startFocus(item) {
       focused = item;
       const to = getFocusPose(shortestAngle(item.angle, pose.th), item.isOuter);
       glide = { from: { ...pose }, to, start: performance.now(), dur: reducedMQ.matches ? 0 : 950, isStepBack: false };
+      needsRender = true;
       hintEl.innerHTML = '<div>Click the portrait to open bio</div><div>Esc or click away to step back</div>';
     }
 
@@ -642,12 +664,14 @@ const section = document.getElementById('teamSection');
       targetTh = backTh;
       const to = getWalkPose(backTh);
       glide = { from: { ...pose }, to, start: performance.now(), dur: reducedMQ.matches ? 0 : 950, isStepBack: true };
+      needsRender = true;
       hintEl.innerHTML = '<div>Drag or use ← → to walk round</div><div>Click a portrait to look closer</div>';
     }
 
     function stepSlot(dir) {
       if (focused) { stepBack(); return; }
       targetTh = (Math.round((targetTh - walkD) / STEP) - dir) * STEP + walkD;
+      needsRender = true;
     }
 
     prevBtn.addEventListener('click', () => stepSlot(-1));
@@ -688,9 +712,11 @@ const section = document.getElementById('teamSection');
           const sens = smallMQ.matches ? 0.0042 : 0.0022;
           const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
           targetTh = dragStartTh + delta * sens;
+          needsRender = true;
         }
         return;
       }
+      if (e.pointerType === 'touch') return;
       if (focused && !listEl.classList.contains('is-open') && !pageEl.classList.contains('is-open')) {
         const hit = hitAt(e.clientX, e.clientY);
         if (hit && hit.userData.memberIdx === focused.memberIdx && Math.abs(shortestAngle(hit.userData.angle, focused.angle)) < 0.01) {
@@ -749,6 +775,7 @@ const section = document.getElementById('teamSection');
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       walkD = getWalkOffset();
+      needsRender = true;
     }
     window.addEventListener('resize', resizeGallery);
     resizeGallery();
@@ -758,6 +785,7 @@ const section = document.getElementById('teamSection');
       const visObs = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           galleryVisible = entry.isIntersecting;
+          if (galleryVisible) needsRender = true;
         });
       }, { rootMargin: '120px 0px' });
       visObs.observe(section);
@@ -773,7 +801,9 @@ const section = document.getElementById('teamSection');
       const dt = Math.min(0.1, (now - lastT) / 1000);
       lastT = now;
 
+      let moving = false;
       if (glide) {
+        moving = true;
         const rawT = glide.dur === 0 ? 1 : Math.min(1, (now - glide.start) / glide.dur);
         const eTh = 1 - Math.pow(1 - rawT, 4);
         const eYaw = 1 - Math.pow(1 - rawT, 2);
@@ -786,14 +816,20 @@ const section = document.getElementById('teamSection');
         if (rawT >= 1) glide = null;
       } else if (!focused) {
         const wp = getWalkPose(targetTh);
-        const k = reducedMQ.matches ? 1 : 1 - Math.exp(-dt / 0.36);
-        pose.th += (wp.th - pose.th) * k;
-        pose.r += (wp.r - pose.r) * k;
-        pose.yaw += (wp.yaw - pose.yaw) * k;
-        pose.y += (wp.y - pose.y) * k;
-        pose.pitch += (wp.pitch - pose.pitch) * k;
+        const diff = Math.abs(wp.th - pose.th) + Math.abs(wp.r - pose.r) + Math.abs(wp.yaw - pose.yaw) + Math.abs(wp.y - pose.y) + Math.abs(wp.pitch - pose.pitch);
+        if (diff > 0.0004) {
+          moving = true;
+          const k = reducedMQ.matches ? 1 : 1 - Math.exp(-dt / 0.36);
+          pose.th += (wp.th - pose.th) * k;
+          pose.r += (wp.r - pose.r) * k;
+          pose.yaw += (wp.yaw - pose.yaw) * k;
+          pose.y += (wp.y - pose.y) * k;
+          pose.pitch += (wp.pitch - pose.pitch) * k;
+        }
       }
 
+      if (!moving && !needsRender) return;
+      needsRender = false;
       applyCamera(pose);
       renderer.render(scene, camera);
     }
