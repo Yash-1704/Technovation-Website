@@ -5,6 +5,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/**
+ * Initializes Lenis smooth scrolling synchronized on GSAP's single RAF ticker.
+ */
 export function initSmoothScroll() {
   const lenis = new Lenis({
     autoRaf: false,
