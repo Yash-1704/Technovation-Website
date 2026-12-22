@@ -43,9 +43,15 @@ const canvas = document.getElementById('origamiCanvas');
         ]);
       }
 
-      function paintPaperTexture() {
+      let lastFontKey = '';
+
+      function paintPaperTexture(fontRatio = 0.0584, trackingRatio = 0.00817) {
         const c = paperCanvas;
         const ctx = paperCtx;
+
+        const fontPx = Math.max(40, Math.round(c.width * fontRatio));
+        const tracking = c.width * trackingRatio;
+        lastFontKey = `${fontPx}:${tracking.toFixed(1)}`;
 
         // Base warm archival bond paper matching DOM #fbf7ee
         ctx.fillStyle = '#fbf7ee';
@@ -62,12 +68,11 @@ const canvas = document.getElementById('origamiCanvas');
         ctx.lineWidth = 4;
         ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
 
-        // Draw "TECHNOVATION" with exact matching weight (700), size (57px), and 0.14em tracking (~8px)
+        // Draw "TECHNOVATION" at exact DOM proportion so handoff has ZERO shrink/jump
         const label = 'TECHNOVATION';
-        ctx.font = '700 57px "IBM Plex Mono", monospace';
+        ctx.font = `700 ${fontPx}px "IBM Plex Mono", monospace`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        const tracking = 8.0;
         const widths = Array.from(label).map((ch) => ctx.measureText(ch).width);
         const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (label.length - 1);
         let curX = (c.width - totalW) * 0.5;
@@ -87,9 +92,10 @@ const canvas = document.getElementById('origamiCanvas');
       }
 
       let lastVisible = false;
-      paintPaperTexture();
+      let latestRatios = { fontRatio: 0.0584, trackingRatio: 0.00817 };
+      paintPaperTexture(latestRatios.fontRatio, latestRatios.trackingRatio);
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => paintPaperTexture());
+        document.fonts.ready.then(() => paintPaperTexture(latestRatios.fontRatio, latestRatios.trackingRatio));
       }
 
       // Procedural Bottom Zig-Zag Tear Alpha Mask (clean straight top/left/right, torn zig-zag teeth along bottom)
@@ -309,9 +315,25 @@ const canvas = document.getElementById('origamiCanvas');
         }
         lastVisible = true;
 
-        const { settleT: settleInput, fold1, fold2, fold3, fold4, flyT, paperMatch } = state;
-        const pmKey = paperMatch ? `${paperMatch.width.toFixed(1)}:${paperMatch.cx.toFixed(1)}:${paperMatch.cy.toFixed(1)}` : '';
-        const stateKey = `${(settleInput || 0).toFixed(4)}|${fold1.toFixed(4)}|${fold2.toFixed(4)}|${fold3.toFixed(4)}|${fold4.toFixed(4)}|${flyT.toFixed(4)}|${pmKey}`;
+        const { settleT: settleInput, fold1, fold2, fold3, fold4, flyT, paperMatch, flightPoint } = state;
+
+        // Keep 3D canvas font & tracking strictly locked to DOM .paper ratios (no shrink at handoff)
+        if (paperMatch && paperMatch.fontRatio > 0) {
+          latestRatios = {
+            fontRatio: paperMatch.fontRatio,
+            trackingRatio: paperMatch.trackingRatio
+          };
+          const fPx = Math.max(40, Math.round(paperCanvas.width * paperMatch.fontRatio));
+          const tr = paperCanvas.width * paperMatch.trackingRatio;
+          const nextFontKey = `${fPx}:${tr.toFixed(1)}`;
+          if (nextFontKey !== lastFontKey) {
+            paintPaperTexture(paperMatch.fontRatio, paperMatch.trackingRatio);
+          }
+        }
+
+        const fpKey = flightPoint ? `${flightPoint.x.toFixed(1)}:${flightPoint.y.toFixed(1)}:${flightPoint.angleRad.toFixed(3)}` : '';
+        const pmKey = paperMatch ? `${paperMatch.width.toFixed(1)}:${paperMatch.cx.toFixed(1)}:${paperMatch.cy.toFixed(1)}:${lastFontKey}` : '';
+        const stateKey = `${(settleInput || 0).toFixed(4)}|${fold1.toFixed(4)}|${fold2.toFixed(4)}|${fold3.toFixed(4)}|${fold4.toFixed(4)}|${flyT.toFixed(4)}|${pmKey}|${fpKey}`;
         if (stateKey === lastKey) return;
         lastKey = stateKey;
 
@@ -360,38 +382,62 @@ const canvas = document.getElementById('origamiCanvas');
         keelMatR.color.copy(whiteCol).lerp(keelShadeR, fold4);
         keyLight.intensity = 0.72 + foldActivity * 0.48;
 
-        // Keep entire sheet framed cleanly inside the viewport across all folds
+        // Keep sheet size consistent from DOM handoff through all 4 folds (no sudden shrink)
         const visibleWorldH = 2 * camera.position.z * Math.tan((camera.fov * Math.PI / 180) / 2);
         const pxToWorld = visibleWorldH / Math.max(1, window.innerHeight);
-        const targetRestScale = Math.min(0.82, (window.innerHeight * 0.56 * pxToWorld) / H, (window.innerWidth * 0.62 * pxToWorld) / W);
-        let handoffScale = targetRestScale;
+        const maxSafeScale = Math.min(0.88, (window.innerHeight * 0.68 * pxToWorld) / H, (window.innerWidth * 0.68 * pxToWorld) / W);
+        let handoffScale = maxSafeScale;
         let handoffX = 0;
         let handoffY = 0;
-        if (paperMatch && settleInput < 0.98) {
+        if (paperMatch) {
           handoffScale = (paperMatch.width * pxToWorld) / W;
           handoffX = (paperMatch.cx - window.innerWidth * 0.5) * pxToWorld;
           handoffY = -(paperMatch.cy - window.innerHeight * 0.5) * pxToWorld;
         }
+        const targetRestScale = Math.min(maxSafeScale, handoffScale);
         const settleT = settleInput || 0;
         const currentRestScale = handoffScale + settleT * (targetRestScale - handoffScale);
-        const baseScale = currentRestScale + fold4 * 0.14 - flyT * 0.68;
-        origamiRoot.scale.setScalar(Math.max(0.15, baseScale));
+        const baseScale = currentRestScale + fold4 * 0.08 - flyT * 0.52;
+        origamiRoot.scale.setScalar(Math.max(0.18, baseScale));
 
-        // Smooth flight trajectory
+        // Exact single-source-of-truth flight sync: plane locks pixel-for-pixel onto SVG launchTrailPath!
         const startX = handoffX * (1 - settleT);
         const startY = handoffY * (1 - settleT);
-        const flyX = startX + flyT * flyT * 4.9;
-        const flyY = startY + Math.sin(flyT * Math.PI * 0.7) * 1.1 + flyT * 2.4;
-        const flyZ = -flyT * 3.2;
-        origamiRoot.position.set(flyX, flyY, flyZ);
-
-        // Subtle 3D perspective tilt during folds 1-3 so every fold shows full 3D depth, then classic dart flight pose
+        const flyEase = flyT * flyT * (3 - 2 * flyT);
         const foldTilt = Math.min(1, fold1 * 1.4) * (1 - fold4);
-        origamiRoot.rotation.set(
-          -foldTilt * 0.24 - fold4 * 0.84 - flyT * 0.22,
-          foldTilt * 0.14 + fold4 * 0.46 + flyT * 0.30,
-          -fold4 * 0.56 - flyT * 0.22
-        );
+
+        if (flyT > 0.001 && flightPoint) {
+          const flyZ = -flyT * 1.1;
+          const camDist = camera.position.z - flyZ;
+          const visHAtZ = 2 * camDist * Math.tan((camera.fov * Math.PI / 180) / 2);
+          const pxToWorldAtZ = visHAtZ / Math.max(1, window.innerHeight);
+
+          // Exact world coords matching the trailing tip of the SVG dotted line
+          const trailWorldX = (flightPoint.x - window.innerWidth * 0.5) * pxToWorldAtZ;
+          const trailWorldY = -(flightPoint.y - window.innerHeight * 0.5) * pxToWorldAtZ;
+
+          // Push plane slightly forward along its tangent so the trail emerges right from the tail tip!
+          const noseOffset = 0.42 * Math.max(0.24, baseScale);
+          const forwardX = Math.cos(flightPoint.angleRad) * noseOffset;
+          const forwardY = Math.sin(flightPoint.angleRad) * noseOffset;
+
+          origamiRoot.position.set(trailWorldX + forwardX, trailWorldY + forwardY, flyZ);
+
+          // Orient dart nose straight along curve tangent (dart local nose points +Y)
+          const tangentZ = flightPoint.angleRad - Math.PI * 0.5;
+          origamiRoot.rotation.set(
+            -fold4 * 0.84 * (1 - flyEase * 0.65),
+            fold4 * 0.46 * (1 - flyEase * 0.72),
+            -fold4 * 0.56 * (1 - flyEase) + tangentZ * flyEase
+          );
+        } else {
+          origamiRoot.position.set(startX, startY, 0);
+          origamiRoot.rotation.set(
+            -foldTilt * 0.24 - fold4 * 0.84,
+            foldTilt * 0.14 + fold4 * 0.46,
+            -fold4 * 0.56
+          );
+        }
 
         renderer.render(scene, camera);
       };
