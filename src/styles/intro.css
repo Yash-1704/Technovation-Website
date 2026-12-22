@@ -17,15 +17,12 @@
       background: #e7dfd1;
     }
 
-    /* Warm textured desk wash */
+    /* Matte textured desk wash with left margin line */
     .stage-warmth {
       position: absolute;
       inset: 0;
       background:
-        /* Subtle classroom engineering notebook margin & drafting grid */
         linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.14) 74px, rgba(223, 90, 18, 0.14) 75px, transparent 75px),
-        repeating-linear-gradient(0deg, rgba(27, 24, 21, 0.032) 0px, rgba(27, 24, 21, 0.032) 1px, transparent 1px, transparent 36px),
-        repeating-linear-gradient(90deg, rgba(27, 24, 21, 0.024) 0px, rgba(27, 24, 21, 0.024) 1px, transparent 1px, transparent 36px),
         url('/assets/grain.webp') repeat,
         #e7dfd1;
       opacity: 1;

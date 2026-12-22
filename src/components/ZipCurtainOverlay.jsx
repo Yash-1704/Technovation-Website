@@ -10,11 +10,6 @@ export default function ZipCurtainOverlay() {
         aria-hidden="true"
       >
         <defs>
-          <pattern id="zipPaperPattern" width="36" height="36" patternUnits="userSpaceOnUse">
-            <rect id="zipPatRect" width="36" height="36" fill="#e7dfd1" />
-            <line id="zipPatLineH" x1="0" y1="36" x2="36" y2="36" stroke="rgba(27, 24, 21, 0.032)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-            <line id="zipPatLineV" x1="36" y1="0" x2="36" y2="36" stroke="rgba(27, 24, 21, 0.024)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          </pattern>
           <mask id="launchTrailMask">
             <path
               id="launchTrailReveal"
@@ -46,7 +41,7 @@ export default function ZipCurtainOverlay() {
           <path
             id="zipCurtainLeft"
             d="M -40 -400 L 700 -400 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1400 L -40 1400 Z"
-            fill="url(#zipPaperPattern)"
+            fill="#e7dfd1"
           />
           <path
             id="zipTapeLeft"
@@ -86,7 +81,7 @@ export default function ZipCurtainOverlay() {
           <path
             id="zipCurtainRight"
             d="M 700 -400 L 1040 -400 L 1040 1400 L 300 1400 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
-            fill="url(#zipPaperPattern)"
+            fill="#e7dfd1"
           />
           <path
             id="zipTapeRight"

@@ -5,10 +5,6 @@
 export function createZipGeometryController(els, isLowEnd) {
   const {
     zipSeamPath,
-    zipPaperPattern,
-    zipPatRect,
-    zipPatLineH,
-    zipPatLineV,
     zipShadowLeft,
     zipCurtainLeft,
     zipTapeLeft,
@@ -49,29 +45,6 @@ export function createZipGeometryController(els, isLowEnd) {
 
   return {
     seamLen,
-    syncPattern() {
-      if (!zipPaperPattern) return;
-      const vw = Math.max(320, window.innerWidth);
-      const vh = Math.max(320, window.innerHeight);
-      const pw = ((36 / vw) * 1000).toFixed(2);
-      const ph = ((36 / vh) * 1000).toFixed(2);
-      zipPaperPattern.setAttribute('width', pw);
-      zipPaperPattern.setAttribute('height', ph);
-      if (zipPatRect) {
-        zipPatRect.setAttribute('width', pw);
-        zipPatRect.setAttribute('height', ph);
-      }
-      if (zipPatLineH) {
-        zipPatLineH.setAttribute('y1', ph);
-        zipPatLineH.setAttribute('x2', pw);
-        zipPatLineH.setAttribute('y2', ph);
-      }
-      if (zipPatLineV) {
-        zipPatLineV.setAttribute('x1', pw);
-        zipPatLineV.setAttribute('x2', pw);
-        zipPatLineV.setAttribute('y2', ph);
-      }
-    },
     update(u, isPortrait) {
       if (!initialized) return;
       const key = u <= 0 ? '0' : `${u.toFixed(isLowEnd ? 3 : 4)}:${isPortrait ? 1 : 0}`;

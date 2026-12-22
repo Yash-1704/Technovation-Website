@@ -85,10 +85,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   const zipGeom = createZipGeometryController({
     zipSeamPath,
-    zipPaperPattern: document.getElementById('zipPaperPattern'),
-    zipPatRect: document.getElementById('zipPatRect'),
-    zipPatLineH: document.getElementById('zipPatLineH'),
-    zipPatLineV: document.getElementById('zipPatLineV'),
     zipShadowLeft,
     zipCurtainLeft: document.getElementById('zipCurtainLeft'),
     zipTapeLeft,
@@ -98,7 +94,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     zipTapeRight,
     zipTeethRight,
   }, lowEnd);
-  zipGeom.syncPattern();
 
   let cachedRunwayMaxW = 680;
   let cachedTWidth = 64;
@@ -259,7 +254,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cachedTrackTop = track.offsetTop;
     cachedPaperMatch = null;
     lastPaperMatchP = -1;
-    zipGeom.syncPattern();
     measureRunway();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
