@@ -18,10 +18,6 @@
     .team-section .team-hint {
       will-change: transform, opacity;
     }
-    .team-section.is-in-view .team-caption { transition-delay: 0.14s; }
-    .team-section.is-in-view .team-arrows { transition-delay: 0.22s; }
-    .team-section.is-in-view .team-toggle { transition-delay: 0.28s; }
-    .team-section.is-in-view .team-hint { transition-delay: 0.34s; }
 
     /* ============================================================
        MEET THE TEAM — 3D CURVED ARCHIVAL GALLERY (TECHNOVATION VIBE)
@@ -91,18 +87,30 @@
       gap: 8px;
     }
 
+    .team-arrows .tv-pill,
+    .team-toggle .tv-pill,
+    .team-headline-row .tv-pill {
+      border: 1.5px solid #23211f;
+      box-shadow:
+        0 3px 0 #23211f,
+        3px 8px 16px -3px rgba(27, 24, 21, 0.28);
+    }
+
     .team-hint {
       position: absolute;
       right: clamp(20px, calc(28 * var(--tm-u)), 40px);
-      bottom: clamp(72px, calc(82 * var(--tm-u)), 96px);
+      bottom: clamp(78px, calc(88 * var(--tm-u)), 104px);
       text-align: right;
       font-family: var(--tm-mono);
       font-size: 11px;
       letter-spacing: 0.04em;
       line-height: 1.55;
       color: var(--tm-ink);
-      background: rgba(255, 250, 244, 0.92);
-      border: 1.5px solid rgba(35, 33, 31, 0.2);
+      background: #fffaf4;
+      border: 1.5px solid #23211f;
+      box-shadow:
+        0 3px 0 #23211f,
+        3px 10px 20px -4px rgba(27, 24, 21, 0.28);
       padding: 7px 12px;
       border-radius: 10px;
       pointer-events: none;
@@ -111,7 +119,7 @@
     .team-toggle {
       position: absolute;
       right: clamp(20px, calc(28 * var(--tm-u)), 40px);
-      bottom: clamp(22px, calc(30 * var(--tm-u)), 40px);
+      bottom: clamp(26px, calc(34 * var(--tm-u)), 42px);
       display: inline-flex;
       gap: 8px;
     }
@@ -131,7 +139,7 @@
     .team-caption {
       position: absolute;
       left: clamp(20px, calc(28 * var(--tm-u)), 40px);
-      bottom: clamp(22px, calc(30 * var(--tm-u)), 40px);
+      bottom: clamp(26px, calc(34 * var(--tm-u)), 42px);
       pointer-events: none;
     }
 
@@ -260,12 +268,18 @@
       padding: 6px;
       margin-bottom: 12px;
       overflow: hidden;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+      box-shadow:
+        0 3px 0 #23211f,
+        4px 12px 22px -4px rgba(27, 24, 21, 0.26);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .team-card:hover .team-card-frame {
-      transform: translateY(-4px);
+      transform: translateY(-5px);
       border-color: #df5a12;
+      box-shadow:
+        0 4px 0 #df5a12,
+        6px 18px 30px -5px rgba(27, 24, 21, 0.30);
     }
 
     .team-card-frame img {
@@ -316,6 +330,9 @@
       border: 2px solid var(--tm-ink);
       padding: 8px;
       overflow: hidden;
+      box-shadow:
+        0 4px 0 #23211f,
+        8px 18px 32px -6px rgba(27, 24, 21, 0.28);
     }
 
     .team-page-portrait img {

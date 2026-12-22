@@ -44,34 +44,27 @@ const section = document.getElementById('teamSection');
     const isLowEnd = isLowEndDevice();
 
     function makePortraitDataUrl(member, idx) {
-      const w = isLowEnd ? 378 : 567;
-      const h = isLowEnd ? 508 : 763;
-      const sc = w / 567;
       const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.scale(sc, sc);
+      c.width = isLowEnd ? 378 : 567;
+      c.height = isLowEnd ? 508 : 763;
+      drawPortraitToCanvas(c, member, idx);
+      return c.toDataURL('image/png');
+    }
 
-      // Warm archival cotton-bond card background
+    function drawPortraitToCanvas(c, member, idx) {
+      const w = c.width;
+      const sc = w / 567;
+      const ctx = c.getContext('2d');
+      ctx.save();
+      ctx.setTransform(sc, 0, 0, sc, 0, 0);
       ctx.fillStyle = '#fffaf4';
       ctx.fillRect(0, 0, 567, 763);
-
-      // Subtle paper vignette
-      const g = ctx.createRadialGradient(283, 320, 80, 283, 380, 480);
-      g.addColorStop(0, 'rgba(255,255,255,0.48)');
-      g.addColorStop(1, 'rgba(218,205,184,0.32)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 567, 763);
-
-      // Crisp mat border
-      ctx.strokeStyle = 'rgba(35, 33, 31, 0.2)';
+      ctx.strokeStyle = 'rgba(35, 33, 31, 0.28)';
       ctx.lineWidth = 2;
       ctx.strokeRect(28, 28, 511, 707);
 
-      // Top index & group label
       const num = String(idx + 1).padStart(2, '0');
-      ctx.fillStyle = 'rgba(35, 33, 31, 0.52)';
+      ctx.fillStyle = 'rgba(35, 33, 31, 0.56)';
       ctx.font = '500 17px "IBM Plex Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(num, 54, 70);
@@ -79,16 +72,14 @@ const section = document.getElementById('teamSection');
       ctx.fillStyle = '#df5a12';
       ctx.fillText(member.group.toUpperCase(), 513, 70);
 
-      // Portrait frame area with beveled archival mat
-      ctx.fillStyle = '#efe5d4';
+      ctx.fillStyle = '#eae2d3';
       ctx.fillRect(54, 98, 459, 396);
-      // Inner mat bevel shadow (top & left) and highlight (bottom & right)
-      ctx.strokeStyle = 'rgba(35, 33, 31, 0.24)';
+      ctx.strokeStyle = 'rgba(35, 33, 31, 0.34)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(54, 494); ctx.lineTo(54, 98); ctx.lineTo(513, 98);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 252, 246, 0.78)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(513, 98); ctx.lineTo(513, 494); ctx.lineTo(54, 494);
@@ -103,26 +94,24 @@ const section = document.getElementById('teamSection');
         .toUpperCase();
 
       ctx.fillStyle = '#23211f';
-      ctx.font = 'italic 400 136px "Instrument Serif", Georgia, serif';
+      ctx.font = 'italic 400 124px "Instrument Serif", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(initials, 283, 296);
 
-      // Member name & role in site typography
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#23211f';
-      ctx.font = '700 32px "Space Grotesk", sans-serif';
+      ctx.font = '700 31px "Space Grotesk", sans-serif';
       ctx.fillText(member.name, 283, 566);
 
       ctx.fillStyle = '#5a5045';
       ctx.font = 'italic 400 25px "Instrument Serif", Georgia, serif';
       ctx.fillText(member.role, 283, 608);
 
-      ctx.fillStyle = 'rgba(35, 33, 31, 0.5)';
+      ctx.fillStyle = 'rgba(35, 33, 31, 0.56)';
       ctx.font = '500 15px "IBM Plex Mono", monospace';
       ctx.fillText(member.year, 283, 676);
-
-      return c.toDataURL('image/png');
+      ctx.restore();
     }
 
     TEAM_MEMBERS.forEach((m, i) => {
@@ -226,7 +215,7 @@ const section = document.getElementById('teamSection');
     const RIN = 12.2;
     const H = 6.2;
 
-    function makeWallTex(topCol, midCol, botCol, repeatX) {
+    function makeWallTex(baseCol, repeatX) {
       const w = isLowEnd ? 256 : 512, h = isLowEnd ? 256 : 512;
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
@@ -235,83 +224,62 @@ const section = document.getElementById('teamSection');
       const lw = 512, lh = 512;
       const wainscotY = Math.round(lh * (1 - 0.98 / H));
 
-      // Upper coloured Venetian limewash plaster wall
-      const g = ctx.createLinearGradient(0, 0, 0, wainscotY);
-      g.addColorStop(0, topCol);
-      g.addColorStop(0.32, midCol);
-      g.addColorStop(0.85, botCol);
-      g.addColorStop(1, topCol);
-      ctx.fillStyle = g;
+      // Crisp, flat matte architectural wall (no blotchy gradients or procedural ovals)
+      ctx.fillStyle = baseCol;
       ctx.fillRect(0, 0, lw, wainscotY);
 
-      // Multi-layered limewash mineral clouds & brush texture
-      const cloudCount = isLowEnd ? 240 : 680;
-      for (let i = 0; i < cloudCount; i++) {
-        const px = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * lw;
-        const py = ((Math.sin(i * 78.233) * 19341.123) % 1 + 1) % 1 * wainscotY;
-        const rx = 18 + (i % 38);
-        const ry = 10 + (i % 20);
-        ctx.fillStyle = i % 3 === 0
-          ? 'rgba(255, 246, 228, 0.032)'
-          : (i % 3 === 1 ? 'rgba(18, 14, 10, 0.036)' : 'rgba(255, 238, 210, 0.018)');
-        ctx.beginPath();
-        ctx.ellipse(px, py, rx, ry, (i % 7) * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Fine stucco plaster grain
-      const stuccoCount = isLowEnd ? 450 : 1400;
-      for (let i = 0; i < stuccoCount; i++) {
+      // Fine tactile paper grain matching website texture
+      const grainCount = isLowEnd ? 500 : 1200;
+      for (let i = 0; i < grainCount; i++) {
         const gx = ((Math.sin(i * 91.7) * 15731.7) % 1 + 1) % 1 * lw;
         const gy = ((Math.sin(i * 37.3) * 28411.3) % 1 + 1) % 1 * wainscotY;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.045)' : 'rgba(15, 12, 8, 0.05)';
-        ctx.fillRect(gx, gy, 2, 2);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.032)' : 'rgba(20, 16, 12, 0.032)';
+        ctx.fillRect(gx, gy, 1.5, 1.5);
       }
 
-      // Crown cornice molding + brushed brass picture rail
-      ctx.fillStyle = '#efe7d8';
+      // Architectural cornice molding + dark ink shadow lip + subtle trim
+      ctx.fillStyle = '#efe8db';
       ctx.fillRect(0, 0, lw, 14);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.28)';
-      ctx.fillRect(0, 14, lw, 5);
-      ctx.fillStyle = '#c8a366';
-      ctx.fillRect(0, 23, lw, 3);
-      ctx.fillStyle = 'rgba(20, 14, 8, 0.22)';
+      ctx.fillStyle = 'rgba(25, 20, 14, 0.34)';
+      ctx.fillRect(0, 14, lw, 6);
+      ctx.fillStyle = 'rgba(25, 20, 14, 0.14)';
+      ctx.fillRect(0, 20, lw, 6);
+      ctx.fillStyle = '#b9965b';
       ctx.fillRect(0, 26, lw, 3);
+      ctx.fillStyle = 'rgba(20, 14, 8, 0.24)';
+      ctx.fillRect(0, 29, lw, 4);
 
-      // Limestone dado rail & shadow lip
-      ctx.fillStyle = '#f2ebdd';
-      ctx.fillRect(0, wainscotY - 10, lw, 11);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.fillRect(0, wainscotY - 10, lw, 2);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.28)';
-      ctx.fillRect(0, wainscotY + 1, lw, 6);
+      // Crisp wainscoting dado rail + deep overhang drop shadow
+      ctx.fillStyle = '#f6f0e4';
+      ctx.fillRect(0, wainscotY - 11, lw, 11);
+      ctx.fillStyle = 'rgba(25, 20, 14, 0.38)';
+      ctx.fillRect(0, wainscotY, lw, 7);
+      ctx.fillStyle = 'rgba(25, 20, 14, 0.12)';
+      ctx.fillRect(0, wainscotY + 7, lw, 6);
 
-      // Lower warm limestone wainscoting
-      const wg = ctx.createLinearGradient(0, wainscotY + 1, 0, lh - 18);
-      wg.addColorStop(0, '#e5dccb');
-      wg.addColorStop(1, '#cfc2ad');
-      ctx.fillStyle = wg;
+      // Flat matte architectural wainscoting surface
+      ctx.fillStyle = '#ede5d6';
       ctx.fillRect(0, wainscotY + 4, lw, lh - wainscotY - 22);
 
-      // Framed recessed wainscot paneling (2 panels per tile)
-      const panelTop = wainscotY + 14;
-      const panelH = lh - wainscotY - 40;
+      // Sharp framed recessed wainscot panels with crisp shadow/highlight bevel
+      const panelTop = wainscotY + 15;
+      const panelH = lh - wainscotY - 42;
       [20, lw / 2 + 20].forEach((px) => {
         const pw = lw / 2 - 40;
-        ctx.strokeStyle = 'rgba(32, 24, 16, 0.18)';
+        ctx.strokeStyle = 'rgba(27, 24, 21, 0.24)';
         ctx.lineWidth = 3;
         ctx.strokeRect(px, panelTop, pw, panelH);
-        ctx.strokeStyle = 'rgba(255, 252, 245, 0.42)';
+        ctx.strokeStyle = 'rgba(255, 253, 248, 0.65)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(px + 3, panelTop + 3, pw - 6, panelH - 6);
+        ctx.strokeRect(px + 2, panelTop + 2, pw - 4, panelH - 4);
       });
 
-      // Warm bronze-walnut baseboard + floor contact AO
-      ctx.fillStyle = '#534334';
+      // Dark matte walnut baseboard + crisp floor contact shadow
+      ctx.fillStyle = '#2d2620';
       ctx.fillRect(0, lh - 18, lw, 16);
-      ctx.fillStyle = 'rgba(255, 240, 220, 0.16)';
+      ctx.fillStyle = 'rgba(255, 248, 236, 0.18)';
       ctx.fillRect(0, lh - 18, lw, 2);
-      ctx.fillStyle = 'rgba(14, 10, 6, 0.42)';
+      ctx.fillStyle = 'rgba(12, 9, 6, 0.56)';
       ctx.fillRect(0, lh - 4, lw, 4);
 
       const tex = new THREE.CanvasTexture(c);
@@ -321,13 +289,13 @@ const section = document.getElementById('teamSection');
       return tex;
     }
 
-    // Outer wall: Warm Studio Kraft-Beige Plaster; Inner pillar: Technovation Burnt Orange
+    // Outer wall: Matte Archival Plaster; Inner pillar: Solid Technovation Burnt Orange
     const outerWallSegs = isLowEnd ? 72 : 160;
     const innerPillarSegs = isLowEnd ? 56 : 120;
     const outerWall = new THREE.Mesh(
       new THREE.CylinderGeometry(R, R, H, outerWallSegs, 1, true),
       new THREE.MeshBasicMaterial({
-        map: makeWallTex('#d4c4ae', '#e0d2be', '#c9b8a1', 14),
+        map: makeWallTex('#ded5c5', 14),
         side: THREE.BackSide
       })
     );
@@ -337,31 +305,40 @@ const section = document.getElementById('teamSection');
     const innerPillar = new THREE.Mesh(
       new THREE.CylinderGeometry(RIN, RIN, H, innerPillarSegs, 1, true),
       new THREE.MeshBasicMaterial({
-        map: makeWallTex('#cc4d10', '#df5a12', '#b8420b', 10),
+        map: makeWallTex('#d95410', 10),
         side: THREE.FrontSide
       })
     );
     innerPillar.position.y = H / 2;
     scene.add(innerPillar);
 
-    // Warm matte sand studio floor matching site beige palette
+    // Flat matte #e7dfd1 floor with sharp baseboard AO & crisp architectural joint lines
     const floorSize = isLowEnd ? 512 : 1024;
     const floorCanvas = document.createElement('canvas');
     floorCanvas.width = floorSize; floorCanvas.height = floorSize;
     const fctx = floorCanvas.getContext('2d');
     if (isLowEnd) fctx.scale(0.5, 0.5);
     const rInPx = 512 * (RIN / R);
-    const fg = fctx.createRadialGradient(512, 512, rInPx, 512, 512, 512);
-    fg.addColorStop(0, '#c2b29b');
-    fg.addColorStop(0.08, '#dfd4c2');
-    fg.addColorStop(0.5, '#e7dfd1');
-    fg.addColorStop(0.92, '#dfd4c2');
-    fg.addColorStop(1, '#c2b29b');
-    fctx.fillStyle = fg;
+    fctx.fillStyle = '#e7dfd1';
     fctx.fillRect(0, 0, 1024, 1024);
 
-    // Subtle concentric & radial travertine tile seams
-    fctx.strokeStyle = 'rgba(65, 54, 42, 0.14)';
+    // Tight architectural contact shadows at inner pillar & outer wall seams
+    const innerAO = fctx.createRadialGradient(512, 512, rInPx, 512, 512, rInPx + 22);
+    innerAO.addColorStop(0, 'rgba(20, 16, 12, 0.34)');
+    innerAO.addColorStop(0.45, 'rgba(20, 16, 12, 0.12)');
+    innerAO.addColorStop(1, 'rgba(20, 16, 12, 0)');
+    fctx.fillStyle = innerAO;
+    fctx.fillRect(0, 0, 1024, 1024);
+
+    const outerAO = fctx.createRadialGradient(512, 512, 488, 512, 512, 512);
+    outerAO.addColorStop(0, 'rgba(20, 16, 12, 0)');
+    outerAO.addColorStop(0.55, 'rgba(20, 16, 12, 0.12)');
+    outerAO.addColorStop(1, 'rgba(20, 16, 12, 0.36)');
+    fctx.fillStyle = outerAO;
+    fctx.fillRect(0, 0, 1024, 1024);
+
+    // Clean subtle architectural floor seams
+    fctx.strokeStyle = 'rgba(35, 33, 31, 0.12)';
     fctx.lineWidth = 1.5;
     for (let ring = 1; ring <= 4; ring++) {
       const rr = rInPx + ((512 - rInPx) * ring) / 5;
@@ -389,48 +366,47 @@ const section = document.getElementById('teamSection');
 
     const ceiling = new THREE.Mesh(
       new THREE.CircleGeometry(R, circleSegs),
-      new THREE.MeshBasicMaterial({ color: '#e9e2d5', side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: '#ece5d8', side: THREE.BackSide })
     );
     ceiling.rotation.x = -Math.PI / 2;
     ceiling.position.y = H;
     scene.add(ceiling);
 
-    // Rich warm yellow-gold museum halogen picture-light cone
+    // Subtle crisp warm wash below fixture (no blurry saturated yellow blobs)
     const haloCanvas = document.createElement('canvas');
     haloCanvas.width = 256; haloCanvas.height = 512;
     const hctx = haloCanvas.getContext('2d');
     hctx.save();
     hctx.translate(128, 172);
-    hctx.scale(1, 1.48);
-    const hg = hctx.createRadialGradient(0, 0, 0, 0, 0, 134);
-    hg.addColorStop(0, 'rgba(255,228,138,0.98)');
-    hg.addColorStop(0.28, 'rgba(255,208,92,0.72)');
-    hg.addColorStop(0.62, 'rgba(246,182,66,0.28)');
-    hg.addColorStop(1, 'rgba(240,168,60,0)');
+    hctx.scale(1, 1.38);
+    const hg = hctx.createRadialGradient(0, 0, 0, 0, 0, 124);
+    hg.addColorStop(0, 'rgba(255, 250, 236, 0.44)');
+    hg.addColorStop(0.35, 'rgba(255, 242, 212, 0.16)');
+    hg.addColorStop(1, 'rgba(255, 242, 212, 0)');
     hctx.fillStyle = hg;
-    hctx.fillRect(-134, -200, 268, 440);
+    hctx.fillRect(-130, -180, 260, 400);
     hctx.restore();
     hctx.globalCompositeOperation = 'destination-in';
     const maskG = hctx.createLinearGradient(0, 0, 0, 512);
-    maskG.addColorStop(0, 'rgba(0,0,0,0.72)');
-    maskG.addColorStop(0.32, 'rgba(0,0,0,1)');
-    maskG.addColorStop(0.72, 'rgba(0,0,0,0.24)');
-    maskG.addColorStop(0.92, 'rgba(0,0,0,0)');
+    maskG.addColorStop(0, 'rgba(0,0,0,0.65)');
+    maskG.addColorStop(0.35, 'rgba(0,0,0,1)');
+    maskG.addColorStop(0.76, 'rgba(0,0,0,0.2)');
+    maskG.addColorStop(0.94, 'rgba(0,0,0,0)');
     hctx.fillStyle = maskG;
     hctx.fillRect(0, 0, 256, 512);
     const haloTex = new THREE.CanvasTexture(haloCanvas);
     haloTex.colorSpace = THREE.SRGBColorSpace;
 
-    // Deep multi-layer cast shadow behind frames on plaster wall
+    // Two-stage directional architectural shadow (sharp umbra + oblique penumbra)
     const shCanvas = document.createElement('canvas');
     shCanvas.width = 256; shCanvas.height = 256;
     const sctx = shCanvas.getContext('2d');
-    sctx.fillStyle = 'rgba(14, 10, 6, 0.42)';
-    sctx.filter = 'blur(18px)';
-    sctx.fillRect(30, 24, 196, 208);
-    sctx.fillStyle = 'rgba(10, 7, 4, 0.62)';
-    sctx.filter = 'blur(6px)';
-    sctx.fillRect(42, 34, 172, 188);
+    sctx.fillStyle = 'rgba(18, 14, 10, 0.34)';
+    sctx.filter = 'blur(14px)';
+    sctx.fillRect(40, 34, 184, 198);
+    sctx.fillStyle = 'rgba(12, 9, 6, 0.68)';
+    sctx.filter = 'blur(4px)';
+    sctx.fillRect(44, 34, 172, 188);
     sctx.filter = 'none';
     const shadowTex = new THREE.CanvasTexture(shCanvas);
 
@@ -451,8 +427,8 @@ const section = document.getElementById('teamSection');
     const PH = 1.36 * 763 / 567;
     const PY = 1.95;
 
-    function makeBentGlowGeo(rr, sign) {
-      const geo = new THREE.PlaneGeometry(1.75 * PW, 1.6 * PH, isLowEnd ? 12 : 32, 1);
+    function makeBentGeo(w, h, rr, sign) {
+      const geo = new THREE.PlaneGeometry(w, h, isLowEnd ? 12 : 32, 1);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
@@ -463,26 +439,31 @@ const section = document.getElementById('teamSection');
       return geo;
     }
 
-    const outerGlowGeo = makeBentGlowGeo(17.98, 1);
-    const innerGlowGeo = makeBentGlowGeo(12.22, -1);
+    const outerGlowGeo = makeBentGeo(1.75 * PW, 1.6 * PH, 17.98, 1);
+    const innerGlowGeo = makeBentGeo(1.75 * PW, 1.6 * PH, 12.22, -1);
+    const outerShadowGeo = makeBentGeo(1.44 * PW, 1.32 * PH, 17.97, 1);
+    const innerShadowGeo = makeBentGeo(1.44 * PW, 1.32 * PH, 12.23, -1);
     const glowMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, fog: true });
-    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+    const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, fog: true });
     const glassMat = new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, depthWrite: false });
-    const frameMat = new THREE.MeshBasicMaterial({ color: '#1f1914' });
-    const brassMat = new THREE.MeshBasicMaterial({ color: '#a88344' });
-    const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#ffe59c' });
+    const frameMat = new THREE.MeshBasicMaterial({ color: '#1b1815' });
+    const brassMat = new THREE.MeshBasicMaterial({ color: '#8f6e34' });
+    const lampBulbMat = new THREE.MeshBasicMaterial({ color: '#fff3cf' });
     const frameGeo = new THREE.BoxGeometry(PW + 0.09, PH + 0.09, 0.08);
     const lampBarGeo = new THREE.BoxGeometry(PW * 0.58, 0.038, 0.16);
     const lampArmGeo = new THREE.BoxGeometry(0.028, 0.028, 0.12);
     const lampBulbGeo = new THREE.BoxGeometry(PW * 0.5, 0.014, 0.06);
     const printGeo = new THREE.PlaneGeometry(PW, PH);
-    const shadowGeo = new THREE.PlaneGeometry(1.36 * PW, 1.28 * PH);
-    const labelGeo = new THREE.PlaneGeometry(0.92, 0.92 * 260 / 640);
+    const labelGeo = new THREE.PlaneGeometry(0.94, 0.94 * 260 / 640);
 
-    const loader = new THREE.TextureLoader();
-    const memberTextures = TEAM_MEMBERS.map((m) => {
-      const tex = loader.load(m.photo);
+    const memberTextures = TEAM_MEMBERS.map((m, i) => {
+      const tex = new THREE.Texture(document.createElement('canvas'));
+      const c = tex.image;
+      c.width = isLowEnd ? 378 : 567;
+      c.height = isLowEnd ? 508 : 763;
+      drawPortraitToCanvas(c, m, i);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
       return tex;
     });
 
@@ -492,24 +473,36 @@ const section = document.getElementById('teamSection');
       const ctx = c.getContext('2d');
       const draw = () => {
         ctx.clearRect(0, 0, 640, 260);
-        ctx.fillStyle = '#1b1815';
-        ctx.font = '500 54px Newsreader, Georgia, serif';
-        ctx.fillText(member.name, 30, 82);
+        ctx.fillStyle = '#23211f';
+        ctx.font = '700 46px "Space Grotesk", sans-serif';
+        ctx.fillText(member.name, 28, 80);
         ctx.fillStyle = '#5a5045';
-        ctx.font = 'italic 400 46px Newsreader, Georgia, serif';
-        ctx.fillText(member.role, 30, 148);
-        ctx.fillStyle = 'rgba(27,24,21,0.62)';
-        ctx.font = '400 28px "DM Mono", monospace';
-        ctx.fillText(`${member.year} · ${member.group.toUpperCase()}`, 30, 212);
+        ctx.font = 'italic 400 42px "Instrument Serif", Georgia, serif';
+        ctx.fillText(member.role, 28, 144);
+        ctx.fillStyle = '#df5a12';
+        ctx.font = '500 24px "IBM Plex Mono", monospace';
+        ctx.fillText(`${member.year} · ${member.group.toUpperCase()}`, 28, 206);
       };
       draw();
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
-      document.fonts.ready.then(() => { draw(); tex.needsUpdate = true; });
-      return tex;
+      return { tex, draw };
     }
 
-    const labelTextures = TEAM_MEMBERS.map(makeLabelTex);
+    const labelRecords = TEAM_MEMBERS.map(makeLabelTex);
+    const labelTextures = labelRecords.map((r) => r.tex);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        memberTextures.forEach((tex, i) => {
+          drawPortraitToCanvas(tex.image, TEAM_MEMBERS[i], i);
+          tex.needsUpdate = true;
+          TEAM_MEMBERS[i].photo = tex.image.toDataURL('image/png');
+        });
+        labelRecords.forEach((r) => { r.draw(); r.tex.needsUpdate = true; });
+        renderGrid();
+        needsRender = true;
+      });
+    }
     const hitMeshes = [];
 
     function addPrint(angle, radius, isOuter, memberIdx) {
@@ -522,11 +515,12 @@ const section = document.getElementById('teamSection');
       }
 
       const glow = new THREE.Mesh(isOuter ? outerGlowGeo : innerGlowGeo, glowMat);
-      glow.position.set(0, PY + 0.276 * PH, 0.005);
+      glow.position.set(0, PY + 0.276 * PH, 0.004);
       g.add(glow);
 
-      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-      shadow.position.set(-0.07, PY - 0.08, 0.01);
+      // Curved wall drop shadow flush ahead of cylinder wall surface (no Z-clipping)
+      const shadow = new THREE.Mesh(isOuter ? outerShadowGeo : innerShadowGeo, shadowMat);
+      shadow.position.set(0.055, PY - 0.085, isOuter ? 0.022 : -0.022);
       g.add(shadow);
 
       const frame = new THREE.Mesh(frameGeo, frameMat);
@@ -757,7 +751,11 @@ const section = document.getElementById('teamSection');
         if (pageEl.classList.contains('is-open')) closeMemberPage();
         else if (listEl.classList.contains('is-open')) closeList();
         else if (focused) stepBack();
+        return;
       }
+      if (!galleryVisible || listEl.classList.contains('is-open') || pageEl.classList.contains('is-open')) return;
+      if (e.key === 'ArrowLeft') stepSlot(-1);
+      else if (e.key === 'ArrowRight') stepSlot(1);
     });
 
     function resizeGallery() {
