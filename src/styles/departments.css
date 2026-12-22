@@ -180,21 +180,23 @@
       will-change: transform, opacity;
     }
 
-    /* Full-Page Department Spread (Site typography: Space Grotesk + Instrument Serif) */
+    /* Full-Page Pop-Art Comic Spread (No Images Inside Panels) */
     .dept-page {
       position: fixed;
       inset: 0;
-      width: 100vw;
+      width: 100%;
       height: 100dvh;
+      box-sizing: border-box;
       z-index: 90;
       background:
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.16) 74px, rgba(223, 90, 18, 0.16) 75px, transparent 75px),
+        radial-gradient(rgba(35, 33, 31, 0.06) 1px, transparent 1px) 0 0 / 18px 18px,
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
+        #f2ebd9;
       color: #23211f;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      padding: clamp(22px, 4vh, 44px) clamp(20px, 6.5vw, 108px) clamp(48px, 8vh, 84px);
+      padding: clamp(14px, 2.2vh, 24px) clamp(18px, 4vw, 48px) clamp(20px, 3vh, 32px);
       display: flex;
       flex-direction: column;
       animation: deptPageReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -214,7 +216,7 @@
     @keyframes deptPageItemIn {
       from {
         opacity: 0;
-        transform: translate3d(0, 20px, 0);
+        transform: translate3d(0, 14px, 0);
       }
       to {
         opacity: 1;
@@ -228,18 +230,24 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      animation: deptPageItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+      animation: deptPageItemIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+
+    .dept-page-topbar .tv-pill,
+    .dept-pop-footer .tv-pill {
+      border: 1.5px solid #23211f;
+      box-shadow:
+        0 3px 0 #23211f,
+        2px 7px 14px -3px rgba(27, 24, 21, 0.22);
     }
 
     .dept-page-spread {
       width: 100%;
-      max-width: 1060px;
-      margin: 0 auto;
+      max-width: 1120px;
+      margin: auto;
       display: flex;
       flex-direction: column;
-      flex: 1 0 auto;
-      justify-content: flex-start;
-      gap: clamp(24px, 4vh, 44px);
+      gap: clamp(12px, 2vh, 20px);
     }
 
     .dept-page-bar-left,
@@ -250,69 +258,247 @@
     }
 
     .dept-page-index {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: #5a5045;
-      padding: 0 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #23211f;
+      background: #f5c36c;
+      border: 2px solid #23211f;
+      box-shadow: 2px 2px 0 #23211f;
+      padding: 4px 12px;
+      border-radius: 6px;
     }
 
-    .dept-page-article {
-      max-width: 740px;
-      margin: auto 0;
-      padding: 8px 0 24px;
+    .dept-pop-canvas {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(14px, 2.2vh, 22px);
+      padding: clamp(6px, 1vh, 14px) 0 0;
+    }
+
+    .dept-pop-sidestamp {
+      position: fixed;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      transform-origin: center center;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(35, 33, 31, 0.56);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .dept-pop-stage {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .dept-pop-ornament {
+      position: absolute;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .dept-pop-star-a {
+      width: 30px;
+      height: 30px;
+      left: -24px;
+      top: 96px;
+      transform: rotate(-12deg);
+    }
+
+    .dept-pop-star-b {
+      width: 34px;
+      height: 34px;
+      right: -28px;
+      bottom: 84px;
+      transform: rotate(10deg);
+    }
+
+    .dept-pop-burst {
+      width: 36px;
+      height: 26px;
+      right: -34px;
+      bottom: 138px;
+    }
+
+    /* 2x2 Pattern-Matted Comic Grid with Centered Bridging Title */
+    .dept-pop-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 20px;
+      align-items: stretch;
+    }
+
+    .dept-pop-frame {
+      position: relative;
+      padding: 16px 16px 18px;
+      border: 2.5px solid #23211f;
+      box-shadow: 5px 5px 0 #23211f;
+      display: flex;
+      animation: deptPageItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* 4 Distinct Warm Retro Comic Halftone / Polka-Dot Frame Mats */
+    .dept-pop-frame--1 {
+      background:
+        radial-gradient(rgba(35, 33, 31, 0.16) 1.5px, transparent 1.5px) 0 0 / 8px 8px,
+        #df5a12;
+      animation-delay: 0.08s;
+    }
+
+    .dept-pop-frame--2 {
+      background:
+        radial-gradient(#23211f 2.2px, transparent 2.2px) 0 0 / 12px 12px,
+        #f2bf42;
+      animation-delay: 0.14s;
+    }
+
+    .dept-pop-frame--3 {
+      background:
+        radial-gradient(#b5341b 3.5px, transparent 3.5px) 0 0 / 15px 15px,
+        #f39a7d;
+      animation-delay: 0.20s;
+    }
+
+    .dept-pop-frame--4 {
+      background:
+        repeating-linear-gradient(-45deg, rgba(35, 33, 31, 0.12) 0 2px, transparent 2px 9px),
+        #6aa38d;
+      animation-delay: 0.26s;
+    }
+
+    /* Top panels pad bottom edge; bottom panels pad top edge so centered title never touches text */
+    .dept-pop-frame--1 .dept-pop-inner,
+    .dept-pop-frame--2 .dept-pop-inner {
+      padding-bottom: 24px;
+    }
+
+    .dept-pop-frame--3 .dept-pop-inner,
+    .dept-pop-frame--4 .dept-pop-inner {
+      padding-top: 24px;
+    }
+
+    .dept-pop-inner {
+      width: 100%;
+      background: #fffaf4;
+      border: 2px solid #23211f;
+      padding: 16px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dept-pop-tag {
+      align-self: flex-start;
+      background: #fffaf4;
+      border: 1.8px solid #23211f;
+      box-shadow: 2px 2px 0 #23211f;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #23211f;
+    }
+
+    .dept-pop-panel-title {
+      margin: 4px 0 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(18px, 1.8vw, 23px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: #23211f;
+    }
+
+    .dept-pop-panel-body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(13px, 1.05vw, 14.8px);
+      line-height: 1.54;
+      color: #36302a;
+    }
+
+    /* Centered Bridging Comic Title across horizontal gutter */
+    .dept-pop-center-title {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-1.5deg);
+      z-index: 8;
+      pointer-events: none;
+      text-align: center;
+      background: #df5a12;
+      border: 3px solid #23211f;
+      box-shadow: 5px 5px 0 #23211f;
+      padding: 6px 24px 8px;
     }
 
     .dept-page-title {
       margin: 0;
-      font-family: var(--font-sans);
-      font-weight: 700;
-      font-size: clamp(46px, 8.2vw, 104px);
-      line-height: 0.94;
-      letter-spacing: -0.04em;
-      color: #23211f;
-      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+      font-family: 'Permanent Marker', var(--font-serif), cursive;
+      font-weight: 400;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #fff6e6;
+      white-space: nowrap;
+      text-shadow: 3px 3px 0 #23211f;
+    }
+
+    .dept-pop-footer {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      animation: deptPageItemIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
     }
 
     .dept-page-tagline {
-      margin: 22px 0 28px;
-      max-width: 34ch;
+      margin: 0;
+      max-width: 48ch;
       font-family: var(--font-serif);
       font-style: italic;
       font-weight: 400;
-      font-size: clamp(23px, 2.8vw, 34px);
+      font-size: clamp(19px, 2vw, 25px);
       line-height: 1.24;
       color: #23211f;
-      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
     }
 
-    .dept-page-prose {
+    .dept-pop-actions-row {
+      width: 100%;
       display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 28px;
-      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
-    }
-
-    .dept-page-intro {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: clamp(15.5px, 1.35vw, 18px);
-      line-height: 1.66;
-      color: #3a3530;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1.5px dashed rgba(35, 33, 31, 0.25);
     }
 
     .dept-page-meta {
-      margin: 0 0 28px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(35, 33, 31, 0.16);
-      font-family: var(--font-sans);
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-      color: #5a5045;
-      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #463e36;
     }
 
     .dept-page-actions {
@@ -320,7 +506,29 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+    }
+
+    /* Fixed bottom-right comic triangle corner accent matching reference */
+    .dept-pop-corner {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      width: 92px;
+      height: 92px;
+      background: #9f2d1b;
+      clip-path: polygon(100% 0, 0 100%, 100% 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 10px 10px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff6e6;
+      line-height: 1.25;
+      pointer-events: none;
     }
 
     @media (max-width: 900px) {
@@ -351,9 +559,37 @@
       }
       .dept-page {
         background:
+          radial-gradient(rgba(35, 33, 31, 0.05) 1px, transparent 1px) 0 0 / 16px 16px,
           url('/assets/grain.webp') repeat,
-          #e7dfd1;
-        padding: 20px 22px 44px;
+          #f2ebd9;
+        padding: 16px 16px 36px;
+      }
+      .dept-pop-sidestamp,
+      .dept-pop-ornament,
+      .dept-pop-corner {
+        display: none;
+      }
+      .dept-pop-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .dept-pop-center-title {
+        order: -1;
+        position: relative;
+        left: auto;
+        top: auto;
+        transform: rotate(-1deg);
+        align-self: center;
+        margin-bottom: 4px;
+      }
+      .dept-pop-frame--1 .dept-pop-inner,
+      .dept-pop-frame--2 .dept-pop-inner,
+      .dept-pop-frame--3 .dept-pop-inner,
+      .dept-pop-frame--4 .dept-pop-inner {
+        padding: 14px;
+      }
+      .dept-pop-actions-row {
+        justify-content: center;
       }
     }
 
@@ -386,39 +622,28 @@
         padding: 6px;
       }
       .dept-page {
-        padding: 16px 16px 36px;
+        padding: 14px 12px 32px;
       }
       .dept-page-spread {
-        gap: 24px;
+        gap: 12px;
       }
-      .dept-page-topbar {
-        gap: 8px;
-      }
-      .dept-page-spread {
-      width: 100%;
-      max-width: 1060px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      flex: 1 0 auto;
-      justify-content: space-between;
-      gap: clamp(28px, 5vh, 52px);
-    }
-
-    .dept-page-bar-left,
+      .dept-page-topbar,
+      .dept-page-bar-left,
       .dept-page-nav {
         gap: 6px;
       }
+      .dept-pop-frame {
+        padding: 10px;
+        box-shadow: 4px 4px 0 #23211f;
+      }
       .dept-page-title {
-        font-size: clamp(38px, 11.5vw, 56px);
+        font-size: clamp(24px, 8.5vw, 34px);
       }
       .dept-page-tagline {
-        font-size: 20px;
-        margin: 14px 0 20px;
+        font-size: 18px;
       }
       .dept-page-meta {
-        font-size: 13px;
-        margin-bottom: 22px;
+        font-size: 10.5px;
       }
     }
 
@@ -436,11 +661,8 @@
       .dept-name-box,
       .dept-page,
       .dept-page-topbar,
-      .dept-page-title,
-      .dept-page-tagline,
-      .dept-page-prose,
-      .dept-page-meta,
-      .dept-page-actions,
+      .dept-pop-frame,
+      .dept-pop-footer,
       .dept-art-wrap,
       .dept-art-img {
         animation: none;
