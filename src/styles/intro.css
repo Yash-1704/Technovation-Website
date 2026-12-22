@@ -946,6 +946,27 @@
       overflow: hidden;
     }
 
+    .dept-track {
+      position: relative;
+      height: 220vh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+    }
+
+    .dept-section {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      overflow: hidden;
+    }
+
     .team-section:not(.is-in-view) .team-gui,
     .team-pill {
       opacity: 0;

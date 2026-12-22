@@ -1,0 +1,409 @@
+    /* ============================================================
+       DEPARTMENTS — STAGGERED ANIME PILLAR ARCHIVE (INTRO PALETTE)
+       ============================================================ */
+    .dept-track {
+      position: relative;
+      z-index: 8;
+      width: 100%;
+      height: 220vh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+    }
+
+    .dept-section {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      color: #23211f;
+      padding: clamp(24px, 3.2vh, 40px) clamp(20px, 4vw, 56px) clamp(42px, 5.5vh, 66px);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .dept-shell {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      will-change: transform, opacity;
+    }
+
+    .dept-header {
+      margin-bottom: clamp(18px, 2.6vh, 28px);
+      transform: translate3d(0, var(--dept-head-y, 0px), 0);
+    }
+
+    .dept-heading {
+      margin: 0;
+      font-family: 'Permanent Marker', var(--font-serif), cursive;
+      font-weight: 400;
+      font-size: clamp(36px, 4.6vw, 56px);
+      line-height: 1;
+      letter-spacing: 0.01em;
+      color: #23211f;
+      will-change: transform, opacity;
+    }
+
+    .dept-pillars {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(16px, 2.2vw, 34px);
+      align-items: start;
+      padding-bottom: clamp(28px, 4vh, 46px);
+    }
+
+    .dept-item {
+      will-change: transform, opacity;
+    }
+
+    .dept-item.is-staggered {
+      margin-top: clamp(22px, 3.6vh, 40px);
+    }
+
+    .dept-card {
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+      transform: translate3d(0, var(--dept-drift-a, 0px), 0);
+      will-change: transform;
+    }
+
+    .dept-item.is-staggered .dept-card {
+      transform: translate3d(0, var(--dept-drift-b, 0px), 0);
+    }
+
+    .dept-card:focus-visible {
+      outline: 2px solid #df5a12;
+      outline-offset: 6px;
+    }
+
+    .dept-art-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(380px, 68vh, 700px);
+      background: #e7dfd1;
+      border: 1.5px solid rgba(35, 33, 31, 0.22);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+    }
+
+    .dept-art-clip {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .dept-art-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dept-card:hover .dept-art-wrap {
+      transform: translateY(-4px);
+      border-color: var(--dept-accent, #df5a12);
+    }
+
+    .dept-card:hover .dept-art-img {
+      transform: scale(1.03);
+    }
+
+    .dept-name-box {
+      position: absolute;
+      left: -7px;
+      bottom: -14px;
+      width: calc(100% + 14px);
+      margin: 0;
+      padding: 7px 8px;
+      background: #fffaf4;
+      border: 2px solid var(--dept-accent, #df5a12);
+      color: #23211f;
+      font-family: 'Permanent Marker', var(--font-serif), cursive;
+      font-weight: 400;
+      font-size: clamp(13px, 1.35vw, 19px);
+      line-height: 1.1;
+      text-align: center;
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    /* Full-Page Department Spread (Site typography: Space Grotesk + Instrument Serif) */
+    .dept-page {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 90;
+      background:
+        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.16) 74px, rgba(223, 90, 18, 0.16) 75px, transparent 75px),
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      color: #23211f;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(22px, 4vh, 44px) clamp(20px, 6.5vw, 108px) clamp(48px, 8vh, 84px);
+      display: flex;
+      flex-direction: column;
+      animation: deptPageReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes deptPageReveal {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes deptPageItemIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 20px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .dept-page-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      animation: deptPageItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+
+    .dept-page-spread {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      justify-content: flex-start;
+      gap: clamp(24px, 4vh, 44px);
+    }
+
+    .dept-page-bar-left,
+    .dept-page-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dept-page-index {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #5a5045;
+      padding: 0 4px;
+    }
+
+    .dept-page-article {
+      max-width: 740px;
+      margin: auto 0;
+      padding: 8px 0 24px;
+    }
+
+    .dept-page-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(46px, 8.2vw, 104px);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      color: #23211f;
+      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    }
+
+    .dept-page-tagline {
+      margin: 22px 0 28px;
+      max-width: 34ch;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(23px, 2.8vw, 34px);
+      line-height: 1.24;
+      color: #23211f;
+      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+    }
+
+    .dept-page-prose {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 28px;
+      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    }
+
+    .dept-page-intro {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(15.5px, 1.35vw, 18px);
+      line-height: 1.66;
+      color: #3a3530;
+    }
+
+    .dept-page-meta {
+      margin: 0 0 28px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(35, 33, 31, 0.16);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: #5a5045;
+      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+
+    .dept-page-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: deptPageItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+    }
+
+    @media (max-width: 900px) {
+      .dept-pillars {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 20px;
+        padding: 4px 12px 48px;
+        scrollbar-width: none;
+      }
+      .dept-pillars::-webkit-scrollbar {
+        display: none;
+      }
+      .dept-item {
+        flex: 0 0 176px;
+        scroll-snap-align: center;
+      }
+      .dept-item.is-staggered {
+        margin-top: 20px;
+      }
+      .dept-art-wrap {
+        height: clamp(340px, 58dvh, 480px);
+      }
+      .dept-name-box {
+        font-size: 15.5px;
+      }
+      .dept-page {
+        background:
+          url('/assets/grain.webp') repeat,
+          #e7dfd1;
+        padding: 20px 22px 44px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .dept-section {
+        padding: 28px 14px 40px;
+      }
+      .dept-header {
+        margin-bottom: 18px;
+      }
+      .dept-item {
+        flex: 0 0 164px;
+      }
+      .dept-item.is-staggered {
+        margin-top: 16px;
+      }
+      .dept-art-wrap {
+        height: clamp(330px, 58dvh, 450px);
+      }
+      .dept-name-box {
+        left: -4px;
+        width: calc(100% + 8px);
+        font-size: 13.5px;
+        padding: 6px;
+      }
+      .dept-page {
+        padding: 16px 16px 36px;
+      }
+      .dept-page-spread {
+        gap: 24px;
+      }
+      .dept-page-topbar {
+        gap: 8px;
+      }
+      .dept-page-spread {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      justify-content: space-between;
+      gap: clamp(28px, 5vh, 52px);
+    }
+
+    .dept-page-bar-left,
+      .dept-page-nav {
+        gap: 6px;
+      }
+      .dept-page-title {
+        font-size: clamp(38px, 11.5vw, 56px);
+      }
+      .dept-page-tagline {
+        font-size: 20px;
+        margin: 14px 0 20px;
+      }
+      .dept-page-meta {
+        font-size: 13px;
+        margin-bottom: 22px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dept-track {
+        height: auto;
+      }
+      .dept-section {
+        position: relative;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .dept-heading,
+      .dept-item,
+      .dept-name-box,
+      .dept-page,
+      .dept-page-topbar,
+      .dept-page-title,
+      .dept-page-tagline,
+      .dept-page-prose,
+      .dept-page-meta,
+      .dept-page-actions,
+      .dept-art-wrap,
+      .dept-art-img {
+        animation: none;
+        transition: none;
+      }
+      .dept-card,
+      .dept-item.is-staggered .dept-card {
+        transform: none;
+      }
+    }

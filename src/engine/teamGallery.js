@@ -1,12 +1,5 @@
 import '../styles/team.css';
 import * as THREE from 'three';
-import '@fontsource/dm-mono/latin-400.css';
-import '@fontsource/dm-mono/latin-500.css';
-import '@fontsource/newsreader/latin-400.css';
-import '@fontsource/newsreader/latin-500.css';
-import '@fontsource/newsreader/latin-400-italic.css';
-import '@fontsource/oswald/latin-500.css';
-import '@fontsource/oswald/latin-600.css';
 import { isLowEndDevice } from '../utils/device';
 
 export function initTeamGallery() {
@@ -61,25 +54,25 @@ const section = document.getElementById('teamSection');
       ctx.scale(sc, sc);
 
       // Warm archival cotton-bond card background
-      ctx.fillStyle = '#fbf7ee';
+      ctx.fillStyle = '#fffaf4';
       ctx.fillRect(0, 0, 567, 763);
 
       // Subtle paper vignette
       const g = ctx.createRadialGradient(283, 320, 80, 283, 380, 480);
-      g.addColorStop(0, 'rgba(255,255,255,0.45)');
-      g.addColorStop(1, 'rgba(195,178,150,0.34)');
+      g.addColorStop(0, 'rgba(255,255,255,0.48)');
+      g.addColorStop(1, 'rgba(218,205,184,0.32)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 567, 763);
 
       // Crisp mat border
-      ctx.strokeStyle = 'rgba(27, 24, 21, 0.18)';
+      ctx.strokeStyle = 'rgba(35, 33, 31, 0.2)';
       ctx.lineWidth = 2;
       ctx.strokeRect(28, 28, 511, 707);
 
       // Top index & group label
       const num = String(idx + 1).padStart(2, '0');
-      ctx.fillStyle = 'rgba(27, 24, 21, 0.45)';
-      ctx.font = '500 17px "DM Mono", monospace';
+      ctx.fillStyle = 'rgba(35, 33, 31, 0.52)';
+      ctx.font = '500 17px "IBM Plex Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(num, 54, 70);
       ctx.textAlign = 'right';
@@ -87,15 +80,15 @@ const section = document.getElementById('teamSection');
       ctx.fillText(member.group.toUpperCase(), 513, 70);
 
       // Portrait frame area with beveled archival mat
-      ctx.fillStyle = '#ece3d2';
+      ctx.fillStyle = '#efe5d4';
       ctx.fillRect(54, 98, 459, 396);
       // Inner mat bevel shadow (top & left) and highlight (bottom & right)
-      ctx.strokeStyle = 'rgba(27, 24, 21, 0.28)';
+      ctx.strokeStyle = 'rgba(35, 33, 31, 0.24)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(54, 494); ctx.lineTo(54, 98); ctx.lineTo(513, 98);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 252, 246, 0.72)';
+      ctx.strokeStyle = 'rgba(255, 252, 246, 0.78)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(513, 98); ctx.lineTo(513, 494); ctx.lineTo(54, 494);
@@ -109,24 +102,24 @@ const section = document.getElementById('teamSection');
         .join('')
         .toUpperCase();
 
-      ctx.fillStyle = 'rgba(27, 24, 21, 0.85)';
-      ctx.font = 'italic 400 136px "Instrument Serif", Newsreader, Georgia, serif';
+      ctx.fillStyle = '#23211f';
+      ctx.font = 'italic 400 136px "Instrument Serif", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(initials, 283, 296);
 
-      // Member name & role in editorial typography
+      // Member name & role in site typography
       ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#1b1815';
-      ctx.font = '500 34px Newsreader, Georgia, serif';
+      ctx.fillStyle = '#23211f';
+      ctx.font = '700 32px "Space Grotesk", sans-serif';
       ctx.fillText(member.name, 283, 566);
 
       ctx.fillStyle = '#5a5045';
-      ctx.font = 'italic 400 24px Newsreader, Georgia, serif';
+      ctx.font = 'italic 400 25px "Instrument Serif", Georgia, serif';
       ctx.fillText(member.role, 283, 608);
 
-      ctx.fillStyle = 'rgba(27, 24, 21, 0.48)';
-      ctx.font = '400 16px "DM Mono", monospace';
+      ctx.fillStyle = 'rgba(35, 33, 31, 0.5)';
+      ctx.font = '500 15px "IBM Plex Mono", monospace';
       ctx.fillText(member.year, 283, 676);
 
       return c.toDataURL('image/png');
@@ -225,8 +218,8 @@ const section = document.getElementById('teamSection');
     wrap.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#dad0c0');
-    scene.fog = new THREE.Fog('#dad0c0', 13, 48);
+    scene.background = new THREE.Color('#e7dfd1');
+    scene.fog = new THREE.Fog('#e7dfd1', 14, 48);
 
     const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
     const R = 18;
@@ -328,13 +321,13 @@ const section = document.getElementById('teamSection');
       return tex;
     }
 
-    // Outer wall: Deep Archival Olive-Sage; Inner pillar: Warm Terracotta Clay
+    // Outer wall: Warm Studio Kraft-Beige Plaster; Inner pillar: Technovation Burnt Orange
     const outerWallSegs = isLowEnd ? 72 : 160;
     const innerPillarSegs = isLowEnd ? 56 : 120;
     const outerWall = new THREE.Mesh(
       new THREE.CylinderGeometry(R, R, H, outerWallSegs, 1, true),
       new THREE.MeshBasicMaterial({
-        map: makeWallTex('#3f4f44', '#516457', '#3a493e', 14),
+        map: makeWallTex('#d4c4ae', '#e0d2be', '#c9b8a1', 14),
         side: THREE.BackSide
       })
     );
@@ -344,14 +337,14 @@ const section = document.getElementById('teamSection');
     const innerPillar = new THREE.Mesh(
       new THREE.CylinderGeometry(RIN, RIN, H, innerPillarSegs, 1, true),
       new THREE.MeshBasicMaterial({
-        map: makeWallTex('#9c563f', '#b3674d', '#8e4c37', 10),
+        map: makeWallTex('#cc4d10', '#df5a12', '#b8420b', 10),
         side: THREE.FrontSide
       })
     );
     innerPillar.position.y = H / 2;
     scene.add(innerPillar);
 
-    // Honed travertine stone gallery floor with radial slab joints & wall AO
+    // Warm matte sand studio floor matching site beige palette
     const floorSize = isLowEnd ? 512 : 1024;
     const floorCanvas = document.createElement('canvas');
     floorCanvas.width = floorSize; floorCanvas.height = floorSize;
@@ -359,11 +352,11 @@ const section = document.getElementById('teamSection');
     if (isLowEnd) fctx.scale(0.5, 0.5);
     const rInPx = 512 * (RIN / R);
     const fg = fctx.createRadialGradient(512, 512, rInPx, 512, 512, 512);
-    fg.addColorStop(0, '#a89880');
-    fg.addColorStop(0.08, '#c8bba6');
-    fg.addColorStop(0.5, '#d8cebc');
-    fg.addColorStop(0.92, '#c8bba6');
-    fg.addColorStop(1, '#a5947c');
+    fg.addColorStop(0, '#c2b29b');
+    fg.addColorStop(0.08, '#dfd4c2');
+    fg.addColorStop(0.5, '#e7dfd1');
+    fg.addColorStop(0.92, '#dfd4c2');
+    fg.addColorStop(1, '#c2b29b');
     fctx.fillStyle = fg;
     fctx.fillRect(0, 0, 1024, 1024);
 
