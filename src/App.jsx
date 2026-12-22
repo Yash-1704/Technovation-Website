@@ -3,6 +3,7 @@ import SoundHud from './components/SoundHud.jsx';
 import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
+import DepartmentsSection from './components/DepartmentsSection.jsx';
 import TeamSection from './components/TeamSection.jsx';
 
 export default function App() {
@@ -120,6 +121,7 @@ export default function App() {
           </div>
         </section>
 
+        <DepartmentsSection />
         <TeamSection />
       </main>
     </>

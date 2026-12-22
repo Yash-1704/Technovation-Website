@@ -1,4 +1,6 @@
 import '../styles/hero.css';
+import '../styles/departments.css';
+import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/instrument-serif/latin-400.css';
@@ -67,6 +69,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
   const tvShellEl = mainSiteEl ? mainSiteEl.querySelector('.tv-shell') : null;
+  const tvBannerWrap = mainSiteEl ? mainSiteEl.querySelector('.tv-banner-wrap') : null;
   const typedOutput = document.getElementById('typedOutput');
   const cursor = document.getElementById('cursor');
   const scrollCue = document.getElementById('scrollCue');
@@ -543,21 +546,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const mainVisible = curtainInT > 0.15;
     if (mainSiteEl && (mainVisible || lastMainVisible)) {
       lastMainVisible = mainVisible;
-      const overScroll = scrollY - (cachedTrackTop + scrollable);
-      const exitScrollT = overScroll > 0 ? clamp(overScroll / (vh * 0.75), 0, 1) : 0;
-      mainSiteEl.style.opacity = mainVisible ? '1' : '0';
+      if (!mainVisible || currentExitT <= 0.001) {
+        mainSiteEl.style.opacity = mainVisible ? '1' : '0';
+      }
       mainSiteEl.style.clipPath = 'none';
       mainSiteEl.style.pointerEvents = partT > 0.45 ? 'auto' : 'none';
       mainSiteEl.classList.toggle('is-revealed', unzipSweepT > 0.06);
 
       if (mainVisible) {
-        if (tvShellEl) {
+        if (tvShellEl && currentExitT <= 0.001) {
           const revealY = (1 - heroRevealT) * 16;
           const revealScale = 0.962 + heroRevealT * 0.038;
-          const finalY = revealY - exitScrollT * 28;
-          const finalScale = revealScale * (1 - exitScrollT * 0.03);
-          tvShellEl.style.transform = `translate3d(0, ${finalY.toFixed(2)}px, 0) scale(${finalScale.toFixed(4)})`;
-          tvShellEl.style.opacity = (1 - exitScrollT * 0.65).toFixed(3);
+          tvShellEl.style.transform = `translate3d(0, ${revealY.toFixed(2)}px, 0) scale(${revealScale.toFixed(4)})`;
+          tvShellEl.style.opacity = '1';
+        }
+        if (tvBannerWrap && currentExitT <= 0.001) {
+          tvBannerWrap.style.transform = '';
         }
 
         const targetBarScale = clamp(cachedTWidth / Math.max(1, cachedRunwayMaxW), 0.05, 0.22);
@@ -592,6 +596,35 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
   }
 
+  let currentExitT = 0;
+  function applyHeroExit(t) {
+    currentExitT = clamp(t, 0, 1);
+    if (!mainSiteEl) return;
+    const eased = easeOutCubic(currentExitT);
+    const fadeOut = 1 - smoothstep(0.02, 0.56, currentExitT);
+    if (tvShellEl) {
+      if (currentExitT <= 0.001) {
+        tvShellEl.style.transform = 'translate3d(0, 0px, 0) scale(1)';
+        tvShellEl.style.opacity = '1';
+      } else {
+        const y = -eased * 42;
+        const sc = 1 - eased * 0.048;
+        tvShellEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+        tvShellEl.style.opacity = fadeOut.toFixed(3);
+      }
+    }
+    if (tvBannerWrap) {
+      tvBannerWrap.style.transform = currentExitT > 0.001
+        ? `translate3d(0, ${(-eased * 22).toFixed(2)}px, 0)`
+        : '';
+    }
+    if (mainSiteEl && currentProgress >= 0.99) {
+      mainSiteEl.style.opacity = currentExitT > 0.001
+        ? (1 - smoothstep(0.08, 0.55, currentExitT)).toFixed(3)
+        : '1';
+    }
+  }
+
   function scheduleRender() {
     if (!rafId) rafId = requestAnimationFrame(() => renderFrame(currentProgress));
   }
@@ -611,6 +644,16 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (userTypedText === null) manualPaperOffset = 0;
       renderFrame(scrollState.p);
     },
+  });
+
+  ScrollTrigger.create({
+    trigger: track,
+    start: 'bottom bottom',
+    end: 'bottom 15%',
+    scrub: lenis ? 0.35 : 0.65,
+    invalidateOnRefresh: true,
+    onUpdate: (self) => applyHeroExit(self.progress),
+    onLeaveBack: () => applyHeroExit(0),
   });
 
   window.addEventListener('resize', () => {
@@ -649,6 +692,23 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   });
 
+  function getDeptTargetY() {
+    const deptTrack = document.getElementById('deptTrack');
+    const deptEl = document.getElementById('departmentsSection');
+    if (deptTrack) {
+      return Math.round(deptTrack.offsetTop + window.innerHeight * 0.56);
+    }
+    return deptEl || 0;
+  }
+
+  document.querySelectorAll('a[href="#departmentsSection"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToTarget(getDeptTargetY(), true);
+      history.replaceState(null, '', '#departmentsSection');
+    });
+  });
+
   document.querySelectorAll('a[href="#teamSection"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
@@ -661,18 +721,119 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   });
 
+  const deptTrackEl = document.getElementById('deptTrack');
+  const deptObserverEl = document.getElementById('departmentsSection');
   const teamObserverEl = document.getElementById('teamSection');
-  if (teamObserverEl && 'IntersectionObserver' in window) {
-    const teamObs = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) teamObserverEl.classList.add('is-in-view');
-    }, { threshold: 0.15 });
-    teamObs.observe(teamObserverEl);
-  } else if (teamObserverEl) {
-    teamObserverEl.classList.add('is-in-view');
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion) {
+    if (deptTrackEl && deptObserverEl) {
+      const deptShell = deptObserverEl.querySelector('.dept-shell');
+      const deptHeading = deptObserverEl.querySelector('.dept-heading');
+      const deptItems = deptObserverEl.querySelectorAll('.dept-item');
+      const deptPlaques = deptObserverEl.querySelectorAll('.dept-name-box');
+      const driftAmp = lowEnd ? 18 : 34;
+      const headAmp = lowEnd ? 10 : 20;
+
+      const deptTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: deptTrackEl,
+          start: 'top 92%',
+          end: 'bottom bottom',
+          scrub: lenis ? 0.55 : 0.9,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const centered = self.progress - 0.5;
+            const offset = centered * driftAmp;
+            deptObserverEl.style.setProperty('--dept-head-y', `${(-centered * headAmp).toFixed(1)}px`);
+            deptObserverEl.style.setProperty('--dept-drift-a', `${(-offset).toFixed(1)}px`);
+            deptObserverEl.style.setProperty('--dept-drift-b', `${offset.toFixed(1)}px`);
+          },
+        },
+      });
+
+      if (deptShell) {
+        deptTl.fromTo(deptShell,
+          { y: 42, scale: 0.955 },
+          { y: 0, scale: 1, duration: 0.28, ease: 'power2.out' },
+          0
+        );
+      }
+      if (deptHeading) {
+        deptTl.fromTo(deptHeading,
+          { y: 34, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.24, ease: 'power3.out' },
+          0.02
+        );
+      }
+      if (deptItems.length) {
+        deptTl.fromTo(deptItems,
+          { y: lowEnd ? 56 : 86, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, stagger: 0.045, duration: 0.26, ease: 'power3.out' },
+          0.12
+        );
+      }
+      if (deptPlaques.length) {
+        deptTl.fromTo(deptPlaques,
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.04, duration: 0.16, ease: 'power2.out' },
+          0.22
+        );
+      }
+      if (deptShell) {
+        deptTl.to(deptShell,
+          { y: -34, scale: 0.94, opacity: 0, duration: 0.22, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+    }
+
+    if (teamObserverEl) {
+      const teamVeil = teamObserverEl.querySelector('.team-veil');
+      const teamCanvasWrap = teamObserverEl.querySelector('.team-canvas-wrap');
+      const teamHudEls = teamObserverEl.querySelectorAll('.team-caption, .team-arrows, .team-toggle, .team-hint');
+
+      const teamTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: teamObserverEl,
+          start: 'top 92%',
+          end: 'top 6%',
+          scrub: lenis ? 0.55 : 0.9,
+          invalidateOnRefresh: true,
+          onEnter: () => {
+            if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
+          },
+        },
+      });
+
+      if (teamVeil) {
+        teamTl.fromTo(teamVeil,
+          { opacity: 1 },
+          { opacity: 0, duration: 0.72, ease: 'power2.out' },
+          0
+        );
+      }
+      if (teamCanvasWrap) {
+        teamTl.fromTo(teamCanvasWrap,
+          { scale: lowEnd ? 1.04 : 1.09, y: lowEnd ? 24 : 46, opacity: 0.25 },
+          { scale: 1, y: 0, opacity: 1, duration: 0.85, ease: 'power3.out' },
+          0.05
+        );
+      }
+      if (teamHudEls.length) {
+        teamTl.fromTo(teamHudEls,
+          { y: 24, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.08, duration: 0.45, ease: 'power2.out' },
+          0.38
+        );
+      }
+    }
   }
 
   if (window.location.hash === '#mainSite') {
     scrollToHomepage(false);
+  } else if (window.location.hash === '#departmentsSection' && (deptTrackEl || deptObserverEl)) {
+    scrollToTarget(getDeptTargetY(), false);
   }
 
   renderFrame();

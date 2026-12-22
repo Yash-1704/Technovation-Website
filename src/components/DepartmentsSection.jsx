@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { DEPARTMENTS } from '../constants/departments';
+
+export default function DepartmentsSection() {
+  const [activeIndex, setActiveIndex] = useState(null);
+  const backBtnRef = useRef(null);
+  const openerRef = useRef(null);
+
+  const activeDept = activeIndex !== null ? DEPARTMENTS[activeIndex] : null;
+
+  const openDepartment = (idx, triggerEl) => {
+    openerRef.current = triggerEl || document.activeElement;
+    setActiveIndex(idx);
+  };
+
+  const closeDepartment = () => {
+    setActiveIndex(null);
+  };
+
+  useEffect(() => {
+    if (activeIndex === null) {
+      document.body.style.overflow = '';
+      if (openerRef.current && typeof openerRef.current.focus === 'function') {
+        openerRef.current.focus();
+        openerRef.current = null;
+      }
+      return undefined;
+    }
+
+    document.body.style.overflow = 'hidden';
+    if (backBtnRef.current) {
+      backBtnRef.current.focus();
+    }
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        closeDepartment();
+      } else if (e.key === 'ArrowRight') {
+        setActiveIndex((prev) => (prev === null ? 0 : (prev + 1) % DEPARTMENTS.length));
+      } else if (e.key === 'ArrowLeft') {
+        setActiveIndex((prev) => (prev === null ? 0 : (prev - 1 + DEPARTMENTS.length) % DEPARTMENTS.length));
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeIndex]);
+
+  const handleGoToTeam = (e) => {
+    e.preventDefault();
+    setActiveIndex(null);
+    const teamEl = document.getElementById('teamSection');
+    if (teamEl) {
+      requestAnimationFrame(() => {
+        teamEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', '#teamSection');
+      });
+    }
+  };
+
+  return (
+    <div className="dept-track" id="deptTrack">
+      <section
+        className="dept-section"
+        id="departmentsSection"
+        aria-label="Departments"
+      >
+      <div className="dept-shell">
+        <header className="dept-header">
+          <h2 className="dept-heading">Departments</h2>
+        </header>
+
+        <div className="dept-pillars" role="list">
+          {DEPARTMENTS.map((dept, idx) => (
+            <article
+              key={dept.id}
+              role="listitem"
+              className={`dept-item${idx % 2 === 1 ? ' is-staggered' : ''}`}
+              style={{ '--dept-accent': dept.accent }}
+            >
+              <button
+                type="button"
+                className="dept-card"
+                aria-label={`Open ${dept.name} department page`}
+                onClick={(e) => openDepartment(idx, e.currentTarget)}
+              >
+                <div className="dept-art-wrap">
+                  <div className="dept-art-clip">
+                    <img
+                      src={dept.image}
+                      alt={dept.imageAlt}
+                      width="540"
+                      height="960"
+                      loading="lazy"
+                      decoding="async"
+                      className="dept-art-img"
+                    />
+                  </div>
+                  <h3 className="dept-name-box">{dept.name}</h3>
+                </div>
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+      </section>
+
+      {activeDept && typeof document !== 'undefined' && createPortal(
+        <div
+          className="dept-page"
+          id="deptPage"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="deptPageTitle"
+          data-lenis-prevent
+        >
+          <div className="dept-page-spread">
+            <header className="dept-page-topbar">
+              <div className="dept-page-bar-left">
+                <button
+                  ref={backBtnRef}
+                  type="button"
+                  className="tv-pill tv-pill--dark tv-pill--icon"
+                  aria-label="Back to departments"
+                  onClick={closeDepartment}
+                >
+                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M11 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="tv-pill tv-pill--peach"
+                  onClick={closeDepartment}
+                >
+                  departments
+                </button>
+              </div>
+
+              <div className="dept-page-nav">
+                <button
+                  type="button"
+                  className="tv-pill tv-pill--peach tv-pill--icon"
+                  aria-label="Previous department"
+                  onClick={() => setActiveIndex((prev) => (prev - 1 + DEPARTMENTS.length) % DEPARTMENTS.length)}
+                >
+                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M11 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+                <span className="dept-page-index">{activeDept.index}</span>
+                <button
+                  type="button"
+                  className="tv-pill tv-pill--peach tv-pill--icon"
+                  aria-label="Next department"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
+                >
+                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <div className="dept-page-article" key={activeDept.id}>
+              <h2 className="dept-page-title" id="deptPageTitle">{activeDept.name}</h2>
+              <p className="dept-page-tagline">{activeDept.tagline}</p>
+
+              <div className="dept-page-prose">
+                {activeDept.paragraphs.map((text, idx) => (
+                  <p key={idx} className="dept-page-intro">{text}</p>
+                ))}
+              </div>
+
+              <p className="dept-page-meta">{activeDept.focusLine}</p>
+
+              <div className="dept-page-actions">
+                <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
+                  meet the team
+                </a>
+                <button
+                  type="button"
+                  className="tv-pill tv-pill--peach"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
+                >
+                  next division
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}

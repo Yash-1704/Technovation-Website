@@ -21,6 +21,7 @@ export default function HeroSection() {
             </a>
             <a href="#projects" className="tv-pill tv-pill--peach">projects</a>
             <a href="#events" className="tv-pill tv-pill--cream">events</a>
+            <a href="#departmentsSection" className="tv-pill tv-pill--cream">departments</a>
             <a href="#teamSection" className="tv-pill tv-pill--cream">team</a>
           </div>
           <a href="#join" className="tv-pill tv-pill--dark">
