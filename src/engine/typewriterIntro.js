@@ -10,6 +10,8 @@ import '@fontsource/space-grotesk/latin-400.css';
 import '@fontsource/space-grotesk/latin-500.css';
 import '@fontsource/space-grotesk/latin-600.css';
 import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/orbitron/latin-700.css';
+import '@fontsource/orbitron/latin-900.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { KEY_ROWS } from '../constants/keyboard';
@@ -63,13 +65,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const launchTrailReveal = document.getElementById('launchTrailReveal');
   const launchTrailPath = document.getElementById('launchTrailPath');
   const zipCurvedTab = document.getElementById('zipCurvedTab');
-  const tvWordmark = document.getElementById('tvWordmark');
-  const tvLetterT = document.getElementById('tvLetterT');
-  const tvRunwayBar = document.getElementById('tvRunwayBar');
-  const tvRunwayDashes = document.getElementById('tvRunwayDashes');
   const tvRunwayPlane = document.getElementById('tvRunwayPlane');
   const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
+  const siteHeaderEl = document.getElementById('siteHeader');
   const tvShellEl = mainSiteEl ? mainSiteEl.querySelector('.tv-shell') : null;
   const tvBannerWrap = mainSiteEl ? mainSiteEl.querySelector('.tv-banner-wrap') : null;
   const typedOutput = document.getElementById('typedOutput');
@@ -99,22 +98,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     zipTapeRight,
     zipTeethRight,
   }, lowEnd);
-
-  let cachedRunwayMaxW = 680;
-  let cachedTWidth = 64;
-  function measureRunway() {
-    if (tvWordmark && tvWordmark.offsetWidth > 20) cachedRunwayMaxW = tvWordmark.offsetWidth;
-    if (tvLetterT && tvLetterT.offsetWidth > 10) cachedTWidth = tvLetterT.offsetWidth;
-    if (tvRunwayBar) tvRunwayBar.style.width = `${cachedRunwayMaxW}px`;
-    if (tvRunwayDashes) tvRunwayDashes.style.width = `${cachedRunwayMaxW}px`;
-  }
-  measureRunway();
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      measureRunway();
-      scheduleRender();
-    });
-  }
 
   const keyNodes = [];
   const charToKeyIndex = new Map();
@@ -259,13 +242,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cachedTrackTop = track.offsetTop;
     cachedPaperMatch = null;
     lastPaperMatchP = -1;
-    measureRunway();
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        measureRunway();
-        scheduleRender();
-      });
-    }
   }
 
   function renderFrame(forcedP) {
@@ -554,6 +530,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       mainSiteEl.style.clipPath = 'none';
       mainSiteEl.style.pointerEvents = partT > 0.45 ? 'auto' : 'none';
       mainSiteEl.classList.toggle('is-revealed', unzipSweepT > 0.06);
+      if (siteHeaderEl) {
+        const headerVisible = unzipSweepT > 0.06;
+        siteHeaderEl.classList.toggle('is-visible', headerVisible);
+        document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
+      }
 
       if (mainVisible) {
         if (tvShellEl && currentExitT <= 0.001) {
@@ -566,41 +547,50 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           tvBannerWrap.style.transform = '';
         }
 
-        const targetBarScale = clamp(cachedTWidth / Math.max(1, cachedRunwayMaxW), 0.05, 0.22);
-        const barScaleX = 1 - rollT * (1 - targetBarScale);
-        const currentRunwayRightX = cachedRunwayMaxW * barScaleX;
-        if (tvRunwayBar) tvRunwayBar.style.transform = `scaleX(${barScaleX.toFixed(4)})`;
-        if (tvRunwayDashes) {
-          const clipRightPct = ((1 - barScaleX) * 100).toFixed(2);
-          tvRunwayDashes.style.clipPath = `inset(0 ${clipRightPct}% 0 0)`;
-          tvRunwayDashes.style.opacity = (1 - smoothstep(0.35, 0.78, rollT)).toFixed(3);
-        }
+        // Paper airplane glides in from outer right and lands directly in the "." dot position above "i"
+        const flyInT = easeInOutCubic(clamp((p - 0.885) / 0.075, 0, 1));
         if (tvRunwayPlane) {
-          tvRunwayPlane.style.opacity = smoothstep(0.888, 0.905, p).toFixed(3);
-          const outerStartX = cachedRunwayMaxW + Math.max(260, vw * 0.38);
-          const outerStartY = -Math.max(110, vh * 0.18);
-          const planeW = cachedTWidth * 0.854;
-          const parkedX = (cachedTWidth - planeW) * 0.5;
-          const planeX = rollT > 0
-            ? currentRunwayRightX * (1 - rollT) + parkedX * rollT
-            : outerStartX + (currentRunwayRightX - outerStartX) * approachT;
-          const planeY = rollT > 0
-            ? Math.sin(rollT * Math.PI) * -4
-            : outerStartY * (1 - approachT) - Math.sin(approachT * Math.PI) * 18;
-          const planeRot = rollT > 0
-            ? -2 * (1 - rollT)
-            : -16 * (1 - approachT) - 2 * approachT;
-          const planeScale = 1.2 - approachT * 0.18 - rollT * 0.08;
-          tvRunwayPlane.style.transform = `translate3d(${planeX.toFixed(2)}px, ${planeY.toFixed(2)}px, 0) rotate(${planeRot.toFixed(2)}deg) scale(${planeScale.toFixed(3)})`;
-          tvRunwayPlane.classList.toggle('is-landed', rollT >= 0.96);
+          tvRunwayPlane.style.opacity = smoothstep(0.885, 0.905, p).toFixed(3);
+          const outerDX = Math.max(240, vw * 0.34);
+          const outerDY = -Math.max(100, vh * 0.16);
+          const flyDX = outerDX * (1 - flyInT);
+          const flyDY = outerDY * (1 - flyInT) - Math.sin(flyInT * Math.PI) * 26;
+          const planeRot = -18 * (1 - flyInT) - 6 * flyInT;
+          const planeScale = 1.24 - flyInT * 0.24;
+          tvRunwayPlane.style.transform = `translate3d(${flyDX.toFixed(2)}px, ${flyDY.toFixed(2)}px, 0) rotate(${planeRot.toFixed(2)}deg) scale(${planeScale.toFixed(3)})`;
+          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96);
         }
       }
     }
   }
 
   let currentExitT = 0;
+  let lastHeaderScrollY = window.scrollY;
+  function updateHeaderScrollState() {
+    if (!siteHeaderEl) return;
+    const isBelowHero = currentExitT > 0.08 && currentProgress >= 0.96;
+    siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
+    const y = window.scrollY;
+    if (!isBelowHero) {
+      siteHeaderEl.classList.remove('is-hidden');
+    } else if (y - lastHeaderScrollY > 4) {
+      siteHeaderEl.classList.add('is-hidden');
+    } else if (lastHeaderScrollY - y > 4) {
+      siteHeaderEl.classList.remove('is-hidden');
+    }
+    lastHeaderScrollY = y;
+    document.body.classList.toggle(
+      'is-header-active',
+      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden')
+    );
+  }
+
+  window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
+
   function applyHeroExit(t) {
+    if (autoSequenceActive) return;
     currentExitT = clamp(t, 0, 1);
+    updateHeaderScrollState();
     if (!mainSiteEl) return;
     const eased = easeOutCubic(currentExitT);
     const fadeOut = 1 - smoothstep(0.02, 0.56, currentExitT);
@@ -631,6 +621,95 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     if (!rafId) rafId = requestAnimationFrame(() => renderFrame(currentProgress));
   }
 
+  let heroDwellArmed = true;
+  let heroDwellUntil = 0;
+  let heroBypassDwell = false;
+  let autoSequenceActive = false;
+  let autoSequenceDone = false;
+  let autoSequenceTween = null;
+  let autoSettleTimer = 0;
+
+  const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space', ' ']);
+  function blockUserScrollWheel(e) {
+    if (autoSequenceActive) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+  function blockUserScrollKey(e) {
+    if (autoSequenceActive && SCROLL_KEYS.has(e.key)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+
+  function setScrollLocked(locked) {
+    // Keep <html> overflow intact (avoid lenis.stop()'s .lenis-stopped overflow:hidden,
+    // which breaks position:sticky on .stage and pushes #mainSite off-screen).
+    if (locked) {
+      window.addEventListener('wheel', blockUserScrollWheel, { passive: false, capture: true });
+      window.addEventListener('touchmove', blockUserScrollWheel, { passive: false, capture: true });
+      window.addEventListener('keydown', blockUserScrollKey, { passive: false, capture: true });
+    } else {
+      window.removeEventListener('wheel', blockUserScrollWheel, { capture: true });
+      window.removeEventListener('touchmove', blockUserScrollWheel, { capture: true });
+      window.removeEventListener('keydown', blockUserScrollKey, { capture: true });
+    }
+  }
+
+  function startAutoZipToHero(fromP) {
+    if (autoSequenceActive || autoSequenceDone) return;
+    const startP = clamp(fromP, 0.675, 0.69);
+    const heroSettleY = Math.max(0, Math.round(cachedTrackTop + cachedScrollable * 0.975));
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      autoSequenceDone = true;
+      applyHeroExit(0);
+      scrollToHomepage(false);
+      renderFrame(0.975);
+      return;
+    }
+
+    // Clear any latched exit opacity from a fast flick past introTrack bottom BEFORE locking
+    applyHeroExit(0);
+    heroDwellArmed = false;
+    autoSequenceActive = true;
+    setScrollLocked(true);
+
+    // Move scroll position to settled Hero section BEFORE zip opens
+    if (lenis) {
+      lenis.scrollTo(heroSettleY, { immediate: true, force: true, lock: true });
+    } else {
+      window.scrollTo({ top: heroSettleY, behavior: 'auto' });
+    }
+    renderFrame(startP);
+
+    const proxy = { p: startP };
+    autoSequenceTween = gsap.to(proxy, {
+      p: 0.975,
+      duration: 2.35,
+      ease: 'power1.inOut',
+      onUpdate: () => {
+        currentExitT = 0;
+        if (Math.abs(window.scrollY - heroSettleY) > 4) {
+          window.scrollTo(0, heroSettleY);
+        }
+        renderFrame(proxy.p);
+      },
+      onComplete: () => {
+        currentExitT = 0;
+        renderFrame(0.975);
+        // Keep scroll disabled briefly until Hero reveal finishes settling
+        autoSettleTimer = window.setTimeout(() => {
+          autoSequenceActive = false;
+          autoSequenceDone = true;
+          setScrollLocked(false);
+          heroDwellUntil = performance.now() + 350;
+        }, 450);
+      },
+    });
+  }
+
   const scrollState = { p: 0 };
   gsap.to(scrollState, {
     p: 1,
@@ -643,10 +722,51 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       invalidateOnRefresh: true,
     },
     onUpdate: () => {
+      if (autoSequenceActive) return;
       if (userTypedText === null) manualPaperOffset = 0;
+      if (scrollState.p < 0.60 && autoSequenceDone) {
+        autoSequenceDone = false;
+      }
+      if (!autoSequenceDone && !heroBypassDwell && scrollState.p >= 0.69) {
+        startAutoZipToHero(scrollState.p);
+        return;
+      }
       renderFrame(scrollState.p);
     },
   });
+
+  // Arrest downward momentum briefly when arriving at the Hero section so fast scrolling
+  // from the typewriter intro plays the full Hero reveal instead of skipping to Departments.
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (autoSequenceActive || heroBypassDwell || e.deltaY <= 0) return;
+      const now = performance.now();
+      const heroSettleY = Math.round(cachedTrackTop + cachedScrollable * 0.975);
+      if (heroDwellArmed && currentProgress >= 0.93 && window.scrollY <= heroSettleY + window.innerHeight * 0.35) {
+        heroDwellArmed = false;
+        heroDwellUntil = now + 950;
+        e.preventDefault();
+        scrollToHomepage(true);
+        return;
+      }
+      if (now < heroDwellUntil) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (currentProgress < 0.85) {
+        heroDwellArmed = true;
+        heroDwellUntil = 0;
+      }
+    },
+    { passive: true }
+  );
 
   ScrollTrigger.create({
     trigger: track,
@@ -659,12 +779,44 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   });
 
   window.addEventListener('resize', () => {
+    const wasAtHero = currentProgress >= 0.96 || window.location.hash === '#mainSite';
     updateLayoutCache();
     ScrollTrigger.refresh();
-    scheduleRender();
+    if (wasAtHero) {
+      scrollToHomepage(false);
+      renderFrame(1);
+      requestAnimationFrame(() => {
+        updateLayoutCache();
+        scrollToHomepage(false);
+        renderFrame(1);
+      });
+    } else {
+      scheduleRender();
+    }
   }, { passive: true });
 
   function scrollToTarget(target, smooth = true) {
+    if (autoSequenceTween) {
+      autoSequenceTween.kill();
+      autoSequenceTween = null;
+    }
+    if (autoSettleTimer) {
+      clearTimeout(autoSettleTimer);
+      autoSettleTimer = 0;
+    }
+    if (autoSequenceActive) {
+      autoSequenceActive = false;
+      setScrollLocked(false);
+    }
+    if (typeof target === 'number' && target <= cachedTrackTop + cachedScrollable * 0.5) {
+      autoSequenceDone = false;
+    } else {
+      autoSequenceDone = true;
+    }
+    heroBypassDwell = true;
+    setTimeout(() => {
+      heroBypassDwell = false;
+    }, 900);
     if (lenis) {
       lenis.scrollTo(target, { immediate: !smooth });
     } else if (typeof target === 'number') {
@@ -675,7 +827,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function scrollToHomepage(smooth = true) {
-    scrollToTarget(Math.max(0, cachedTrackTop + cachedScrollable), smooth);
+    scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * 0.975)), smooth);
   }
 
   document.querySelectorAll('a[href="#mainSite"]').forEach((link) => {
@@ -1038,7 +1190,14 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   if (window.location.hash === '#mainSite') {
+    updateLayoutCache();
+    ScrollTrigger.refresh();
     scrollToHomepage(false);
+    renderFrame(1);
+    requestAnimationFrame(() => {
+      updateLayoutCache();
+      renderFrame(1);
+    });
   } else if (window.location.hash === '#departmentsSection' && (deptTrackEl || deptObserverEl)) {
     scrollToTarget(getDeptTargetY(), false);
   } else if (window.location.hash === '#projectsSection' && (projTrackEl || projObserverEl)) {
@@ -1048,9 +1207,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   } else if (window.location.hash === '#legacySection' && (legacyTrackEl || legacyObserverEl)) {
     if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
     scrollToTarget(getLegacyTargetY(), false);
+  } else {
+    renderFrame();
   }
-
-  renderFrame();
 
   return {
     syncOrigami: () => renderFrame(currentProgress),
