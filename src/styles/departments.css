@@ -7,9 +7,9 @@
       width: 100%;
       height: 220vh;
       background:
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.14) 74px, rgba(223, 90, 18, 0.14) 75px, transparent 75px),
+        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
+        #08090c;
     }
 
     .dept-section {
@@ -19,11 +19,11 @@
       height: 100vh;
       height: 100dvh;
       background:
-        radial-gradient(ellipse 80% 60% at 30% 18%, rgba(255, 250, 242, 0.36), transparent 72%),
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.14) 74px, rgba(223, 90, 18, 0.14) 75px, transparent 75px),
+        radial-gradient(ellipse 64% 48% at 50% 0%, rgba(223, 90, 18, 0.08) 0%, transparent 72%),
+        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
-      color: #23211f;
+        #08090c;
+      color: #f4f1ea;
       padding: clamp(24px, 3.2vh, 40px) clamp(20px, 4vw, 56px) clamp(42px, 5.5vh, 66px);
       display: flex;
       align-items: center;
@@ -49,10 +49,8 @@
       font-size: clamp(36px, 4.6vw, 56px);
       line-height: 1;
       letter-spacing: 0.01em;
-      color: #23211f;
-      text-shadow:
-        0 2px 0 rgba(255, 250, 244, 0.85),
-        0 4px 10px rgba(27, 24, 21, 0.10);
+      color: #f4f1ea;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
       will-change: transform, opacity;
     }
 
@@ -101,13 +99,12 @@
       width: 100%;
       height: clamp(380px, 68vh, 700px);
       padding: 5px;
-      background: #fffaf4;
-      border: 1.5px solid rgba(27, 24, 21, 0.78);
+      background: #13161d;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.9),
-        0 2px 3px rgba(27, 24, 21, 0.18),
-        4px 10px 18px -4px rgba(27, 24, 21, 0.24),
-        10px 22px 38px -8px rgba(27, 24, 21, 0.22);
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 4px 8px rgba(0, 0, 0, 0.55),
+        8px 20px 36px -6px rgba(0, 0, 0, 0.75);
       transition:
         transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.25s ease,
@@ -119,8 +116,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      border: 1px solid rgba(27, 24, 21, 0.24);
-      background: #e7dfd1;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0c0e13;
     }
 
     .dept-art-clip::after {
@@ -129,8 +126,8 @@
       inset: 0;
       pointer-events: none;
       box-shadow:
-        inset 0 2px 7px rgba(27, 24, 21, 0.22),
-        inset 0 -1px 3px rgba(255, 255, 255, 0.2);
+        inset 0 2px 8px rgba(0, 0, 0, 0.5),
+        inset 0 -1px 3px rgba(255, 255, 255, 0.08);
     }
 
     .dept-art-img {
@@ -146,10 +143,9 @@
       transform: translateY(-6px);
       border-color: var(--dept-accent, #df5a12);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        0 4px 6px rgba(27, 24, 21, 0.16),
-        8px 18px 30px -5px rgba(27, 24, 21, 0.30),
-        16px 32px 48px -10px rgba(27, 24, 21, 0.24);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 8px 16px rgba(0, 0, 0, 0.65),
+        14px 28px 48px -8px rgba(0, 0, 0, 0.85);
     }
 
     .dept-card:hover .dept-art-img {
@@ -164,13 +160,13 @@
       width: calc(100% + 14px);
       margin: 0;
       padding: 7px 8px;
-      background: #fffaf4;
+      background: #12151c;
       border: 2px solid var(--dept-accent, #df5a12);
       box-shadow:
-        0 3px 0 #23211f,
-        3px 9px 16px -2px rgba(27, 24, 21, 0.32),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      color: #23211f;
+        0 4px 0 #000000,
+        4px 12px 22px -2px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      color: #f4f1ea;
       font-family: 'Permanent Marker', var(--font-serif), cursive;
       font-weight: 400;
       font-size: clamp(13px, 1.35vw, 19px);
@@ -189,10 +185,10 @@
       box-sizing: border-box;
       z-index: 90;
       background:
-        radial-gradient(rgba(35, 33, 31, 0.06) 1px, transparent 1px) 0 0 / 18px 18px,
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 18px 18px,
         url('/assets/grain.webp') repeat,
-        #f2ebd9;
-      color: #23211f;
+        #08090c;
+      color: #f4f1ea;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
@@ -235,10 +231,10 @@
 
     .dept-page-topbar .tv-pill,
     .dept-pop-footer .tv-pill {
-      border: 1.5px solid #23211f;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       box-shadow:
-        0 3px 0 #23211f,
-        2px 7px 14px -3px rgba(27, 24, 21, 0.22);
+        0 3px 0 #000000,
+        2px 8px 16px -3px rgba(0, 0, 0, 0.65);
     }
 
     .dept-page-spread {
@@ -291,7 +287,7 @@
       font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: rgba(35, 33, 31, 0.56);
+      color: rgba(244, 241, 234, 0.48);
       white-space: nowrap;
       pointer-events: none;
     }
@@ -478,7 +474,7 @@
       font-weight: 400;
       font-size: clamp(19px, 2vw, 25px);
       line-height: 1.24;
-      color: #23211f;
+      color: #f4f1ea;
     }
 
     .dept-pop-actions-row {
@@ -489,7 +485,7 @@
       gap: 12px;
       flex-wrap: wrap;
       padding-top: 8px;
-      border-top: 1.5px dashed rgba(35, 33, 31, 0.25);
+      border-top: 1.5px dashed rgba(244, 241, 234, 0.22);
     }
 
     .dept-page-meta {
@@ -498,7 +494,7 @@
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.06em;
-      color: #463e36;
+      color: rgba(244, 241, 234, 0.68);
     }
 
     .dept-page-actions {
@@ -559,9 +555,9 @@
       }
       .dept-page {
         background:
-          radial-gradient(rgba(35, 33, 31, 0.05) 1px, transparent 1px) 0 0 / 16px 16px,
+          radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 16px 16px,
           url('/assets/grain.webp') repeat,
-          #f2ebd9;
+          #08090c;
         padding: 16px 16px 36px;
       }
       .dept-pop-sidestamp,

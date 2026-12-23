@@ -207,8 +207,8 @@ const section = document.getElementById('teamSection');
     wrap.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#e7dfd1');
-    scene.fog = new THREE.Fog('#e7dfd1', 14, 48);
+    scene.background = new THREE.Color('#08090c');
+    scene.fog = new THREE.Fog('#08090c', 14, 48);
 
     const camera = new THREE.PerspectiveCamera(56, 1, 0.05, 100);
     const R = 18;
@@ -228,37 +228,39 @@ const section = document.getElementById('teamSection');
       ctx.fillStyle = baseCol;
       ctx.fillRect(0, 0, lw, wainscotY);
 
-      // Fine tactile paper grain matching website texture
+      // Fine tactile grain matching website dark charcoal texture
       const grainCount = isLowEnd ? 500 : 1200;
       for (let i = 0; i < grainCount; i++) {
         const gx = ((Math.sin(i * 91.7) * 15731.7) % 1 + 1) % 1 * lw;
         const gy = ((Math.sin(i * 37.3) * 28411.3) % 1 + 1) % 1 * wainscotY;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.032)' : 'rgba(20, 16, 12, 0.032)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.025)' : 'rgba(0, 0, 0, 0.08)';
         ctx.fillRect(gx, gy, 1.5, 1.5);
       }
 
-      // Architectural cornice molding + dark ink shadow lip + subtle trim
-      ctx.fillStyle = '#efe8db';
+      const isAccentPillar = baseCol.toLowerCase() === '#d95410';
+
+      // Architectural cornice molding + dark ink shadow lip + subtle copper trim
+      ctx.fillStyle = isAccentPillar ? '#e3631f' : '#181c24';
       ctx.fillRect(0, 0, lw, 14);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.34)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.fillRect(0, 14, lw, 6);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.14)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.fillRect(0, 20, lw, 6);
-      ctx.fillStyle = '#b9965b';
+      ctx.fillStyle = isAccentPillar ? '#f4c089' : '#df5a12';
       ctx.fillRect(0, 26, lw, 3);
-      ctx.fillStyle = 'rgba(20, 14, 8, 0.24)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
       ctx.fillRect(0, 29, lw, 4);
 
       // Crisp wainscoting dado rail + deep overhang drop shadow
-      ctx.fillStyle = '#f6f0e4';
+      ctx.fillStyle = isAccentPillar ? '#e3631f' : '#202530';
       ctx.fillRect(0, wainscotY - 11, lw, 11);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.38)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
       ctx.fillRect(0, wainscotY, lw, 7);
-      ctx.fillStyle = 'rgba(25, 20, 14, 0.12)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
       ctx.fillRect(0, wainscotY + 7, lw, 6);
 
       // Flat matte architectural wainscoting surface
-      ctx.fillStyle = '#ede5d6';
+      ctx.fillStyle = isAccentPillar ? '#b9440a' : '#11141b';
       ctx.fillRect(0, wainscotY + 4, lw, lh - wainscotY - 22);
 
       // Sharp framed recessed wainscot panels with crisp shadow/highlight bevel
@@ -266,20 +268,20 @@ const section = document.getElementById('teamSection');
       const panelH = lh - wainscotY - 42;
       [20, lw / 2 + 20].forEach((px) => {
         const pw = lw / 2 - 40;
-        ctx.strokeStyle = 'rgba(27, 24, 21, 0.24)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.48)';
         ctx.lineWidth = 3;
         ctx.strokeRect(px, panelTop, pw, panelH);
-        ctx.strokeStyle = 'rgba(255, 253, 248, 0.65)';
+        ctx.strokeStyle = isAccentPillar ? 'rgba(255, 210, 175, 0.25)' : 'rgba(255, 255, 255, 0.08)';
         ctx.lineWidth = 2;
         ctx.strokeRect(px + 2, panelTop + 2, pw - 4, panelH - 4);
       });
 
-      // Dark matte walnut baseboard + crisp floor contact shadow
-      ctx.fillStyle = '#2d2620';
+      // Obsidian baseboard + crisp floor contact shadow
+      ctx.fillStyle = '#07080b';
       ctx.fillRect(0, lh - 18, lw, 16);
-      ctx.fillStyle = 'rgba(255, 248, 236, 0.18)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
       ctx.fillRect(0, lh - 18, lw, 2);
-      ctx.fillStyle = 'rgba(12, 9, 6, 0.56)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.fillRect(0, lh - 4, lw, 4);
 
       const tex = new THREE.CanvasTexture(c);
@@ -289,13 +291,13 @@ const section = document.getElementById('teamSection');
       return tex;
     }
 
-    // Outer wall: Matte Archival Plaster; Inner pillar: Solid Technovation Burnt Orange
+    // Outer wall: Matte Obsidian Charcoal; Inner pillar: Solid Technovation Burnt Orange
     const outerWallSegs = isLowEnd ? 72 : 160;
     const innerPillarSegs = isLowEnd ? 56 : 120;
     const outerWall = new THREE.Mesh(
       new THREE.CylinderGeometry(R, R, H, outerWallSegs, 1, true),
       new THREE.MeshBasicMaterial({
-        map: makeWallTex('#ded5c5', 14),
+        map: makeWallTex('#151820', 14),
         side: THREE.BackSide
       })
     );
@@ -312,33 +314,33 @@ const section = document.getElementById('teamSection');
     innerPillar.position.y = H / 2;
     scene.add(innerPillar);
 
-    // Flat matte #e7dfd1 floor with sharp baseboard AO & crisp architectural joint lines
+    // Flat matte #0d0f14 floor with sharp baseboard AO & crisp architectural joint lines
     const floorSize = isLowEnd ? 512 : 1024;
     const floorCanvas = document.createElement('canvas');
     floorCanvas.width = floorSize; floorCanvas.height = floorSize;
     const fctx = floorCanvas.getContext('2d');
     if (isLowEnd) fctx.scale(0.5, 0.5);
     const rInPx = 512 * (RIN / R);
-    fctx.fillStyle = '#e7dfd1';
+    fctx.fillStyle = '#0d0f14';
     fctx.fillRect(0, 0, 1024, 1024);
 
     // Tight architectural contact shadows at inner pillar & outer wall seams
-    const innerAO = fctx.createRadialGradient(512, 512, rInPx, 512, 512, rInPx + 22);
-    innerAO.addColorStop(0, 'rgba(20, 16, 12, 0.34)');
-    innerAO.addColorStop(0.45, 'rgba(20, 16, 12, 0.12)');
-    innerAO.addColorStop(1, 'rgba(20, 16, 12, 0)');
+    const innerAO = fctx.createRadialGradient(512, 512, rInPx, 512, 512, rInPx + 24);
+    innerAO.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+    innerAO.addColorStop(0.45, 'rgba(0, 0, 0, 0.25)');
+    innerAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
     fctx.fillStyle = innerAO;
     fctx.fillRect(0, 0, 1024, 1024);
 
     const outerAO = fctx.createRadialGradient(512, 512, 488, 512, 512, 512);
-    outerAO.addColorStop(0, 'rgba(20, 16, 12, 0)');
-    outerAO.addColorStop(0.55, 'rgba(20, 16, 12, 0.12)');
-    outerAO.addColorStop(1, 'rgba(20, 16, 12, 0.36)');
+    outerAO.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    outerAO.addColorStop(0.55, 'rgba(0, 0, 0, 0.25)');
+    outerAO.addColorStop(1, 'rgba(0, 0, 0, 0.68)');
     fctx.fillStyle = outerAO;
     fctx.fillRect(0, 0, 1024, 1024);
 
     // Clean subtle architectural floor seams
-    fctx.strokeStyle = 'rgba(35, 33, 31, 0.12)';
+    fctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
     fctx.lineWidth = 1.5;
     for (let ring = 1; ring <= 4; ring++) {
       const rr = rInPx + ((512 - rInPx) * ring) / 5;
@@ -366,7 +368,7 @@ const section = document.getElementById('teamSection');
 
     const ceiling = new THREE.Mesh(
       new THREE.CircleGeometry(R, circleSegs),
-      new THREE.MeshBasicMaterial({ color: '#ece5d8', side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: '#0a0c10', side: THREE.BackSide })
     );
     ceiling.rotation.x = -Math.PI / 2;
     ceiling.position.y = H;
@@ -473,13 +475,13 @@ const section = document.getElementById('teamSection');
       const ctx = c.getContext('2d');
       const draw = () => {
         ctx.clearRect(0, 0, 640, 260);
-        ctx.fillStyle = '#23211f';
+        ctx.fillStyle = '#f4f1ea';
         ctx.font = '700 46px "Space Grotesk", sans-serif';
         ctx.fillText(member.name, 28, 80);
-        ctx.fillStyle = '#5a5045';
+        ctx.fillStyle = 'rgba(244, 241, 234, 0.72)';
         ctx.font = 'italic 400 42px "Instrument Serif", Georgia, serif';
         ctx.fillText(member.role, 28, 144);
-        ctx.fillStyle = '#df5a12';
+        ctx.fillStyle = '#ff7a29';
         ctx.font = '500 24px "IBM Plex Mono", monospace';
         ctx.fillText(`${member.year} · ${member.group.toUpperCase()}`, 28, 206);
       };
