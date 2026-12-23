@@ -1,5 +1,5 @@
     /* ============================================================
-       OUR LEGACY — LIGHT STUDIO PAPER 3D SPIRAL & FROSTED DOSSIER
+       OUR LEGACY — DARK OBSIDIAN 3D SPIRAL & FROSTED DOSSIER
        ============================================================ */
     .leg-track {
       position: relative;
@@ -8,7 +8,7 @@
       height: 190vh;
       background:
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
+        #08090c;
     }
 
     .leg-section {
@@ -19,10 +19,10 @@
       height: 100dvh;
       min-height: 600px;
       background:
-        radial-gradient(circle at 52% 48%, rgba(255, 255, 255, 0.85) 0%, rgba(240, 234, 223, 0.55) 36%, rgba(226, 218, 204, 0.88) 100%),
+        radial-gradient(circle at 52% 48%, rgba(223, 90, 18, 0.16) 0%, rgba(24, 27, 36, 0.45) 36%, rgba(8, 9, 12, 0.96) 100%),
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
-      color: #1b1815;
+        #08090c;
+      color: #f4f1ea;
       overflow: hidden;
       user-select: none;
       contain: layout style paint;
@@ -38,7 +38,7 @@
       transform: translate(-50%, -50%);
       background: repeating-conic-gradient(
         from 0deg,
-        rgba(255, 255, 255, 0.34) 0deg 14deg,
+        rgba(255, 224, 194, 0.12) 0deg 14deg,
         transparent 14deg 36deg
       );
       mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 38%, transparent 72%);
@@ -54,7 +54,7 @@
       pointer-events: none;
       background:
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
+        #08090c;
       opacity: 0;
       will-change: opacity;
     }
@@ -89,12 +89,12 @@
       gap: 8px;
       padding: 6px 13px 6px 10px;
       border-radius: 999px;
-      background: rgba(255, 250, 244, 0.96);
-      border: 1.5px solid #23211f;
+      background: rgba(16, 19, 26, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       box-shadow:
-        0 3px 0 #23211f,
-        0 10px 24px rgba(27, 24, 21, 0.22);
-      color: #1b1815;
+        0 3px 0 #000000,
+        0 10px 24px rgba(0, 0, 0, 0.65);
+      color: #f4f1ea;
       font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 600;
@@ -119,12 +119,12 @@
     }
 
     .leg-hover-view {
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.7);
       font-family: var(--font-mono);
       font-size: 11px;
     }
 
-    /* Clean Studio Paper HUD */
+    /* Dark Obsidian Studio HUD */
     .leg-hud {
       position: absolute;
       inset: 0;
@@ -154,18 +154,18 @@
       font-weight: 700;
       font-size: clamp(18px, 1.8vw, 23px);
       letter-spacing: -0.03em;
-      color: #1b1815;
+      color: #f4f1ea;
     }
 
     .leg-brand-title span {
-      color: #df5a12;
+      color: #ff7a29;
     }
 
     .leg-brand-sub {
       margin: 2px 0 0;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.62);
       letter-spacing: 0.03em;
     }
 
@@ -182,51 +182,58 @@
       gap: 7px;
       padding: 7px 15px;
       border-radius: 999px;
-      border: 1.5px solid #23211f;
-      background: #fffaf4;
-      color: #1b1815;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: #14171f;
+      color: #f4f1ea;
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       box-shadow:
-        0 3px 0 #23211f,
-        0 8px 16px -4px rgba(27, 24, 21, 0.16);
-      transition: background-color 0.2s ease, transform 0.2s ease;
+        0 3px 0 #000000,
+        0 8px 16px -4px rgba(0, 0, 0, 0.6);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
     }
 
     .leg-index-btn:hover {
-      background: #e8cf7e;
+      background: #df5a12;
+      border-color: #df5a12;
+      color: #fffaf4;
       transform: translateY(-1px);
     }
 
     .leg-index-count {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #b44306;
+      color: #ff7a29;
       font-weight: 700;
+    }
+
+    .leg-index-btn:hover .leg-index-count {
+      color: #fffaf4;
     }
 
     .leg-step-btn {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      border: 1.5px solid #23211f;
-      background: #fffaf4;
-      color: #1b1815;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: #14171f;
+      color: #f4f1ea;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       font-size: 15px;
       box-shadow:
-        0 3px 0 #23211f,
-        0 8px 16px -4px rgba(27, 24, 21, 0.16);
-      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        0 3px 0 #000000,
+        0 8px 16px -4px rgba(0, 0, 0, 0.6);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
     }
 
     .leg-step-btn:hover {
-      background: #1b1815;
+      background: #df5a12;
+      border-color: #df5a12;
       color: #fffaf4;
       transform: translateY(-1px);
     }
@@ -250,7 +257,7 @@
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.08em;
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.65);
     }
 
     .leg-active-row {
@@ -265,7 +272,7 @@
       height: clamp(13px, 1.3vw, 16px);
       border-radius: 50%;
       background: var(--leg-dot-col, #df5a12);
-      border: 1.5px solid #1b1815;
+      border: 1.5px solid #f4f1ea;
       flex-shrink: 0;
     }
 
@@ -276,20 +283,20 @@
       font-size: clamp(28px, 4.2vw, 52px);
       line-height: 0.96;
       letter-spacing: -0.04em;
-      color: #1b1815;
+      color: #f4f1ea;
       cursor: pointer;
       transition: color 0.2s ease;
     }
 
     .leg-active-title:hover {
-      color: #df5a12;
+      color: #ff7a29;
     }
 
     .leg-active-sub {
       margin: 8px 0 0;
       font-family: var(--font-mono);
       font-size: 11.5px;
-      color: #463e36;
+      color: rgba(244, 241, 234, 0.68);
       letter-spacing: 0.02em;
     }
 
@@ -300,7 +307,7 @@
       align-items: flex-end;
       gap: 6px;
       padding: 8px 2px 2px;
-      border-bottom: 1.5px solid rgba(27, 24, 21, 0.25);
+      border-bottom: 1.5px solid rgba(244, 241, 234, 0.24);
     }
 
     .leg-ruler-tick {
@@ -308,28 +315,28 @@
       height: 11px;
       padding: 0;
       border: none;
-      background: rgba(27, 24, 21, 0.28);
+      background: rgba(244, 241, 234, 0.34);
       cursor: pointer;
       transition: height 0.22s ease, background-color 0.22s ease;
     }
 
     .leg-ruler-tick:hover {
       height: 16px;
-      background: #1b1815;
+      background: #f4f1ea;
     }
 
     .leg-ruler-tick.is-active {
       width: 3px;
       height: 20px;
-      background: #df5a12;
+      background: #ff7a29;
     }
 
-    /* Frosted Cream Index Drawer */
+    /* Frosted Dark Obsidian Index Drawer */
     .leg-index-overlay {
       position: absolute;
       inset: 0;
       z-index: 28;
-      background: rgba(235, 229, 218, 0.94);
+      background: rgba(8, 9, 12, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       padding: clamp(24px, 5vh, 52px) clamp(20px, 5vw, 64px);
@@ -363,7 +370,7 @@
       font-size: clamp(24px, 3vw, 36px);
       font-weight: 700;
       letter-spacing: -0.03em;
-      color: #1b1815;
+      color: #f4f1ea;
     }
 
     .leg-index-list {
@@ -376,14 +383,14 @@
       text-align: left;
       padding: 16px 18px;
       border-radius: 12px;
-      border: 1.5px solid #23211f;
-      background: #fffaf4;
-      color: #1b1815;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: #14171f;
+      color: #f4f1ea;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      box-shadow: 0 3px 0 #23211f, 0 8px 18px -4px rgba(27, 24, 21, 0.14);
+      box-shadow: 0 4px 0 #000000, 0 12px 24px -4px rgba(0, 0, 0, 0.65);
       transition: border-color 0.2s ease, transform 0.2s ease;
     }
 
@@ -398,7 +405,7 @@
       gap: 8px;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.68);
     }
 
     .leg-index-swatch {
@@ -406,7 +413,7 @@
       height: 10px;
       border-radius: 50%;
       background: var(--item-col, #df5a12);
-      border: 1px solid #1b1815;
+      border: 1px solid #f4f1ea;
     }
 
     .leg-index-name {
@@ -415,6 +422,7 @@
       font-weight: 700;
       font-size: 18px;
       letter-spacing: -0.02em;
+      color: #f4f1ea;
     }
 
     .leg-index-sub {
@@ -422,11 +430,11 @@
       font-family: var(--font-serif);
       font-style: italic;
       font-size: 15px;
-      color: #463e36;
+      color: rgba(244, 241, 234, 0.72);
     }
 
     /* ============================================================
-       FROSTED LIGHT SPLIT LEGACY DOSSIER MODAL (Image 2 Reference)
+       FROSTED DARK SPLIT LEGACY DOSSIER MODAL
        ============================================================ */
     .leg-modal {
       position: fixed;
@@ -435,10 +443,10 @@
       height: 100dvh;
       box-sizing: border-box;
       z-index: 95;
-      background: rgba(235, 229, 218, 0.86);
+      background: rgba(8, 9, 12, 0.90);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      color: #1b1815;
+      color: #f4f1ea;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
@@ -468,20 +476,21 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1.5px solid #23211f;
-      background: #fffaf4;
-      color: #1b1815;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: #14171f;
+      color: #f4f1ea;
       font-size: 16px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 0 #23211f;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      box-shadow: 0 3px 0 #000000;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .leg-close-btn:hover {
       background: #df5a12;
+      border-color: #df5a12;
       color: #fffaf4;
     }
 
@@ -497,11 +506,11 @@
       aspect-ratio: 16 / 11;
       border-radius: 18px;
       overflow: hidden;
-      border: 2px solid #23211f;
+      border: 2px solid rgba(255, 255, 255, 0.18);
       box-shadow:
-        0 6px 0 #23211f,
-        10px 24px 48px -8px rgba(27, 24, 21, 0.28);
-      background: #1b1815;
+        0 6px 0 #000000,
+        10px 24px 48px -8px rgba(0, 0, 0, 0.72);
+      background: #14171f;
     }
 
     .leg-modal-poster img {
@@ -524,7 +533,7 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.68);
       letter-spacing: 0.06em;
     }
 
@@ -535,7 +544,7 @@
       font-size: clamp(34px, 4.4vw, 54px);
       line-height: 0.98;
       letter-spacing: -0.04em;
-      color: #1b1815;
+      color: #f4f1ea;
     }
 
     .leg-modal-sub {
@@ -544,7 +553,7 @@
       font-style: italic;
       font-size: clamp(19px, 2vw, 24px);
       line-height: 1.24;
-      color: #2c2723;
+      color: rgba(244, 241, 234, 0.88);
     }
 
     .leg-modal-story {
@@ -552,7 +561,7 @@
       font-family: var(--font-sans);
       font-size: 15px;
       line-height: 1.65;
-      color: #463e36;
+      color: rgba(244, 241, 234, 0.72);
       max-width: 48ch;
     }
 
@@ -561,8 +570,8 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       padding: 16px 0;
-      border-top: 1px solid rgba(27, 24, 21, 0.16);
-      border-bottom: 1px solid rgba(27, 24, 21, 0.16);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .leg-metric-val {
@@ -571,7 +580,7 @@
       font-weight: 700;
       font-size: clamp(24px, 2.8vw, 34px);
       letter-spacing: -0.03em;
-      color: #1b1815;
+      color: #f4f1ea;
     }
 
     .leg-metric-lbl {
@@ -579,7 +588,7 @@
       margin-top: 2px;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.62);
     }
 
     .leg-modal-specs {
@@ -594,19 +603,19 @@
       justify-content: space-between;
       gap: 14px;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(27, 24, 21, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 13px;
     }
 
     .leg-spec-key {
       font-family: var(--font-mono);
-      color: #5a5045;
+      color: rgba(244, 241, 234, 0.6);
     }
 
     .leg-spec-val {
       font-family: var(--font-sans);
       font-weight: 600;
-      color: #1b1815;
+      color: #f4f1ea;
       text-align: right;
     }
 
@@ -621,19 +630,19 @@
     .leg-modal-cta {
       padding: 10px 20px;
       border-radius: 999px;
-      border: 1.5px solid #23211f;
-      background: #1b1815;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: #df5a12;
       color: #fffaf4;
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 3px 0 #df5a12;
+      box-shadow: 0 3px 0 #000000;
       transition: background-color 0.2s ease, transform 0.2s ease;
     }
 
     .leg-modal-cta:hover {
-      background: #df5a12;
+      background: #ff7a29;
       transform: translateY(-1px);
     }
 

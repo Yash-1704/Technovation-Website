@@ -610,10 +610,14 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         ? `translate3d(0, ${(-eased * 22).toFixed(2)}px, 0)`
         : '';
     }
-    if (mainSiteEl && currentProgress >= 0.99) {
-      mainSiteEl.style.opacity = currentExitT > 0.001
-        ? (1 - smoothstep(0.08, 0.55, currentExitT)).toFixed(3)
+    const worldBackdropEl = mainSiteEl.querySelector('.tv-world-backdrop');
+    if (worldBackdropEl && currentProgress >= 0.99) {
+      worldBackdropEl.style.opacity = currentExitT > 0.001
+        ? (1 - smoothstep(0.08, 0.65, currentExitT)).toFixed(3)
         : '1';
+    }
+    if (mainSiteEl && currentProgress >= 0.99) {
+      mainSiteEl.style.opacity = '1';
     }
   }
 

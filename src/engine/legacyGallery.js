@@ -32,21 +32,21 @@ export function initLegacyGallery() {
   wrap.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#e7dfd1', 6.5, 17);
+  scene.fog = new THREE.Fog('#08090c', 6.5, 17);
 
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 40);
   camera.position.set(0, 0, 7.2);
 
-  // Soft radiant white vanishing core over light parchment stage
+  // Soft radiant copper-warm vanishing core over dark charcoal stage
   const flareCanvas = document.createElement('canvas');
   flareCanvas.width = 256;
   flareCanvas.height = 256;
   const fctx = flareCanvas.getContext('2d');
   const fg = fctx.createRadialGradient(128, 128, 2, 128, 128, 128);
-  fg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-  fg.addColorStop(0.28, 'rgba(255, 252, 244, 0.72)');
-  fg.addColorStop(0.6, 'rgba(255, 248, 232, 0.24)');
-  fg.addColorStop(1, 'rgba(231, 223, 209, 0)');
+  fg.addColorStop(0, 'rgba(255, 246, 232, 0.96)');
+  fg.addColorStop(0.24, 'rgba(244, 152, 92, 0.56)');
+  fg.addColorStop(0.56, 'rgba(223, 90, 18, 0.18)');
+  fg.addColorStop(1, 'rgba(8, 9, 12, 0)');
   fctx.fillStyle = fg;
   fctx.fillRect(0, 0, 256, 256);
   const flareTex = new THREE.CanvasTexture(flareCanvas);
@@ -72,7 +72,7 @@ export function initLegacyGallery() {
   shCanvas.width = 128;
   shCanvas.height = 128;
   const shCtx = shCanvas.getContext('2d');
-  shCtx.fillStyle = 'rgba(27, 24, 21, 0.22)';
+  shCtx.fillStyle = 'rgba(0, 0, 0, 0.48)';
   shCtx.filter = 'blur(12px)';
   shCtx.fillRect(16, 16, 96, 96);
   shCtx.filter = 'none';

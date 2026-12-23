@@ -8,7 +8,7 @@
       z-index: 16;
       background:
         url('/assets/grain.webp') repeat,
-        #e7dfd1;
+        #08090c;
       opacity: 0;
       will-change: opacity;
     }
@@ -20,17 +20,17 @@
     }
 
     /* ============================================================
-       MEET THE TEAM — 3D CURVED ARCHIVAL GALLERY (TECHNOVATION VIBE)
+       MEET THE TEAM — 3D CURVED ARCHIVAL GALLERY (DARK OBSIDIAN)
        ============================================================ */
     .team-section {
-      --tm-wall: #e7dfd1;
-      --tm-ink: #23211f;
-      --tm-ink-60: #5a5045;
-      --tm-ink-35: rgba(35, 33, 31, 0.36);
-      --tm-ink-15: rgba(35, 33, 31, 0.16);
-      --tm-page: #e7dfd1;
-      --tm-card: #fffaf4;
-      --tm-chip-on: #b94204;
+      --tm-wall: #08090c;
+      --tm-ink: #f4f1ea;
+      --tm-ink-60: rgba(244, 241, 234, 0.7);
+      --tm-ink-35: rgba(244, 241, 234, 0.36);
+      --tm-ink-15: rgba(255, 255, 255, 0.14);
+      --tm-page: #08090c;
+      --tm-card: #14171f;
+      --tm-chip-on: #df5a12;
       --tm-chip-ink: #fffaf4;
       --tm-u: min(calc(100vw / 1440), calc(100vh / 900));
       --tm-w: calc(100vw / 1440);
@@ -90,10 +90,10 @@
     .team-arrows .tv-pill,
     .team-toggle .tv-pill,
     .team-headline-row .tv-pill {
-      border: 1.5px solid #23211f;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       box-shadow:
-        0 3px 0 #23211f,
-        3px 8px 16px -3px rgba(27, 24, 21, 0.28);
+        0 3px 0 #000000,
+        3px 10px 22px -3px rgba(0, 0, 0, 0.65);
     }
 
     .team-hint {
@@ -106,11 +106,11 @@
       letter-spacing: 0.04em;
       line-height: 1.55;
       color: var(--tm-ink);
-      background: #fffaf4;
-      border: 1.5px solid #23211f;
+      background: #14171f;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       box-shadow:
-        0 3px 0 #23211f,
-        3px 10px 20px -4px rgba(27, 24, 21, 0.28);
+        0 3px 0 #000000,
+        3px 12px 24px -4px rgba(0, 0, 0, 0.72);
       padding: 7px 12px;
       border-radius: 10px;
       pointer-events: none;
@@ -126,14 +126,16 @@
 
     .team-toggle-btn[aria-pressed='true'],
     .team-chip[aria-pressed='true'] {
-      background: #23211f;
-      color: #f7f3ec;
+      background: #df5a12;
+      color: #fffaf4;
+      border-color: #df5a12;
     }
 
     .team-toggle-btn[aria-pressed='false'],
     .team-chip[aria-pressed='false'] {
-      background: #ecd3c2;
-      color: #23211f;
+      background: #14171f;
+      color: #f4f1ea;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
     }
 
     .team-caption {
@@ -152,7 +154,7 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       margin: 0 0 8px;
-      color: #b44306;
+      color: #ff7a29;
     }
 
     .team-headline-row {
@@ -263,14 +265,14 @@
     .team-card-frame {
       width: 100%;
       aspect-ratio: 3 / 4;
-      background: var(--tm-card);
-      border: 2px solid var(--tm-ink);
+      background: #fffaf4;
+      border: 2px solid rgba(255, 255, 255, 0.2);
       padding: 6px;
       margin-bottom: 12px;
       overflow: hidden;
       box-shadow:
-        0 3px 0 #23211f,
-        4px 12px 22px -4px rgba(27, 24, 21, 0.26);
+        0 4px 0 #000000,
+        4px 16px 28px -4px rgba(0, 0, 0, 0.72);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -279,7 +281,7 @@
       border-color: #df5a12;
       box-shadow:
         0 4px 0 #df5a12,
-        6px 18px 30px -5px rgba(27, 24, 21, 0.30);
+        6px 20px 36px -5px rgba(0, 0, 0, 0.85);
     }
 
     .team-card-frame img {
@@ -308,7 +310,7 @@
     .team-card-meta {
       font-family: var(--tm-mono);
       font-size: 11px;
-      color: #b44306;
+      color: #ff7a29;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -326,13 +328,13 @@
     .team-page-portrait {
       width: 100%;
       aspect-ratio: 3 / 4.08;
-      background: var(--tm-card);
-      border: 2px solid var(--tm-ink);
+      background: #fffaf4;
+      border: 2px solid rgba(255, 255, 255, 0.22);
       padding: 8px;
       overflow: hidden;
       box-shadow:
-        0 4px 0 #23211f,
-        8px 18px 32px -6px rgba(27, 24, 21, 0.28);
+        0 5px 0 #000000,
+        8px 22px 42px -6px rgba(0, 0, 0, 0.78);
     }
 
     .team-page-portrait img {
@@ -359,7 +361,7 @@
       font-family: var(--tm-serif);
       font-style: italic;
       font-size: clamp(20px, 2.2vw, 26px);
-      color: #b44306;
+      color: #ff7a29;
       margin: 0 0 20px;
     }
 
@@ -367,7 +369,7 @@
       font-family: var(--tm-sans);
       font-size: clamp(15px, 1.3vw, 17px);
       line-height: 1.65;
-      color: #3a3530;
+      color: rgba(244, 241, 234, 0.78);
       max-width: 54ch;
       margin: 0 0 24px;
     }
