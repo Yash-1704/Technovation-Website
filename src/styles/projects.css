@@ -1,0 +1,594 @@
+    /* ============================================================
+       PROJECTS — FULL-SCREEN MANILA FOLDER DRAWER & DOSSIER SHEET
+       ============================================================ */
+    .proj-track {
+      position: relative;
+      z-index: 8;
+      width: 100%;
+      height: 190vh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+    }
+
+    .proj-section {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      color: #23211f;
+      padding: clamp(18px, 3vh, 32px) 0 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .proj-cabinet {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      will-change: transform, opacity;
+    }
+
+    /* Full-Screen Stacked Folder Drawer */
+    .proj-stack {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: clamp(22px, 3.5vh, 42px);
+    }
+
+    .proj-folder {
+      position: relative;
+      width: 100%;
+      margin-top: -28px;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    .proj-folder:first-child {
+      margin-top: 0;
+    }
+
+    .proj-folder:nth-child(1) { z-index: 1; }
+    .proj-folder:nth-child(2) { z-index: 2; }
+    .proj-folder:nth-child(3) { z-index: 3; }
+    .proj-folder:nth-child(4) { z-index: 4; }
+    .proj-folder--cover { z-index: 5; margin-top: -24px; }
+
+    .proj-folder.is-interactive:hover,
+    .proj-folder.is-interactive:focus-within {
+      transform: translate3d(0, -18px, 0);
+    }
+
+    .proj-tab-row {
+      display: flex;
+      width: 100%;
+      pointer-events: none;
+      filter: drop-shadow(0 -3px 6px rgba(18, 13, 8, 0.16));
+    }
+
+    .proj-tab-row--right { justify-content: flex-end; padding-right: clamp(24px, 7vw, 110px); box-sizing: border-box; }
+    .proj-tab-row--left { justify-content: flex-start; padding-left: clamp(24px, 7vw, 110px); box-sizing: border-box; }
+    .proj-tab-row--center { justify-content: center; padding-left: 14%; box-sizing: border-box; }
+    .proj-tab-row--center-left { justify-content: flex-start; padding-left: clamp(80px, 22vw, 310px); box-sizing: border-box; }
+
+    .proj-tab {
+      pointer-events: auto;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(160px, 24vw, 290px);
+      height: clamp(38px, 5.2vh, 48px);
+      padding: 6px clamp(24px, 3vw, 42px) 2px;
+      border: none;
+      background:
+        url('/assets/grain.webp') repeat,
+        var(--folder-color, #e8cf7e);
+      color: #23211f;
+      font-family: var(--font-serif);
+      font-size: clamp(16px, 1.85vw, 24px);
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .proj-tab:focus-visible {
+      outline: 2px solid #df5a12;
+      outline-offset: 2px;
+    }
+
+    .proj-body {
+      position: relative;
+      width: 100%;
+      height: clamp(82px, 12.2vh, 118px);
+      background:
+        url('/assets/grain.webp') repeat,
+        var(--folder-color, #e8cf7e);
+      border-top: 1.5px solid rgba(27, 24, 21, 0.28);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.42),
+        0 -8px 20px rgba(18, 13, 8, 0.22),
+        0 -2px 5px rgba(18, 13, 8, 0.16);
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    /* Peeking mini artifact cards tucked cleanly inside folder pockets */
+    .proj-peek-card {
+      position: absolute;
+      top: -32px;
+      width: clamp(118px, 14vw, 168px);
+      padding: 10px 12px 12px;
+      background: #fffaf4;
+      border: 1.5px solid rgba(27, 24, 21, 0.34);
+      box-shadow:
+        0 4px 10px rgba(18, 13, 8, 0.18),
+        6px 14px 26px -4px rgba(18, 13, 8, 0.30);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #23211f;
+      text-align: center;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: -1;
+    }
+
+    .proj-peek-card::before {
+      content: '';
+      display: block;
+      width: 100%;
+      height: 12px;
+      margin-bottom: 6px;
+      background: var(--peek-accent, #df5a12);
+    }
+
+    .proj-peek-card--left {
+      left: clamp(28px, 8vw, 130px);
+      transform: rotate(-8deg);
+    }
+
+    .proj-peek-card--right {
+      right: clamp(28px, 9vw, 140px);
+      transform: rotate(7deg);
+    }
+
+    .proj-folder.is-interactive:hover .proj-peek-card--left,
+    .proj-folder.is-interactive:focus-within .proj-peek-card--left {
+      transform: translate3d(0, -16px, 0) rotate(-6deg);
+    }
+
+    .proj-folder.is-interactive:hover .proj-peek-card--right,
+    .proj-folder.is-interactive:focus-within .proj-peek-card--right {
+      transform: translate3d(0, -16px, 0) rotate(5deg);
+    }
+
+    /* Ink fountain pen peeking cleanly above Front 2026 Cover */
+    .proj-pen-peek {
+      position: absolute;
+      left: clamp(64px, 16vw, 240px);
+      top: -54px;
+      width: 112px;
+      height: 64px;
+      pointer-events: none;
+      transform: rotate(-8deg);
+      filter: drop-shadow(3px 6px 8px rgba(18, 13, 8, 0.34));
+      z-index: -1;
+    }
+
+    /* Front Cover Folder ("2026" Tab + Binder Clip + Full-Height Cover) */
+    .proj-folder--cover .proj-tab {
+      background:
+        url('/assets/grain.webp') repeat,
+        #b6c278;
+      font-family: var(--font-serif);
+      font-weight: 400;
+    }
+
+    .proj-cover-body {
+      position: relative;
+      width: 100%;
+      padding: clamp(38px, 6.2vh, 66px) clamp(20px, 4vw, 60px) clamp(32px, 5vh, 52px);
+      background:
+        url('/assets/grain.webp') repeat,
+        #b6c278;
+      border-top: 1.5px solid rgba(27, 24, 21, 0.3);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.45),
+        0 -10px 26px rgba(18, 13, 8, 0.25),
+        0 -2px 6px rgba(18, 13, 8, 0.16);
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .proj-binder-clip {
+      position: absolute;
+      left: 50%;
+      top: -40px;
+      transform: translateX(-50%);
+      width: 70px;
+      height: 66px;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(18, 13, 8, 0.36));
+    }
+
+    .proj-cover-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(64px, 10.5vw, 132px);
+      line-height: 0.88;
+      letter-spacing: -0.03em;
+      color: #3a2a1a;
+      text-shadow:
+        0 2px 0 rgba(255, 250, 244, 0.42),
+        0 6px 18px rgba(27, 24, 21, 0.12);
+    }
+
+    /* ============================================================
+       OPENED PROJECT DOSSIER — FULL-SCREEN FOLDER & PAPER SHEET
+       ============================================================ */
+    .proj-modal {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      box-sizing: border-box;
+      z-index: 92;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      color: #23211f;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(12px, 2vh, 20px) clamp(14px, 3vw, 40px) 0;
+      display: flex;
+      flex-direction: column;
+      animation: deptPageReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .proj-modal-wrap {
+      width: 100%;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+
+    .proj-modal-topbar {
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .proj-modal-topbar .tv-pill {
+      border: 1.5px solid #23211f;
+      box-shadow:
+        0 3px 0 #23211f,
+        0 8px 18px -4px rgba(18, 13, 8, 0.24);
+    }
+
+    .proj-modal-folder-shell {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Colored Top Index Tabs (01, 02, 03, 04) */
+    .proj-modal-tabs {
+      display: flex;
+      align-items: flex-end;
+      padding-left: clamp(18px, 4vw, 54px);
+      gap: 3px;
+      filter: drop-shadow(0 -3px 6px rgba(18, 13, 8, 0.14));
+    }
+
+    .proj-modal-tab {
+      position: relative;
+      min-width: clamp(64px, 11vw, 128px);
+      height: 38px;
+      padding: 6px 16px 2px;
+      border: none;
+      background:
+        url('/assets/grain.webp') repeat,
+        var(--tab-col, #e8cf7e);
+      color: #23211f;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+      opacity: 0.86;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .proj-modal-tab:hover {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+
+    .proj-modal-tab.is-active {
+      opacity: 1;
+      height: 44px;
+      z-index: 3;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    /* Full-Bleed Outer Folder Board */
+    .proj-modal-board {
+      position: relative;
+      flex: 1 0 auto;
+      background:
+        url('/assets/grain.webp') repeat,
+        var(--active-folder-color, #e8cf7e);
+      border-top: 1.5px solid rgba(27, 24, 21, 0.35);
+      border-left: 1.5px solid rgba(27, 24, 21, 0.22);
+      border-right: 1.5px solid rgba(27, 24, 21, 0.22);
+      padding: clamp(16px, 2.4vw, 30px) clamp(16px, 3vw, 42px) clamp(24px, 3.6vh, 42px);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.42),
+        0 -8px 24px rgba(18, 13, 8, 0.18);
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+
+    /* Inner Matte Cotton Paper Sheet casting physical shadow onto folder */
+    .proj-modal-sheet {
+      position: relative;
+      width: 100%;
+      flex: 1 0 auto;
+      background:
+        url('/assets/grain.webp') repeat,
+        #fffaf4;
+      border: 1px solid rgba(27, 24, 21, 0.16);
+      box-shadow:
+        0 2px 6px rgba(18, 13, 8, 0.14),
+        0 14px 36px rgba(18, 13, 8, 0.24),
+        8px 22px 44px -8px rgba(18, 13, 8, 0.22);
+      padding: clamp(24px, 3.6vh, 48px) clamp(22px, 5vw, 72px) clamp(26px, 3.8vh, 46px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(22px, 3.6vh, 36px);
+      box-sizing: border-box;
+    }
+
+    .proj-paperclip {
+      position: absolute;
+      left: clamp(20px, 3vw, 38px);
+      top: 14px;
+      width: 26px;
+      height: 58px;
+      pointer-events: none;
+      filter: drop-shadow(1px 3px 3px rgba(18, 13, 8, 0.24));
+    }
+
+    .proj-modal-pen {
+      position: absolute;
+      right: clamp(16px, 2.8vw, 38px);
+      bottom: clamp(14px, 2.4vh, 32px);
+      width: 124px;
+      height: 124px;
+      pointer-events: none;
+      filter: drop-shadow(4px 8px 12px rgba(18, 13, 8, 0.28));
+    }
+
+    /* Showcase Cards with Definitive Archival Shadows */
+    .proj-collage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(16px, 3vw, 36px);
+      padding: 6px 0;
+      flex-wrap: wrap;
+    }
+
+    .proj-mini-note {
+      width: clamp(144px, 18vw, 194px);
+      padding: 16px 14px 18px;
+      background: #fffdf9;
+      border: 1px solid rgba(27, 24, 21, 0.22);
+      box-shadow:
+        0 2px 4px rgba(18, 13, 8, 0.14),
+        6px 14px 28px -6px rgba(18, 13, 8, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .proj-mini-note--left { transform: rotate(-6.5deg); }
+    .proj-mini-note--right { transform: rotate(5.5deg); }
+
+    .proj-mini-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #b44306;
+      text-transform: uppercase;
+    }
+
+    .proj-mini-value {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: #23211f;
+    }
+
+    .proj-mini-sub {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 14.5px;
+      color: #5a5045;
+    }
+
+    .proj-center-card {
+      position: relative;
+      width: clamp(238px, 30vw, 310px);
+      padding: 20px 22px 22px 32px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 24px, rgba(27, 24, 21, 0.06) 24px 25px),
+        #fffaf4;
+      border: 1.5px solid rgba(27, 24, 21, 0.34);
+      box-shadow:
+        0 4px 10px rgba(18, 13, 8, 0.16),
+        8px 18px 34px -6px rgba(18, 13, 8, 0.28);
+      text-align: center;
+    }
+
+    .proj-center-card::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 12px;
+      bottom: 12px;
+      width: 10px;
+      background: radial-gradient(circle, #23211f 3.2px, transparent 3.8px) 0 0 / 10px 18px repeat-y;
+      opacity: 0.38;
+    }
+
+    .proj-center-badge {
+      display: inline-block;
+      background: var(--active-folder-color, #e8cf7e);
+      border: 1.5px solid #23211f;
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #23211f;
+      margin-bottom: 8px;
+    }
+
+    .proj-center-heading {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(28px, 3.2vw, 38px);
+      line-height: 1.06;
+      color: #23211f;
+    }
+
+    .proj-center-sub {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #5a5045;
+      letter-spacing: 0.06em;
+    }
+
+    /* Editorial Copy Area inside Sheet */
+    .proj-modal-copy {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-right: 48px;
+      box-sizing: border-box;
+    }
+
+    .proj-modal-tagline {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(21px, 2.3vw, 28px);
+      line-height: 1.24;
+      color: #23211f;
+    }
+
+    .proj-modal-para {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(14.5px, 1.22vw, 16.5px);
+      line-height: 1.66;
+      color: #36302a;
+    }
+
+    .proj-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px dashed rgba(35, 33, 31, 0.25);
+    }
+
+    .proj-stack-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .proj-stack-pill {
+      padding: 4px 10px;
+      background: #f5efe5;
+      border: 1px solid rgba(35, 33, 31, 0.3);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: #23211f;
+    }
+
+    .proj-builders {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5a5045;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 760px) {
+      .proj-folder { margin-top: -22px; }
+      .proj-folder--cover { margin-top: -18px; }
+      .proj-body { height: 74px; }
+      .proj-peek-card { display: none; }
+      .proj-pen-peek { width: 78px; top: -40px; left: 8%; }
+      .proj-binder-clip { width: 54px; height: 50px; top: -30px; }
+      .proj-tab-row--center-left { padding-left: 10%; }
+      .proj-modal { padding: 12px 12px 0; }
+      .proj-modal-board { padding: 12px 12px 20px; }
+      .proj-modal-sheet { padding: 20px 18px 24px; }
+      .proj-modal-copy { padding-right: 0; }
+      .proj-modal-pen { display: none; }
+      .proj-mini-note { width: 44%; transform: none; }
+      .proj-center-card { width: 100%; max-width: 300px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .proj-track { height: auto; }
+      .proj-section { position: relative; height: auto; min-height: 100dvh; }
+      .proj-folder,
+      .proj-peek-card,
+      .proj-modal { transition: none; animation: none; }
+    }

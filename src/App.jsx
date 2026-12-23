@@ -5,6 +5,9 @@ import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
+import ProjectsSection from './components/ProjectsSection.jsx';
+import EventsSection from './components/EventsSection.jsx';
+import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
 
 export default function App() {
@@ -16,6 +19,8 @@ export default function App() {
 
     let origamiLoading = false;
     let origamiLoaded = false;
+    let legacyLoading = false;
+    let legacyLoaded = false;
     let teamLoading = false;
     let teamLoaded = false;
     let introApi = null;
@@ -33,6 +38,19 @@ export default function App() {
         })
         .catch(() => {
           origamiLoading = false;
+        });
+    };
+
+    const loadLegacyGallery = () => {
+      if (legacyLoading || legacyLoaded) return;
+      legacyLoading = true;
+      import('./engine/legacyGallery')
+        .then(({ initLegacyGallery }) => {
+          initLegacyGallery();
+          legacyLoaded = true;
+        })
+        .catch(() => {
+          legacyLoading = false;
         });
     };
 
@@ -68,6 +86,7 @@ export default function App() {
         const lenis = initSmoothScroll();
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
+          onNeedLegacyGallery: loadLegacyGallery,
           onNeedTeamGallery: loadTeamGallery,
         });
         if (pendingClickEl) {
@@ -93,6 +112,19 @@ export default function App() {
       if (pendingClickEl) loadOrigami();
     } else {
       bootEvents.forEach((ev) => window.addEventListener(ev, onFirstBootEvent, { passive: true, once: true }));
+    }
+
+    const legacySection = document.getElementById('legacySection');
+    if (legacySection && 'IntersectionObserver' in window) {
+      const legLoadObs = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          legLoadObs.disconnect();
+          loadLegacyGallery();
+        }
+      }, { rootMargin: '1000px 0px' });
+      legLoadObs.observe(legacySection);
+    } else {
+      loadLegacyGallery();
     }
 
     const teamSection = document.getElementById('teamSection');
@@ -124,6 +156,9 @@ export default function App() {
         </section>
 
         <DepartmentsSection />
+        <ProjectsSection />
+        <EventsSection />
+        <LegacySection />
         <TeamSection />
       </main>
     </>

@@ -18,9 +18,10 @@ export default function SiteHeader() {
         </a>
 
         <nav className="tv-nav-links" aria-label="Sections">
-          <a href="#projects" className="tv-nav-link">projects</a>
-          <a href="#events" className="tv-nav-link">events</a>
           <a href="#departmentsSection" className="tv-nav-link">departments</a>
+          <a href="#projectsSection" className="tv-nav-link">projects</a>
+          <a href="#eventsSection" className="tv-nav-link">events</a>
+          <a href="#legacySection" className="tv-nav-link">legacy</a>
           <a href="#teamSection" className="tv-nav-link">team</a>
         </nav>
 

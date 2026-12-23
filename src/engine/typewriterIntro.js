@@ -1,5 +1,7 @@
 import '../styles/hero.css';
 import '../styles/departments.css';
+import '../styles/projects.css';
+import '../styles/events.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
@@ -33,7 +35,7 @@ window.ScrollTrigger = ScrollTrigger;
  * progressive V-unzip reveal, hero runway landing, and section navigation.
  */
 export function initTypewriterIntro(lenis, callbacks = {}) {
-  const { onNeedOrigami, onNeedTeamGallery } = callbacks;
+  const { onNeedOrigami, onNeedLegacyGallery, onNeedTeamGallery } = callbacks;
   const lowEnd = isLowEndDevice();
   const audio = createAudioEngine();
 
@@ -848,9 +850,18 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const deptTrack = document.getElementById('deptTrack');
     const deptEl = document.getElementById('departmentsSection');
     if (deptTrack) {
-      return Math.round(deptTrack.offsetTop + window.innerHeight * 0.56);
+      return Math.round(deptTrack.offsetTop + window.innerHeight * 0.36);
     }
     return deptEl || 0;
+  }
+
+  function getProjTargetY() {
+    const projTrack = document.getElementById('projectsTrack');
+    const projEl = document.getElementById('projectsSection');
+    if (projTrack) {
+      return Math.round(projTrack.offsetTop + window.innerHeight * 0.24);
+    }
+    return projEl || 0;
   }
 
   document.querySelectorAll('a[href="#departmentsSection"]').forEach((link) => {
@@ -858,6 +869,49 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       e.preventDefault();
       scrollToTarget(getDeptTargetY(), true);
       history.replaceState(null, '', '#departmentsSection');
+    });
+  });
+
+  document.querySelectorAll('a[href="#projectsSection"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToTarget(getProjTargetY(), true);
+      history.replaceState(null, '', '#projectsSection');
+    });
+  });
+
+  function getEventsTargetY() {
+    const evTrack = document.getElementById('eventsTrack');
+    const evEl = document.getElementById('eventsSection');
+    if (evTrack) {
+      return Math.round(evTrack.offsetTop + window.innerHeight * 0.22);
+    }
+    return evEl || 0;
+  }
+
+  function getLegacyTargetY() {
+    const legTrack = document.getElementById('legacyTrack');
+    const legEl = document.getElementById('legacySection');
+    if (legTrack) {
+      return Math.round(legTrack.offsetTop + window.innerHeight * 0.24);
+    }
+    return legEl || 0;
+  }
+
+  document.querySelectorAll('a[href="#eventsSection"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToTarget(getEventsTargetY(), true);
+      history.replaceState(null, '', '#eventsSection');
+    });
+  });
+
+  document.querySelectorAll('a[href="#legacySection"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
+      scrollToTarget(getLegacyTargetY(), true);
+      history.replaceState(null, '', '#legacySection');
     });
   });
 
@@ -875,6 +929,12 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   const deptTrackEl = document.getElementById('deptTrack');
   const deptObserverEl = document.getElementById('departmentsSection');
+  const projTrackEl = document.getElementById('projectsTrack');
+  const projObserverEl = document.getElementById('projectsSection');
+  const evTrackEl = document.getElementById('eventsTrack');
+  const evObserverEl = document.getElementById('eventsSection');
+  const legacyTrackEl = document.getElementById('legacyTrack');
+  const legacyObserverEl = document.getElementById('legacySection');
   const teamObserverEl = document.getElementById('teamSection');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -940,6 +1000,153 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
     }
 
+    if (projTrackEl && projObserverEl) {
+      const projCabinet = projObserverEl.querySelector('.proj-cabinet');
+      const projFolders = projObserverEl.querySelectorAll('.proj-folder');
+
+      const projTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: projTrackEl,
+          start: 'top 92%',
+          end: 'bottom bottom',
+          scrub: lenis ? 0.55 : 0.9,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (projCabinet) {
+        projTl.fromTo(projCabinet,
+          { y: 38, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.26, ease: 'power2.out' },
+          0
+        );
+      }
+      if (projFolders.length) {
+        projTl.fromTo(projFolders,
+          { y: lowEnd ? 34 : 52, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.045, duration: 0.24, ease: 'power3.out' },
+          0.08
+        );
+      }
+      if (projCabinet) {
+        projTl.to(projCabinet,
+          { y: -30, scale: 0.95, opacity: 0, duration: 0.22, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+    }
+
+    if (evTrackEl && evObserverEl) {
+      const evTicketStack = evObserverEl.querySelector('.ev-ticket-stack');
+      const evChrome = evObserverEl.querySelectorAll('.ev-header, .ev-footer, .ev-arrow-btn');
+
+      const evTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: evTrackEl,
+          start: 'top 92%',
+          end: 'bottom bottom',
+          scrub: lenis ? 0.55 : 0.9,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (evTicketStack) {
+        evTl.fromTo(evTicketStack,
+          { y: lowEnd ? 34 : 54, scale: 0.93, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: 'power3.out' },
+          0.12
+        );
+      }
+      if (evChrome.length) {
+        evTl.fromTo(evChrome,
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.04, duration: 0.24, ease: 'power2.out' },
+          0.20
+        );
+      }
+      // Recede cleanly onto #e7dfd1 before Legacy enters
+      if (evTicketStack) {
+        evTl.to(evTicketStack,
+          { y: -26, scale: 0.95, opacity: 0, duration: 0.2, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+      if (evChrome.length) {
+        evTl.to(evChrome,
+          { opacity: 0, duration: 0.16, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+    }
+
+    if ((legacyTrackEl || legacyObserverEl) && legacyObserverEl) {
+      const legVeil = legacyObserverEl.querySelector('.leg-veil');
+      const legSunburst = legacyObserverEl.querySelector('.leg-sunburst');
+      const legCanvasWrap = legacyObserverEl.querySelector('.leg-canvas-wrap');
+      const legHudEls = legacyObserverEl.querySelectorAll('.leg-hud-top, .leg-hud-bottom');
+
+      const legTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: legacyTrackEl || legacyObserverEl,
+          start: 'top 92%',
+          end: 'bottom bottom',
+          scrub: lenis ? 0.55 : 0.9,
+          invalidateOnRefresh: true,
+          onEnter: () => {
+            if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
+          },
+        },
+      });
+
+      if (legVeil) {
+        legTl.fromTo(legVeil,
+          { opacity: 1 },
+          { opacity: 0, duration: 0.26, ease: 'power2.out' },
+          0.12
+        );
+      }
+      if (legSunburst) {
+        legTl.fromTo(legSunburst,
+          { scale: 0.85, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.34, ease: 'power2.out' },
+          0.14
+        );
+      }
+      if (legCanvasWrap) {
+        legTl.fromTo(legCanvasWrap,
+          { scale: lowEnd ? 1.04 : 1.08, y: lowEnd ? 22 : 38, opacity: 0.15 },
+          { scale: 1, y: 0, opacity: 1, duration: 0.34, ease: 'power3.out' },
+          0.18
+        );
+      }
+      if (legHudEls.length) {
+        legTl.fromTo(legHudEls,
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.06, duration: 0.24, ease: 'power2.out' },
+          0.32
+        );
+      }
+      // Recede cleanly onto #e7dfd1 grain before Meet the Team arrives
+      if (legSunburst) {
+        legTl.to(legSunburst,
+          { opacity: 0, duration: 0.2, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+      if (legCanvasWrap) {
+        legTl.to(legCanvasWrap,
+          { scale: 0.95, opacity: 0, duration: 0.2, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+      if (legHudEls.length) {
+        legTl.to(legHudEls,
+          { opacity: 0, duration: 0.16, ease: 'power2.in', immediateRender: false },
+          0.78
+        );
+      }
+    }
+
     if (teamObserverEl) {
       const teamVeil = teamObserverEl.querySelector('.team-veil');
       const teamCanvasWrap = teamObserverEl.querySelector('.team-canvas-wrap');
@@ -993,6 +1200,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   } else if (window.location.hash === '#departmentsSection' && (deptTrackEl || deptObserverEl)) {
     scrollToTarget(getDeptTargetY(), false);
+  } else if (window.location.hash === '#projectsSection' && (projTrackEl || projObserverEl)) {
+    scrollToTarget(getProjTargetY(), false);
+  } else if (window.location.hash === '#eventsSection' && (evTrackEl || evObserverEl)) {
+    scrollToTarget(getEventsTargetY(), false);
+  } else if (window.location.hash === '#legacySection' && (legacyTrackEl || legacyObserverEl)) {
+    if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
+    scrollToTarget(getLegacyTargetY(), false);
   } else {
     renderFrame();
   }
