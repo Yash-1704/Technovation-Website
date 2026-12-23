@@ -19,8 +19,9 @@ export default function HeroSection() {
                 <path d="M6.6 10.8a15.4 15.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1l-2.2 2.2z"/>
               </svg>
             </a>
-            <a href="#projects" className="tv-pill tv-pill--peach">projects</a>
-            <a href="#events" className="tv-pill tv-pill--cream">events</a>
+            <a href="#projectsSection" className="tv-pill tv-pill--peach">projects</a>
+            <a href="#eventsSection" className="tv-pill tv-pill--cream">events</a>
+            <a href="#legacySection" className="tv-pill tv-pill--cream">legacy</a>
             <a href="#departmentsSection" className="tv-pill tv-pill--cream">departments</a>
             <a href="#teamSection" className="tv-pill tv-pill--cream">team</a>
           </div>
