@@ -1,0 +1,659 @@
+    /* ============================================================
+       OUR LEGACY — LIGHT STUDIO PAPER 3D SPIRAL & FROSTED DOSSIER
+       ============================================================ */
+    .leg-track {
+      position: relative;
+      z-index: 8;
+      width: 100%;
+      height: 190vh;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+    }
+
+    .leg-section {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 600px;
+      background:
+        radial-gradient(circle at 52% 48%, rgba(255, 255, 255, 0.85) 0%, rgba(240, 234, 223, 0.55) 36%, rgba(226, 218, 204, 0.88) 100%),
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      color: #1b1815;
+      overflow: hidden;
+      user-select: none;
+      contain: layout style paint;
+    }
+
+    /* Subtle starburst rays radiating from vanishing core */
+    .leg-sunburst {
+      position: absolute;
+      left: 52%;
+      top: 48%;
+      width: 160vmax;
+      height: 160vmax;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0.34) 0deg 14deg,
+        transparent 14deg 36deg
+      );
+      mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 38%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.35) 38%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .leg-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      pointer-events: none;
+      background:
+        url('/assets/grain.webp') repeat,
+        #e7dfd1;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .leg-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      cursor: grab;
+      touch-action: pan-y;
+      will-change: transform, opacity;
+    }
+
+    .leg-canvas-wrap.is-dragging { cursor: grabbing; }
+    .leg-canvas-wrap.is-hover { cursor: pointer; }
+
+    .leg-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating "Milestone · View" Pill attached to pointer on card hover */
+    .leg-hover-pill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      z-index: 24;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 250, 244, 0.96);
+      border: 1.5px solid #23211f;
+      box-shadow:
+        0 3px 0 #23211f,
+        0 10px 24px rgba(27, 24, 21, 0.22);
+      color: #1b1815;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .leg-hover-pill.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .leg-hover-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #df5a12;
+      flex-shrink: 0;
+    }
+
+    .leg-hover-view {
+      color: #5a5045;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    /* Clean Studio Paper HUD */
+    .leg-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      padding: clamp(16px, 2.6vh, 28px) clamp(18px, 3.2vw, 40px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+
+    .leg-hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .leg-brand {
+      pointer-events: auto;
+    }
+
+    .leg-brand-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(18px, 1.8vw, 23px);
+      letter-spacing: -0.03em;
+      color: #1b1815;
+    }
+
+    .leg-brand-title span {
+      color: #df5a12;
+    }
+
+    .leg-brand-sub {
+      margin: 2px 0 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5a5045;
+      letter-spacing: 0.03em;
+    }
+
+    .leg-hud-controls {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .leg-index-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1.5px solid #23211f;
+      background: #fffaf4;
+      color: #1b1815;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow:
+        0 3px 0 #23211f,
+        0 8px 16px -4px rgba(27, 24, 21, 0.16);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .leg-index-btn:hover {
+      background: #e8cf7e;
+      transform: translateY(-1px);
+    }
+
+    .leg-index-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #b44306;
+      font-weight: 700;
+    }
+
+    .leg-step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid #23211f;
+      background: #fffaf4;
+      color: #1b1815;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      box-shadow:
+        0 3px 0 #23211f,
+        0 8px 16px -4px rgba(27, 24, 21, 0.16);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .leg-step-btn:hover {
+      background: #1b1815;
+      color: #fffaf4;
+      transform: translateY(-1px);
+    }
+
+    .leg-hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .leg-active-meta {
+      pointer-events: auto;
+      max-width: 680px;
+    }
+
+    .leg-active-counter {
+      margin: 0 0 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #5a5045;
+    }
+
+    .leg-active-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.5vw, 16px);
+      flex-wrap: wrap;
+    }
+
+    .leg-active-dot {
+      width: clamp(13px, 1.3vw, 16px);
+      height: clamp(13px, 1.3vw, 16px);
+      border-radius: 50%;
+      background: var(--leg-dot-col, #df5a12);
+      border: 1.5px solid #1b1815;
+      flex-shrink: 0;
+    }
+
+    .leg-active-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(28px, 4.2vw, 52px);
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+      color: #1b1815;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .leg-active-title:hover {
+      color: #df5a12;
+    }
+
+    .leg-active-sub {
+      margin: 8px 0 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #463e36;
+      letter-spacing: 0.02em;
+    }
+
+    /* Bottom-Right Interactive Tick Ruler Scrubber (|||||||||i||||) */
+    .leg-ruler {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 8px 2px 2px;
+      border-bottom: 1.5px solid rgba(27, 24, 21, 0.25);
+    }
+
+    .leg-ruler-tick {
+      width: 2px;
+      height: 11px;
+      padding: 0;
+      border: none;
+      background: rgba(27, 24, 21, 0.28);
+      cursor: pointer;
+      transition: height 0.22s ease, background-color 0.22s ease;
+    }
+
+    .leg-ruler-tick:hover {
+      height: 16px;
+      background: #1b1815;
+    }
+
+    .leg-ruler-tick.is-active {
+      width: 3px;
+      height: 20px;
+      background: #df5a12;
+    }
+
+    /* Frosted Cream Index Drawer */
+    .leg-index-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      background: rgba(235, 229, 218, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: clamp(24px, 5vh, 52px) clamp(20px, 5vw, 64px);
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .leg-index-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .leg-index-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .leg-index-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .leg-index-heading {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(24px, 3vw, 36px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #1b1815;
+    }
+
+    .leg-index-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .leg-index-item {
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1.5px solid #23211f;
+      background: #fffaf4;
+      color: #1b1815;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 3px 0 #23211f, 0 8px 18px -4px rgba(27, 24, 21, 0.14);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .leg-index-item:hover {
+      border-color: var(--item-col, #df5a12);
+      transform: translateY(-3px);
+    }
+
+    .leg-index-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5a5045;
+    }
+
+    .leg-index-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--item-col, #df5a12);
+      border: 1px solid #1b1815;
+    }
+
+    .leg-index-name {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .leg-index-sub {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: #463e36;
+    }
+
+    /* ============================================================
+       FROSTED LIGHT SPLIT LEGACY DOSSIER MODAL (Image 2 Reference)
+       ============================================================ */
+    .leg-modal {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      box-sizing: border-box;
+      z-index: 95;
+      background: rgba(235, 229, 218, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #1b1815;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(18px, 3.2vh, 36px) clamp(18px, 4.5vw, 56px);
+      display: flex;
+      flex-direction: column;
+      animation: deptPageReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .leg-modal-shell {
+      width: 100%;
+      max-width: 1140px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(20px, 3.5vh, 36px);
+    }
+
+    .leg-modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .leg-close-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid #23211f;
+      background: #fffaf4;
+      color: #1b1815;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #23211f;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .leg-close-btn:hover {
+      background: #df5a12;
+      color: #fffaf4;
+    }
+
+    .leg-modal-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.15fr) 1fr;
+      gap: clamp(24px, 4vw, 54px);
+      align-items: center;
+    }
+
+    .leg-modal-poster {
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #23211f;
+      box-shadow:
+        0 6px 0 #23211f,
+        10px 24px 48px -8px rgba(27, 24, 21, 0.28);
+      background: #1b1815;
+    }
+
+    .leg-modal-poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .leg-modal-info {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .leg-modal-era {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #5a5045;
+      letter-spacing: 0.06em;
+    }
+
+    .leg-modal-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(34px, 4.4vw, 54px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      color: #1b1815;
+    }
+
+    .leg-modal-sub {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(19px, 2vw, 24px);
+      line-height: 1.24;
+      color: #2c2723;
+    }
+
+    .leg-modal-story {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      color: #463e36;
+      max-width: 48ch;
+    }
+
+    .leg-modal-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 16px 0;
+      border-top: 1px solid rgba(27, 24, 21, 0.16);
+      border-bottom: 1px solid rgba(27, 24, 21, 0.16);
+    }
+
+    .leg-metric-val {
+      display: block;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(24px, 2.8vw, 34px);
+      letter-spacing: -0.03em;
+      color: #1b1815;
+    }
+
+    .leg-metric-lbl {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5a5045;
+    }
+
+    .leg-modal-specs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .leg-spec-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(27, 24, 21, 0.1);
+      font-size: 13px;
+    }
+
+    .leg-spec-key {
+      font-family: var(--font-mono);
+      color: #5a5045;
+    }
+
+    .leg-spec-val {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: #1b1815;
+      text-align: right;
+    }
+
+    .leg-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .leg-modal-cta {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1.5px solid #23211f;
+      background: #1b1815;
+      color: #fffaf4;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #df5a12;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .leg-modal-cta:hover {
+      background: #df5a12;
+      transform: translateY(-1px);
+    }
+
+    .leg-modal-nav {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    @media (max-width: 860px) {
+      .leg-modal-grid {
+        grid-template-columns: 1fr;
+      }
+      .leg-ruler {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .leg-track { height: auto; }
+      .leg-section { position: relative; height: auto; min-height: 100dvh; }
+      .leg-veil { display: none; }
+      .leg-modal { animation: none; }
+    }
