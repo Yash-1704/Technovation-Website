@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
+import SiteHeader from './components/SiteHeader.jsx';
 import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
@@ -143,6 +144,7 @@ export default function App() {
   return (
     <>
       <SoundHud />
+      <SiteHeader />
 
       <main>
         <section className="intro-track" id="introTrack" aria-label="Typewriter introduction">
