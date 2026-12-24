@@ -1,3 +1,49 @@
+export const FOLDER_PALETTE = [
+  { color: '#cbb46e', peekAccent: '#df5a12', tabSide: 'center-left', peekSide: 'right' },
+  { color: '#8ca6b5', peekAccent: '#3d667d', tabSide: 'center', peekSide: 'left' },
+  { color: '#c8a29c', peekAccent: '#b9483b', tabSide: 'left', peekSide: 'right' },
+  { color: '#a396af', peekAccent: '#5d4e73', tabSide: 'right', peekSide: 'left' },
+  { color: '#c49f77', peekAccent: '#b44306', tabSide: 'center-left', peekSide: 'left' },
+  { color: '#91b09e', peekAccent: '#2f6b50', tabSide: 'center', peekSide: 'right' },
+];
+
+export function normalizeProject(raw, idx) {
+  const num = raw.num || String(idx + 1).padStart(2, '0');
+  const preset = FOLDER_PALETTE[idx % FOLDER_PALETTE.length];
+  const shortTitle = (raw.shortTitle || raw.title || `Project ${num}`).toUpperCase();
+  const year = String(raw.year || new Date().getFullYear());
+  const stack = Array.isArray(raw.stack)
+    ? raw.stack
+    : String(raw.stack || 'React, Hardware')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+  return {
+    id: raw.id || `project-${num}-${idx}`,
+    num,
+    tabLabel: raw.tabLabel || `${num} ${shortTitle}`,
+    title: raw.title || `Project ${num}`,
+    tagline: raw.tagline || 'Built by Technovation club builders.',
+    year,
+    builders: raw.builders || 'Technovation Wing',
+    color: raw.color || preset.color,
+    tabSide: raw.tabSide || preset.tabSide,
+    peekSide: raw.peekSide || preset.peekSide,
+    peekTag: raw.peekTag || `BUILD · ${year}`,
+    peekAccent: raw.peekAccent || preset.peekAccent,
+    summary: raw.summary || raw.tagline || 'Student engineering build from Room 402.',
+    impact: raw.impact || 'Shipped as part of the Technovation open showcase.',
+    stack: stack.length ? stack : ['Technovation'],
+    isCustom: Boolean(raw.isCustom),
+    cards: raw.cards || {
+      left: { label: 'EDITION', value: year, sub: raw.builders || 'Technovation' },
+      center: { label: `${year} BUILD`, heading: raw.title || shortTitle, badge: stack[0] || 'PROJECT' },
+      right: { label: 'STACK', value: stack.slice(0, 2).join(' · ') || 'Custom', sub: `${stack.length} Technologies` },
+    },
+  };
+}
+
 export const PROJECTS = [
   {
     id: 'rover-mk2',
@@ -7,7 +53,7 @@ export const PROJECTS = [
     tagline: 'SLAM mapping, ESP32 motor control, and live browser telemetry on four wheels.',
     year: '2026',
     builders: 'Robotics & Embedded Track',
-    color: '#e8cf7e',
+    color: '#cbb46e',
     tabSide: 'center-left',
     peekSide: 'right',
     peekTag: 'FIELD LOG · MK-II',
@@ -31,7 +77,7 @@ export const PROJECTS = [
     tagline: 'Zero-latency LAN telemetry, hackathon check-ins, and live club ops dashboard.',
     year: '2026',
     builders: 'Web & Networking Wing',
-    color: '#a8c2cf',
+    color: '#8ca6b5',
     tabSide: 'center',
     peekSide: 'left',
     peekTag: 'LIVE OPS · 2026',
@@ -55,7 +101,7 @@ export const PROJECTS = [
     tagline: 'Edge computer vision built to catch cold solder joints and track hand gestures.',
     year: '2026',
     builders: 'Applied AI & CV Pod',
-    color: '#e5beb8',
+    color: '#c8a29c',
     tabSide: 'left',
     peekSide: 'right',
     peekTag: 'CV MODEL · ONNX',
@@ -79,7 +125,7 @@ export const PROJECTS = [
     tagline: 'A tactile WebGL origami intro, unzip stage, comic divisions, and 3D hall.',
     year: '2026',
     builders: 'Web, Graphics & Content',
-    color: '#c2b6cd',
+    color: '#a396af',
     tabSide: 'right',
     peekSide: 'left',
     peekTag: 'EDITION · 2026',

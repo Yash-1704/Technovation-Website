@@ -1,5 +1,5 @@
     /* ============================================================
-       EVENTS — VERTICAL SCALLOPED KRAFT TICKET & LIVE PASSES
+       EVENTS — SHERYIANS-INSPIRED DARK BOX OFFICE & PASS MODAL
        ============================================================ */
     .ev-track {
       position: relative;
@@ -8,7 +8,7 @@
       height: 185vh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .ev-section {
@@ -19,12 +19,12 @@
       height: 100dvh;
       min-height: 620px;
       background:
-        radial-gradient(ellipse 64% 48% at 50% 0%, rgba(223, 90, 18, 0.08) 0%, transparent 72%),
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
-        url('/assets/grain.webp') repeat,
-        #08090c;
-      color: #f4f1ea;
-      padding: clamp(18px, 2.8vh, 32px) clamp(16px, 4vw, 48px);
+        radial-gradient(ellipse 56% 52% at 50% 50%, rgba(232, 96, 46, 0.22) 0%, rgba(232, 96, 46, 0.07) 44%, transparent 74%),
+        radial-gradient(ellipse 68% 32% at 50% 0%, rgba(255, 154, 69, 0.10) 0%, transparent 66%),
+        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
+        #070606;
+      color: #ffffff;
+      padding: clamp(78px, 10vh, 94px) clamp(16px, 4vw, 48px) clamp(18px, 2.8vh, 32px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -33,7 +33,22 @@
       box-sizing: border-box;
     }
 
+    .ev-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .ev-header {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 1080px;
       display: flex;
@@ -45,24 +60,31 @@
 
     .ev-header-label {
       margin: 0;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #ff7a29;
+      font-family: var(--font-sans);
+      font-size: clamp(20px, 2.2vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.92);
+    }
+
+    .ev-header-bold {
+      font-weight: 700;
+      color: #e8602e;
     }
 
     .ev-header-sub {
       margin: 0;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: rgba(244, 241, 234, 0.65);
+      color: rgba(255, 255, 255, 0.8);
       letter-spacing: 0.04em;
     }
 
     /* Ticket Centerpiece + Carousel Controls */
     .ev-stage {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 780px;
       margin: auto;
@@ -73,39 +95,42 @@
     }
 
     .ev-arrow-btn {
-      width: 42px;
-      height: 42px;
+      width: 46px;
+      height: 46px;
       flex-shrink: 0;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      background: #14171f;
-      color: #f4f1ea;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      background: #1a181e;
+      color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
+      font-size: 19px;
       cursor: pointer;
       box-shadow:
-        0 4px 0 #000000,
-        0 10px 22px -4px rgba(0, 0, 0, 0.65);
-      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        0 14px 32px -4px rgba(0, 0, 0, 0.92),
+        0 4px 10px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .ev-arrow-btn:hover {
-      background: #df5a12;
-      border-color: #df5a12;
-      color: #fffaf4;
+      background: linear-gradient(96.76deg, #e8602e 5.3%, #5a1c06 215%);
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #ffffff;
       transform: translateY(-2px);
+      box-shadow: 0 0 28px rgba(232, 96, 46, 0.45);
     }
 
     .ev-ticket-stack {
       position: relative;
-      width: clamp(280px, 35vw, 376px);
+      width: clamp(260px, 31vw, 352px);
       aspect-ratio: 2 / 3;
       will-change: transform, opacity;
       filter:
-        drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65))
-        drop-shadow(8px 24px 44px rgba(0, 0, 0, 0.85));
+        brightness(0.92)
+        drop-shadow(0 8px 18px rgba(0, 0, 0, 0.72))
+        drop-shadow(0 0 36px rgba(255, 118, 36, 0.18));
     }
 
     .ev-ticket-card {
@@ -301,6 +326,8 @@
 
     /* Bottom Action Bar & Dots */
     .ev-footer {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 720px;
       display: flex;
@@ -335,20 +362,20 @@
       height: 8px;
       padding: 0;
       border-radius: 50%;
-      border: 1.5px solid rgba(244, 241, 234, 0.48);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
       background: transparent;
       cursor: pointer;
       transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .ev-dot.is-active {
-      background: #ff7a29;
-      border-color: #ff7a29;
+      background: #e8602e;
+      border-color: #e8602e;
       transform: scale(1.25);
     }
 
     /* ============================================================
-       LIVE EVENT REGISTRATION & DIGITAL TICKET MODAL (Kraft Theme)
+       LIVE EVENT REGISTRATION & DIGITAL TICKET MODAL (Sheryians Dark Glass)
        ============================================================ */
     .ev-modal {
       position: fixed;
@@ -358,12 +385,11 @@
       box-sizing: border-box;
       z-index: 96;
       background:
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
-        url('/assets/grain.webp') repeat,
-        rgba(8, 9, 12, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #f4f1ea;
+        radial-gradient(ellipse 64% 48% at 50% 24%, rgba(232, 96, 46, 0.20) 0%, rgba(232, 96, 46, 0.06) 44%, transparent 74%),
+        radial-gradient(ellipse 72% 32% at 50% 0%, rgba(255, 154, 69, 0.10) 0%, transparent 66%),
+        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
+        #070606;
+      color: #ffffff;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding: clamp(18px, 3vh, 36px) clamp(16px, 4vw, 48px);
@@ -372,22 +398,36 @@
       animation: deptPageReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    .ev-modal::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .ev-modal-box {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 780px;
       margin: auto;
-      background:
-        url('/assets/grain.webp') repeat,
-        #fffaf4;
-      color: #23211f;
-      border: 2px solid #23211f;
+      background: #17161c;
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      border-radius: 20px;
       box-shadow:
-        6px 6px 0 #000000,
-        10px 28px 56px rgba(0, 0, 0, 0.72);
-      padding: clamp(20px, 3vw, 34px);
+        0 34px 80px rgba(0, 0, 0, 0.96),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      padding: clamp(22px, 3.2vw, 36px);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 20px;
     }
 
     .ev-modal-head {
@@ -395,38 +435,40 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1.5px dashed rgba(35, 33, 31, 0.32);
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .ev-status-pill {
       display: inline-block;
-      padding: 3px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: #df5a12;
-      color: #fffaf4;
+      background: rgba(232, 96, 46, 0.16);
+      border: 1px solid rgba(232, 96, 46, 0.48);
+      color: #ff9a45;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .ev-modal-title {
       margin: 0;
-      font-family: var(--font-serif);
-      font-weight: 400;
-      font-size: clamp(30px, 4vw, 44px);
-      letter-spacing: -0.02em;
-      line-height: 1;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(28px, 3.8vw, 40px);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: #ffffff;
     }
 
     .ev-modal-meta {
-      margin: 4px 0 0;
+      margin: 6px 0 0;
       font-family: var(--font-mono);
       font-size: 12px;
-      color: #5a5045;
+      color: rgba(255, 255, 255, 0.56);
     }
 
     .ev-highlights {
@@ -434,38 +476,46 @@
       padding-left: 18px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       font-family: var(--font-sans);
-      font-size: 14.5px;
-      color: #36302a;
+      font-weight: 300;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.78);
     }
 
     .ev-form {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1.5px solid rgba(35, 33, 31, 0.16);
+      gap: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .ev-field {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
-      color: #463e36;
+      color: rgba(255, 255, 255, 0.68);
     }
 
     .ev-field input {
-      padding: 10px 12px;
-      border: 1.5px solid #23211f;
-      background: #fffdf9;
-      color: #23211f;
+      padding: 11px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #050505;
+      color: #ffffff;
       font-family: var(--font-sans);
       font-size: 14px;
-      border-radius: 6px;
+      border-radius: 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ev-field input:focus {
+      outline: none;
+      border-color: #e8602e;
+      box-shadow: 0 0 0 3px rgba(232, 96, 46, 0.18);
     }
 
     .ev-form-actions {
@@ -479,10 +529,10 @@
     }
 
     .ev-issued-pass {
-      padding: 16px 18px;
-      background: #e8cf7e;
-      border: 2px solid #23211f;
-      box-shadow: 4px 4px 0 #23211f;
+      padding: 18px 20px;
+      background: rgba(232, 96, 46, 0.14);
+      border: 1.5px solid #e8602e;
+      border-radius: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -495,21 +545,116 @@
       font-weight: 700;
       font-size: 18px;
       letter-spacing: 0.08em;
-      color: #23211f;
+      color: #ff9a45;
+      margin-top: 4px;
     }
 
-    @media (max-width: 720px) {
-      .ev-stage { gap: 10px; }
-      .ev-arrow-btn {
-        width: 34px;
-        height: 34px;
-        font-size: 15px;
+    @media (min-width: 1920px) {
+      .ev-header {
+        max-width: min(1320px, 84vw);
       }
       .ev-ticket-stack {
-        width: clamp(256px, 72vw, 330px);
+        width: clamp(320px, 24vw, 410px);
+      }
+    }
+
+    @media (max-width: 767px) {
+      .ev-section {
+        min-height: 0;
+        padding: 70px 14px max(18px, env(safe-area-inset-bottom));
+        gap: 10px;
+      }
+      .ev-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .ev-header-label {
+        font-size: clamp(20px, 5.6vw, 26px);
+      }
+      .ev-stage {
+        gap: clamp(6px, 2vw, 14px);
+      }
+      .ev-arrow-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+        border-radius: 10px;
+      }
+      .ev-ticket-stack {
+        width: min(308px, calc(100vw - 124px), 46dvh);
+      }
+      .ev-ticket-inner {
+        padding: clamp(14px, 2.5vh, 24px) clamp(12px, 3vw, 22px);
+      }
+      .ev-stars {
+        font-size: clamp(10px, 2.8vw, 14px);
+        letter-spacing: 0.36em;
+        padding-left: 0.36em;
+      }
+      .ev-emblem {
+        width: clamp(32px, 9vw, 46px);
+        height: clamp(32px, 9vw, 46px);
+      }
+      .ev-club-mark {
+        font-size: clamp(9px, 2.4vw, 11px);
+      }
+      .ev-event-title {
+        font-size: clamp(22px, 6.8vw, 36px);
+      }
+      .ev-event-sub {
+        font-size: clamp(13px, 3.6vw, 18px);
+      }
+      .ev-year {
+        font-size: clamp(12px, 3.2vw, 16px);
+      }
+      .ev-month {
+        font-size: clamp(7.5px, 2vw, 9.5px);
+      }
+      .ev-daynum {
+        font-size: clamp(22px, 6.4vw, 34px);
+      }
+      .ev-weekday {
+        font-size: clamp(9.5px, 2.5vw, 13px);
+      }
+      .ev-time {
+        font-size: clamp(14px, 4vw, 20px);
+      }
+      .ev-credit-line {
+        font-size: clamp(6.5px, 1.9vw, 8.2px);
+      }
+      .ev-modal {
+        padding: 14px 12px max(24px, env(safe-area-inset-bottom));
+      }
+      .ev-modal-box {
+        padding: 18px 16px;
+        border-radius: 16px;
       }
       .ev-form {
         grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 520px) and (max-width: 920px) {
+      .ev-section {
+        min-height: 0;
+        padding: 52px 16px 12px;
+      }
+      .ev-ticket-stack {
+        width: min(210px, 44dvh);
+      }
+      .ev-ticket-inner {
+        padding: 12px 10px;
+      }
+      .ev-emblem {
+        width: 28px;
+        height: 28px;
+      }
+      .ev-event-title {
+        font-size: 20px;
+      }
+      .ev-credit-line {
+        display: none;
       }
     }
 

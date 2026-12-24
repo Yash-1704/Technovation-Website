@@ -63,8 +63,8 @@ export function initOrigamiCanvas() {
     lastFontKey = `${fontPx}:${tracking.toFixed(1)}`;
 
     const sheetGrad = ctx.createLinearGradient(0, 0, 0, c.height);
-    sheetGrad.addColorStop(0, '#fef5cd');
-    sheetGrad.addColorStop(1, '#f8e8a4');
+    sheetGrad.addColorStop(0, '#cfc297');
+    sheetGrad.addColorStop(1, '#b1a478');
     ctx.fillStyle = sheetGrad;
     ctx.fillRect(0, 0, c.width, c.height);
 
@@ -341,7 +341,7 @@ export function initOrigamiCanvas() {
     rightWing.setRotationFromAxisAngle(axisWingR, -fold4 * 1.38);
 
     const foldActivity = Math.min(1, fold1 + fold2 + fold3 + fold4);
-    const flatEmissive = 0.42 - foldActivity * 0.24;
+    const flatEmissive = 0.26 - foldActivity * 0.12;
     paperMat.emissiveIntensity = flatEmissive;
     paperMat.color.copy(whiteCol);
 

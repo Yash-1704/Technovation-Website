@@ -10,6 +10,19 @@ export default function ZipCurtainOverlay() {
         aria-hidden="true"
       >
         <defs>
+          <radialGradient id="zipCurtainGrad" gradientUnits="userSpaceOnUse" cx="500" cy="540" r="560">
+            <stop offset="0%" stopColor="#35180d" />
+            <stop offset="32%" stopColor="#190e0a" />
+            <stop offset="66%" stopColor="#090808" />
+            <stop offset="100%" stopColor="#020202" />
+          </radialGradient>
+          <filter id="zipGrainFilter" x="0%" y="0%" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.76 0.45" numOctaves="3" stitchTiles="stitch" />
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
+          <pattern id="zipGrainPat" patternUnits="userSpaceOnUse" width="95" height="165">
+            <rect width="95" height="165" filter="url(#zipGrainFilter)" opacity="0.85" />
+          </pattern>
           <mask id="launchTrailMask">
             <path
               id="launchTrailReveal"
@@ -41,13 +54,20 @@ export default function ZipCurtainOverlay() {
           <path
             id="zipCurtainLeft"
             d="M -40 -400 L 700 -400 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1400 L -40 1400 Z"
-            fill="#181a20"
+            fill="url(#zipCurtainGrad)"
+          />
+          <path
+            id="zipGrainLeft"
+            d="M -40 -400 L 700 -400 L 700 0 C 665 215, 605 390, 500 500 C 420 590, 355 765, 300 1000 L 300 1400 L -40 1400 Z"
+            fill="url(#zipGrainPat)"
+            opacity="0.30"
+            style={{ mixBlendMode: 'screen' }}
           />
           <path
             id="zipTapeLeft"
             d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
             fill="none"
-            stroke="#2a2d36"
+            stroke="#181414"
             strokeWidth="14"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
@@ -81,13 +101,20 @@ export default function ZipCurtainOverlay() {
           <path
             id="zipCurtainRight"
             d="M 700 -400 L 1040 -400 L 1040 1400 L 300 1400 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
-            fill="#181a20"
+            fill="url(#zipCurtainGrad)"
+          />
+          <path
+            id="zipGrainRight"
+            d="M 700 -400 L 1040 -400 L 1040 1400 L 300 1400 L 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0 Z"
+            fill="url(#zipGrainPat)"
+            opacity="0.30"
+            style={{ mixBlendMode: 'screen' }}
           />
           <path
             id="zipTapeRight"
             d="M 300 1000 C 355 765, 420 590, 500 500 C 605 390, 665 215, 700 0"
             fill="none"
-            stroke="#2a2d36"
+            stroke="#181414"
             strokeWidth="14"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
