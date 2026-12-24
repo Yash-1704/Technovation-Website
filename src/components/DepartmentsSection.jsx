@@ -71,7 +71,8 @@ export default function DepartmentsSection() {
       >
       <div className="dept-shell">
         <header className="dept-header">
-          <h2 className="dept-heading">Departments</h2>
+          <p className="dept-eyebrow">FIVE CORE PILLARS · ROOM 402</p>
+          <h2 className="dept-heading">Our Departments<span className="dept-heading-dot">.</span></h2>
         </header>
 
         <div className="dept-pillars" role="list">
@@ -137,7 +138,7 @@ export default function DepartmentsSection() {
                   className="tv-pill tv-pill--peach"
                   onClick={closeDepartment}
                 >
-                  departments
+                  Departments
                 </button>
               </div>
 
@@ -174,16 +175,6 @@ export default function DepartmentsSection() {
               <p className="dept-pop-sidestamp" aria-hidden="true">{activeDept.sideStamp}</p>
 
               <div className="dept-pop-stage">
-                <svg className="dept-pop-ornament dept-pop-star-a" viewBox="0 0 32 32" aria-hidden="true">
-                  <polygon points="16,2 20,11 30,12 22,19 25,29 16,23 7,29 10,19 2,12 12,11" fill="#f3c14b" stroke="#23211f" strokeWidth="2" strokeLinejoin="round"/>
-                </svg>
-                <svg className="dept-pop-ornament dept-pop-star-b" viewBox="0 0 32 32" aria-hidden="true">
-                  <polygon points="16,2 20,11 30,12 22,19 25,29 16,23 7,29 10,19 2,12 12,11" fill="#f3c14b" stroke="#23211f" strokeWidth="2" strokeLinejoin="round"/>
-                </svg>
-                <svg className="dept-pop-ornament dept-pop-burst" viewBox="0 0 40 30" aria-hidden="true">
-                  <path d="M4 15 L18 15 M7 6 L20 12 M7 24 L20 18" stroke="#23211f" strokeWidth="2.4" strokeLinecap="round"/>
-                </svg>
-
                 <div className="dept-pop-grid">
                   {activeDept.comicPanels.map((panel, idx) => (
                     <section
@@ -210,23 +201,18 @@ export default function DepartmentsSection() {
                   <p className="dept-page-meta">{activeDept.focusLine}</p>
                   <div className="dept-page-actions">
                     <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
-                      meet the team
+                      Meet the Team
                     </a>
                     <button
                       type="button"
                       className="tv-pill tv-pill--peach"
                       onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
                     >
-                      next division
+                      Next Division
                     </button>
                   </div>
                 </div>
               </footer>
-
-              <div className="dept-pop-corner" aria-hidden="true">
-                <span>{activeDept.index}</span>
-                <span>DEPT</span>
-              </div>
             </article>
           </div>
         </div>,

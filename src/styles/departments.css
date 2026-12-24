@@ -1,15 +1,15 @@
     /* ============================================================
-       DEPARTMENTS — STAGGERED ANIME PILLAR ARCHIVE (INTRO PALETTE)
+       DEPARTMENTS — SHERYIANS-INSPIRED OBSIDIAN PILLAR ARCHIVE
        ============================================================ */
     .dept-track {
       position: relative;
       z-index: 8;
+      margin-top: -238vh;
       width: 100%;
-      height: 220vh;
+      height: 328vh;
       background:
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .dept-section {
@@ -19,39 +19,67 @@
       height: 100vh;
       height: 100dvh;
       background:
-        radial-gradient(ellipse 64% 48% at 50% 0%, rgba(223, 90, 18, 0.08) 0%, transparent 72%),
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(223, 90, 18, 0.22) 74px, rgba(223, 90, 18, 0.22) 75px, transparent 75px),
-        url('/assets/grain.webp') repeat,
-        #08090c;
-      color: #f4f1ea;
-      padding: clamp(24px, 3.2vh, 40px) clamp(20px, 4vw, 56px) clamp(42px, 5.5vh, 66px);
+        radial-gradient(ellipse 64% 46% at 50% 24%, rgba(232, 96, 46, 0.20) 0%, rgba(232, 96, 46, 0.06) 44%, transparent 74%),
+        radial-gradient(ellipse 72% 32% at 50% 0%, rgba(255, 154, 69, 0.10) 0%, transparent 66%),
+        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
+        #070606;
+      color: #ffffff;
+      padding: clamp(78px, 10.5vh, 98px) clamp(20px, 4vw, 56px) clamp(24px, 3.2vh, 38px);
       display: flex;
       align-items: center;
       overflow: hidden;
     }
 
+    .dept-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .dept-shell {
+      position: relative;
+      z-index: 2;
       width: 100%;
-      max-width: 1320px;
+      max-width: min(1440px, 90vw);
       margin: 0 auto;
       will-change: transform, opacity;
     }
 
     .dept-header {
-      margin-bottom: clamp(18px, 2.6vh, 28px);
+      margin-bottom: clamp(12px, 1.8vh, 22px);
       transform: translate3d(0, var(--dept-head-y, 0px), 0);
+    }
+
+    .dept-eyebrow {
+      margin: 0 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: #e8602e;
     }
 
     .dept-heading {
       margin: 0;
-      font-family: 'Permanent Marker', var(--font-serif), cursive;
-      font-weight: 400;
-      font-size: clamp(36px, 4.6vw, 56px);
-      line-height: 1;
-      letter-spacing: 0.01em;
-      color: #f4f1ea;
-      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(34px, 4.6vw, 58px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.94);
       will-change: transform, opacity;
+    }
+
+    .dept-heading-dot {
+      color: #e8602e;
     }
 
     .dept-pillars {
@@ -90,25 +118,26 @@
     }
 
     .dept-card:focus-visible {
-      outline: 2px solid #df5a12;
+      outline: 2px solid #e8602e;
       outline-offset: 6px;
     }
 
     .dept-art-wrap {
       position: relative;
       width: 100%;
-      height: clamp(380px, 68vh, 700px);
-      padding: 5px;
-      background: #13161d;
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      height: clamp(340px, 60vh, 620px);
+      padding: 6px;
+      border-radius: 16px;
+      background: #19181d;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 4px 8px rgba(0, 0, 0, 0.55),
-        8px 20px 36px -6px rgba(0, 0, 0, 0.75);
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 26px 56px -6px rgba(0, 0, 0, 0.96),
+        0 10px 24px rgba(0, 0, 0, 0.84);
       transition:
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.25s ease,
-        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .dept-art-clip {
@@ -116,8 +145,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      background: #0c0e13;
+      background: #0b0a0d;
     }
 
     .dept-art-clip::after {
@@ -126,8 +156,8 @@
       inset: 0;
       pointer-events: none;
       box-shadow:
-        inset 0 2px 8px rgba(0, 0, 0, 0.5),
-        inset 0 -1px 3px rgba(255, 255, 255, 0.08);
+        inset 0 2px 12px rgba(0, 0, 0, 0.6),
+        inset 0 -24px 38px rgba(0, 0, 0, 0.55);
     }
 
     .dept-art-img {
@@ -136,47 +166,61 @@
       object-fit: cover;
       object-position: center 45%;
       display: block;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: brightness(0.88) contrast(1.06) saturate(0.95);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+    }
+
+    .dept-card:hover .dept-art-img {
+      transform: scale(1.035);
+      filter: brightness(0.98) contrast(1.05) saturate(1.02);
     }
 
     .dept-card:hover .dept-art-wrap {
       transform: translateY(-6px);
-      border-color: var(--dept-accent, #df5a12);
+      border-color: rgba(232, 96, 46, 0.72);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 8px 16px rgba(0, 0, 0, 0.65),
-        14px 28px 48px -8px rgba(0, 0, 0, 0.85);
-    }
-
-    .dept-card:hover .dept-art-img {
-      transform: scale(1.03);
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 36px rgba(232, 96, 46, 0.28),
+        0 26px 52px -8px rgba(0, 0, 0, 0.92);
     }
 
     .dept-name-box {
       position: absolute;
-      left: -7px;
+      left: 8px;
+      right: 8px;
       bottom: -14px;
       z-index: 2;
-      width: calc(100% + 14px);
       margin: 0;
-      padding: 7px 8px;
-      background: #12151c;
-      border: 2px solid var(--dept-accent, #df5a12);
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1f1d24;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
       box-shadow:
-        0 4px 0 #000000,
-        4px 12px 22px -2px rgba(0, 0, 0, 0.72),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      color: #f4f1ea;
-      font-family: 'Permanent Marker', var(--font-serif), cursive;
-      font-weight: 400;
-      font-size: clamp(13px, 1.35vw, 19px);
+        0 16px 32px -4px rgba(0, 0, 0, 0.96),
+        0 4px 12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(13px, 1.2vw, 16.5px);
+      letter-spacing: -0.02em;
       line-height: 1.1;
       text-align: center;
       white-space: nowrap;
       will-change: transform, opacity;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
     }
 
-    /* Full-Page Pop-Art Comic Spread (No Images Inside Panels) */
+    .dept-card:hover .dept-name-box {
+      background: #272228;
+      border-color: #e8602e;
+      box-shadow:
+        0 18px 36px -4px rgba(0, 0, 0, 0.96),
+        0 0 26px rgba(232, 96, 46, 0.36),
+        inset 0 1px 0 rgba(255, 200, 170, 0.28);
+    }
+
+    /* Full-Page Sheryians Dark Charcoal + Film Grain Spread */
     .dept-page {
       position: fixed;
       inset: 0;
@@ -185,10 +229,11 @@
       box-sizing: border-box;
       z-index: 90;
       background:
-        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 18px 18px,
-        url('/assets/grain.webp') repeat,
-        #08090c;
-      color: #f4f1ea;
+        radial-gradient(ellipse 64% 48% at 50% 24%, rgba(232, 96, 46, 0.20) 0%, rgba(232, 96, 46, 0.06) 44%, transparent 74%),
+        radial-gradient(ellipse 72% 32% at 50% 0%, rgba(255, 154, 69, 0.10) 0%, transparent 66%),
+        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
+        #070606;
+      color: #ffffff;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
@@ -196,6 +241,19 @@
       display: flex;
       flex-direction: column;
       animation: deptPageReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .dept-page::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 0;
     }
 
     @keyframes deptPageReveal {
@@ -231,13 +289,12 @@
 
     .dept-page-topbar .tv-pill,
     .dept-pop-footer .tv-pill {
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      box-shadow:
-        0 3px 0 #000000,
-        2px 8px 16px -3px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.78);
     }
 
     .dept-page-spread {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 1120px;
       margin: auto;
@@ -256,14 +313,13 @@
     .dept-page-index {
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.08em;
-      color: #23211f;
-      background: #f5c36c;
-      border: 2px solid #23211f;
-      box-shadow: 2px 2px 0 #23211f;
-      padding: 4px 12px;
-      border-radius: 6px;
+      color: #e8602e;
+      background: rgba(232, 96, 46, 0.12);
+      border: 1px solid rgba(232, 96, 46, 0.42);
+      padding: 7px 14px;
+      border-radius: 999px;
     }
 
     .dept-pop-canvas {
@@ -287,7 +343,7 @@
       font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: rgba(244, 241, 234, 0.48);
+      color: rgba(255, 255, 255, 0.42);
       white-space: nowrap;
       pointer-events: none;
     }
@@ -295,118 +351,69 @@
     .dept-pop-stage {
       position: relative;
       width: 100%;
-      max-width: 900px;
+      max-width: 920px;
       margin: 0 auto;
     }
 
-    .dept-pop-ornament {
-      position: absolute;
-      pointer-events: none;
-      z-index: 6;
-    }
-
-    .dept-pop-star-a {
-      width: 30px;
-      height: 30px;
-      left: -24px;
-      top: 96px;
-      transform: rotate(-12deg);
-    }
-
-    .dept-pop-star-b {
-      width: 34px;
-      height: 34px;
-      right: -28px;
-      bottom: 84px;
-      transform: rotate(10deg);
-    }
-
-    .dept-pop-burst {
-      width: 36px;
-      height: 26px;
-      right: -34px;
-      bottom: 138px;
-    }
-
-    /* 2x2 Pattern-Matted Comic Grid with Centered Bridging Title */
+    /* 2x2 Sheryians Glass Bento Grid with Centered Bridging Nameplate */
     .dept-pop-grid {
       position: relative;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 28px 20px;
+      gap: 24px 20px;
       align-items: stretch;
     }
 
     .dept-pop-frame {
       position: relative;
-      padding: 16px 16px 18px;
-      border: 2.5px solid #23211f;
-      box-shadow: 5px 5px 0 #23211f;
+      padding: 0;
+      border-radius: 16px;
+      background: #17161b;
+      border: 1.5px solid rgba(255, 255, 255, 0.20);
+      box-shadow:
+        0 24px 52px -8px rgba(0, 0, 0, 0.96),
+        0 8px 20px rgba(0, 0, 0, 0.84),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
       display: flex;
       animation: deptPageItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    /* 4 Distinct Warm Retro Comic Halftone / Polka-Dot Frame Mats */
-    .dept-pop-frame--1 {
-      background:
-        radial-gradient(rgba(35, 33, 31, 0.16) 1.5px, transparent 1.5px) 0 0 / 8px 8px,
-        #df5a12;
-      animation-delay: 0.08s;
-    }
+    .dept-pop-frame--1 { border-top: 2px solid rgba(232, 96, 46, 0.85); animation-delay: 0.08s; }
+    .dept-pop-frame--2 { border-top: 2px solid rgba(232, 96, 46, 0.55); animation-delay: 0.14s; }
+    .dept-pop-frame--3 { border-top: 2px solid rgba(232, 96, 46, 0.55); animation-delay: 0.20s; }
+    .dept-pop-frame--4 { border-top: 2px solid rgba(232, 96, 46, 0.85); animation-delay: 0.26s; }
 
-    .dept-pop-frame--2 {
-      background:
-        radial-gradient(#23211f 2.2px, transparent 2.2px) 0 0 / 12px 12px,
-        #f2bf42;
-      animation-delay: 0.14s;
-    }
-
-    .dept-pop-frame--3 {
-      background:
-        radial-gradient(#b5341b 3.5px, transparent 3.5px) 0 0 / 15px 15px,
-        #f39a7d;
-      animation-delay: 0.20s;
-    }
-
-    .dept-pop-frame--4 {
-      background:
-        repeating-linear-gradient(-45deg, rgba(35, 33, 31, 0.12) 0 2px, transparent 2px 9px),
-        #6aa38d;
-      animation-delay: 0.26s;
-    }
-
-    /* Top panels pad bottom edge; bottom panels pad top edge so centered title never touches text */
     .dept-pop-frame--1 .dept-pop-inner,
     .dept-pop-frame--2 .dept-pop-inner {
-      padding-bottom: 24px;
+      padding-bottom: 28px;
     }
 
     .dept-pop-frame--3 .dept-pop-inner,
     .dept-pop-frame--4 .dept-pop-inner {
-      padding-top: 24px;
+      padding-top: 28px;
     }
 
     .dept-pop-inner {
       width: 100%;
-      background: #fffaf4;
-      border: 2px solid #23211f;
-      padding: 16px 18px 16px;
+      border-radius: 14px;
+      background: transparent;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .dept-pop-tag {
       align-self: flex-start;
-      background: #fffaf4;
-      border: 1.8px solid #23211f;
-      box-shadow: 2px 2px 0 #23211f;
-      padding: 2px 8px;
+      background: rgba(232, 96, 46, 0.16);
+      border: 1px solid rgba(232, 96, 46, 0.48);
+      border-radius: 6px;
+      padding: 3px 10px;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      color: #23211f;
+      letter-spacing: 0.08em;
+      color: #ff9a45;
     }
 
     .dept-pop-panel-title {
@@ -414,50 +421,61 @@
       font-family: var(--font-sans);
       font-weight: 700;
       font-size: clamp(18px, 1.8vw, 23px);
-      line-height: 1.15;
+      line-height: 1.18;
       letter-spacing: -0.025em;
-      color: #23211f;
+      color: #ffffff;
     }
 
     .dept-pop-panel-body {
       margin: 0;
       font-family: var(--font-sans);
-      font-size: clamp(13px, 1.05vw, 14.8px);
-      line-height: 1.54;
-      color: #36302a;
+      font-weight: 400;
+      font-size: clamp(13.5px, 1.05vw, 15px);
+      line-height: 1.62;
+      color: rgba(255, 255, 255, 0.86);
     }
 
-    /* Centered Bridging Comic Title across horizontal gutter */
+    /* Centered Bridging Obsidian Nameplate matching Site Header & Team Cards */
     .dept-pop-center-title {
       position: absolute;
       left: 50%;
       top: 50%;
-      transform: translate(-50%, -50%) rotate(-1.5deg);
+      transform: translate(-50%, -50%);
       z-index: 8;
       pointer-events: none;
       text-align: center;
-      background: #df5a12;
-      border: 3px solid #23211f;
-      box-shadow: 5px 5px 0 #23211f;
-      padding: 6px 24px 8px;
+      border-radius: 14px;
+      background: #17161c;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 22px 50px rgba(0, 0, 0, 0.96),
+        0 0 32px rgba(232, 96, 46, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      padding: 11px 28px 12px;
     }
 
     .dept-page-title {
       margin: 0;
-      font-family: 'Permanent Marker', var(--font-serif), cursive;
-      font-weight: 400;
-      font-size: clamp(28px, 4vw, 48px);
-      line-height: 0.96;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: #fff6e6;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(22px, 3vw, 38px);
+      line-height: 1;
+      letter-spacing: -0.035em;
+      text-transform: none;
+      color: #ffffff;
       white-space: nowrap;
-      text-shadow: 3px 3px 0 #23211f;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
+    }
+
+    .dept-page-title::after {
+      content: '.';
+      color: #e8602e;
+      margin-left: 2px;
     }
 
     .dept-pop-footer {
       width: 100%;
-      max-width: 900px;
+      max-width: 920px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -469,12 +487,12 @@
     .dept-page-tagline {
       margin: 0;
       max-width: 48ch;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-weight: 400;
-      font-size: clamp(19px, 2vw, 25px);
-      line-height: 1.24;
-      color: #f4f1ea;
+      font-family: var(--font-sans);
+      font-weight: 300;
+      font-size: clamp(18px, 1.8vw, 23px);
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.86);
     }
 
     .dept-pop-actions-row {
@@ -484,17 +502,17 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      padding-top: 8px;
-      border-top: 1.5px dashed rgba(244, 241, 234, 0.22);
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .dept-page-meta {
       margin: 0;
       font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      color: rgba(244, 241, 234, 0.68);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: #979797;
     }
 
     .dept-page-actions {
@@ -504,60 +522,44 @@
       flex-wrap: wrap;
     }
 
-    /* Fixed bottom-right comic triangle corner accent matching reference */
-    .dept-pop-corner {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      width: 92px;
-      height: 92px;
-      background: #9f2d1b;
-      clip-path: polygon(100% 0, 0 100%, 100% 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: 10px 10px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #fff6e6;
-      line-height: 1.25;
-      pointer-events: none;
-    }
-
-    @media (max-width: 900px) {
+    @media (max-width: 1180px) and (min-width: 961px) {
       .dept-pillars {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
-        gap: 20px;
-        padding: 4px 12px 48px;
-        scrollbar-width: none;
-      }
-      .dept-pillars::-webkit-scrollbar {
-        display: none;
-      }
-      .dept-item {
-        flex: 0 0 176px;
-        scroll-snap-align: center;
-      }
-      .dept-item.is-staggered {
-        margin-top: 20px;
+        gap: clamp(10px, 1.5vw, 22px);
       }
       .dept-art-wrap {
-        height: clamp(340px, 58dvh, 480px);
+        height: clamp(300px, 54vh, 520px);
       }
       .dept-name-box {
-        font-size: 15.5px;
+        font-size: clamp(11.5px, 1.15vw, 15px);
+        padding: 9px 8px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .dept-pillars {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 18px 16px;
+        padding: 4px 0 24px;
+      }
+      .dept-item {
+        flex: 0 1 calc(33.333% - 12px);
+        min-width: 180px;
+      }
+      .dept-item.is-staggered {
+        margin-top: 0;
+      }
+      .dept-art-wrap {
+        height: clamp(200px, 30vh, 270px);
+      }
+      .dept-name-box {
+        font-size: 14px;
       }
       .dept-page {
         background:
-          radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 16px 16px,
-          url('/assets/grain.webp') repeat,
-          #08090c;
+          radial-gradient(ellipse 90% 50% at 50% 24%, rgba(232, 96, 46, 0.20) 0%, transparent 72%),
+          #070606;
         padding: 16px 16px 36px;
       }
       .dept-pop-sidestamp,
@@ -574,7 +576,7 @@
         position: relative;
         left: auto;
         top: auto;
-        transform: rotate(-1deg);
+        transform: none;
         align-self: center;
         margin-bottom: 4px;
       }
@@ -582,43 +584,77 @@
       .dept-pop-frame--2 .dept-pop-inner,
       .dept-pop-frame--3 .dept-pop-inner,
       .dept-pop-frame--4 .dept-pop-inner {
-        padding: 14px;
+        padding: 16px;
       }
       .dept-pop-actions-row {
         justify-content: center;
       }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 767px) {
       .dept-section {
-        padding: 28px 14px 40px;
+        padding: 72px 16px max(24px, env(safe-area-inset-bottom));
+        align-items: center;
       }
       .dept-header {
-        margin-bottom: 18px;
+        margin-bottom: 14px;
+      }
+      .dept-heading {
+        font-size: clamp(28px, 7.6vw, 38px);
+      }
+      .dept-pillars {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 10px;
+        padding: 0;
       }
       .dept-item {
-        flex: 0 0 164px;
-      }
-      .dept-item.is-staggered {
-        margin-top: 16px;
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
       }
       .dept-art-wrap {
-        height: clamp(330px, 58dvh, 450px);
-        padding: 4px;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.9),
-          0 2px 3px rgba(27, 24, 21, 0.16),
-          3px 8px 14px -3px rgba(27, 24, 21, 0.24),
-          6px 16px 26px -6px rgba(27, 24, 21, 0.20);
+        height: auto;
+        padding: 6px 14px 6px 6px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .dept-art-clip {
+        width: 76px;
+        height: 58px;
+        flex: 0 0 auto;
+        border-radius: 10px;
       }
       .dept-name-box {
-        left: -4px;
-        width: calc(100% + 8px);
-        font-size: 13.5px;
-        padding: 6px;
+        position: static;
+        flex: 1 1 auto;
+        padding: 0;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        text-align: left;
+        font-size: clamp(15px, 4.2vw, 17.5px);
+        white-space: normal;
+        line-height: 1.2;
+      }
+      .dept-card:hover .dept-name-box {
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .dept-art-wrap::after {
+        content: '↗';
+        flex: 0 0 auto;
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 700;
+        color: #e8602e;
       }
       .dept-page {
-        padding: 14px 12px 32px;
+        padding: 14px 12px max(28px, env(safe-area-inset-bottom));
       }
       .dept-page-spread {
         gap: 12px;
@@ -626,25 +662,78 @@
       .dept-page-topbar,
       .dept-page-bar-left,
       .dept-page-nav {
-        gap: 6px;
+        gap: 8px;
       }
-      .dept-pop-frame {
-        padding: 10px;
-        box-shadow: 4px 4px 0 #23211f;
+      .dept-pop-center-title {
+        padding: 9px 18px 10px;
+        max-width: 92%;
       }
       .dept-page-title {
-        font-size: clamp(24px, 8.5vw, 34px);
+        font-size: clamp(20px, 6.2vw, 28px);
+        white-space: normal;
       }
       .dept-page-tagline {
-        font-size: 18px;
+        font-size: 16px;
       }
       .dept-page-meta {
         font-size: 10.5px;
       }
     }
 
+    @media (max-width: 374px) {
+      .dept-art-clip {
+        width: 64px;
+        height: 50px;
+      }
+      .dept-art-wrap {
+        gap: 10px;
+        padding: 5px 12px 5px 5px;
+      }
+      .dept-heading {
+        font-size: 26px;
+      }
+    }
+
+    @media (max-height: 520px) and (max-width: 920px) {
+      .dept-section {
+        padding: 56px 18px 16px;
+      }
+      .dept-header {
+        margin-bottom: 10px;
+      }
+      .dept-heading {
+        font-size: 26px;
+      }
+      .dept-pillars {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .dept-art-wrap {
+        height: auto;
+        padding: 5px 10px 5px 5px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .dept-art-clip {
+        width: 52px;
+        height: 40px;
+      }
+      .dept-name-box {
+        position: static;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        text-align: left;
+        font-size: 13px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .dept-track {
+        margin-top: 0;
         height: auto;
       }
       .dept-section {

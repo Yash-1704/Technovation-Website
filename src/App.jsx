@@ -21,8 +21,6 @@ export default function App() {
     let origamiLoaded = false;
     let legacyLoading = false;
     let legacyLoaded = false;
-    let teamLoading = false;
-    let teamLoaded = false;
     let introApi = null;
 
     const loadOrigami = () => {
@@ -54,24 +52,6 @@ export default function App() {
         });
     };
 
-    const loadTeamGallery = () => {
-      if (teamLoading || teamLoaded) return;
-      teamLoading = true;
-      import('./engine/teamGallery')
-        .then(({ initTeamGallery }) => {
-          initTeamGallery();
-          teamLoaded = true;
-        })
-        .catch(() => {
-          teamLoading = false;
-        });
-    };
-
-    const teamListEl = document.getElementById('teamList');
-    const teamPageEl = document.getElementById('teamPage');
-    if (teamListEl) teamListEl.inert = true;
-    if (teamPageEl) teamPageEl.inert = true;
-
     let scrollBooted = false;
     let pendingClickEl = window.__pendingClickEl || null;
     if (window.__pendingClickEl) window.__pendingClickEl = null;
@@ -87,7 +67,6 @@ export default function App() {
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
           onNeedLegacyGallery: loadLegacyGallery,
-          onNeedTeamGallery: loadTeamGallery,
         });
         if (pendingClickEl) {
           const target = pendingClickEl;
@@ -125,19 +104,6 @@ export default function App() {
       legLoadObs.observe(legacySection);
     } else {
       loadLegacyGallery();
-    }
-
-    const teamSection = document.getElementById('teamSection');
-    if (teamSection && 'IntersectionObserver' in window) {
-      const teamLoadObs = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          teamLoadObs.disconnect();
-          loadTeamGallery();
-        }
-      }, { rootMargin: '1000px 0px' });
-      teamLoadObs.observe(teamSection);
-    } else {
-      loadTeamGallery();
     }
   }, []);
 

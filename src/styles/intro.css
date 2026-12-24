@@ -1,8 +1,10 @@
-    /* Scroll Track & Sticky Stage — Dark Charcoal Desk Theme */
+    /* Scroll Track & Sticky Stage — Obsidian Charcoal Studio with Glowing Copper Lighting */
     .intro-track {
       position: relative;
-      height: 1160vh;
-      background: #181a20;
+      z-index: 9;
+      height: 960vh;
+      background: transparent;
+      pointer-events: none;
     }
 
     .stage {
@@ -14,33 +16,61 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #181a20;
+      background: #000000;
+      pointer-events: auto;
+      will-change: opacity;
     }
 
-    /* Matte dark charcoal desk wash with copper left margin line */
+    /* Matte dark charcoal-obsidian ground with visible film grain & warm coral pool */
     .stage-warmth {
       position: absolute;
       inset: 0;
       background:
         radial-gradient(
-          ellipse 72% 58% at 50% 48%,
-          rgba(255, 122, 41, 0.055) 0%,
-          rgba(34, 38, 46, 0.14) 48%,
-          rgba(12, 13, 17, 0.42) 100%
+          ellipse 48% 42% at 50% 54%,
+          rgba(232, 96, 46, 0.23) 0%,
+          rgba(232, 96, 46, 0.09) 42%,
+          rgba(8, 7, 7, 0) 74%
         ),
-        linear-gradient(90deg, transparent 0, transparent 74px, rgba(255, 122, 41, 0.22) 74px, rgba(255, 122, 41, 0.22) 75px, transparent 75px),
-        url('/assets/grain.webp') repeat,
-        #181a20;
+        radial-gradient(
+          ellipse 68% 32% at 50% 0%,
+          rgba(232, 96, 46, 0.09) 0%,
+          rgba(8, 7, 7, 0) 64%
+        ),
+        radial-gradient(
+          ellipse 88% 88% at 50% 50%,
+          rgba(12, 11, 11, 0) 32%,
+          rgba(0, 0, 0, 0.90) 100%
+        ),
+        #080707;
       opacity: 1;
       pointer-events: none;
       z-index: 0;
     }
 
-    /* Full-viewport charcoal backdrop for seamless transition to zip curtain & hero */
+    .stage-warmth::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: 150px 150px;
+      opacity: 0.30;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    /* Full-viewport #000000 backdrop for seamless transition to zip curtain & hero */
     .paper-backdrop {
       position: absolute;
       inset: 0;
-      background: #181a20;
+      background:
+        radial-gradient(
+          ellipse 56% 44% at 50% 50%,
+          rgba(232, 96, 46, 0.14) 0%,
+          transparent 72%
+        ),
+        #000000;
       opacity: 0;
       pointer-events: none;
       will-change: opacity;
@@ -73,7 +103,8 @@
       left: 4%;
       bottom: 6%;
       transform: rotate(-14deg);
-      opacity: 0.9;
+      opacity: 0.62;
+      filter: brightness(0.58) saturate(0.8) drop-shadow(-4px 10px 14px rgba(0, 0, 0, 0.85));
     }
 
     .classroom-prop--pencil {
@@ -81,7 +112,8 @@
       left: 9%;
       top: 10%;
       transform: rotate(-22deg);
-      opacity: 0.88;
+      opacity: 0.62;
+      filter: brightness(0.58) saturate(0.8) drop-shadow(-4px 10px 14px rgba(0, 0, 0, 0.85));
     }
 
     /* Background Floating Spaceships & Bulletin Notes — strictly BEHIND typewriter during intro; elevates above zip curtain once typewriter exits */
@@ -104,6 +136,8 @@
     .bg-ship {
       position: absolute;
       pointer-events: none;
+      opacity: 0.76;
+      filter: brightness(0.58) saturate(0.78) drop-shadow(-8px 16px 18px rgba(0, 0, 0, 0.82));
       will-change: transform;
       backface-visibility: hidden;
       transform: translate3d(0, 0, 0);
@@ -164,7 +198,7 @@
       animation: bgFloatB 7.8s ease-in-out infinite -1.4s;
     }
 
-    /* Floating Classroom Sticky Notes & Pinned Bulletin Cards */
+    /* Floating Classroom Sticky Notes & Pinned Bulletin Cards (Low-Key Lit) */
     .bg-note {
       position: absolute;
       display: flex;
@@ -173,9 +207,10 @@
       width: fit-content;
       max-width: min(220px, 34vw);
       padding: 15px 16px 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(0, 0, 0, 0.45);
       border-radius: 2px;
-      box-shadow: -8px 14px 26px rgba(0, 0, 0, 0.45);
+      box-shadow: -8px 16px 30px rgba(0, 0, 0, 0.82);
+      filter: brightness(0.58) saturate(0.78) contrast(1.04);
       font-family: var(--font-mono);
       font-size: clamp(9.5px, 0.92vw, 11px);
       line-height: 1.4;
@@ -282,16 +317,17 @@
 
     .edge-margin-note {
       position: fixed;
-      left: 26px;
+      left: 30px;
       bottom: 24px;
       font-family: var(--font-serif);
       font-style: italic;
       font-size: 13px;
       line-height: 1.35;
-      color: #9e978e;
+      color: rgba(244, 241, 234, 0.52);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
       opacity: 1;
       pointer-events: none;
-      z-index: 1;
+      z-index: 2;
       transition: opacity 0.25s ease;
     }
 
@@ -300,7 +336,8 @@
       font-size: 19px;
       line-height: 1.1;
       margin-bottom: 3px;
-      color: #f4f1ea;
+      color: #d97a45;
+      text-shadow: 0 0 12px rgba(223, 90, 18, 0.24);
     }
 
     /* Typewriter + Paper Assembly (Zooms from medium-framed shot -> full hero; always in front of desk/bulletin props) */
@@ -315,6 +352,26 @@
       z-index: 4;
     }
 
+    .typewriter-assembly::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      width: 64%;
+      height: 54%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse,
+        rgba(255, 118, 38, 0.18) 0%,
+        rgba(223, 90, 18, 0.07) 44%,
+        rgba(0, 0, 0, 0) 74%
+      );
+      filter: blur(18px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
     @media (max-width: 900px) {
       .typewriter-assembly {
         width: min(860px, 106vw, 134vh);
@@ -327,7 +384,7 @@
     }
 
     @media (max-width: 768px) {
-      .hud { top: 14px; right: 14px; }
+      .hud { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
       .edge-margin-note {
         left: 16px;
         bottom: 16px;
@@ -344,6 +401,30 @@
       .bg-tech--4 { right: 4%; top: auto; bottom: 12%; }
     }
 
+    @media (max-width: 424px) {
+      .edge-margin-note { display: none; }
+      .bg-tech--2, .bg-tech--4 { display: none; }
+      .scroll-cue { top: 14px; }
+      .scroll-cue-serif { font-size: 24px; }
+      .scroll-cue-mono { font-size: 11px; letter-spacing: 0.12em; }
+    }
+
+    @media (max-height: 520px) and (max-width: 920px) {
+      .scroll-cue { top: 10px; }
+      .scroll-cue-serif { font-size: 22px; }
+      .edge-margin-note,
+      .bg-tech--2,
+      .bg-tech--4,
+      .bg-doodle--stars,
+      .bg-doodle--bulb { display: none; }
+      .typewriter-assembly {
+        width: min(560px, 74vw, 118vh);
+      }
+      .desk-props {
+        width: min(560px, 74vw, 118vh);
+      }
+    }
+
     @media (max-width: 640px) {
       .typewriter-assembly {
         width: min(760px, 146vw, 148vh);
@@ -354,7 +435,11 @@
         transform: translate3d(-50%, -54%, 0) scale(0.96);
       }
       .tw-front {
-        filter: drop-shadow(-6px 12px 14px rgba(18, 13, 8, 0.28));
+        filter:
+          brightness(0.75)
+          contrast(1.08)
+          saturate(0.92)
+          drop-shadow(-6px 14px 18px rgba(0, 0, 0, 0.85));
       }
       .tw-key {
         box-shadow:
@@ -393,15 +478,23 @@
       will-change: transform, opacity;
     }
 
-    .tw-back { z-index: 1; }
+    .tw-back {
+      z-index: 1;
+      filter: brightness(0.72) contrast(1.08) saturate(0.92);
+    }
     .tw-front {
       z-index: 3;
-      filter: drop-shadow(-12px 22px 26px rgba(18, 13, 8, 0.34));
+      filter:
+        brightness(0.74)
+        contrast(1.08)
+        saturate(0.94)
+        drop-shadow(-14px 28px 36px rgba(0, 0, 0, 0.94))
+        drop-shadow(0 0 32px rgba(232, 96, 46, 0.20));
     }
 
 
 
-    /* Layer 2: Vintage Cotton-Bond Paper Sheet (Constant 4:5 dimension & UI) */
+    /* Layer 2: Vintage Cotton-Bond Paper Sheet (Balanced dark studio exposure) */
     .paper-slot {
       position: absolute;
       left: 25.4%;
@@ -425,15 +518,15 @@
       aspect-ratio: 6 / 5;
       min-height: 0;
       height: auto;
-      background-color: #fcf0bd;
-      background-image: linear-gradient(180deg, #fef5cd 0%, #f8e8a4 100%);
-      border: 1.5px solid rgba(148, 114, 38, 0.44);
+      background-color: #c4b78c;
+      background-image: linear-gradient(180deg, #cfc297 0%, #b1a478 100%);
+      border: 1.5px solid rgba(92, 70, 26, 0.48);
       border-bottom: none;
       border-radius: 3px 3px 0 0;
       box-shadow:
-        -12px 16px 30px rgba(24, 18, 8, 0.24),
-        0 -4px 16px rgba(28, 22, 10, 0.11),
-        inset 0 1px 0 rgba(255, 253, 238, 0.55);
+        -12px 18px 34px rgba(0, 0, 0, 0.68),
+        0 -4px 16px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(255, 240, 200, 0.24);
       padding: 0;
       display: block;
       font-family: var(--font-mono);
@@ -700,7 +793,7 @@
       align-items: baseline;
       gap: 11px;
       padding-bottom: 5px;
-      border-bottom: 1px solid rgba(244, 241, 234, 0.30);
+      border-bottom: 1px solid rgba(255, 138, 60, 0.34);
       transition: border-color 0.18s ease;
     }
 
@@ -710,16 +803,17 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
-      color: #a8a298;
+      color: #ff9c59;
       font-size: 9px;
       line-height: 1;
+      filter: drop-shadow(0 0 8px rgba(255, 122, 41, 0.45));
     }
 
     .scroll-cue-ornament::before {
       content: '';
       width: 100%;
       height: 1px;
-      background: rgba(244, 241, 234, 0.22);
+      background: linear-gradient(90deg, transparent, rgba(255, 138, 60, 0.42), transparent);
     }
 
     .scroll-cue:hover .scroll-cue-row {
@@ -732,6 +826,8 @@
       font-size: clamp(28px, 3.2vw, 36px);
       line-height: 1;
       letter-spacing: 0.01em;
+      color: #f4f1ea;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85), 0 0 20px rgba(255, 122, 41, 0.22);
     }
 
     .scroll-cue-mono {
@@ -740,7 +836,7 @@
       font-weight: 500;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #b5afa4;
+      color: rgba(244, 241, 234, 0.78);
     }
 
     .scroll-cue:hover {
@@ -825,9 +921,9 @@
     .craft-sheet {
       position: absolute;
       inset: 0;
-      background-color: #fcf0bd;
-      background-image: linear-gradient(180deg, #fef5cd 0%, #f8e8a4 100%);
-      border: 1.5px solid rgba(148, 114, 38, 0.44);
+      background-color: #d7c79a;
+      background-image: linear-gradient(180deg, #e2d4ac 0%, #c6b586 100%);
+      border: 1.5px solid rgba(112, 86, 30, 0.44);
       border-bottom: none;
       border-radius: 3px 3px 0 0;
       padding: clamp(20px, 3vw, 32px) clamp(22px, 3.2vw, 36px) clamp(26px, 3.6vw, 40px) clamp(40px, 5vw, 52px);
@@ -837,8 +933,8 @@
       font-family: var(--font-mono);
       color: var(--ink);
       box-shadow:
-        -14px 20px 38px rgba(18, 13, 8, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.88);
+        -14px 20px 38px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(255, 246, 218, 0.36);
       transform-origin: 50% 45%;
       will-change: transform, clip-path, opacity;
       clip-path: polygon(
@@ -956,18 +1052,20 @@
       position: relative;
       z-index: 8;
       width: 100%;
-      height: 100vh;
-      min-height: 600px;
-      background: #08090c;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #000000;
       overflow: hidden;
     }
 
     .dept-track {
       position: relative;
-      height: 220vh;
+      z-index: 8;
+      margin-top: -238vh;
+      height: 328vh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .dept-section,
@@ -980,7 +1078,7 @@
       height: 100dvh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
       overflow: hidden;
     }
 
@@ -989,7 +1087,7 @@
       height: 190vh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .ev-track {
@@ -997,7 +1095,7 @@
       height: 185vh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .ev-section {
@@ -1010,12 +1108,14 @@
       min-height: 620px;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
       overflow: hidden;
     }
 
     .team-pill,
-    .leg-hover-pill {
+    .leg-project:not(.is-open),
+    .leg-thumbs:not(.is-open),
+    .leg-fallback[hidden] {
       opacity: 0;
       pointer-events: none;
     }
@@ -1025,7 +1125,7 @@
       height: 190vh;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
     }
 
     .leg-section {
@@ -1038,7 +1138,7 @@
       min-height: 600px;
       background:
         url('/assets/grain.webp') repeat,
-        #08090c;
+        #000000;
       overflow: hidden;
     }
 

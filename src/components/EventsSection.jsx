@@ -119,9 +119,11 @@ export default function EventsSection() {
       <section className="ev-section" id="eventsSection" aria-label="Upcoming Club Events">
 
         <header className="ev-header">
-          <p className="ev-header-label">Upcoming Events · Box Office</p>
+          <p className="ev-header-label">
+            Upcoming <strong className="ev-header-bold">Events</strong>
+          </p>
           <p className="ev-header-sub">
-            {hasEvents ? `${String(currentIdx + 1).padStart(2, '0')} / ${String(CLUB_EVENTS.length).padStart(2, '0')} · click pass to book` : 'schedule updated by technovation'}
+            {hasEvents ? `${String(currentIdx + 1).padStart(2, '0')} / ${String(CLUB_EVENTS.length).padStart(2, '0')} · Click pass to book` : 'Schedule updated by Technovation'}
           </p>
         </header>
 
@@ -227,7 +229,7 @@ export default function EventsSection() {
               <div className="ev-actions-row">
                 <button
                   type="button"
-                  className="tv-pill tv-pill--dark"
+                  className="tv-pill tv-pill--peach"
                   onClick={() => {
                     setIssuedPass(null);
                     setModalOpen(true);
@@ -286,7 +288,7 @@ export default function EventsSection() {
                 className="tv-pill tv-pill--dark"
                 onClick={() => setModalOpen(false)}
               >
-                close ✕
+                Close ✕
               </button>
             </div>
 
@@ -308,7 +310,7 @@ export default function EventsSection() {
                   className="tv-pill tv-pill--dark"
                   onClick={() => setIssuedPass(null)}
                 >
-                  claim another
+                  Claim Another
                 </button>
               </div>
             ) : (
@@ -335,7 +337,7 @@ export default function EventsSection() {
                 </label>
                 <div className="ev-form-actions">
                   <span className="ev-modal-meta">Entry Fee: <strong>{activeEvent.price}</strong></span>
-                  <button type="submit" className="tv-pill tv-pill--dark">
+                  <button type="submit" className="tv-pill tv-pill--peach">
                     {activeEvent.registerUrl ? 'Open Official Registration ↗' : 'Issue Digital Pass →'}
                   </button>
                 </div>

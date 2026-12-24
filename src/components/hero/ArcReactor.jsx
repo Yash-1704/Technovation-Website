@@ -14,41 +14,41 @@ export default function ArcReactor() {
       >
         <defs>
           <radialGradient id="arcReactorBloom" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fff2d6" stopOpacity="0.88" />
-            <stop offset="28%" stopColor="#ff8c38" stopOpacity="0.62" />
-            <stop offset="60%" stopColor="#ff5a10" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#ff5a10" stopOpacity="0" />
+            <stop offset="0%" stopColor="#fff2e6" stopOpacity="0.9" />
+            <stop offset="28%" stopColor="#ff9a45" stopOpacity="0.64" />
+            <stop offset="60%" stopColor="#e8602e" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
           </radialGradient>
 
           <linearGradient id="arcReactorBezel" x1="15%" y1="10%" x2="85%" y2="90%">
-            <stop offset="0%" stopColor="#3a3f4d" />
-            <stop offset="45%" stopColor="#1b1e26" />
-            <stop offset="100%" stopColor="#0d0e13" />
+            <stop offset="0%" stopColor="#353840" />
+            <stop offset="45%" stopColor="#16161a" />
+            <stop offset="100%" stopColor="#050507" />
           </linearGradient>
 
           <linearGradient id="arcReactorInnerMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#2c303c" />
-            <stop offset="100%" stopColor="#12141a" />
+            <stop offset="0%" stopColor="#26282e" />
+            <stop offset="100%" stopColor="#0b0b0d" />
           </linearGradient>
 
           <linearGradient id="arcReactorCoil" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffbc75" />
-            <stop offset="45%" stopColor="#ff6b1a" />
-            <stop offset="100%" stopColor="#9c3305" />
+            <stop offset="0%" stopColor="#ffba78" />
+            <stop offset="45%" stopColor="#e8602e" />
+            <stop offset="100%" stopColor="#7a2608" />
           </linearGradient>
 
           <radialGradient id="arcReactorCore" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="28%" stopColor="#fff1cf" />
-            <stop offset="62%" stopColor="#ff8d3b" />
-            <stop offset="88%" stopColor="#df5a12" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#df5a12" stopOpacity="0" />
+            <stop offset="28%" stopColor="#fff2e2" />
+            <stop offset="62%" stopColor="#ff9a45" />
+            <stop offset="88%" stopColor="#e8602e" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
           </radialGradient>
 
           <linearGradient id="arcReactorRingGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#fff3d6" />
-            <stop offset="50%" stopColor="#ff7a24" />
-            <stop offset="100%" stopColor="#ffb770" />
+            <stop offset="0%" stopColor="#fff3e6" />
+            <stop offset="50%" stopColor="#e8602e" />
+            <stop offset="100%" stopColor="#ff9a45" />
           </linearGradient>
         </defs>
 

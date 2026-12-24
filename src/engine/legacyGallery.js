@@ -1,348 +1,2397 @@
 import '../styles/legacy.css';
-import * as THREE from 'three';
-import { LEGACY_MILESTONES } from '../constants/legacy';
+import { LEGACY_MILESTONES, LEGACY_STORIES } from '../constants/legacy';
+import { renderLegacyPlateToCanvas } from '../utils/legacyPoster';
 import { isLowEndDevice, clamp } from '../utils/device';
-import { renderLegacyPosterToCanvas } from '../utils/legacyPoster';
+
+/* ============================================================
+   MATH, TIMING & CUBIC-BEZIER SOLVER
+   ============================================================ */
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function approach(cur, target, rate, dt) {
+  if (dt <= 0) return cur;
+  return cur + (target - cur) * (1 - Math.exp(-rate * dt));
+}
+
+function cubicBezier(x1, y1, x2, y2) {
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    let t = x;
+    for (let i = 0; i < 14; i++) {
+      const omt = 1 - t;
+      const cx = 3 * omt * omt * t * x1 + 3 * omt * t * t * x2 + t * t * t;
+      if (Math.abs(cx - x) < 1e-5) break;
+      if (cx < x) lo = t;
+      else hi = t;
+      t = 0.5 * (lo + hi);
+    }
+    const omt = 1 - t;
+    return 3 * omt * omt * t * y1 + 3 * omt * t * t * y2 + t * t * t;
+  };
+}
+
+const BEZ_GLIDE = cubicBezier(0.45, 0, 0.12, 1);
+const BEZ_OPEN_CAM = cubicBezier(0.25, 1, 0.5, 1);
+const BEZ_ROLL_UP = cubicBezier(0.86, 0, 0.07, 1);
+const BEZ_CLOSE = cubicBezier(0.65, 0.04, 0.4, 1);
+const BEZ_SOAK = cubicBezier(0.22, 0.24, 0.6, 0.84);
+
+function hexToRgbNorm(hex) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function wrapSym(val, period) {
+  let r = val % period;
+  if (r > period * 0.5) r -= period;
+  if (r < -period * 0.5) r += period;
+  return r;
+}
+
+function mat4LookAt(out, eye, at, up) {
+  let zx = eye[0] - at[0];
+  let zy = eye[1] - at[1];
+  let zz = eye[2] - at[2];
+  let len = Math.hypot(zx, zy, zz) || 1;
+  zx /= len; zy /= len; zz /= len;
+
+  let xx = up[1] * zz - up[2] * zy;
+  let xy = up[2] * zx - up[0] * zz;
+  let xz = up[0] * zy - up[1] * zx;
+  len = Math.hypot(xx, xy, xz) || 1;
+  xx /= len; xy /= len; xz /= len;
+
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+
+  out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+  out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+  out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+  out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+  out[15] = 1;
+}
+
+function mat4PerspectiveShift(out, fovyRad, aspect, near, far, shiftNDCY) {
+  const f = 1 / Math.tan(fovyRad * 0.5);
+  const nf = 1 / (near - far);
+  out.fill(0);
+  out[0] = f / aspect;
+  out[5] = f;
+  out[9] = -shiftNDCY;
+  out[10] = (far + near) * nf;
+  out[11] = -1;
+  out[14] = 2 * far * near * nf;
+}
+
+function mulMat4Vec4(m, x, y, z, w = 1) {
+  return [
+    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
+    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
+    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
+    m[3] * x + m[7] * y + m[11] * z + m[15] * w,
+  ];
+}
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0];
+    const yi = poly[i][1];
+    const xj = poly[j][0];
+    const yj = poly[j][1];
+    if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function pointPolySignedDist(px, py, poly) {
+  const inside = pointInPoly(px, py, poly);
+  let minD2 = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ax = poly[j][0];
+    const ay = poly[j][1];
+    const bx = poly[i][0];
+    const by = poly[i][1];
+    const abx = bx - ax;
+    const aby = by - ay;
+    const t = clamp(((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby + 1e-9), 0, 1);
+    const dx = px - (ax + t * abx);
+    const dy = py - (ay + t * aby);
+    const d2 = dx * dx + dy * dy;
+    if (d2 < minD2) minD2 = d2;
+  }
+  const d = Math.sqrt(minD2);
+  return inside ? d : -d;
+}
+
+/* ============================================================
+   WEBGL2 SHADERS (LIQUID DROP + DOTTED RAIL + SOAK PRINTS)
+   ============================================================ */
+const BG_VS = `#version 300 es
+layout(location=0) in vec2 aPos;
+void main() {
+  gl_Position = vec4(aPos, 0.999, 1.0);
+}`;
+
+const BG_FS = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 uRes;
+uniform vec3 uOldPage;
+uniform vec3 uNewPage;
+uniform float uDropActive;
+uniform vec2 uDropOrigin;
+uniform float uDropRad;
+uniform float uDropE;
+uniform float uTime;
+
+float hashNoise(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+vec3 renderPagePixel(vec3 baseCol, vec2 px) {
+  // Exact WebGL match to the site's dark #070606 + warm #e8602e radial glow + dark vignette
+  float darkFactor = 1.0 - smoothstep(0.08, 0.45, baseCol.r);
+  if (darkFactor <= 0.001) return baseCol;
+  vec2 uv = px / uRes;
+
+  float d1 = length((uv - vec2(0.5, 0.48)) / vec2(0.64, 0.48));
+  float a1 = d1 < 0.44
+    ? mix(0.20, 0.06, clamp(d1 / 0.44, 0.0, 1.0))
+    : mix(0.06, 0.0, smoothstep(0.44, 0.74, d1));
+  vec3 col = mix(baseCol, vec3(0.91, 0.376, 0.18), a1 * darkFactor);
+
+  float d2 = length((uv - vec2(0.5, 0.0)) / vec2(0.72, 0.34));
+  float a2 = mix(0.10, 0.0, smoothstep(0.0, 0.66, d2));
+  col = mix(col, vec3(1.0, 0.604, 0.27), a2 * darkFactor);
+
+  float d3 = length((uv - vec2(0.5, 0.5)) / vec2(0.88, 0.88));
+  float a3 = mix(0.0, 0.90, smoothstep(0.40, 1.0, d3));
+  col = mix(col, vec3(0.0), a3 * darkFactor);
+
+  // Grounded studio drop shadow directly beneath the hanging 3D ring
+  float dRingShadow = length((uv - vec2(0.5, 0.77)) / vec2(0.44, 0.13));
+  float ringShadow = (1.0 - smoothstep(0.15, 1.0, dRingShadow)) * 0.68 * darkFactor;
+  return col * (1.0 - ringShadow);
+}
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec3 cOld = renderPagePixel(uOldPage, px);
+  vec3 cNew = renderPagePixel(uNewPage, px);
+  if (uDropActive < 0.5) {
+    fragColor = vec4(cNew, 1.0);
+    return;
+  }
+  vec2 d = px - uDropOrigin;
+  float dist = length(d);
+  float ang = atan(d.y, d.x);
+  float r = uDropRad * (1.0 + 0.05 * (1.0 - uDropE) * sin(3.0 * ang + uTime * 1.4));
+  float mask = 1.0 - smoothstep(r - 1.0, r + 1.0, dist);
+  fragColor = vec4(mix(cOld, cNew, mask), 1.0);
+}`;
+
+const RAIL_VS = `#version 300 es
+layout(location=0) in vec2 aLocal; // unit shape coordinates
+uniform mat4 uViewProj;
+uniform vec3 uCenterWorld; // world position on rail / marker
+uniform vec2 uTangent;     // (cos kx, -sin kx)
+uniform vec2 uSize;        // (radiusX, radiusY) or (halfW, halfH)
+uniform float uShear;      // ripple horizontal shear at top
+uniform float uIsDot;
+void main() {
+  float lx = aLocal.x * uSize.x;
+  float ly = aLocal.y * uSize.y;
+  float shearX = (uIsDot > 0.5 && aLocal.y > 0.0) ? uShear * aLocal.y : 0.0;
+  float along = lx + shearX;
+  vec3 wp = vec3(
+    uCenterWorld.x + uTangent.x * along,
+    uCenterWorld.y + ly,
+    uCenterWorld.z + uTangent.y * along
+  );
+  gl_Position = uViewProj * vec4(wp, 1.0);
+}`;
+
+const RAIL_FS = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 uRes;
+uniform vec3 uOldPage;
+uniform vec3 uNewPage;
+uniform vec3 uOldShape;
+uniform vec3 uNewShape;
+uniform float uMixPage;
+uniform float uDropActive;
+uniform vec2 uDropOrigin;
+uniform float uDropRad;
+uniform float uDropE;
+uniform float uTime;
+uniform float uClipMarker;
+uniform vec4 uMarkerRect; // screen centerX, centerY, innerHalfW, innerHalfH
+
+vec3 applyDrop(vec3 oldC, vec3 newC, vec2 px) {
+  if (uDropActive < 0.5) return newC;
+  vec2 d = px - uDropOrigin;
+  float dist = length(d);
+  float ang = atan(d.y, d.x);
+  float r = uDropRad * (1.0 + 0.05 * (1.0 - uDropE) * sin(3.0 * ang + uTime * 1.4));
+  float mask = 1.0 - smoothstep(r - 1.0, r + 1.0, dist);
+  return mix(oldC, newC, mask);
+}
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  if (uClipMarker > 0.5) {
+    if (abs(px.x - uMarkerRect.x) > uMarkerRect.z || abs(px.y - uMarkerRect.y) > uMarkerRect.w) {
+      discard;
+    }
+  }
+  vec3 colOld = mix(uOldShape, uOldPage, uMixPage);
+  vec3 colNew = mix(uNewShape, uNewPage, uMixPage);
+  fragColor = vec4(applyDrop(colOld, colNew, px), 1.0);
+}`;
+
+const PRINT_VS = `#version 300 es
+layout(location=0) in vec2 aUV; // u in 0..1, v in 0..1
+out vec2 vUV;
+out vec3 vNormal;
+out float vDepthZ;
+
+uniform mat4 uViewProj;
+uniform float uCenterArc;
+uniform float uWidth;
+uniform float uHeight;
+uniform float uCurv;
+uniform float uRingR;
+uniform float uSway;
+uniform float uFlare;
+uniform float uHemLift;
+
+vec3 placePoint(float s, float y, float fPush, out vec3 outN) {
+  if (uCurv < 0.000001) {
+    outN = vec3(0.0, 0.0, 1.0);
+    return vec3(s, y, uRingR + fPush);
+  }
+  float a = uCurv * s;
+  float sinA = sin(a);
+  float cosA = cos(a);
+  float sinHalf = sin(a * 0.5);
+  float x = sinA / uCurv;
+  float z = uRingR - 2.0 * (sinHalf * sinHalf) / uCurv;
+  outN = vec3(sinA, 0.0, cosA);
+  return vec3(x + sinA * fPush, y, z + cosA * fPush);
+}
+
+void main() {
+  vUV = aUV;
+  float u = aUV.x;
+  float v = aUV.y;
+  float loose = pow(v, 1.7);
+  float s = uCenterArc + (u - 0.5) * uWidth + uSway * loose;
+  float y = -uHeight * v + uHemLift * v * v;
+  float fPush = uFlare * loose;
+
+  vec3 n0;
+  vec3 p = placePoint(s, y, fPush, n0);
+
+  // Central/safe finite difference along v (never collapses to zero at v == 1.0)
+  float dv = 0.01;
+  float va = max(0.0, v - dv);
+  float vb = min(1.0, v + dv);
+  float la = pow(va, 1.7);
+  float lb = pow(vb, 1.7);
+  vec3 nDummy;
+  vec3 pa = placePoint(uCenterArc + (u - 0.5) * uWidth + uSway * la, -uHeight * va + uHemLift * va * va, uFlare * la, nDummy);
+  vec3 pb = placePoint(uCenterArc + (u - 0.5) * uWidth + uSway * lb, -uHeight * vb + uHemLift * vb * vb, uFlare * lb, nDummy);
+  vec3 dvVec = pb - pa;
+  float dvLen = length(dvVec);
+  vec3 tangV = dvLen > 0.0001 ? (dvVec / dvLen) : vec3(0.0, -1.0, 0.0);
+  vec3 tangU = vec3(n0.z, 0.0, -n0.x);
+  vec3 nRaw = cross(tangU, tangV);
+  vNormal = length(nRaw) > 0.0001 ? normalize(nRaw) : n0;
+  vDepthZ = uCurv < 0.000001 ? 1.0 : clamp(p.z / max(uRingR, 1.0), -1.0, 1.0);
+
+  gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+const PRINT_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+in vec3 vNormal;
+in float vDepthZ;
+out vec4 fragColor;
+
+uniform sampler2D uTexA;
+uniform sampler2D uTexB;
+uniform vec2 uKeepA;
+uniform vec2 uKeepB;
+uniform float uAspectA;
+uniform float uAspectB;
+uniform float uPrintW;
+uniform float uPrintH;
+uniform float uBorder;
+uniform float uRoll;
+uniform float uEffectiveRoll;
+
+uniform float uSoakActive;
+uniform float uSoakE;
+uniform float uSoakElapsed;
+uniform vec2 uSoakOrigin; // in print heights from top-left
+uniform float uSoakFront;
+uniform float uScreenH;
+uniform float uTime;
+
+uniform vec2 uRes;
+uniform vec3 uOldPage;
+uniform vec3 uNewPage;
+uniform float uDropActive;
+uniform vec2 uDropOrigin;
+uniform float uDropRad;
+uniform float uDropE;
+
+vec2 coverUV(vec2 photoUV, float pAspect, float phAspect, vec2 keep) {
+  vec2 uv = photoUV;
+  if (pAspect > phAspect) {
+    // Print wider than photo -> crop vertically
+    float visH = phAspect / pAspect;
+    float spare = 1.0 - visH;
+    uv.y = uv.y * visH + spare * keep.y;
+  } else {
+    // Photo wider than print -> crop horizontally
+    float visW = pAspect / phAspect;
+    float spare = 1.0 - visW;
+    uv.x = uv.x * visW + spare * keep.x;
+  }
+  return clamp(uv, 0.001, 0.999);
+}
+
+vec4 sampleTaps(sampler2D tex, vec2 baseUV, float pAspect, float phAspect, vec2 keep, float spread) {
+  vec2 uv0 = coverUV(baseUV, pAspect, phAspect, keep);
+  if (spread <= 1.02) {
+    return texture(tex, uv0);
+  }
+  vec2 pxSize = vec2(1.0 / uPrintW, 1.0 / uPrintH);
+  float rad = 0.62 * (spread - 1.0);
+  vec2 dx = dFdx(uv0) * (1.0 + 0.42 * (spread - 1.0));
+  vec2 dy = dFdy(uv0) * (1.0 + 0.42 * (spread - 1.0));
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i);
+    float ang = fi * 2.39996;
+    float r = sqrt((fi + 0.5) / 10.0) * rad;
+    vec2 off = vec2(cos(ang), sin(ang)) * r * pxSize;
+    acc += textureGrad(tex, clamp(uv0 + off, 0.001, 0.999), dx, dy);
+  }
+  return acc * 0.1;
+}
+
+vec3 shadePageRef(vec3 baseCol, vec2 px) {
+  float darkFactor = 1.0 - smoothstep(0.08, 0.45, baseCol.r);
+  if (darkFactor <= 0.001) return baseCol;
+  vec2 uv = px / uRes;
+  float d1 = length((uv - vec2(0.5, 0.48)) / vec2(0.64, 0.48));
+  float a1 = d1 < 0.44
+    ? mix(0.20, 0.06, clamp(d1 / 0.44, 0.0, 1.0))
+    : mix(0.06, 0.0, smoothstep(0.44, 0.74, d1));
+  vec3 col = mix(baseCol, vec3(0.91, 0.376, 0.18), a1 * darkFactor);
+  float d2 = length((uv - vec2(0.5, 0.0)) / vec2(0.72, 0.34));
+  float a2 = mix(0.10, 0.0, smoothstep(0.0, 0.66, d2));
+  col = mix(col, vec3(1.0, 0.604, 0.27), a2 * darkFactor);
+  float d3 = length((uv - vec2(0.5, 0.5)) / vec2(0.88, 0.88));
+  float a3 = mix(0.0, 0.90, smoothstep(0.40, 1.0, d3));
+  col = mix(col, vec3(0.0), a3 * darkFactor);
+
+  // Grounded studio drop shadow directly beneath the hanging 3D ring
+  float dRingShadow = length((uv - vec2(0.5, 0.77)) / vec2(0.44, 0.13));
+  float ringShadow = (1.0 - smoothstep(0.15, 1.0, dRingShadow)) * 0.68 * darkFactor;
+  return col * (1.0 - ringShadow);
+}
+
+vec3 getPageColor(vec2 px) {
+  vec3 cOld = shadePageRef(uOldPage, px);
+  vec3 cNew = shadePageRef(uNewPage, px);
+  if (uDropActive < 0.5) return cNew;
+  vec2 d = px - uDropOrigin;
+  float dist = length(d);
+  float ang = atan(d.y, d.x);
+  float r = uDropRad * (1.0 + 0.05 * (1.0 - uDropE) * sin(3.0 * ang + uTime * 1.4));
+  float mask = 1.0 - smoothstep(r - 1.0, r + 1.0, dist);
+  return mix(cOld, cNew, mask);
+}
+
+void main() {
+  if (vUV.y > 1.0 - uEffectiveRoll) discard;
+
+  vec2 uv = gl_FrontFacing ? vUV : vec2(1.0 - vUV.x, vUV.y);
+  float printAspect = uPrintW / uPrintH;
+
+  // Bordered rag paper inset (6.2% sides/top, 1.55x bottom)
+  float padSide = uBorder > 0.5 ? 0.062 : 0.0;
+  float padTop = uBorder > 0.5 ? (0.062 * uPrintW / uPrintH) : 0.0;
+  float padBot = padTop * 1.55;
+
+  float inX = smoothstep(padSide - fwidth(uv.x), padSide + fwidth(uv.x), uv.x)
+            * (1.0 - smoothstep(1.0 - padSide - fwidth(uv.x), 1.0 - padSide + fwidth(uv.x), uv.x));
+  float inY = smoothstep(padTop - fwidth(uv.y), padTop + fwidth(uv.y), uv.y)
+            * (1.0 - smoothstep(1.0 - padBot - fwidth(uv.y), 1.0 - padBot + fwidth(uv.y), uv.y));
+  float photoMask = uBorder > 0.5 ? (inX * inY) : 1.0;
+
+  vec2 innerUV = uBorder > 0.5
+    ? clamp((uv - vec2(padSide, padTop)) / vec2(1.0 - 2.0 * padSide, 1.0 - padTop - padBot), 0.0, 1.0)
+    : uv;
+  float innerAspect = uBorder > 0.5
+    ? (uPrintW * (1.0 - 2.0 * padSide)) / (uPrintH * (1.0 - padTop - padBot))
+    : printAspect;
+
+  vec3 photoRGB;
+  if (uSoakActive > 0.5 && gl_FrontFacing) {
+    vec2 pInH = vec2(innerUV.x * printAspect, innerUV.y);
+    vec2 delta = pInH - uSoakOrigin;
+    float ang = atan(delta.y, delta.x);
+    float wave = 0.03 * (1.0 - 0.7 * uSoakE);
+    float d = length(delta) - uSoakFront - wave * sin(3.0 * ang + uTime * 0.7);
+    float sBand = d >= 0.0 ? smoothstep(0.0, 0.5, d) : smoothstep(0.0, 0.34, -d);
+    float wet = pow(1.0 - sBand, 2.0) * smoothstep(0.0, 0.14, uSoakElapsed);
+    vec2 dir = length(delta) > 0.0001 ? normalize(delta) : vec2(0.0);
+    vec2 pushedUV = clamp(innerUV + vec2(dir.x / printAspect, dir.y) * (wet * 0.02), 0.001, 0.999);
+    float spread = 1.0 + (pow(2.0, 3.7 * wet) - 1.0) * (uScreenH / 600.0);
+    vec3 colA = sampleTaps(uTexA, pushedUV, innerAspect, uAspectA, uKeepA, spread).rgb;
+    vec3 colB = sampleTaps(uTexB, pushedUV, innerAspect, uAspectB, uKeepB, spread).rgb;
+    float shareOld = smoothstep(-0.26, 0.26, d);
+    photoRGB = mix(colB, colA, shareOld);
+  } else {
+    photoRGB = texture(uTexA, coverUV(innerUV, innerAspect, uAspectA, uKeepA)).rgb;
+  }
+
+  vec3 paperCol = vec3(0.922, 0.898, 0.863); // warm archival studio cotton
+  vec3 col = mix(paperCol, photoRGB, photoMask);
+
+  // Depth-separated 3D illumination: front prints pop crisply, rear ring recedes into studio shadow
+  float frontFactor = smoothstep(-0.85, 0.78, vDepthZ);
+  vec3 n = gl_FrontFacing ? normalize(vNormal) : -normalize(vNormal);
+  vec3 lightDir = normalize(vec3(-0.45, 0.35, 0.82));
+  float keyShade = 0.94 + 0.14 * max(0.0, dot(n, lightDir));
+  float depthShade = mix(0.42, 1.08, frontFactor);
+  col *= keyShade * depthShade;
+
+  // Rear atmospheric shadow separation so overlapping front cards detach cleanly
+  col = mix(col, vec3(0.04, 0.032, 0.034), (1.0 - frontFactor) * 0.42);
+
+  // Soft overhead rail shadow cast across the top hanging edge
+  float topShadow = mix(0.62, 1.0, smoothstep(0.0, 0.075, vUV.y));
+  col *= topShadow;
+
+  // Directional 3D beveled card rim (bright top-left catchlight, shaded bottom-right thickness)
+  float rimW = 0.011;
+  float edgeInner = smoothstep(rimW, rimW + max(fwidth(vUV.x), 0.003), vUV.x)
+                  * smoothstep(rimW, rimW + max(fwidth(vUV.x), 0.003), 1.0 - vUV.x)
+                  * smoothstep(rimW * 0.67, rimW * 0.67 + max(fwidth(vUV.y), 0.003), vUV.y)
+                  * smoothstep(rimW * 0.67, rimW * 0.67 + max(fwidth(vUV.y), 0.003), 1.0 - vUV.y);
+  float topLeftBias = clamp((1.0 - vUV.x) * 0.55 + (1.0 - vUV.y) * 0.45, 0.0, 1.0);
+  vec3 darkGlassRim = mix(vec3(0.18, 0.16, 0.17), vec3(0.66, 0.58, 0.54), topLeftBias) * mix(0.45, 1.0, frontFactor);
+  vec3 rimCol = uBorder > 0.5 ? paperCol * depthShade : darkGlassRim;
+  col = mix(rimCol, col, edgeInner);
+
+  // Crisp outer edge AA
+  float edgeAA = smoothstep(0.0, max(fwidth(vUV.x), 0.002), vUV.x)
+               * smoothstep(0.0, max(fwidth(vUV.x), 0.002), 1.0 - vUV.x)
+               * smoothstep(0.0, max(fwidth(vUV.y), 0.002), vUV.y)
+               * smoothstep(0.0, max(fwidth(vUV.y), 0.002), 1.0 - vUV.y);
+  col = mix(col, rimCol, (1.0 - edgeAA) * 0.45);
+
+  if (!gl_FrontFacing) {
+    vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec3 pageCol = getPageColor(px);
+    float g = smoothstep(0.35, 0.9, pageCol.g);
+    float mixAmt = mix(0.22, 0.70, g);
+    col = mix(col, pageCol, mixAmt) + vec3((1.0 - g) * 0.09);
+  }
+
+  fragColor = vec4(col, 1.0);
+}`;
+
+function compileShader(gl, type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(sh) || 'Shader compile failed');
+  }
+  return sh;
+}
+
+function linkProgram(gl, vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p) || 'Program link failed');
+  }
+  return p;
+}
+
+function buildDotGeometry() {
+  // Unit 10-sided polygon centered at (0, 0), radius 1
+  const verts = [0, 0];
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    verts.push(Math.cos(a), Math.sin(a));
+  }
+  return new Float32Array(verts);
+}
+
+function buildPrintGrid(cols = 12, rows = 14) {
+  const uvs = [];
+  const indices = [];
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      uvs.push(c / cols, r / rows);
+    }
+  }
+  const stride = cols + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i00 = r * stride + c;
+      const i10 = i00 + 1;
+      const i01 = i00 + stride;
+      const i11 = i01 + 1;
+      // Clockwise front-face winding on screen (+u right, +v down)
+      indices.push(i00, i10, i01, i10, i11, i01);
+    }
+  }
+  return {
+    uvs: new Float32Array(uvs),
+    indices: new Uint16Array(indices),
+    count: indices.length,
+  };
+}
+
+const THEMES = {
+  dark: {
+    page: '#070606',
+    ink: '#ffffff',
+    muted: '#979797',
+    dot: '#c85626',
+  },
+  light: {
+    page: '#fcf7ee',
+    ink: '#1b1815',
+    muted: '#8a6d5c',
+    dot: '#dccfc2',
+  },
+};
 
 export function initLegacyGallery() {
   const section = document.getElementById('legacySection');
-  const wrap = document.getElementById('legacyCanvasWrap');
-  const hoverPill = document.getElementById('legacyHoverPill');
-  const hoverDot = document.getElementById('legacyHoverDot');
-  const hoverLabel = document.getElementById('legacyHoverLabel');
-  const counterEl = document.getElementById('legacyActiveCounter');
-  const titleEl = document.getElementById('legacyActiveTitle');
-  const dotEl = document.getElementById('legacyActiveDot');
-  const prevBtn = document.getElementById('legacyPrevBtn');
-  const nextBtn = document.getElementById('legacyNextBtn');
+  const canvas = document.getElementById('legacyCanvas');
+  const numbersLayer = document.getElementById('legacyNumbers');
+  const projectEl = document.getElementById('legacyProject');
+  const thumbsEl = document.getElementById('legacyThumbs');
+  const wordmarkEl = document.getElementById('legWordmark');
+  const controlsEl = document.getElementById('legControls');
+  const captionEl = document.getElementById('legCaption');
+  const capCountEl = document.getElementById('legCapCount');
+  const capTitleEl = document.getElementById('legCapTitle');
+  const themeBtn = document.getElementById('legThemeBtn');
+  const frontBtn = document.getElementById('legFrontBtn');
+  const loadBtn = document.getElementById('legLoadBtn');
+  const backBtn = document.getElementById('legBackBtn');
+  const fileInput = document.getElementById('legFileInput');
+  const fallbackEl = document.getElementById('legFallback');
 
-  if (!section || !wrap || wrap.dataset.mounted === 'true') return;
-  wrap.dataset.mounted = 'true';
+  const projNoEl = document.getElementById('legProjNo');
+  const projTitleEl = document.getElementById('legProjTitle');
+  const factSeriesEl = document.getElementById('legFactSeries');
+  const factMoodEl = document.getElementById('legFactMood');
+  const factShotEl = document.getElementById('legFactShot');
+  const factWorkEl = document.getElementById('legFactWork');
+  const noteLinesEl = [
+    document.getElementById('legNote1'),
+    document.getElementById('legNote2'),
+    document.getElementById('legNote3'),
+  ];
 
-  const isLowEnd = isLowEndDevice();
-  const N = LEGACY_MILESTONES.length;
+  if (!section || !canvas || canvas.dataset.mounted === 'true') return;
+  canvas.dataset.mounted = 'true';
 
-  const renderer = new THREE.WebGLRenderer({
-    antialias: !isLowEnd,
-    alpha: true,
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: false,
+    depth: true,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.25 : 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  wrap.prepend(renderer.domElement);
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#08090c', 6.5, 17);
-
-  const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 40);
-  camera.position.set(0, 0, 7.2);
-
-  // Soft radiant copper-warm vanishing core over dark charcoal stage
-  const flareCanvas = document.createElement('canvas');
-  flareCanvas.width = 256;
-  flareCanvas.height = 256;
-  const fctx = flareCanvas.getContext('2d');
-  const fg = fctx.createRadialGradient(128, 128, 2, 128, 128, 128);
-  fg.addColorStop(0, 'rgba(255, 246, 232, 0.96)');
-  fg.addColorStop(0.24, 'rgba(244, 152, 92, 0.56)');
-  fg.addColorStop(0.56, 'rgba(223, 90, 18, 0.18)');
-  fg.addColorStop(1, 'rgba(8, 9, 12, 0)');
-  fctx.fillStyle = fg;
-  fctx.fillRect(0, 0, 256, 256);
-  const flareTex = new THREE.CanvasTexture(flareCanvas);
-  const coreSprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: flareTex, transparent: true, depthWrite: false, fog: false })
-  );
-  coreSprite.position.set(0.25, -0.1, -5.2);
-  coreSprite.scale.set(6.2, 6.2, 1);
-  scene.add(coreSprite);
-
-  // Curved milestone card geometry + soft shadow backing card
-  const CW = 2.14;
-  const CH = 1.47;
-  const cardGeo = new THREE.PlaneGeometry(CW, CH, isLowEnd ? 10 : 20, 1);
-  const posAttr = cardGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const x = posAttr.getX(i);
-    posAttr.setZ(i, -(x * x) * 0.085);
+  if (!gl) {
+    if (fallbackEl) fallbackEl.hidden = false;
+    return;
   }
-  cardGeo.computeVertexNormals();
 
-  const shCanvas = document.createElement('canvas');
-  shCanvas.width = 128;
-  shCanvas.height = 128;
-  const shCtx = shCanvas.getContext('2d');
-  shCtx.fillStyle = 'rgba(0, 0, 0, 0.48)';
-  shCtx.filter = 'blur(12px)';
-  shCtx.fillRect(16, 16, 96, 96);
-  shCtx.filter = 'none';
-  const cardShadowTex = new THREE.CanvasTexture(shCanvas);
-  const cardShadowGeo = new THREE.PlaneGeometry(CW * 1.12, CH * 1.14, isLowEnd ? 8 : 16, 1);
-  const spAttr = cardShadowGeo.attributes.position;
-  for (let i = 0; i < spAttr.count; i++) {
-    const x = spAttr.getX(i);
-    spAttr.setZ(i, -(x * x) * 0.085);
-  }
-  cardShadowGeo.computeVertexNormals();
+  const isLowEnd = isLowEndDevice();
+  const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxAniso = anisoExt ? Math.min(8, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
 
-  const cardTexW = isLowEnd ? 384 : 640;
-  const cardTexH = isLowEnd ? 264 : 440;
+  const progBg = linkProgram(gl, BG_VS, BG_FS);
+  const progRail = linkProgram(gl, RAIL_VS, RAIL_FS);
+  const progPrint = linkProgram(gl, PRINT_VS, PRINT_FS);
 
-  const cards = LEGACY_MILESTONES.map((m, idx) => {
-    const group = new THREE.Group();
-    const shMat = new THREE.MeshBasicMaterial({ map: cardShadowTex, transparent: true, depthWrite: false, fog: true, opacity: 1 });
-    const shMesh = new THREE.Mesh(cardShadowGeo, shMat);
-    shMesh.position.set(0.05, -0.07, -0.04);
-    group.add(shMesh);
+  // Unit quad VAO
+  const quadVao = gl.createVertexArray();
+  gl.bindVertexArray(quadVao);
+  const quadBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    const c = document.createElement('canvas');
-    c.width = cardTexW;
-    c.height = cardTexH;
-    renderLegacyPosterToCanvas(c, m);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, opacity: 1 });
-    const mesh = new THREE.Mesh(cardGeo, mat);
-    mesh.userData = { index: idx };
-    group.add(mesh);
-    scene.add(group);
-    return { group, mesh, mat, shMat, tex, canvas: c, milestone: m };
+  // Rail dot VAO (10-gon triangle fan)
+  const dotVerts = buildDotGeometry();
+  const dotVao = gl.createVertexArray();
+  gl.bindVertexArray(dotVao);
+  const dotBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, dotVerts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // Square marker VAO (-1..1 strip)
+  const markerVao = gl.createVertexArray();
+  gl.bindVertexArray(markerVao);
+  const markerBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, markerBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 1, 1, -1, -1, 1, -1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // Print grid VAO
+  const grid = buildPrintGrid(12, 14);
+  const printVao = gl.createVertexArray();
+  gl.bindVertexArray(printVao);
+  const printVbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, printVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, grid.uvs, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const printIbo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, printIbo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, grid.indices, gl.STATIC_DRAW);
+
+  gl.bindVertexArray(null);
+
+  /* ============================================================
+     PRINT ITEMS & HIGH-RES NOCTURNAL PLATES
+     ============================================================ */
+  const defaultItems = LEGACY_MILESTONES.map((m, i) => {
+    const story = LEGACY_STORIES[m.storyKey] || LEGACY_STORIES.A;
+    return {
+      num: m.num,
+      title: m.title,
+      baseWidth: m.width,
+      baseHeight: m.height,
+      gapAfter: m.gapAfter,
+      keep: m.keep,
+      placeholder: m.placeholder,
+      paperBorder: m.paperBorder,
+      series: story.series,
+      mood: story.mood,
+      shot: m.year,
+      work: 'Portraits and lighting',
+      lines: story.lines,
+      milestone: m,
+      index: i,
+      texture: null,
+      aspect: 600 / 900,
+      thumbUrl: '',
+    };
   });
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      cards.forEach((c) => {
-        renderLegacyPosterToCanvas(c.canvas, c.milestone);
-        c.tex.needsUpdate = true;
+  let prints = defaultItems;
+  let objectUrls = [];
+  let userMode = false;
+
+  function createTextureFromCanvas(srcCanvas) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcCanvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (anisoExt && maxAniso > 1) {
+      gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+    }
+    return tex;
+  }
+
+  function createPlaceholderTex(hex) {
+    const [r, g, b] = hexToRgbNorm(hex);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([
+      Math.round(r * 255),
+      Math.round(g * 255),
+      Math.round(b * 255),
+      255,
+    ]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return tex;
+  }
+
+  const plateW = isLowEnd ? 400 : 600;
+  const plateH = isLowEnd ? 600 : 900;
+  defaultItems.forEach((item, idx) => {
+    item.texture = createPlaceholderTex(item.placeholder);
+    const c = document.createElement('canvas');
+    c.width = plateW;
+    c.height = plateH;
+    renderLegacyPlateToCanvas(c, item.milestone, idx);
+    const tex = createTextureFromCanvas(c);
+    gl.deleteTexture(item.texture);
+    item.texture = tex;
+    item.thumbUrl = c.toDataURL('image/webp', 0.88);
+  });
+
+  /* ============================================================
+     LAYOUT & RING GEOMETRY (SECTIONS 7, 10, 19)
+     ============================================================ */
+  const reducedMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let dpr = 1;
+  let tier = 'wide';
+  let S = 1;
+  let H0 = 504;
+  let U = 1;
+  let D = 1680;
+  let R = 794;
+  let circumference = 4990;
+  let railCenters = [];
+  let railDots = [];
+  let hudExcludeRects = [];
+
+  const numSpans = numbersLayer ? Array.from(numbersLayer.querySelectorAll('.leg-num')) : [];
+  const numHidden = new Float32Array(24);
+  const thumbBtns = thumbsEl ? Array.from(thumbsEl.querySelectorAll('.leg-thumb')) : [];
+
+  function syncNumberSpans() {
+    if (!numbersLayer) return;
+    while (numSpans.length < prints.length) {
+      const sp = document.createElement('span');
+      sp.className = 'leg-num';
+      numbersLayer.appendChild(sp);
+      numSpans.push(sp);
+    }
+    numSpans.forEach((sp, i) => {
+      if (i < prints.length) {
+        sp.textContent = prints[i].num;
+        sp.style.display = '';
+      } else {
+        sp.style.display = 'none';
+      }
+    });
+  }
+
+  function computeLayout() {
+    W = section.clientWidth || window.innerWidth;
+    H = section.clientHeight || window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.5 : 2);
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+
+    const aspect = W / Math.max(1, H);
+    if (aspect <= 1.05) {
+      tier = 'tall';
+      S = Math.min((0.46 * H) / 504, W / 430);
+    } else if (H <= 520 || W <= 860) {
+      tier = 'short';
+      S = Math.min(W / 1180, Math.min(0.56 * H, Math.max(560, 0.315 * W)) / 504);
+    } else {
+      tier = 'wide';
+      S = Math.min(W / 1180, Math.min(0.56 * H, Math.max(560, 0.315 * W)) / 504);
+    }
+    H0 = 504 * S;
+    U = Math.max(S, 0.68);
+    D = (H * 0.5) / Math.tan(Math.PI / 12);
+
+    // Running print dimensions & rail circumference
+    const widths = [];
+    const heights = [];
+    const gaps = [];
+    if (userMode) {
+      const hMultipliers = [1, 0.74, 0.88, 0.66, 0.82];
+      prints.forEach((p, i) => {
+        const h = Math.round((H0 * hMultipliers[i % 5]) / 4) * 4;
+        const asp = clamp(p.aspect, 0.68, 1.5);
+        const w = Math.round(Math.min(0.7 * W, h * asp) / 8) * 8;
+        widths.push(Math.max(48, w));
+        heights.push(Math.max(48, h));
+        gaps.push(32);
       });
+    } else {
+      prints.forEach((p) => {
+        widths.push(p.baseWidth * S);
+        heights.push(p.baseHeight * S);
+        gaps.push(p.gapAfter * S);
+      });
+    }
+
+    let total = 0;
+    for (let i = 0; i < prints.length; i++) {
+      total += widths[i] + gaps[i];
+    }
+    circumference = Math.max(total, 2 * Math.PI * 420 * S);
+    const scaleFill = circumference / Math.max(1, total);
+    R = circumference / (2 * Math.PI);
+
+    railCenters = [];
+    let cursor = 0;
+    for (let i = 0; i < prints.length; i++) {
+      prints[i].w = widths[i];
+      prints[i].h = heights[i];
+      prints[i].gap = gaps[i] * scaleFill;
+      const center = cursor + widths[i] * 0.5;
+      railCenters.push(center);
+      cursor += widths[i] + prints[i].gap;
+    }
+
+    // Evenly spaced rail dots with one directly over every print center
+    railDots = [];
+    const spacing = 16 * U;
+    for (let i = 0; i < prints.length; i++) {
+      const c0 = railCenters[i];
+      const nextRaw = i + 1 < prints.length ? railCenters[i + 1] : railCenters[0] + circumference;
+      const distPair = nextRaw - c0;
+      const count = Math.max(1, Math.round(distPair / spacing));
+      for (let m = 0; m < count; m++) {
+        railDots.push((c0 + (distPair * m) / count) % circumference);
+      }
+    }
+
+    // Cache HUD rectangles so floating numbers hide cleanly when overlapping them
+    hudExcludeRects = [wordmarkEl, controlsEl, captionEl]
+      .filter(Boolean)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 6 };
+      });
+  }
+
+  function arcPosFromPrintPos(posVal) {
+    const N = prints.length;
+    const wrapped = ((posVal % N) + N) % N;
+    const i0 = Math.floor(wrapped) % N;
+    const f = wrapped - Math.floor(wrapped);
+    const i1 = (i0 + 1) % N;
+    const c0 = railCenters[i0];
+    const c1 = i1 === 0 ? railCenters[0] + circumference : railCenters[i1];
+    return (c0 + (c1 - c0) * f) % circumference;
+  }
+
+  /* ============================================================
+     SIMULATION STATE & PHYSICS SPRINGS
+     ============================================================ */
+  const REST_PRINT = 2; // 03 / 14
+  let ringTarget = REST_PRINT;
+  let ringGoal = REST_PRINT;
+  const ringSpring = { val: REST_PRINT, vel: 0 };
+  const glides = [];
+  let wheelSnapTimer = null;
+  let wheelIgnoreUntil = 0;
+
+  let pitchTargetDeg = 0;
+  const pitchSpring = { goal: 0, val: 0, vel: 0 };
+  const liftSpring = { goal: -275, val: -275, vel: 0 };
+  const distSpring = { goal: 2470, val: 2470, vel: 0 };
+  const panSpring = { goal: 0, val: 0, vel: 0 };
+
+  let currentCaptionIdx = REST_PRINT;
+  let captionLockedDuringOpen = false;
+  let firstPaintDone = false;
+
+  // Paper sway & flare springs per print (max 24)
+  const paperState = Array.from({ length: 24 }, () => ({
+    sway: 0,
+    swayVel: 0,
+    flare: 0,
+    flareVel: 0,
+  }));
+  const rollProgress = new Float32Array(24);
+  let veilVal = 0;
+  let veilInner = 0;
+  let veilMinOnOpen = 0;
+
+  // Rail ripple spring + 256 history slots
+  let rippleVal = 0;
+  let rippleVel = 0;
+  const rippleHistory = new Float32Array(256);
+  const rippleDtHistory = new Float32Array(256);
+  let rippleHistHead = 0;
+
+  let prevRailX = null;
+  let prevRailX2 = null;
+
+  // Open project & soak state
+  let openState = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
+  let openIndex = REST_PRINT;
+  let openP = 0;
+  let openElapsed = 0;
+  let closeDelayTimer = 0;
+  let openStartP = 0;
+  let openPanOffset = 0; // horizontal drag while open
+  let wordsRevealed = false;
+
+  // Photo ink-soak transition
+  const soak = {
+    active: false,
+    elapsed: 0,
+    dur: 2.0,
+    fromIdx: REST_PRINT,
+    toIdx: REST_PRINT,
+    slot: 0,
+    queuedIdx: null,
+    queuedSlot: 0,
+  };
+
+  // Liquid Drop theme state
+  let currentTheme = 'dark';
+  let drop = {
+    active: false,
+    elapsed: 0,
+    dur: 1.9,
+    originX: 0,
+    originY: 0,
+    maxR: 1200,
+    oldTheme: 'dark',
+    newTheme: 'dark',
+    e: 0,
+    baseRad: 0,
+  };
+
+  /* ============================================================
+     INIT & LAYOUT SNAP
+     ============================================================ */
+  computeLayout();
+  syncNumberSpans();
+
+  function snapCameraToClosedRest() {
+    const pRad = (pitchTargetDeg * Math.PI) / 180;
+    const steep = 1 - Math.cos(pRad);
+    const liftT = -H0 * (0.375 - 0.151 * steep);
+    const sinP = Math.abs(Math.sin(pRad));
+    const cosP = Math.cos(pRad);
+    let distT = Math.max(
+      R + D,
+      (2 * R * sinP + H0 * cosP) / (0.92 * 2 * Math.tan(Math.PI / 12))
+    );
+    if (W < H) {
+      distT = Math.max(distT, (2 * R * sinP) / (0.92 * 2 * Math.tan(Math.PI / 12) * (W / H)));
+    }
+    pitchSpring.goal = pitchSpring.val = pRad; pitchSpring.vel = 0;
+    liftSpring.goal = liftSpring.val = liftT; liftSpring.vel = 0;
+    distSpring.goal = distSpring.val = distT; distSpring.vel = 0;
+    panSpring.goal = panSpring.val = 0; panSpring.vel = 0;
+  }
+
+  snapCameraToClosedRest();
+  prevRailX = prevRailX2 = arcPosFromPrintPos(ringSpring.val);
+
+  function setCaption(idx, animate) {
+    const N = prints.length;
+    const wrapped = ((idx % N) + N) % N;
+    if (wrapped === currentCaptionIdx && firstPaintDone) return;
+    currentCaptionIdx = wrapped;
+    const item = prints[wrapped];
+    if (capCountEl) capCountEl.textContent = `${item.num} / ${String(N).padStart(2, '0')}`;
+    if (!capTitleEl) return;
+    if (!animate || reducedMQ.matches) {
+      capTitleEl.classList.remove('is-pre-rise', 'is-rising');
+      capTitleEl.textContent = item.title;
+      return;
+    }
+    capTitleEl.classList.remove('is-rising');
+    capTitleEl.classList.add('is-pre-rise');
+    capTitleEl.textContent = item.title;
+    void capTitleEl.offsetWidth;
+    capTitleEl.classList.remove('is-pre-rise');
+    capTitleEl.classList.add('is-rising');
+  }
+
+  setCaption(REST_PRINT, false);
+  firstPaintDone = true;
+
+  /* ============================================================
+     OPEN PRINT GEOMETRY BOX + THUMBNAILS (SECTION 13, 14, 19)
+     ============================================================ */
+  function getOpenPrintBox(idx) {
+    const item = prints[idx];
+    const pw = item.w;
+    const ph = item.h;
+    if (tier === 'wide') {
+      const zoom = Math.max(1, Math.min((0.72 * H) / ph, (0.42 * W) / pw));
+      const centreX = 0.27 * W;
+      const top = H * 0.5 - zoom * (ph * 0.5 + 8 * U);
+      return { zoom, centreX, top };
+    }
+    if (tier === 'short') {
+      const thH = H <= 520 || W <= 860 ? 36 : 54;
+      const room = H - 72 - (thH + 8) - 10;
+      const zoom = Math.min(room / ph, (0.39 * W) / pw);
+      const centreX = 0.235 * W;
+      const top = 72 + Math.max(0, (room - zoom * ph) * 0.5);
+      return { zoom, centreX, top };
+    }
+    // tall
+    const ctrlBottom = controlsEl ? Math.round(controlsEl.getBoundingClientRect().bottom) : 0;
+    const head = W <= 560 ? Math.max(154, ctrlBottom + 10) : Math.max(120, ctrlBottom + 10);
+    const headEl = projectEl ? projectEl.querySelector('.leg-proj-head') : null;
+    const measuredTop = headEl ? headEl.getBoundingClientRect().top : 0;
+    const textTop = measuredTop > head + 80 ? measuredTop : Math.max(head + 160, H * 0.48);
+    const thH = W <= 560 ? 39 : 45;
+    const room = Math.max(40, textTop - 16 - (thH + 8) - head);
+    const zoom = Math.min(room / ph, (0.78 * W) / pw);
+    const centreX = W * 0.5;
+    const top = head + Math.max(0, (room - zoom * ph) * 0.5);
+    return { zoom, centreX, top };
+  }
+
+  function populateProjectCopy(idx) {
+    const item = prints[idx];
+    const N = prints.length;
+    if (projNoEl) projNoEl.textContent = `NO ${item.num} / ${String(N).padStart(2, '0')}`;
+    if (projTitleEl) projTitleEl.textContent = item.title;
+    if (factSeriesEl) factSeriesEl.textContent = item.series;
+    if (factMoodEl) factMoodEl.textContent = item.mood;
+    if (factShotEl) factShotEl.textContent = String(item.shot);
+    if (factWorkEl) factWorkEl.textContent = item.work;
+    item.lines.forEach((line, k) => {
+      if (noteLinesEl[k]) noteLinesEl[k].textContent = line;
+    });
+
+    // Apply DOM order line stagger (0.055s per line)
+    if (projectEl) {
+      const masks = projectEl.querySelectorAll('.leg-mask-in');
+      masks.forEach((el, k) => {
+        el.style.setProperty('--line-delay', `${(k * 0.055).toFixed(3)}s`);
+      });
+    }
+
+    // Populate 4 wrapped thumbnail background crops
+    const gap = 12;
+    thumbBtns.forEach((btn, slot) => {
+      const tIdx = (idx + slot) % N;
+      const tItem = prints[tIdx];
+      btn.dataset.printIdx = String(tIdx);
+      btn.classList.toggle('is-active', slot === 0);
+      btn.style.setProperty('--thumb-delay', `${(0.3 + slot * 0.07).toFixed(3)}s`);
+      const tw = btn.offsetWidth || 72;
+      const th = btn.offsetHeight || 54;
+      const bgW = tw;
+      const cellH = tw * 1.5;
+      const spareY = Math.max(0, cellH - th);
+      const yOff = -clamp(0.7 * tItem.keep[1], 0, 1) * spareY;
+      btn.style.backgroundImage = `url(${tItem.thumbUrl})`;
+      btn.style.backgroundSize = `${bgW}px ${cellH.toFixed(1)}px`;
+      btn.style.backgroundPosition = `0px ${yOff.toFixed(1)}px`;
+    });
+
+    // Stagger gap tweak if short
+    if (thumbsEl && gap) {
+      // layout position updated each frame
+    }
+  }
+
+  let thumbHoverTimer = null;
+  let lastThumbAnchorX = 0;
+  let lastThumbAnchorY = 0;
+
+  function triggerSoak(targetIdx, slotIdx) {
+    if (soak.active) {
+      soak.queuedIdx = targetIdx;
+      soak.queuedSlot = slotIdx;
+      return;
+    }
+    if (soak.toIdx === targetIdx && openState === 'open') return;
+    soak.active = true;
+    soak.elapsed = 0;
+    soak.fromIdx = soak.toIdx;
+    soak.toIdx = targetIdx;
+    soak.slot = slotIdx;
+    thumbBtns.forEach((b, k) => b.classList.toggle('is-active', k === slotIdx));
+    needsRender = true;
+  }
+
+  thumbBtns.forEach((btn, slot) => {
+    btn.addEventListener('pointerenter', () => {
+      if (openState !== 'open' && openState !== 'opening') return;
+      clearTimeout(thumbHoverTimer);
+      const tIdx = Number(btn.dataset.printIdx);
+      thumbHoverTimer = setTimeout(() => triggerSoak(tIdx, slot), 60);
+    });
+    btn.addEventListener('pointerleave', () => {
+      clearTimeout(thumbHoverTimer);
+    });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openState !== 'open' && openState !== 'opening') return;
+      clearTimeout(thumbHoverTimer);
+      const tIdx = Number(btn.dataset.printIdx);
+      triggerSoak(tIdx, slot);
+    });
+  });
+
+  function updateThumbsPosition(idx) {
+    if (!thumbsEl) return;
+    const box = getOpenPrintBox(idx);
+    const item = prints[idx];
+    const halfW = item.w * 0.5 * box.zoom;
+    let leftX = box.centreX - halfW + openPanOffset;
+    const topY = box.top + item.h * box.zoom + (tier === 'wide' ? 16 : 8);
+    const rowW = thumbsEl.offsetWidth || 324;
+    if (tier === 'short') {
+      leftX = clamp(leftX, 12, Math.max(12, W * 0.47 - rowW - 10));
+    } else if (tier === 'tall') {
+      leftX = clamp(leftX, 12, Math.max(12, W - rowW - 12));
+    }
+    lastThumbAnchorX = leftX;
+    lastThumbAnchorY = topY;
+    thumbsEl.style.transform = `translate3d(${leftX.toFixed(1)}px, ${topY.toFixed(1)}px, 0)`;
+  }
+
+  /* ============================================================
+     OPEN / CLOSE PROJECT TRANSITIONS (SECTIONS 13, 15)
+     ============================================================ */
+  function startGlideTo(targetVal, dur) {
+    const curTotal = ringSpring.val + glides.reduce((s, g) => s + g.applied, 0);
+    const curMod = ((curTotal % prints.length) + prints.length) % prints.length;
+    let delta = targetVal - curMod;
+    if (delta > prints.length * 0.5) delta -= prints.length;
+    if (delta < -prints.length * 0.5) delta += prints.length;
+    glides.push({
+      delta,
+      dur,
+      elapsed: 0,
+      applied: 0,
+      bezier: BEZ_GLIDE,
+    });
+    needsRender = true;
+  }
+
+  function openProject(idx) {
+    if (openState === 'open' || openState === 'opening') return;
+    openState = 'opening';
+    openIndex = idx;
+    openElapsed = 0;
+    openStartP = openP;
+    openPanOffset = 0;
+    wordsRevealed = false;
+    veilMinOnOpen = veilVal;
+    soak.active = false;
+    soak.fromIdx = idx;
+    soak.toIdx = idx;
+    soak.slot = 0;
+    soak.queuedIdx = null;
+    captionLockedDuringOpen = false;
+
+    const curTotal = ringSpring.val + glides.reduce((s, g) => s + g.applied, 0);
+    const curMod = ((curTotal % prints.length) + prints.length) % prints.length;
+    let distPrints = Math.abs(idx - curMod);
+    if (distPrints > prints.length * 0.5) distPrints = prints.length - distPrints;
+    const glideDur = reducedMQ.matches ? 0.01 : Math.min(2.2, 1.5 + Math.max(0, distPrints - 1) * 0.2);
+    startGlideTo(idx, glideDur);
+
+    populateProjectCopy(idx);
+    updateThumbsPosition(idx);
+    section.classList.add('is-project-open');
+    if (projectEl) {
+      projectEl.removeAttribute('inert');
+      projectEl.setAttribute('aria-hidden', 'false');
+      projectEl.classList.remove('is-closing');
+      projectEl.classList.add('is-open');
+    }
+    if (thumbsEl) {
+      thumbsEl.removeAttribute('inert');
+      thumbsEl.setAttribute('aria-hidden', 'false');
+      thumbsEl.classList.remove('is-closing');
+      thumbsEl.classList.add('is-open');
+    }
+    needsRender = true;
+  }
+
+  function closeProject() {
+    if (openState === 'closed' || openState === 'closing') return;
+    const wasFullyOpen = openState === 'open';
+    openState = 'closing';
+    closeDelayTimer = 0;
+    openElapsed = 0;
+    openStartP = openP;
+    openPanOffset = 0;
+    clearTimeout(thumbHoverTimer);
+
+    if (soak.toIdx !== openIndex) {
+      soak.queuedIdx = null;
+      triggerSoak(openIndex, 0);
+    }
+
+    if (projectEl) {
+      projectEl.classList.add('is-closing');
+      projectEl.classList.remove('is-revealed', 'is-open');
+      projectEl.setAttribute('inert', '');
+      projectEl.setAttribute('aria-hidden', 'true');
+    }
+    if (thumbsEl) {
+      thumbsEl.classList.add('is-closing');
+      thumbsEl.classList.remove('is-revealed', 'is-open');
+      thumbsEl.setAttribute('inert', '');
+      thumbsEl.setAttribute('aria-hidden', 'true');
+    }
+
+    pitchTargetDeg = 0;
+    if (wasFullyOpen) {
+      snapCameraToClosedRest();
+    }
+    section.classList.remove('is-project-open');
+    canvas.focus({ preventScroll: true });
+    needsRender = true;
+  }
+
+  /* ============================================================
+     INPUT: WHEEL, POINTER DRAG, KEYBOARD, DROP, FILE PICKER
+     ============================================================ */
+  function getStepPixelDist() {
+    const N = prints.length;
+    const pos = ringSpring.val + glides.reduce((s, g) => s + g.applied, 0);
+    const i0 = ((Math.floor(pos) % N) + N) % N;
+    const i1 = (i0 + 1) % N;
+    const c0 = railCenters[i0];
+    const c1 = i1 === 0 ? railCenters[0] + circumference : railCenters[i1];
+    return Math.max(40, c1 - c0);
+  }
+
+  section.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    const nowSec = performance.now() * 0.001;
+    if (openState === 'open' || openState === 'opening') {
+      e.preventDefault();
+      closeProject();
+      wheelIgnoreUntil = nowSec + 0.9;
+      return;
+    }
+    if (nowSec < wheelIgnoreUntil) {
+      e.preventDefault();
+      wheelIgnoreUntil = nowSec + 0.25;
+      return;
+    }
+    // Turn ring cleanly on horizontal wheel/trackpad swipe or Shift+Wheel, while vertical scroll navigates sections
+    const absX = Math.abs(e.deltaX);
+    const absY = Math.abs(e.deltaY);
+    if (absX < 1 && !e.shiftKey) return;
+    e.preventDefault();
+    let dx = absX >= absY || !e.shiftKey ? e.deltaX : e.deltaY;
+    if (e.deltaMode === 1) dx *= 33;
+    else if (e.deltaMode === 2) dx *= H;
+    ringTarget += dx / getStepPixelDist();
+    clearTimeout(wheelSnapTimer);
+    wheelSnapTimer = setTimeout(() => {
+      ringTarget = Math.round(ringTarget);
+      needsRender = true;
+    }, 160);
+    needsRender = true;
+  }, { passive: false });
+
+  // Drag & Click Hit-Test
+  let dragInfo = null;
+  let lastScreenPolys = [];
+  let hoveredPrint = null;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    canvas.setPointerCapture(e.pointerId);
+    const pos = ringSpring.val + glides.reduce((s, g) => s + g.applied, 0);
+    dragInfo = {
+      id: e.pointerId,
+      sx: e.clientX,
+      sy: e.clientY,
+      lx: e.clientX,
+      moved: false,
+      startTarget: ringTarget,
+      startTilt: pitchTargetDeg,
+      startPan: openPanOffset,
+      pxDist: getStepPixelDist(),
+      lastTime: performance.now(),
+      velPrintsPerSec: 0,
+      lastPos: pos,
+    };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (dragInfo && e.pointerId === dragInfo.id) {
+      const dx = e.clientX - dragInfo.sx;
+      const dy = e.clientY - dragInfo.sy;
+      if (!dragInfo.moved && Math.hypot(dx, dy) > 6) {
+        dragInfo.moved = true;
+        canvas.classList.add('is-dragging');
+      }
+      if (!dragInfo.moved) return;
+
+      if (openState === 'open' || openState === 'opening') {
+        const box = getOpenPrintBox(openIndex);
+        const item = prints[openIndex];
+        const halfW = item.w * 0.5 * box.zoom;
+        const minOff = 24 + halfW - box.centreX;
+        const maxOff = W - 24 - halfW - box.centreX;
+        openPanOffset = minOff > maxOff ? 0 : clamp(dragInfo.startPan + dx, minOff, maxOff);
+        updateThumbsPosition(openIndex);
+        needsRender = true;
+        return;
+      }
+
+      const now = performance.now();
+      const dtS = Math.max(0.008, (now - dragInfo.lastTime) / 1000);
+      const nextTarget = dragInfo.startTarget - dx / dragInfo.pxDist;
+      const stepDelta = -(e.clientX - dragInfo.lx) / dragInfo.pxDist;
+      dragInfo.velPrintsPerSec = stepDelta / dtS;
+      dragInfo.lx = e.clientX;
+      dragInfo.lastTime = now;
+      ringTarget = nextTarget;
+      ringGoal = nextTarget;
+      pitchTargetDeg = clamp(dragInfo.startTilt + dy * 0.28, -78, 84);
+      needsRender = true;
+      return;
+    }
+
+    if (e.pointerType !== 'mouse' || openState !== 'closed') return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    let hit = null;
+    let bestZ = Infinity;
+    for (let i = 0; i < lastScreenPolys.length; i++) {
+      const p = lastScreenPolys[i];
+      if (p && p.cos >= 0.15 && p.depth < bestZ && pointInPoly(px, py, p.poly)) {
+        bestZ = p.depth;
+        hit = i;
+      }
+    }
+    hoveredPrint = hit;
+    canvas.classList.toggle('is-hover-print', hit !== null);
+  });
+
+  function finishDrag(e) {
+    if (!dragInfo || e.pointerId !== dragInfo.id) return;
+    const info = dragInfo;
+    dragInfo = null;
+    canvas.classList.remove('is-dragging');
+
+    if (info.moved) {
+      if (openState === 'closed') {
+        const sp = info.velPrintsPerSec;
+        if (Math.abs(sp) > 0.4) {
+          const carry = ringTarget + 0.3 * sp;
+          let rounded = sp > 0 ? Math.ceil(carry) : Math.floor(carry);
+          if (Math.abs(rounded - ringTarget) < 0.14 * Math.abs(sp)) {
+            rounded += Math.sign(sp);
+          }
+          ringTarget = rounded;
+        } else {
+          ringTarget = Math.round(ringTarget);
+        }
+        ringGoal = ringTarget;
+      }
+      needsRender = true;
+      return;
+    }
+
+    if (openState === 'open' || openState === 'opening') {
+      closeProject();
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    let hit = null;
+    let bestZ = Infinity;
+    for (let i = 0; i < lastScreenPolys.length; i++) {
+      const p = lastScreenPolys[i];
+      if (p && p.cos >= 0.15 && p.depth < bestZ && pointInPoly(px, py, p.poly)) {
+        bestZ = p.depth;
+        hit = i;
+      }
+    }
+    if (hit !== null) openProject(hit);
+  }
+
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  section.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.key === 'Escape' && (openState === 'open' || openState === 'opening')) {
+      e.preventDefault();
+      closeProject();
+      return;
+    }
+    if (openState === 'open' || openState === 'opening') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        closeProject();
+      }
+      return;
+    }
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      startGlideTo(Math.round(ringSpring.val + glides.reduce((s, g) => s + g.applied, 0)) + 1, reducedMQ.matches ? 0.01 : 1.5);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      startGlideTo(Math.round(ringSpring.val + glides.reduce((s, g) => s + g.applied, 0)) - 1, reducedMQ.matches ? 0.01 : 1.5);
+    } else if (e.key === 'ArrowUp' && e.target === canvas) {
+      e.preventDefault();
+      pitchTargetDeg = clamp(pitchTargetDeg - 12, -78, 84);
+      needsRender = true;
+    } else if (e.key === 'ArrowDown' && e.target === canvas) {
+      e.preventDefault();
+      pitchTargetDeg = clamp(pitchTargetDeg + 12, -78, 84);
+      needsRender = true;
+    } else if ((e.key === 'Enter' || e.key === ' ') && e.target === canvas) {
+      e.preventDefault();
+      openProject(currentCaptionIdx);
+    }
+  });
+
+  if (backBtn) backBtn.addEventListener('click', closeProject);
+  if (frontBtn) frontBtn.addEventListener('click', () => { pitchTargetDeg = 0; needsRender = true; });
+
+  /* ============================================================
+     LIQUID DROP DARK / LIGHT BUTTON (SECTION 16)
+     ============================================================ */
+  const wordmarkHeadingEl = section.querySelector('.leg-wordmark');
+  const dropTextNodes = [
+    wordmarkHeadingEl,
+    capCountEl,
+    capTitleEl,
+    projNoEl,
+    projTitleEl,
+    factSeriesEl,
+    factMoodEl,
+    factShotEl,
+    factWorkEl,
+    ...noteLinesEl,
+    ...Array.from(section.querySelectorAll('.leg-fact-key .leg-mask-in')),
+  ].filter(Boolean);
+
+  function clearDropTextStyles() {
+    section.classList.remove('is-dropping');
+    dropTextNodes.forEach((el) => {
+      el.classList.remove('leg-drop-text');
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+    });
+    numSpans.forEach((el) => {
+      el.classList.remove('leg-drop-text');
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+    });
+  }
+
+  function updateDropTextEdge(nowTime) {
+    const oldPal = THEMES[drop.oldTheme];
+    const newPal = THEMES[drop.newTheme];
+    const allEls = [...dropTextNodes, ...numSpans.slice(0, prints.length)];
+    allEls.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const ang = Math.atan2(cy - drop.originY, cx - drop.originX);
+      const r = drop.baseRad * (1 + 0.05 * (1 - drop.e) * Math.sin(3 * ang + nowTime * 1.4));
+      const isMuted = el.classList.contains('leg-cap-count') || el.classList.contains('leg-proj-no') || (el.classList.contains('leg-num') && !el.classList.contains('is-front')) || Boolean(el.closest('.leg-fact-key'));
+      const newCol = isMuted ? newPal.muted : newPal.ink;
+      const oldCol = isMuted ? oldPal.muted : oldPal.ink;
+      el.classList.add('leg-drop-text');
+      el.style.backgroundSize = `${W}px ${H}px`;
+      el.style.backgroundPosition = `${-rect.left}px ${-rect.top}px`;
+      el.style.backgroundImage = `radial-gradient(circle at ${drop.originX}px ${drop.originY}px, ${newCol} 0px, ${newCol} ${r.toFixed(1)}px, ${oldCol} ${(r + 1.5).toFixed(1)}px, ${oldCol} 100%)`;
+    });
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      if (drop.active) return;
+      const rect = themeBtn.getBoundingClientRect();
+      const ox = rect.left + rect.width * 0.5;
+      const oy = rect.top + rect.height * 0.5;
+      const maxCorner = Math.max(
+        Math.hypot(ox, oy),
+        Math.hypot(W - ox, oy),
+        Math.hypot(ox, H - oy),
+        Math.hypot(W - ox, H - oy)
+      );
+      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      drop = {
+        active: true,
+        elapsed: 0,
+        dur: reducedMQ.matches ? 0.01 : 1.9,
+        originX: ox,
+        originY: oy,
+        maxR: 1.12 * maxCorner + 8,
+        oldTheme: currentTheme,
+        newTheme: nextTheme,
+        e: 0,
+        baseRad: 0,
+      };
+      currentTheme = nextTheme;
+      themeBtn.textContent = currentTheme === 'dark' ? 'Light' : 'Dark';
+      section.classList.add('is-dropping');
       needsRender = true;
     });
   }
 
-  let targetPos = 0;
-  let scrollPos = 0;
-  let needsRender = true;
-  let activeShown = -1;
-  let hoveredIdx = null;
+  /* ============================================================
+     VISITOR PHOTO PICKER + DRAG DROP (SECTION 18)
+     ============================================================ */
+  function loadVisitorFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/')).slice(0, 24);
+    if (!files.length) return;
+    Promise.all(files.map((file) => new Promise((resolve) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1600;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const cw = Math.max(2, Math.round(img.width * scale));
+        const ch = Math.max(2, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+        const title = file.name.replace(/\.[^/.]+$/, '') || 'Untitled';
+        resolve({ canvas: c, aspect: cw / ch, thumbUrl: objUrl, title });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(null);
+      };
+      img.src = objUrl;
+    }))).then((loaded) => {
+      const valid = loaded.filter(Boolean);
+      if (!valid.length) return;
+      objectUrls.forEach((u) => URL.revokeObjectURL(u));
+      objectUrls = valid.map((v) => v.thumbUrl);
+      if (userMode) {
+        prints.forEach((p) => { if (p.texture) gl.deleteTexture(p.texture); });
+      }
+      const yr = new Date().getFullYear();
+      userMode = true;
+      prints = valid.map((v, i) => ({
+        num: String(i + 1).padStart(2, '0'),
+        title: v.title,
+        baseWidth: 320,
+        baseHeight: 400,
+        gapAfter: 32,
+        keep: [0.5, 0.5],
+        placeholder: '#1b1815',
+        paperBorder: false,
+        series: 'Your photos',
+        mood: 'As loaded',
+        shot: yr,
+        work: 'On this device only',
+        lines: [
+          'Your photograph, hung on the ring.',
+          'It has not been uploaded anywhere',
+          'and is gone when the page closes.',
+        ],
+        aspect: v.aspect,
+        texture: createTextureFromCanvas(v.canvas),
+        thumbUrl: v.thumbUrl,
+      }));
+      ringTarget = ringGoal = ringSpring.val = 0;
+      ringSpring.vel = 0;
+      glides.length = 0;
+      computeLayout();
+      syncNumberSpans();
+      snapCameraToClosedRest();
+      setCaption(0, false);
+      prevRailX = prevRailX2 = arcPosFromPrintPos(0);
+      if (openState !== 'closed') closeProject();
+      needsRender = true;
+    });
+  }
+
+  if (loadBtn && fileInput) {
+    loadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      loadVisitorFiles(e.target.files);
+      fileInput.value = '';
+    });
+  }
+
+  section.addEventListener('dragover', (e) => {
+    if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
+  });
+  section.addEventListener('drop', (e) => {
+    if (e.dataTransfer?.files?.length) {
+      e.preventDefault();
+      loadVisitorFiles(e.dataTransfer.files);
+    }
+  });
+
+  /* ============================================================
+     RESIZE, CONTEXT LOSS & VISIBILITY GATE
+     ============================================================ */
+  window.addEventListener('resize', () => {
+    computeLayout();
+    snapCameraToClosedRest();
+    prevRailX = prevRailX2 = arcPosFromPrintPos(ringSpring.val + glides.reduce((s, g) => s + g.applied, 0));
+    if (openState === 'open' || openState === 'opening') updateThumbsPosition(openIndex);
+    needsRender = true;
+  });
+
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => window.location.reload());
+
   let isVisible = true;
-
-  function updateHud(idx) {
-    if (idx === activeShown) return;
-    activeShown = idx;
-    const m = LEGACY_MILESTONES[idx];
-    if (counterEl) counterEl.textContent = `${m.num} / ${String(N).padStart(2, '0')}`;
-    if (titleEl) {
-      titleEl.textContent = m.title;
-      titleEl.dataset.activeIndex = String(idx);
-    }
-    if (dotEl) dotEl.style.setProperty('--leg-dot-col', m.color);
-    window.dispatchEvent(new CustomEvent('legacy:active', { detail: { index: idx } }));
-  }
-
-  function layoutSpiral() {
-    const w = wrap.clientWidth || window.innerWidth;
-    const h = wrap.clientHeight || window.innerHeight;
-    const portrait = h > w;
-
-    // Pick closest foreground card along periodic 360-deg orbit
-    let bestIdx = 0;
-    let bestDepth = -Infinity;
-
-    cards.forEach((item, i) => {
-      // Closed 2*PI circular phase: 0 = hero foreground upper-left, evenly spaced every 45 deg
-      const phase = ((i - scrollPos) / N) * Math.PI * 2;
-      const theta = 2.34 - phase;
-      const depthCos = Math.cos(phase); // +1 at front, -1 at far opposite side
-      if (depthCos > bestDepth) {
-        bestDepth = depthCos;
-        bestIdx = i;
-      }
-
-      const orbitFocus = 0.5 + 0.5 * depthCos; // 0..1 smooth frontness
-      const rx = (portrait ? 1.18 : 2.38) * (0.76 + 0.24 * orbitFocus);
-      const ry = (portrait ? 1.30 : 1.50) * (0.76 + 0.24 * orbitFocus);
-      const x = Math.cos(theta) * rx + (portrait ? 0 : 0.14);
-      const y = Math.sin(theta) * ry + (portrait ? 0.08 : 0.04);
-      const z = -0.85 + depthCos * 2.2;
-
-      const scale = 0.52 + 0.48 * orbitFocus;
-      const alpha = 0.38 + 0.62 * orbitFocus;
-
-      item.group.position.set(x, y, z);
-      item.group.scale.setScalar(scale);
-      item.group.rotation.set(
-        -y * 0.06,
-        -x * 0.12,
-        -0.05 + Math.cos(theta) * 0.04
-      );
-      item.mat.opacity = alpha;
-      item.shMat.opacity = alpha;
-      item.group.visible = true;
-    });
-
-    updateHud(bestIdx);
-  }
-
-  function stepEra(delta) {
-    targetPos += delta;
-    needsRender = true;
-  }
-
-  if (prevBtn) prevBtn.addEventListener('click', () => stepEra(-1));
-  if (nextBtn) nextBtn.addEventListener('click', () => stepEra(1));
-
-  // Allow Index / Modal navigation to spin spiral smoothly to chosen milestone
-  const onJump = (e) => {
-    const idx = e.detail?.index;
-    if (typeof idx !== 'number') return;
-    const curMod = ((targetPos % N) + N) % N;
-    let delta = idx - curMod;
-    if (delta > N / 2) delta -= N;
-    if (delta < -N / 2) delta += N;
-    targetPos += delta;
-    needsRender = true;
-  };
-  window.addEventListener('legacy:focus', onJump);
-
-  const raycaster = new THREE.Raycaster();
-  const ptr = new THREE.Vector2();
-  const hitMeshes = cards.map((c) => c.mesh);
-  let dragStart = null;
-  let dragMoved = false;
-  let dragStartTarget = 0;
-
-  function pickCard(clientX, clientY) {
-    const rect = renderer.domElement.getBoundingClientRect();
-    ptr.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    ptr.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(ptr, camera);
-    const hits = raycaster.intersectObjects(hitMeshes, false);
-    if (!hits.length) return null;
-    // Closest front hit with visible opacity
-    return hits.find((h) => h.object.material.opacity > 0.25)?.object || null;
-  }
-
-  wrap.addEventListener('pointerdown', (e) => {
-    dragStart = { x: e.clientX, y: e.clientY };
-    dragMoved = false;
-    dragStartTarget = targetPos;
-    wrap.classList.add('is-dragging');
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (dragStart) {
-      const dx = e.clientX - dragStart.x;
-      const dy = e.clientY - dragStart.y;
-      if (!dragMoved && Math.hypot(dx, dy) > 6) dragMoved = true;
-      if (dragMoved) {
-        const delta = Math.abs(dx) > Math.abs(dy) ? -dx : -dy;
-        targetPos = dragStartTarget + delta * 0.008;
-        needsRender = true;
-      }
-      return;
-    }
-
-    if (e.pointerType === 'touch' || !isVisible) return;
-    const modalOpen = Boolean(document.getElementById('legacyDetailModal'));
-    if (modalOpen) {
-      if (hoverPill) hoverPill.classList.remove('is-visible');
-      return;
-    }
-
-    const hit = pickCard(e.clientX, e.clientY);
-    if (hit) {
-      const idx = hit.userData.index;
-      const m = LEGACY_MILESTONES[idx];
-      hoveredIdx = idx;
-      if (hoverPill && hoverDot && hoverLabel) {
-        const rect = wrap.getBoundingClientRect();
-        hoverPill.style.left = `${e.clientX - rect.left}px`;
-        hoverPill.style.top = `${e.clientY - rect.top}px`;
-        hoverDot.style.background = m.color;
-        hoverLabel.textContent = m.title;
-        hoverPill.classList.add('is-visible');
-      }
-      wrap.classList.add('is-hover');
-    } else {
-      hoveredIdx = null;
-      if (hoverPill) hoverPill.classList.remove('is-visible');
-      wrap.classList.remove('is-hover');
-    }
-  });
-
-  window.addEventListener('pointerup', (e) => {
-    if (!dragStart) return;
-    const moved = dragMoved;
-    dragStart = null;
-    wrap.classList.remove('is-dragging');
-    if (moved) return;
-
-    const hit = pickCard(e.clientX, e.clientY);
-    if (hit) {
-      window.dispatchEvent(new CustomEvent('legacy:open', { detail: { index: hit.userData.index } }));
-    }
-  });
-
-  if (hoverPill) {
-    hoverPill.addEventListener('click', () => {
-      if (hoveredIdx !== null) {
-        window.dispatchEvent(new CustomEvent('legacy:open', { detail: { index: hoveredIdx } }));
-      }
-    });
-  }
-
-  window.addEventListener('keydown', (e) => {
-    if (!isVisible) return;
-    if (document.getElementById('legacyDetailModal') || document.querySelector('.leg-index-overlay.is-open')) return;
-    if (e.key === 'ArrowRight') stepEra(1);
-    else if (e.key === 'ArrowLeft') stepEra(-1);
-  });
-
-  function resize() {
-    const w = wrap.clientWidth || window.innerWidth;
-    const h = wrap.clientHeight || window.innerHeight;
-    camera.fov = w >= h ? 46 : 62;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    needsRender = true;
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
   if ('IntersectionObserver' in window) {
-    const visObs = new IntersectionObserver((entries) => {
+    const obs = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         isVisible = entry.isIntersecting;
         if (isVisible) needsRender = true;
       });
-    }, { rootMargin: '120px 0px' });
-    visObs.observe(section);
+    }, { rootMargin: '160px 0px' });
+    obs.observe(section);
   }
 
-  let lastT = performance.now();
-  function tick(now) {
-    requestAnimationFrame(tick);
+  /* ============================================================
+     MAIN RENDER & SIMULATION LOOP (2 SUB-STEPS / FRAME)
+     ============================================================ */
+  const viewMat = new Float32Array(16);
+  const projMat = new Float32Array(16);
+  const viewProjMat = new Float32Array(16);
+
+  function mulMat4(out, a, b) {
+    for (let c = 0; c < 4; c++) {
+      const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+      out[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+      out[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+      out[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+      out[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+    }
+  }
+
+  let needsRender = true;
+  let lastNow = performance.now();
+
+  function stepSimulation(h, nowSec) {
+    // Advance overlapping glides
+    let glideSum = 0;
+    for (let i = glides.length - 1; i >= 0; i--) {
+      const g = glides[i];
+      g.elapsed += h;
+      const t = clamp(g.elapsed / g.dur, 0, 1);
+      g.applied = g.bezier(t) * g.delta;
+      if (t >= 1) {
+        ringTarget += g.delta;
+        ringGoal += g.delta;
+        ringSpring.val += g.delta;
+        glides.splice(i, 1);
+      } else {
+        glideSum += g.applied;
+      }
+    }
+
+    // Ring position spring
+    const stiffness = dragInfo?.moved ? 140 : 30;
+    const omegaPos = Math.sqrt(stiffness);
+    if (dragInfo?.moved) {
+      ringGoal = ringTarget;
+    } else {
+      ringGoal = approach(ringGoal, ringTarget, 5, h);
+    }
+    const posAcc = omegaPos * omegaPos * (ringGoal - ringSpring.val) - 2 * omegaPos * ringSpring.vel;
+    ringSpring.vel += posAcc * h;
+    ringSpring.val += ringSpring.vel * h;
+
+    const totalPos = ringSpring.val + glideSum;
+    const railX = arcPosFromPrintPos(totalPos);
+
+    // Rail acceleration & velocity for paper physics
+    let railDelta = railX - prevRailX;
+    if (railDelta > circumference * 0.5) railDelta -= circumference;
+    if (railDelta < -circumference * 0.5) railDelta += circumference;
+    const railXCont = prevRailX + railDelta;
+    const rawAcc = (railXCont - 2 * prevRailX + prevRailX2) / (h * h);
+    const acc = clamp(Number.isFinite(rawAcc) ? rawAcc : 0, -30000, 30000);
+    const vel = railDelta / h;
+    const spin = vel / R;
+    prevRailX2 = prevRailX;
+    prevRailX = railX;
+
+    // Paper springs
+    for (let i = 0; i < prints.length; i++) {
+      const ph = prints[i].h;
+      const w = 2 * Math.PI * Math.sqrt(H0 / ph);
+      const ps = paperState[i];
+      if (reducedMQ.matches) {
+        ps.sway = ps.swayVel = ps.flare = ps.flareVel = 0;
+      } else {
+        const sAcc = 0.85 * acc - w * w * ps.sway - 2 * 0.34 * w * ps.swayVel;
+        ps.swayVel += sAcc * h;
+        ps.sway = clamp(ps.sway + ps.swayVel * h, -0.6 * ph, 0.6 * ph);
+
+        const fAcc = spin * spin * R - w * w * ps.flare - 2 * 0.7 * w * ps.flareVel;
+        ps.flareVel += fAcc * h;
+        ps.flare = clamp(ps.flare + ps.flareVel * h, 0, 0.8 * ph);
+      }
+    }
+
+    // Rail ripple spring + 256-entry ring buffer
+    const wR = 2 * Math.PI * 2.4;
+    rippleVel += (0.1 * acc - wR * wR * rippleVal - 2 * 0.3 * wR * rippleVel) * h;
+    rippleVal += rippleVel * h;
+    rippleHistHead = (rippleHistHead + 1) & 255;
+    rippleHistory[rippleHistHead] = rippleVal;
+    rippleDtHistory[rippleHistHead] = h;
+
+    // Project open / close choreography (Sections 13, 15)
+    const fast = reducedMQ.matches;
+    if (openState === 'opening') {
+      openElapsed += h;
+      const durCam = fast ? 0.01 : 2.4;
+      const tP = clamp(openElapsed / durCam, 0, 1);
+      openP = openStartP + (1 - openStartP) * BEZ_OPEN_CAM(tP);
+
+      const veilTarget = Math.max(veilMinOnOpen, smoothstep(0, 1.7, openElapsed));
+      veilInner = approach(veilInner, veilTarget, 9, h);
+      veilVal = approach(veilVal, veilInner, 9, h);
+
+      // Neighbour roll-up staggered by shortest rank
+      const N = prints.length;
+      for (let i = 0; i < N; i++) {
+        if (i === openIndex) {
+          rollProgress[i] = 0;
+          continue;
+        }
+        let rank = Math.abs(i - openIndex);
+        if (rank > N * 0.5) rank = N - rank;
+        rank = Math.min(8, rank);
+        const startT = fast ? 0 : rank * 0.06;
+        const durR = fast ? 0.01 : 1.75;
+        rollProgress[i] = BEZ_ROLL_UP(clamp((openElapsed - startT) / durR, 0, 1));
+      }
+
+      if (!wordsRevealed && openElapsed >= (fast ? 0 : 1.5)) {
+        wordsRevealed = true;
+        if (projectEl) projectEl.classList.add('is-revealed');
+        if (thumbsEl) thumbsEl.classList.add('is-revealed');
+      }
+      if (!captionLockedDuringOpen && openElapsed >= durCam) {
+        captionLockedDuringOpen = true;
+        setCaption(openIndex, true);
+      }
+      if (tP >= 1) openState = 'open';
+    } else if (openState === 'closing') {
+      closeDelayTimer += h;
+      const pDelay = fast ? 0 : 0.15;
+      const durCam = fast ? 0.01 : 2.8;
+      if (closeDelayTimer >= pDelay) {
+        const tC = clamp((closeDelayTimer - pDelay) / durCam, 0, 1);
+        openP = openStartP * (1 - BEZ_CLOSE(tC));
+      }
+      const flat = openP * openP;
+      const veilTarget = clamp(14 * flat, 0, 1);
+      veilInner = approach(veilInner, veilTarget, 2.4, h);
+      veilVal = approach(veilVal, veilInner, 2.4, h);
+
+      const N = prints.length;
+      const rDelay = fast ? 0 : 0.4;
+      const rDur = fast ? 0.01 : 2.0;
+      for (let i = 0; i < N; i++) {
+        if (i === openIndex) {
+          rollProgress[i] = 0;
+          continue;
+        }
+        let rank = Math.abs(i - openIndex);
+        if (rank > N * 0.5) rank = N - rank;
+        rank = Math.min(8, rank);
+        const startT = rDelay + (fast ? 0 : rank * 0.07);
+        rollProgress[i] = 1 - BEZ_CLOSE(clamp((closeDelayTimer - startT) / rDur, 0, 1));
+      }
+
+      if (openP <= 0.0005 && closeDelayTimer >= rDelay + rDur + 8 * 0.07) {
+        openP = 0;
+        openState = 'closed';
+        rollProgress.fill(0);
+        veilVal = veilInner = 0;
+      }
+    } else if (openState === 'open') {
+      openP = 1;
+      veilVal = veilInner = 1;
+    } else {
+      veilVal = veilInner = 0;
+      rollProgress.fill(0);
+    }
+
+    // Camera goals blended by P
+    const pRad = (pitchTargetDeg * Math.PI) / 180;
+    const steep = 1 - Math.cos(pRad);
+    const closedLift = -H0 * (0.375 - 0.151 * steep);
+    const sinP = Math.abs(Math.sin(pRad));
+    const cosP = Math.cos(pRad);
+    let closedDist = Math.max(
+      R + D,
+      (2 * R * sinP + H0 * cosP) / (0.92 * 2 * Math.tan(Math.PI / 12))
+    );
+    if (W < H) {
+      closedDist = Math.max(closedDist, (2 * R * sinP) / (0.92 * 2 * Math.tan(Math.PI / 12) * (W / H)));
+    }
+
+    const box = getOpenPrintBox(openIndex);
+    const openDist = R + D / box.zoom;
+    const openLift = (box.top - H * 0.5) / box.zoom;
+    const openPan = (W * 0.5 - (box.centreX + openPanOffset)) / box.zoom;
+
+    const pitchGoalVal = pRad * (1 - openP);
+    const liftGoalVal = closedLift * (1 - openP) + openLift * openP;
+    const distGoalVal = closedDist * (1 - openP) + openDist * openP;
+    const panGoalVal = openPan * openP;
+
+    function stepSoft(sp, target, omega) {
+      if (reducedMQ.matches) {
+        sp.goal = sp.val = target;
+        sp.vel = 0;
+        return;
+      }
+      sp.goal = approach(sp.goal, target, 5, h);
+      const a = omega * omega * (sp.goal - sp.val) - 2 * omega * sp.vel;
+      sp.vel += a * h;
+      sp.val += sp.vel * h;
+    }
+
+    stepSoft(pitchSpring, pitchGoalVal, 5);
+    stepSoft(liftSpring, liftGoalVal, 3.2);
+    stepSoft(distSpring, distGoalVal, 3);
+    stepSoft(panSpring, panGoalVal, 3.5);
+
+    // Ink soak progression
+    if (soak.active) {
+      soak.elapsed += h;
+      if (soak.elapsed >= (fast ? 0.01 : soak.dur)) {
+        soak.active = false;
+        soak.fromIdx = soak.toIdx;
+        if (soak.queuedIdx !== null) {
+          const qi = soak.queuedIdx;
+          const qs = soak.queuedSlot;
+          soak.queuedIdx = null;
+          triggerSoak(qi, qs);
+        }
+      }
+    }
+
+    // Theme drop progression
+    if (drop.active) {
+      drop.elapsed += h;
+      const tD = clamp(drop.elapsed / drop.dur, 0, 1);
+      drop.e = BEZ_CLOSE(tD);
+      drop.baseRad = drop.e * drop.maxR;
+      updateDropTextEdge(nowSec);
+      if (tD >= 1) {
+        drop.active = false;
+        section.setAttribute('data-leg-theme', drop.newTheme);
+        clearDropTextStyles();
+      }
+    }
+
+    // Caption updates
+    if (openState === 'closed') {
+      const roundIdx = Math.round(totalPos);
+      setCaption(roundIdx, true);
+    }
+
+    return totalPos;
+  }
+
+  function renderFrame(totalPos, nowSec) {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.frontFace(gl.CW);
+
+    const flat = openP * openP;
+    const curv = (1 - flat) / R;
+    const pRad = pitchSpring.val;
+    const lensShiftPx = 0;
+    const shiftNDCY = 0;
+
+    const eye = [
+      panSpring.val,
+      liftSpring.val + Math.sin(pRad) * distSpring.val,
+      Math.cos(pRad) * distSpring.val,
+    ];
+    const target = [panSpring.val, liftSpring.val, 0];
+
+    mat4LookAt(viewMat, eye, target, [0, 1, 0]);
+    mat4PerspectiveShift(projMat, Math.PI / 6, W / Math.max(1, H), 20, 16000, shiftNDCY);
+    mulMat4(viewProjMat, projMat, viewMat);
+
+    const oldPal = THEMES[drop.active ? drop.oldTheme : currentTheme];
+    const newPal = THEMES[drop.active ? drop.newTheme : currentTheme];
+    const oldPageRGB = hexToRgbNorm(oldPal.page);
+    const newPageRGB = hexToRgbNorm(newPal.page);
+    const oldInkRGB = hexToRgbNorm(oldPal.ink);
+    const newInkRGB = hexToRgbNorm(newPal.ink);
+    const oldDotRGB = hexToRgbNorm(oldPal.dot);
+    const newDotRGB = hexToRgbNorm(newPal.dot);
+
+    // 1. Draw Page Background Pass (no depth)
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(progBg);
+    gl.bindVertexArray(quadVao);
+    gl.uniform2f(gl.getUniformLocation(progBg, 'uRes'), W, H);
+    gl.uniform3fv(gl.getUniformLocation(progBg, 'uOldPage'), oldPageRGB);
+    gl.uniform3fv(gl.getUniformLocation(progBg, 'uNewPage'), newPageRGB);
+    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropActive'), drop.active ? 1 : 0);
+    gl.uniform2f(gl.getUniformLocation(progBg, 'uDropOrigin'), drop.originX, drop.originY);
+    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropRad'), drop.baseRad);
+    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropE'), drop.e);
+    gl.uniform1f(gl.getUniformLocation(progBg, 'uTime'), nowSec);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 2. Enable Depth Testing for Prints + Rail
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.clearDepth(1.0);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+
+    const ringCenterArc = arcPosFromPrintPos(totalPos);
+    const N = prints.length;
+    const avgStepDt = rippleDtHistory[rippleHistHead] || (1 / 120);
+
+    // Helper: place arc s onto curve (X, Y, Z)
+    function placeArc(s, y) {
+      if (curv < 1e-6) return { x: s, y, z: R, tx: 1, tz: 0, cos: 1 };
+      const a = curv * s;
+      const sinA = Math.sin(a);
+      const cosA = Math.cos(a);
+      const sh = Math.sin(a * 0.5);
+      return {
+        x: sinA / curv,
+        y,
+        z: R - (2 * sh * sh) / curv,
+        tx: cosA,
+        tz: -sinA,
+        cos: cosA,
+      };
+    }
+
+    function projectWorldToScreen(wx, wy, wz) {
+      const [cx, cy, cz, cw] = mulMat4Vec4(viewProjMat, wx, wy, wz, 1);
+      if (cw <= 1e-3) return null;
+      return [
+        ((cx / cw) * 0.5 + 0.5) * W,
+        (0.5 - (cy / cw) * 0.5) * H,
+        cz / cw,
+      ];
+    }
+
+    // Build screen outlines for occlusion & click hit-testing
+    lastScreenPolys = new Array(N);
+    gl.useProgram(progPrint);
+    gl.bindVertexArray(printVao);
+
+    const uVP = gl.getUniformLocation(progPrint, 'uViewProj');
+    const uCA = gl.getUniformLocation(progPrint, 'uCenterArc');
+    const uW = gl.getUniformLocation(progPrint, 'uWidth');
+    const uH = gl.getUniformLocation(progPrint, 'uHeight');
+    const uCurv = gl.getUniformLocation(progPrint, 'uCurv');
+    const uRingR = gl.getUniformLocation(progPrint, 'uRingR');
+    const uSw = gl.getUniformLocation(progPrint, 'uSway');
+    const uFl = gl.getUniformLocation(progPrint, 'uFlare');
+    const uHem = gl.getUniformLocation(progPrint, 'uHemLift');
+    const uTexA = gl.getUniformLocation(progPrint, 'uTexA');
+    const uTexB = gl.getUniformLocation(progPrint, 'uTexB');
+    const uKeepA = gl.getUniformLocation(progPrint, 'uKeepA');
+    const uKeepB = gl.getUniformLocation(progPrint, 'uKeepB');
+    const uAspA = gl.getUniformLocation(progPrint, 'uAspectA');
+    const uAspB = gl.getUniformLocation(progPrint, 'uAspectB');
+    const uPW = gl.getUniformLocation(progPrint, 'uPrintW');
+    const uPH = gl.getUniformLocation(progPrint, 'uPrintH');
+    const uBdr = gl.getUniformLocation(progPrint, 'uBorder');
+    const uERoll = gl.getUniformLocation(progPrint, 'uEffectiveRoll');
+    const uSoakA = gl.getUniformLocation(progPrint, 'uSoakActive');
+    const uSoakE = gl.getUniformLocation(progPrint, 'uSoakE');
+    const uSoakEl = gl.getUniformLocation(progPrint, 'uSoakElapsed');
+    const uSoakO = gl.getUniformLocation(progPrint, 'uSoakOrigin');
+    const uSoakFr = gl.getUniformLocation(progPrint, 'uSoakFront');
+    const uScrH = gl.getUniformLocation(progPrint, 'uScreenH');
+    const uTm = gl.getUniformLocation(progPrint, 'uTime');
+    const uRs = gl.getUniformLocation(progPrint, 'uRes');
+    const uOP = gl.getUniformLocation(progPrint, 'uOldPage');
+    const uNP = gl.getUniformLocation(progPrint, 'uNewPage');
+    const uDA = gl.getUniformLocation(progPrint, 'uDropActive');
+    const uDO = gl.getUniformLocation(progPrint, 'uDropOrigin');
+    const uDR = gl.getUniformLocation(progPrint, 'uDropRad');
+    const uDE = gl.getUniformLocation(progPrint, 'uDropE');
+
+    gl.uniformMatrix4fv(uVP, false, viewProjMat);
+    gl.uniform1f(uCurv, curv);
+    gl.uniform1f(uRingR, R);
+    gl.uniform1f(uTm, nowSec);
+    gl.uniform2f(uRs, W, H);
+    gl.uniform3fv(uOP, oldPageRGB);
+    gl.uniform3fv(uNP, newPageRGB);
+    gl.uniform1f(uDA, drop.active ? 1 : 0);
+    gl.uniform2f(uDO, drop.originX, drop.originY);
+    gl.uniform1f(uDR, drop.baseRad);
+    gl.uniform1f(uDE, drop.e);
+
+    for (let i = 0; i < N; i++) {
+      const item = prints[i];
+      const sCenter = wrapSym(railCenters[i] - ringCenterArc, circumference);
+      const angle = sCenter / R;
+      const farF = smoothstep(Math.PI * 0.5, Math.PI * 0.85, Math.abs(angle));
+      const effRoll = Math.max(rollProgress[i], veilVal * farF);
+
+      const ps = paperState[i];
+      const dSway = 0.2 * item.h * Math.tanh(ps.sway / (0.2 * item.h));
+      const dFlare = 0.34 * item.h * Math.tanh(ps.flare / (0.34 * item.h));
+      const hem = ((dSway * dSway + dFlare * dFlare) / (2 * item.h)) * 0.7;
+
+      // Project silhouette perimeter for click & number occlusion
+      const cosAng = Math.cos(angle);
+      const centerWorld = placeArc(sCenter, -item.h * 0.5);
+      const depthFromEye = Math.hypot(centerWorld.x - eye[0], centerWorld.y - eye[1], centerWorld.z - eye[2]);
+
+      const outline = [];
+      const steps = 5;
+      // Top edge u 0->1
+      for (let k = 0; k <= steps; k++) {
+        const pt = placeArc(sCenter + (k / steps - 0.5) * item.w, 0);
+        const scr = projectWorldToScreen(pt.x, pt.y, pt.z);
+        if (scr) outline.push(scr);
+      }
+      // Right edge v 0->1
+      for (let k = 1; k <= steps; k++) {
+        const v = k / steps;
+        const l = Math.pow(v, 1.7);
+        const pt = placeArc(sCenter + 0.5 * item.w + dSway * l, -item.h * v + hem * v * v);
+        const nX = pt.tz * -1; // outward normal along arc
+        const nZ = pt.tx;
+        const scr = projectWorldToScreen(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
+        if (scr) outline.push(scr);
+      }
+      // Bottom edge u 1->0
+      for (let k = steps - 1; k >= 0; k--) {
+        const pt = placeArc(sCenter + (k / steps - 0.5) * item.w + dSway, -item.h + hem);
+        const nX = -pt.tz;
+        const nZ = pt.tx;
+        const scr = projectWorldToScreen(pt.x + nX * dFlare, pt.y, pt.z + nZ * dFlare);
+        if (scr) outline.push(scr);
+      }
+      // Left edge v 1->0
+      for (let k = steps - 1; k >= 1; k--) {
+        const v = k / steps;
+        const l = Math.pow(v, 1.7);
+        const pt = placeArc(sCenter - 0.5 * item.w + dSway * l, -item.h * v + hem * v * v);
+        const nX = -pt.tz;
+        const nZ = pt.tx;
+        const scr = projectWorldToScreen(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
+        if (scr) outline.push(scr);
+      }
+      lastScreenPolys[i] = { cos: cosAng, depth: depthFromEye, poly: outline, effRoll };
+
+      if (effRoll >= 0.993) continue;
+
+      const isOpenPrint = (openState === 'open' || openState === 'opening' || openState === 'closing') && i === openIndex;
+      const srcA = isOpenPrint ? prints[soak.fromIdx] : item;
+      const srcB = isOpenPrint ? prints[soak.toIdx] : item;
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, srcA.texture);
+      gl.uniform1i(uTexA, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, srcB.texture);
+      gl.uniform1i(uTexB, 1);
+
+      gl.uniform1f(uCA, sCenter);
+      gl.uniform1f(uW, item.w);
+      gl.uniform1f(uH, item.h);
+      gl.uniform1f(uSw, dSway);
+      gl.uniform1f(uFl, dFlare);
+      gl.uniform1f(uHem, hem);
+      gl.uniform2f(uKeepA, srcA.keep[0], srcA.keep[1]);
+      gl.uniform2f(uKeepB, srcB.keep[0], srcB.keep[1]);
+      gl.uniform1f(uAspA, srcA.aspect);
+      gl.uniform1f(uAspB, srcB.aspect);
+      gl.uniform1f(uPW, item.w);
+      gl.uniform1f(uPH, item.h);
+      gl.uniform1f(uBdr, item.paperBorder ? 1 : 0);
+      gl.uniform1f(uERoll, effRoll);
+
+      if (isOpenPrint && soak.active) {
+        const box = getOpenPrintBox(openIndex);
+        const tw = thumbBtns[0]?.offsetWidth || 72;
+        const th = thumbBtns[0]?.offsetHeight || 54;
+        const rowShift = lastThumbAnchorX - (box.centreX - item.w * 0.5 * box.zoom + openPanOffset);
+        const ox = (rowShift + soak.slot * (tw + (tier === 'short' ? 6 : 12)) + tw * 0.5) / (box.zoom * item.h);
+        const oy = 1 + ((tier === 'wide' ? 16 : 8) + th * 0.5) / (box.zoom * item.h);
+        const corners = [
+          [0, 0],
+          [item.w / item.h, 0],
+          [0, 1],
+          [item.w / item.h, 1],
+        ];
+        let nearD = Infinity;
+        let farD = 0;
+        corners.forEach(([cx, cy]) => {
+          const d = Math.hypot(cx - ox, cy - oy);
+          if (d < nearD) nearD = d;
+          if (d > farD) farD = d;
+        });
+        const eSoak = BEZ_SOAK(clamp(soak.elapsed / soak.dur, 0, 1));
+        const frontMin = nearD - 0.5 * 0.56 - 0.03;
+        const frontMax = farD + 0.34 + 0.03 + 0.01;
+        gl.uniform1f(uSoakA, 1);
+        gl.uniform1f(uSoakE, eSoak);
+        gl.uniform1f(uSoakEl, soak.elapsed);
+        gl.uniform2f(uSoakO, ox, oy);
+        gl.uniform1f(uSoakFr, frontMin + (frontMax - frontMin) * eSoak);
+        gl.uniform1f(uScrH, item.h * box.zoom);
+      } else {
+        gl.uniform1f(uSoakA, 0);
+      }
+
+      gl.drawElements(gl.TRIANGLES, grid.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // 3. Draw Dotted Rail + Front Marker + Masked Overlap Dots
+    gl.useProgram(progRail);
+    const uRVP = gl.getUniformLocation(progRail, 'uViewProj');
+    const uRCW = gl.getUniformLocation(progRail, 'uCenterWorld');
+    const uRTg = gl.getUniformLocation(progRail, 'uTangent');
+    const uRSz = gl.getUniformLocation(progRail, 'uSize');
+    const uRSh = gl.getUniformLocation(progRail, 'uShear');
+    const uRId = gl.getUniformLocation(progRail, 'uIsDot');
+    const uRRes = gl.getUniformLocation(progRail, 'uRes');
+    const uROP = gl.getUniformLocation(progRail, 'uOldPage');
+    const uRNP = gl.getUniformLocation(progRail, 'uNewPage');
+    const uROS = gl.getUniformLocation(progRail, 'uOldShape');
+    const uRNS = gl.getUniformLocation(progRail, 'uNewShape');
+    const uRMix = gl.getUniformLocation(progRail, 'uMixPage');
+    const uRDA = gl.getUniformLocation(progRail, 'uDropActive');
+    const uRDO = gl.getUniformLocation(progRail, 'uDropOrigin');
+    const uRDR = gl.getUniformLocation(progRail, 'uDropRad');
+    const uRDE = gl.getUniformLocation(progRail, 'uDropE');
+    const uRTm = gl.getUniformLocation(progRail, 'uTime');
+    const uRClip = gl.getUniformLocation(progRail, 'uClipMarker');
+    const uRRect = gl.getUniformLocation(progRail, 'uMarkerRect');
+
+    gl.uniformMatrix4fv(uRVP, false, viewProjMat);
+    gl.uniform2f(uRRes, W, H);
+    gl.uniform3fv(uROP, oldPageRGB);
+    gl.uniform3fv(uRNP, newPageRGB);
+    gl.uniform1f(uRDA, drop.active ? 1 : 0);
+    gl.uniform2f(uRDO, drop.originX, drop.originY);
+    gl.uniform1f(uRDR, drop.baseRad);
+    gl.uniform1f(uRDE, drop.e);
+    gl.uniform1f(uRTm, nowSec);
+
+    const dotRadius = 3.3 * U;
+    const dotCenterY = 12.5 * U;
+
+    // 3a. Rail dots
+    gl.bindVertexArray(dotVao);
+    gl.uniform3fv(uROS, oldDotRGB);
+    gl.uniform3fv(uRNS, newDotRGB);
+    gl.uniform1f(uRId, 1);
+    gl.uniform1f(uRClip, 0);
+    gl.uniform2f(uRSz, dotRadius, dotRadius);
+
+    const dotNearMarker = [];
+    for (let i = 0; i < railDots.length; i++) {
+      const sDot = wrapSym(railDots[i] - ringCenterArc, circumference);
+      const ang = sDot / R;
+      const farF = smoothstep(Math.PI * 0.5, Math.PI * 0.85, Math.abs(ang));
+      const delaySec = (Math.abs(ang) / Math.PI) * 0.5;
+      const stepsBack = Math.min(254, Math.round(delaySec / avgStepDt));
+      const delayedR = rippleHistory[(rippleHistHead - stepsBack) & 255];
+      const shear = Math.tanh(delayedR) * 0.9 * 0.6 * (dotRadius * 2);
+
+      const pt = placeArc(sDot, dotCenterY);
+      gl.uniform3f(uRCW, pt.x, pt.y, pt.z);
+      gl.uniform2f(uRTg, pt.tx, pt.tz);
+      gl.uniform1f(uRSh, shear);
+      gl.uniform1f(uRMix, veilVal * farF);
+      gl.drawArrays(gl.TRIANGLE_FAN, 0, 12);
+
+      if (Math.abs(sDot) < 16 * U) {
+        dotNearMarker.push({ pt, shear, sDot });
+      }
+    }
+
+    // 3b. Fixed Front Hollow Square Marker at s = 0
+    const mHalf = 8 * U;
+    const mInnerHalf = 4.5 * U;
+    const frontCenter = placeArc(0, dotCenterY);
+    gl.bindVertexArray(markerVao);
+    gl.uniform1f(uRId, 0);
+    gl.uniform1f(uRSh, 0);
+    gl.uniform1f(uRMix, 0);
+    gl.uniform1f(uRClip, 0);
+
+    // Outer marker in ink (+1.5 ahead of rail)
+    gl.uniform3fv(uROS, oldInkRGB);
+    gl.uniform3fv(uRNS, newInkRGB);
+    gl.uniform3f(uRCW, frontCenter.x, frontCenter.y, frontCenter.z + 1.5);
+    gl.uniform2f(uRTg, 1, 0);
+    gl.uniform2f(uRSz, mHalf, mHalf);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Inner hollow cutout in page color (+2.5 ahead of rail)
+    gl.uniform3fv(uROS, oldPageRGB);
+    gl.uniform3fv(uRNS, newPageRGB);
+    gl.uniform3f(uRCW, frontCenter.x, frontCenter.y, frontCenter.z + 2.5);
+    gl.uniform2f(uRSz, mInnerHalf, mInnerHalf);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Redraw dots overlapping inside marker (+3.5 ahead) in page color clipped strictly to inner hollow
+    const scrMarkCenter = projectWorldToScreen(frontCenter.x, frontCenter.y, frontCenter.z + 2.5);
+    const scrMarkEdge = projectWorldToScreen(frontCenter.x + mInnerHalf, frontCenter.y + mInnerHalf, frontCenter.z + 2.5);
+    if (scrMarkCenter && scrMarkEdge && dotNearMarker.length) {
+      const mScreenHalfW = Math.abs(scrMarkEdge[0] - scrMarkCenter[0]);
+      const mScreenHalfH = Math.abs(scrMarkEdge[1] - scrMarkCenter[1]);
+      gl.bindVertexArray(dotVao);
+      gl.uniform1f(uRId, 1);
+      gl.uniform1f(uRClip, 1);
+      gl.uniform4f(uRRect, scrMarkCenter[0], scrMarkCenter[1], mScreenHalfW, mScreenHalfH);
+      gl.uniform2f(uRSz, dotRadius, dotRadius);
+      dotNearMarker.forEach(({ pt, shear }) => {
+        gl.uniform3f(uRCW, pt.x, pt.y, frontCenter.z + 3.5);
+        gl.uniform2f(uRTg, pt.tx, pt.tz);
+        gl.uniform1f(uRSh, shear);
+        gl.drawArrays(gl.TRIANGLE_FAN, 0, 12);
+      });
+    }
+
+    // 4. Update Floating DOM Print Numbers (Section 10)
+    const frontRounded = ((Math.round(totalPos) % N) + N) % N;
+    for (let i = 0; i < N; i++) {
+      const sp = numSpans[i];
+      if (!sp) continue;
+      const item = prints[i];
+      const sCenter = wrapSym(railCenters[i] - ringCenterArc, circumference);
+      const sLead = sCenter - item.w * 0.5 + 8 * U;
+      const anchor = placeArc(sLead, 30 * U);
+      const scr = projectWorldToScreen(anchor.x, anchor.y, anchor.z);
+      if (!scr) {
+        sp.style.opacity = '0';
+        continue;
+      }
+      const nx = scr[0];
+      const ny = scr[1] - 8;
+
+      if (nx < 0 || nx > W - 24 || ny < 0 || ny > H - 16) {
+        sp.style.opacity = '0';
+        continue;
+      }
+
+      const hitsHud = hudExcludeRects.some((r) => nx >= r.left && nx <= r.right && ny >= r.top && ny <= r.bottom);
+      if (hitsHud) {
+        sp.style.opacity = '0';
+        continue;
+      }
+
+      // Compute occlusion against nearer front-facing prints
+      let maxHidden = 0;
+      const anchorDepth = Math.hypot(anchor.x - eye[0], anchor.y - eye[1], anchor.z - eye[2]);
+      for (let j = 0; j < N; j++) {
+        if (j === i) continue;
+        const pj = lastScreenPolys[j];
+        if (!pj || !pj.poly.length || pj.effRoll >= 0.99) continue;
+        const depthDiff = anchorDepth - pj.depth;
+        if (depthDiff <= 4) continue;
+        const facing = clamp((pj.cos - 0.08) / 0.3, 0, 1);
+        if (facing <= 0) continue;
+        const sDist = pointPolySignedDist(nx, ny, pj.poly);
+        const insideF = smoothstep(-6, 10, sDist);
+        const occ = insideF * facing * clamp((depthDiff - 4) / 60, 0, 1);
+        if (occ > maxHidden) maxHidden = occ;
+      }
+
+      numHidden[i] = approach(numHidden[i], maxHidden, 11, avgStepDt * 2);
+      const ang = sCenter / R;
+      const frontWeight = 0.28 + 0.72 * smoothstep(-0.2, 0.5, Math.cos(ang * (1 - flat)));
+      const op = frontWeight * (1 - rollProgress[i]) * (1 - numHidden[i]);
+      sp.classList.toggle('is-front', i === frontRounded);
+      sp.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+      sp.style.opacity = op.toFixed(3);
+    }
+
+    if (openState === 'opening' || openState === 'closing') {
+      updateThumbsPosition(openIndex);
+    }
+  }
+
+  function isAtRest() {
+    if (dragInfo?.moved || drop.active || soak.active || glides.length > 0) return false;
+    if (openState === 'opening' || openState === 'closing') return false;
+    if (Math.abs(ringGoal - ringTarget) > 1e-4 || Math.abs(ringSpring.val - ringGoal) > 1e-4 || Math.abs(ringSpring.vel) > 1e-3) return false;
+    if (Math.abs(pitchSpring.vel) > 1e-4 || Math.abs(liftSpring.vel) > 1e-3 || Math.abs(distSpring.vel) > 1e-3 || Math.abs(panSpring.vel) > 1e-3) return false;
+    if (Math.abs(pitchSpring.val - pitchSpring.goal) > 1e-4 || Math.abs(liftSpring.val - liftSpring.goal) > 0.05 || Math.abs(distSpring.val - distSpring.goal) > 0.05) return false;
+    if (Math.abs(rippleVal) > 1e-4 || Math.abs(rippleVel) > 1e-3) return false;
+    for (let i = 0; i < prints.length; i++) {
+      const ps = paperState[i];
+      if (Math.abs(ps.sway) > 0.02 || Math.abs(ps.swayVel) > 0.05 || Math.abs(ps.flare) > 0.02 || Math.abs(ps.flareVel) > 0.05) return false;
+    }
+    return true;
+  }
+
+  // Re-run layout cleanly once fonts are ready
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      computeLayout();
+      if (openState === 'open' || openState === 'opening') updateThumbsPosition(openIndex);
+      needsRender = true;
+    });
+  }
+
+  // Initial synchronous frame (nothing moves on load, Section 22)
+  renderFrame(REST_PRINT, 0);
+
+  function frame(now) {
+    requestAnimationFrame(frame);
     if (!isVisible) {
-      lastT = now;
+      lastNow = now;
       return;
     }
-    const dt = Math.min(0.1, (now - lastT) / 1000);
-    lastT = now;
+    const rawDt = (now - lastNow) * 0.001;
+    lastNow = now;
+    if (!needsRender && isAtRest()) return;
 
-    const diff = targetPos - scrollPos;
-    if (Math.abs(diff) > 0.0005) {
-      scrollPos += diff * (1 - Math.exp(-dt / 0.16));
-      needsRender = true;
-    } else if (diff !== 0) {
-      scrollPos = targetPos;
-      needsRender = true;
-    }
-
-    if (!needsRender) return;
-    needsRender = false;
-    layoutSpiral();
-    renderer.render(scene, camera);
+    const dt = clamp(rawDt, 1 / 240, 1 / 30);
+    const h = dt * 0.5;
+    const nowSec = now * 0.001;
+    stepSimulation(h, nowSec);
+    const totalPos = stepSimulation(h, nowSec + h);
+    renderFrame(totalPos, nowSec);
+    needsRender = !isAtRest();
   }
-  requestAnimationFrame(tick);
+  requestAnimationFrame(frame);
 }

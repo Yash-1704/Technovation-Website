@@ -11,7 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
 export function initSmoothScroll() {
   const lenis = new Lenis({
     autoRaf: false,
-    lerp: 0.1,
+    lerp: 0.085,
     smoothWheel: true,
     syncTouch: false,
   });
