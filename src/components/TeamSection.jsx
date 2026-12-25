@@ -12,6 +12,7 @@ const GROUPS = [
   'Production',
   'PR & Outreach',
   'Graphics',
+  'Content',
 ];
 // Exact vertical Y offsets matching the quadratic curve M -20 14 Q 600 84 1220 14 across 4 columns
 const WIRE_ANCHOR_Y = [24, 37, 37, 24];
