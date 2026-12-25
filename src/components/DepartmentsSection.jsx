@@ -71,8 +71,7 @@ export default function DepartmentsSection() {
       >
       <div className="dept-shell">
         <header className="dept-header">
-          <p className="dept-eyebrow">CORE DIVISIONS</p>
-          <h2 className="dept-heading">Our Departments<span className="dept-heading-dot">.</span></h2>
+          <h2 className="dept-heading">Our Departments</h2>
         </header>
 
         <div className="dept-pillars" role="list">

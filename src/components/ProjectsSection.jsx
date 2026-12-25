@@ -190,7 +190,7 @@ export default function ProjectsSection() {
                 className="tv-pill tv-pill--dark"
                 onClick={closeProject}
               >
-                ← back to folders
+                ← Back to Folders
               </button>
               <div className="proj-modal-actions">
                 <button
@@ -198,7 +198,7 @@ export default function ProjectsSection() {
                   className="tv-pill tv-pill--peach"
                   onClick={() => setActiveIndex((prev) => (prev + 1) % allProjects.length)}
                 >
-                  next project →
+                  Next Project →
                 </button>
               </div>
             </header>
@@ -235,7 +235,6 @@ export default function ProjectsSection() {
 
                     <div className="proj-modal-copy">
                       <div className="proj-modal-meta-row">
-                        <span className="proj-center-badge">{activeProject.year}</span>
                         <span className="proj-builders">{activeProject.builders}</span>
                       </div>
                       <h2 className="proj-center-heading" id="projModalTitle">{activeProject.title}</h2>

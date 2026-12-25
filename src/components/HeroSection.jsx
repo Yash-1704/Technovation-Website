@@ -20,12 +20,9 @@ export default function HeroSection() {
             </div>
 
             <p className="tv-club-tagline">
-              <span className="tv-tagline-pill">
-                <span className="tv-tagline-club">The Networking Club</span>
-              </span>
-              <span className="tv-tagline-motto">
-                Learn, Build &amp; <span className="tv-tagline-motto-accent">Innovate</span>
-              </span>
+              <span className="tv-tagline-club">The Networking Club</span>
+              <span className="tv-tagline-sep" aria-hidden="true">·</span>
+              <span className="tv-tagline-motto">Learn, Build &amp; Innovate</span>
             </p>
           </div>
 

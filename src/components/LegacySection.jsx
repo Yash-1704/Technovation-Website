@@ -386,9 +386,8 @@ export default function LegacySection() {
         <div className="leg-shell">
           <div className="leg-topbar">
             <header className="leg-head">
-              <p className="leg-eyebrow">CLUB ARCHIVE</p>
               <h2 className="leg-heading">
-                Our Legacy<span className="leg-heading-dot">.</span>
+                Our Legacy
               </h2>
             </header>
 
@@ -448,8 +447,6 @@ export default function LegacySection() {
                           shouldPlay={shouldPlayVideo}
                           soundOn={soundOn}
                         />
-                        <span className="leg-stage-pill">{chapter.tag}</span>
-                        <span className="leg-stage-num" aria-hidden="true">{chapter.num}</span>
 
                         {isVideoItem && (
                           <button
