@@ -266,15 +266,16 @@ export default function LegacySection() {
 
         if (delta >= 0) {
           const d = Math.min(delta, 2.5);
-          const yPx = d * 14;
-          const scale = 1 - d * 0.034;
-          const isVisible = d <= 2.35;
+          const scale = 1 - d * 0.018;
+          // Fade upcoming cards in cleanly as the active card peels upward; never protrude past bottom corners at rest
+          const op = d >= 0.98 ? 0 : d <= 0.62 ? 1 : clamp(1 - (d - 0.62) / 0.36, 0, 1);
+          const isVisible = d < 0.98;
           card.style.zIndex = String(50 - i * 4);
-          card.style.opacity = isVisible ? '1' : '0';
+          card.style.opacity = op.toFixed(3);
           card.style.visibility = isVisible ? 'visible' : 'hidden';
           card.style.pointerEvents = d < 0.25 ? 'auto' : 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+          card.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
         } else {
           const out = Math.min(-delta, 1.25);
           const liftPct = out * 116;
@@ -384,40 +385,40 @@ export default function LegacySection() {
     >
       <section className="leg-section" id="legacySection" ref={sectionRef} aria-label="Our Legacy Video Archive">
         <div className="leg-shell">
-          <div className="leg-topbar">
-            <header className="leg-head">
+          <header className="leg-head">
+            <div className="leg-head-vertical">
               <p className="leg-eyebrow">CLUB ARCHIVE</p>
               <h2 className="leg-heading">
                 Our Legacy<span className="leg-heading-dot">.</span>
               </h2>
-            </header>
-
-            <div className="leg-pager-bar" aria-label="Legacy page navigation">
-              <span className="leg-pager-count">
-                {String(activeDotIndex + 1).padStart(2, '0')} / {String(chapterCount).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                className="tv-pill tv-pill--dark tv-pill--icon"
-                aria-label="Previous legacy page"
-                disabled={activeDotIndex <= 0}
-                onClick={() => jumpToPage(activeDotIndex - 1)}
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                className="tv-pill tv-pill--dark tv-pill--icon"
-                aria-label="Next legacy page"
-                disabled={activeDotIndex >= chapterCount - 1}
-                onClick={() => jumpToPage(activeDotIndex + 1)}
-              >
-                →
-              </button>
             </div>
-          </div>
+          </header>
 
           <div className="leg-deck-wrap">
+            <button
+              type="button"
+              className="leg-side-arrow leg-side-arrow--prev"
+              aria-label="Previous legacy page"
+              disabled={activeDotIndex <= 0}
+              onClick={() => jumpToPage(activeDotIndex - 1)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              className="leg-side-arrow leg-side-arrow--next"
+              aria-label="Next legacy page"
+              disabled={activeDotIndex >= chapterCount - 1}
+              onClick={() => jumpToPage(activeDotIndex + 1)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+
             <div className="leg-deck-clip">
               <div className="leg-deck" role="list">
                 {chapters.map((chapter, idx) => {
@@ -441,15 +442,27 @@ export default function LegacySection() {
                         '--card-glow': chapter.cardGlow,
                       }}
                     >
-                      {/* Bigger Upper Area: Continuous Looping Video Showcase with Inline Sound Toggle */}
+                      {/* Full Middle Section Covered by Edge-to-Edge Video */}
                       <div className="leg-stage-box">
                         <LegacyStageMedia
                           item={chapter.media}
                           shouldPlay={shouldPlayVideo}
                           soundOn={soundOn}
                         />
-                        <span className="leg-stage-pill">{chapter.tag}</span>
-                        <span className="leg-stage-num" aria-hidden="true">{chapter.num}</span>
+                      </div>
+
+                      {/* Bottom Blur Overlay Only */}
+                      <div className="leg-lower-bar">
+                        <div className="leg-lower-copy">
+                          <div className="leg-lower-meta">
+                            <span className="leg-lower-wing">{chapter.wing}</span>
+                            <span className="leg-lower-count">
+                              {String(idx + 1).padStart(2, '0')} / {String(chapterCount).padStart(2, '0')}
+                            </span>
+                          </div>
+                          <h3 className="leg-lower-title">{chapter.title}</h3>
+                          <p className="leg-lower-desc">{chapter.description}</p>
+                        </div>
 
                         {isVideoItem && (
                           <button
@@ -464,35 +477,46 @@ export default function LegacySection() {
                           </button>
                         )}
                       </div>
-
-                      {/* Lower Part: Clean Wing Tag, Short Keyword Title & Description */}
-                      <div className="leg-lower-bar">
-                        <div className="leg-lower-copy">
-                          <div className="leg-lower-meta">
-                            <span className="leg-lower-wing">{chapter.wing}</span>
-                          </div>
-                          <h3 className="leg-lower-title">{chapter.title}</h3>
-                          <p className="leg-lower-desc">{chapter.description}</p>
-                        </div>
-                      </div>
                     </article>
                   );
                 })}
               </div>
             </div>
 
-            <nav className="leg-rail" aria-label="Jump to legacy page">
-              <div className="leg-rail-line" aria-hidden="true" />
-              {chapters.map((ch, idx) => (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={`leg-rail-dot${idx === activeDotIndex ? ' is-active' : ''}`}
-                  aria-label={`Jump to ${ch.title} (${idx + 1} of ${chapterCount})`}
-                  aria-current={idx === activeDotIndex ? 'step' : undefined}
-                  onClick={() => jumpToPage(idx)}
-                />
-              ))}
+            <nav
+              className="leg-rail"
+              aria-label="Jump to legacy chapter"
+              style={{
+                '--rail-progress': chapterCount > 1 ? activeDotIndex / (chapterCount - 1) : 0,
+              }}
+            >
+              <div className="leg-rail-track">
+                <div className="leg-rail-line" aria-hidden="true">
+                  <span className="leg-rail-fill" />
+                </div>
+                {chapters.map((ch, idx) => {
+                  const isActive = idx === activeDotIndex;
+                  const isPassed = idx < activeDotIndex;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      className={`leg-rail-dot${isActive ? ' is-active' : ''}${isPassed ? ' is-passed' : ''}`}
+                      aria-label={`Jump to ${ch.title} (${idx + 1} of ${chapterCount})`}
+                      aria-current={isActive ? 'step' : undefined}
+                      onClick={() => jumpToPage(idx)}
+                    >
+                      <span className="leg-rail-tip" aria-hidden="true">
+                        {ch.title}
+                      </span>
+                      <span className="leg-rail-num" aria-hidden="true">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="leg-rail-tick" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
             </nav>
           </div>
         </div>

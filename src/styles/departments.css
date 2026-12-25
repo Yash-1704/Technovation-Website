@@ -4,9 +4,9 @@
     .dept-track {
       position: relative;
       z-index: 8;
-      margin-top: -238vh;
+      margin-top: -45vh;
       width: 100%;
-      height: 418vh;
+      height: 360vh;
       background: transparent;
     }
 
@@ -18,10 +18,11 @@
       height: 100dvh;
       background: transparent;
       color: #ffffff;
-      padding: clamp(78px, 10.5vh, 98px) clamp(20px, 4vw, 56px) clamp(24px, 3.2vh, 38px);
+      padding: clamp(78px, 10.5vh, 98px) var(--site-gutter, clamp(20px, 4.2vw, 60px)) clamp(24px, 3.2vh, 38px);
       display: flex;
       align-items: center;
       overflow: hidden;
+      box-sizing: border-box;
       will-change: transform, opacity;
     }
 
@@ -29,7 +30,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: min(1440px, 90vw);
+      max-width: var(--site-max-w, 1420px);
       margin: 0 auto;
       will-change: transform, opacity;
     }
@@ -45,7 +46,7 @@
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.1em;
-      color: #e8602e;
+      color: #60a5fa;
     }
 
     .dept-heading {
@@ -61,7 +62,7 @@
     }
 
     .dept-heading-dot {
-      color: #e8602e;
+      color: #3b82f6;
     }
 
     .dept-pillars {
@@ -80,8 +81,8 @@
       border-radius: 50%;
       background: radial-gradient(
         ellipse 66% 52% at 50% 50%,
-        rgba(232, 96, 46, 0.14) 0%,
-        rgba(232, 96, 46, 0.04) 48%,
+        rgba(59, 130, 246, 0.16) 0%,
+        rgba(37, 99, 235, 0.05) 48%,
         transparent 76%
       );
       pointer-events: none;
@@ -116,7 +117,7 @@
     }
 
     .dept-card:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #3b82f6;
       outline-offset: 6px;
     }
 
@@ -126,14 +127,14 @@
       height: clamp(340px, 60vh, 620px);
       padding: 6px;
       border-radius: 16px;
-      background: #121116;
-      border: 1.5px solid rgba(255, 255, 255, 0.28);
-      border-top-color: rgba(232, 96, 46, 0.62);
+      background: #101218;
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
+      border-top-color: rgba(59, 130, 246, 0.68);
       box-shadow:
-        inset 0 1px 0 rgba(255, 220, 195, 0.22),
+        inset 0 1px 0 rgba(191, 219, 254, 0.22),
         0 30px 64px -6px rgba(0, 0, 0, 0.98),
         0 12px 28px rgba(0, 0, 0, 0.90),
-        0 0 32px rgba(232, 96, 46, 0.15);
+        0 0 32px rgba(59, 130, 246, 0.16);
       transition:
         transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.25s ease,
@@ -147,7 +148,7 @@
       overflow: hidden;
       border-radius: 11px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      background: #0b0a0d;
+      background: #0b0d12;
     }
 
     .dept-art-clip::after {
@@ -166,21 +167,21 @@
       object-fit: cover;
       object-position: center 45%;
       display: block;
-      filter: brightness(0.96) contrast(1.06) saturate(1.02);
+      filter: brightness(0.95) contrast(1.06) saturate(1.02);
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
     }
 
     .dept-card:hover .dept-art-img {
       transform: scale(1.035);
-      filter: brightness(0.98) contrast(1.05) saturate(1.02);
+      filter: brightness(1) contrast(1.06) saturate(1.06);
     }
 
     .dept-card:hover .dept-art-wrap {
       transform: translateY(-6px);
-      border-color: rgba(232, 96, 46, 0.72);
+      border-color: rgba(96, 165, 250, 0.78);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 0 36px rgba(232, 96, 46, 0.28),
+        inset 0 1px 0 rgba(191, 219, 254, 0.22),
+        0 0 36px rgba(59, 130, 246, 0.32),
         0 26px 52px -8px rgba(0, 0, 0, 0.92);
     }
 
@@ -193,14 +194,14 @@
       margin: 0;
       padding: 10px 12px;
       border-radius: 10px;
-      background: #18161d;
-      border: 1.5px solid rgba(255, 255, 255, 0.32);
-      border-top-color: rgba(232, 96, 46, 0.72);
+      background: #141720;
+      border: 1.5px solid rgba(255, 255, 255, 0.30);
+      border-top-color: rgba(96, 165, 250, 0.72);
       box-shadow:
         0 18px 38px -4px rgba(0, 0, 0, 0.98),
         0 6px 16px rgba(0, 0, 0, 0.92),
-        0 0 22px rgba(232, 96, 46, 0.22),
-        inset 0 1px 0 rgba(255, 220, 195, 0.24);
+        0 0 22px rgba(59, 130, 246, 0.24),
+        inset 0 1px 0 rgba(191, 219, 254, 0.24);
       color: #ffffff;
       font-family: var(--font-sans);
       font-weight: 700;
@@ -214,12 +215,12 @@
     }
 
     .dept-card:hover .dept-name-box {
-      background: #272228;
-      border-color: #e8602e;
+      background: #1b2233;
+      border-color: #60a5fa;
       box-shadow:
         0 18px 36px -4px rgba(0, 0, 0, 0.96),
-        0 0 26px rgba(232, 96, 46, 0.36),
-        inset 0 1px 0 rgba(255, 200, 170, 0.28);
+        0 0 26px rgba(59, 130, 246, 0.42),
+        inset 0 1px 0 rgba(191, 219, 254, 0.32);
     }
 
     /* Full-Page Sheryians Dark Charcoal + Film Grain Spread */
@@ -313,11 +314,42 @@
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.08em;
-      color: #e8602e;
-      background: rgba(232, 96, 46, 0.12);
-      border: 1px solid rgba(232, 96, 46, 0.42);
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
       padding: 7px 14px;
       border-radius: 999px;
+    }
+
+    .dept-page .tv-pill:hover {
+      border-color: rgba(96, 165, 250, 0.85);
+      box-shadow:
+        0 16px 34px -4px rgba(0, 0, 0, 0.95),
+        0 0 24px -4px rgba(59, 130, 246, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .dept-page .tv-pill:focus-visible {
+      outline-color: #3b82f6;
+    }
+
+    .dept-page .tv-pill--peach {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: rgba(147, 197, 253, 0.45);
+      color: #ffffff;
+      box-shadow:
+        0 12px 28px -4px rgba(0, 0, 0, 0.92),
+        0 0 22px rgba(59, 130, 246, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
+    .dept-page .tv-pill--peach:hover {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      border-color: rgba(191, 219, 254, 0.72);
+      box-shadow:
+        0 16px 34px -4px rgba(0, 0, 0, 0.95),
+        0 0 28px rgba(96, 165, 250, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
 
     .dept-pop-canvas {
@@ -366,21 +398,21 @@
       position: relative;
       padding: 0;
       border-radius: 16px;
-      background: #121117;
+      background: #101218;
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       box-shadow:
         0 28px 60px -6px rgba(0, 0, 0, 0.98),
         0 10px 24px rgba(0, 0, 0, 0.90),
-        0 0 32px rgba(232, 96, 46, 0.14),
+        0 0 32px rgba(59, 130, 246, 0.16),
         inset 0 1px 0 rgba(255, 255, 255, 0.18);
       display: flex;
       animation: deptPageItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    .dept-pop-frame--1 { border-top: 2px solid rgba(232, 96, 46, 0.85); animation-delay: 0.08s; }
-    .dept-pop-frame--2 { border-top: 2px solid rgba(232, 96, 46, 0.55); animation-delay: 0.14s; }
-    .dept-pop-frame--3 { border-top: 2px solid rgba(232, 96, 46, 0.55); animation-delay: 0.20s; }
-    .dept-pop-frame--4 { border-top: 2px solid rgba(232, 96, 46, 0.85); animation-delay: 0.26s; }
+    .dept-pop-frame--1 { border-top: 2px solid rgba(59, 130, 246, 0.88); animation-delay: 0.08s; }
+    .dept-pop-frame--2 { border-top: 2px solid rgba(96, 165, 250, 0.56); animation-delay: 0.14s; }
+    .dept-pop-frame--3 { border-top: 2px solid rgba(96, 165, 250, 0.56); animation-delay: 0.20s; }
+    .dept-pop-frame--4 { border-top: 2px solid rgba(59, 130, 246, 0.88); animation-delay: 0.26s; }
 
     .dept-pop-frame--1 .dept-pop-inner,
     .dept-pop-frame--2 .dept-pop-inner {
@@ -404,15 +436,15 @@
 
     .dept-pop-tag {
       align-self: flex-start;
-      background: rgba(232, 96, 46, 0.16);
-      border: 1px solid rgba(232, 96, 46, 0.48);
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.48);
       border-radius: 6px;
       padding: 3px 10px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
-      color: #ff9a45;
+      color: #93c5fd;
     }
 
     .dept-pop-panel-title {
@@ -444,12 +476,12 @@
       pointer-events: none;
       text-align: center;
       border-radius: 14px;
-      background: #141319;
-      border: 1.5px solid rgba(232, 96, 46, 0.54);
+      background: #12151f;
+      border: 1.5px solid rgba(59, 130, 246, 0.58);
       box-shadow:
         0 26px 56px rgba(0, 0, 0, 0.98),
-        0 0 42px rgba(232, 96, 46, 0.34),
-        inset 0 1px 0 rgba(255, 210, 175, 0.24);
+        0 0 42px rgba(59, 130, 246, 0.36),
+        inset 0 1px 0 rgba(191, 219, 254, 0.24);
       padding: 11px 28px 12px;
     }
 
@@ -468,7 +500,7 @@
 
     .dept-page-title::after {
       content: '.';
-      color: #e8602e;
+      color: #3b82f6;
       margin-left: 2px;
     }
 
@@ -663,7 +695,7 @@
         font-family: var(--font-sans);
         font-size: 16px;
         font-weight: 700;
-        color: #e8602e;
+        color: #60a5fa;
       }
       .dept-page {
         padding: 14px 12px max(28px, env(safe-area-inset-bottom));

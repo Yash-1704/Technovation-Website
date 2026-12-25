@@ -4,10 +4,12 @@ import SiteHeader from './components/SiteHeader.jsx';
 import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
+import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
 import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
+import PaperPlaneSvg from './components/PaperPlaneSvg.jsx';
 
 export default function App() {
   const initializedRef = useRef(false);
@@ -80,6 +82,9 @@ export default function App() {
   return (
     <>
       <div className="studio-backdrop" id="studioBackdrop" aria-hidden="true" />
+      <div className="flight-plane-layer" id="flightPlaneLayer" aria-hidden="true">
+        <PaperPlaneSvg className="flight-plane-svg" id="flightPlane" />
+      </div>
       <SoundHud />
       <SiteHeader />
 
@@ -92,6 +97,7 @@ export default function App() {
           </div>
         </section>
 
+        <AboutSection />
         <DepartmentsSection />
         <ProjectsSection />
         <LegacySection />

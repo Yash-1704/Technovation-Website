@@ -64,6 +64,8 @@
       --font-mono: 'IBM Plex Mono', 'Courier Prime', monospace;
       --font-serif: 'Instrument Serif', Georgia, serif;
       --font-sans: 'Manrope Variable', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --site-gutter: clamp(20px, 4.2vw, 60px);
+      --site-max-w: 1420px;
     }
 
     :root:not([data-page-type]) .paper-header,
@@ -318,7 +320,7 @@
       background-image: var(--fx-noise);
       background-repeat: repeat;
       background-size: var(--studio-grain-size);
-      opacity: var(--studio-grain-opacity);
+      opacity: var(--studio-backdrop-grain, var(--studio-grain-opacity));
       mix-blend-mode: screen;
       pointer-events: none;
     }
