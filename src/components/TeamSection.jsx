@@ -5,14 +5,14 @@ import TeamAvatar from './TeamAvatar';
 
 const GROUPS = [
   'ALL',
-  'Advisory Board',
   'Core Team',
+  'Advisory Board',
   'Technical',
   'Events',
-  'Production',
   'PR & Outreach',
-  'Graphics',
+  'Production',
   'Content',
+  'Graphics',
 ];
 // Exact vertical Y offsets matching the quadratic curve M -20 14 Q 600 84 1220 14 across 4 columns
 const WIRE_ANCHOR_Y = [24, 37, 37, 24];
@@ -130,36 +130,26 @@ export default function TeamSection() {
       <div className="team-shell">
         <header className="team-header-bar">
           <div className="team-header-left">
-            <p className="team-eyebrow">THE BUILDERS</p>
             <h2 className="team-headline">
               <span>Meet the people</span>
-              <span className="team-headline-accent">behind the work.</span>
+              <span>behind the work.</span>
             </h2>
           </div>
 
           <div className="team-header-right">
-            <p className="team-blurb">
-              Engineers, designers, and organizers running every project, workshop, and live showcase.
-            </p>
-            <div className="team-meta-controls">
-              <p className="team-count-note">
-                {TEAM_MEMBERS.length} Members · Core &amp; Departments
-              </p>
-
-              <div className="team-filter-pills" role="tablist" aria-label="Filter team group">
-                {GROUPS.map((group) => (
-                  <button
-                    key={group}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeGroup === group}
-                    className={`team-filter-pill${activeGroup === group ? ' is-active' : ''}`}
-                    onClick={() => handleGroupChange(group)}
-                  >
-                    {group === 'ALL' ? 'All' : group}
-                  </button>
-                ))}
-              </div>
+            <div className="team-filter-pills" role="tablist" aria-label="Filter team group">
+              {GROUPS.map((group) => (
+                <button
+                  key={group}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeGroup === group}
+                  className={`team-filter-pill${activeGroup === group ? ' is-active' : ''}`}
+                  onClick={() => handleGroupChange(group)}
+                >
+                  {group === 'ALL' ? 'All' : group}
+                </button>
+              ))}
             </div>
           </div>
         </header>
@@ -211,7 +201,6 @@ export default function TeamSection() {
 
                         <div className="team-badge-top">
                           <span>{member.department || member.group}</span>
-                          <span>{member.year}</span>
                         </div>
 
                         <div className="team-badge-portrait">
@@ -236,7 +225,6 @@ export default function TeamSection() {
                         </div>
 
                         <div className="team-badge-foot">
-                          <span className="team-badge-cta">VIEW PROFILE</span>
                           <span className="team-badge-arrow" aria-hidden="true">↗</span>
                         </div>
                       </div>
@@ -248,10 +236,8 @@ export default function TeamSection() {
           </div>
         </div>
 
-        <footer className="team-footer-bar">
-          <p className="team-foot-note">THE PEOPLE MAKE THE WORK.</p>
-
-          {totalPages > 1 && (
+        {totalPages > 1 && (
+          <footer className="team-footer-bar">
             <div className="team-pager" role="navigation" aria-label="Team pages">
               <button
                 type="button"
@@ -279,10 +265,8 @@ export default function TeamSection() {
                 →
               </button>
             </div>
-          )}
-
-          <p className="team-foot-note team-foot-hint">CLICK ANY BADGE TO DETACH &amp; OPEN PROFILE</p>
-        </footer>
+          </footer>
+        )}
       </div>
 
       {activeMember && typeof document !== 'undefined' && createPortal(
@@ -346,8 +330,7 @@ export default function TeamSection() {
                 <div className="team-profile-card-frame">
                   <span className="team-badge-slot-hole" aria-hidden="true"></span>
                   <div className="team-badge-top">
-                    <span>{(activeMember.department || activeMember.group).toUpperCase()}</span>
-                    <span className="team-badge-group-tag">{activeMember.group.toUpperCase()} · {activeMember.year}</span>
+                    <span>{activeMember.department || activeMember.group}</span>
                   </div>
 
                   <div className="team-profile-avatar-box">
@@ -364,11 +347,6 @@ export default function TeamSection() {
                       <TeamAvatar member={activeMember} />
                     )}
                   </div>
-
-                  <div className="team-profile-card-foot">
-                    <span>TECHNOVATION</span>
-                    <span>EDITION {activeMember.year}</span>
-                  </div>
                 </div>
               </div>
 
@@ -376,19 +354,21 @@ export default function TeamSection() {
               <div className="team-profile-dossier">
                 <div className="team-profile-tags">
                   <span className="team-profile-pill">{activeMember.group}</span>
-                  <span className="team-profile-pill team-profile-pill--muted">Edition {activeMember.year}</span>
+                  {activeMember.department && activeMember.department !== activeMember.group && (
+                    <span className="team-profile-pill team-profile-pill--muted">{activeMember.department}</span>
+                  )}
                 </div>
 
                 <h2 className="team-profile-name" id="candidateProfileName">{activeMember.name}</h2>
                 <p className="team-profile-role">{activeMember.role}</p>
 
                 <div className="team-profile-block">
-                  <span className="team-profile-label">KEY FOCUS &amp; TRACKS</span>
+                  <span className="team-profile-label">Focus</span>
                   <p className="team-profile-focus">{activeMember.focus}</p>
                 </div>
 
                 <div className="team-profile-block">
-                  <span className="team-profile-label">CANDIDATE OVERVIEW</span>
+                  <span className="team-profile-label">About</span>
                   <p className="team-profile-bio">{activeMember.bio}</p>
                 </div>
 
@@ -398,7 +378,7 @@ export default function TeamSection() {
                     className="tv-pill tv-pill--dark"
                     onClick={handleCloseProfile}
                   >
-                    Re-attach to Wire
+                    Back to Team
                   </button>
                   <button
                     type="button"
