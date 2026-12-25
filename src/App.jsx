@@ -8,6 +8,7 @@ import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
 import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
+import Footer from './components/Footer.jsx';
 
 export default function App() {
   const initializedRef = useRef(false);
@@ -97,6 +98,8 @@ export default function App() {
         <LegacySection />
         <TeamSection />
       </main>
+
+      <Footer />
     </>
   );
 }

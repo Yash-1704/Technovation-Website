@@ -1133,3 +1133,10 @@
     .team-page[aria-hidden='true'] {
       display: none;
     }
+
+    .site-footer {
+      position: relative;
+      z-index: 18;
+      width: 100%;
+      background: transparent;
+    }
