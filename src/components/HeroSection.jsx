@@ -22,7 +22,7 @@ export default function HeroSection() {
             <p className="tv-club-tagline">
               <span className="tv-tagline-club">The Networking Club</span>
               <span className="tv-tagline-sep" aria-hidden="true">·</span>
-              <span className="tv-tagline-motto">Learn, Build &amp; Innovate</span>
+              <span className="tv-tagline-motto">Where curiosity outlasts hesitation and becomes craft</span>
             </p>
           </div>
 
