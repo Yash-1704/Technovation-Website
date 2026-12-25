@@ -1,0 +1,589 @@
+
+    /* Main Site Section — Technovation 2026 Homepage (reveals in-place after spacecraft flight) */
+    .main-site {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      background:
+        url('/assets/grain.webp') repeat,
+        #f5efe5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 26px clamp(20px, 3.6vw, 48px) 0;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: #23211f;
+      box-sizing: border-box;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .main-site .tv-nav,
+    .main-site .tv-wordmark-wrap,
+    .main-site .tv-circle-cta,
+    .main-site .tv-intro-copy-col,
+    .main-site .tv-banner-wrap {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0) scale(0.97);
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .main-site.is-revealed .tv-nav {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition-delay: 0.04s;
+    }
+    .main-site.is-revealed .tv-wordmark-wrap {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition-delay: 0.1s;
+    }
+    .main-site.is-revealed .tv-circle-cta {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition-delay: 0.16s;
+    }
+    .main-site.is-revealed .tv-intro-copy-col {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition-delay: 0.2s;
+    }
+    .main-site.is-revealed .tv-banner-wrap {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition-delay: 0.24s;
+    }
+
+    @keyframes tvHandWave {
+      0%, 100% { transform: translateX(-46%) rotate(-4deg); }
+      50% { transform: translateX(-46%) rotate(5deg); }
+    }
+
+    @keyframes tvFloatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes tvTwinkle {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.14); }
+    }
+
+    .main-site.is-revealed .tv-peace-hand {
+      animation: tvHandWave 2.6s ease-in-out infinite;
+      transform-origin: 50% 85%;
+    }
+
+    .main-site:not(.is-revealed) {
+      visibility: hidden;
+    }
+
+    .main-site:not(.is-revealed) .tv-mascot-float,
+    .main-site:not(.is-revealed) .tv-sparkle {
+      animation: none;
+    }
+
+    .tv-mascot-float {
+      animation: tvFloatSlow 4.2s ease-in-out infinite;
+    }
+    .tv-mascot-float--b { animation-delay: -1.1s; animation-duration: 4.7s; }
+    .tv-mascot-float--c { animation-delay: -2.2s; animation-duration: 3.9s; }
+    .tv-mascot-float--d { animation-delay: -0.7s; animation-duration: 4.5s; }
+    .tv-mascot-float--e { animation-delay: -1.8s; animation-duration: 5.0s; }
+
+    .tv-sparkle {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: tvTwinkle 2.8s ease-in-out infinite;
+    }
+    .tv-sparkle--b { animation-delay: -0.9s; }
+    .tv-sparkle--c { animation-delay: -1.7s; }
+
+    .tv-shell {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      justify-content: space-between;
+      transform-origin: 50% 35%;
+      will-change: transform, opacity;
+    }
+
+    /* Top Nav */
+    .tv-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-right: 56px;
+    }
+
+    .tv-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tv-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.16s ease, background-color 0.16s ease;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .tv-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    .tv-pill:active {
+      transform: translateY(0);
+    }
+
+    .tv-pill--dark {
+      background: #23211f;
+      color: #f7f3ec;
+      padding: 0 16px;
+    }
+
+    .tv-pill--dark:hover {
+      background: #36322f;
+    }
+
+    .tv-pill--icon {
+      width: 40px;
+      padding: 0;
+    }
+
+    .tv-pill--peach {
+      background: #ecd3c2;
+      color: #23211f;
+    }
+
+    .tv-pill--peach:hover {
+      background: #e5c6b1;
+    }
+
+    .tv-pill--cream {
+      background: #ebe4da;
+      color: #2e2a26;
+    }
+
+    .tv-pill--cream:hover {
+      background: #e1d8cb;
+    }
+
+    /* Hero Wordmark + Arrow */
+    .tv-hero {
+      padding: clamp(28px, 5.5vh, 64px) 0 clamp(18px, 3vh, 32px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .tv-hero-row {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(18px, 3vw, 44px);
+    }
+
+    .tv-wordmark-wrap {
+      position: relative;
+      display: inline-block;
+      flex: 1 1 auto;
+      user-select: none;
+    }
+
+    .tv-wordmark {
+      display: inline-block;
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: clamp(54px, 10.6vw, 154px);
+      line-height: 0.88;
+      letter-spacing: -0.068em;
+      color: #23211f;
+      white-space: nowrap;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Native-weight geometric capital "T" whose ACTUAL crossbar extends rightward as the runway */
+    .tv-letter-t {
+      position: relative;
+      display: inline-block;
+      width: 0.562em;
+      height: 0.88em;
+      vertical-align: top;
+      margin-right: 0.015em;
+    }
+
+    .tv-t-stem {
+      position: absolute;
+      left: 0.22em;
+      top: 0.09em;
+      width: 0.122em;
+      height: 0.70em;
+      background: #23211f;
+      pointer-events: none;
+    }
+
+    .tv-t-bar {
+      position: absolute;
+      left: 0;
+      top: 0.09em;
+      width: 0.562em;
+      height: 0.106em;
+      background: #23211f;
+      border-radius: 0;
+      transform-origin: left center;
+      pointer-events: none;
+      z-index: 3;
+      will-change: transform;
+    }
+
+    .tv-runway-dashes {
+      position: absolute;
+      left: 0;
+      top: 0.143em;
+      height: 2px;
+      transform: translateY(-50%);
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 16px,
+        rgba(245, 239, 229, 0.68) 16px,
+        rgba(245, 239, 229, 0.68) 28px,
+        transparent 28px,
+        transparent 44px
+      );
+      pointer-events: none;
+      z-index: 4;
+      will-change: clip-path, opacity;
+    }
+
+    .tv-runway-plane {
+      position: absolute;
+      left: 0;
+      top: -0.20em;
+      font-size: clamp(54px, 10.6vw, 154px);
+      width: 0.48em;
+      height: auto;
+      opacity: 0;
+      transform-origin: 35% 65%;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(-3px 6px 8px rgba(18, 13, 8, 0.22));
+      will-change: transform, opacity;
+    }
+
+    .tv-runway-plane.is-landed {
+      animation: planeLandBob 3.6s ease-in-out infinite;
+    }
+
+    @keyframes planeLandBob {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -3px; }
+    }
+
+    .tv-letter-i {
+      position: relative;
+      display: inline-block;
+    }
+
+    .tv-peace-hand {
+      position: absolute;
+      left: 50%;
+      top: -0.34em;
+      transform: translateX(-46%) rotate(-4deg);
+      width: 0.34em;
+      height: auto;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12));
+    }
+
+    /* Tape / Sticker Badges */
+    .tv-tape {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.24em 0.72em;
+      background: #e87a58;
+      color: #241b16;
+      font-family: var(--font-sans);
+      font-size: clamp(10px, 1.15vw, 16px);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      box-shadow: 0 2px 6px rgba(35, 33, 31, 0.12);
+      clip-path: polygon(
+        2% 4%, 98% 0%, 99% 18%, 97% 36%, 100% 54%, 98% 76%, 99% 96%,
+        2% 100%, 0% 82%, 2% 62%, 0% 42%, 2% 22%
+      );
+      white-space: nowrap;
+    }
+
+    .tv-tape--innovation {
+      left: 7%;
+      bottom: -11%;
+      transform: rotate(-6deg);
+    }
+
+    .tv-tape--opensource {
+      left: 33%;
+      top: -22%;
+      transform: rotate(-8deg);
+    }
+
+    .tv-tape--creative {
+      left: 51.5%;
+      bottom: -9%;
+      transform: rotate(-5.5deg);
+    }
+
+    .tv-tape--year {
+      left: 81.5%;
+      bottom: -2%;
+      transform: rotate(-8deg);
+    }
+
+    /* Tactile Circular Arrow Button */
+    .tv-circle-cta {
+      flex: 0 0 auto;
+      width: clamp(74px, 8.2vw, 118px);
+      height: clamp(74px, 8.2vw, 118px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #3a3734 0%, #23211f 72%);
+      border: 4px solid #3c3936;
+      box-shadow:
+        0 7px 0 #171514,
+        0 14px 28px rgba(25, 22, 19, 0.22),
+        inset 0 2px 4px rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #f7f3ec;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .tv-circle-cta:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 9px 0 #171514,
+        0 18px 32px rgba(25, 22, 19, 0.26),
+        inset 0 2px 4px rgba(255, 255, 255, 0.2);
+    }
+
+    .tv-circle-cta:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 4px 0 #171514,
+        0 8px 14px rgba(25, 22, 19, 0.2),
+        inset 0 2px 4px rgba(255, 255, 255, 0.12);
+    }
+
+    .tv-circle-cta svg {
+      width: 44%;
+      height: 44%;
+    }
+
+    /* Sub-copy + Inline CTAs aligned under right half of wordmark */
+    .tv-intro-meta {
+      width: 100%;
+      max-width: 1180px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      margin-top: clamp(24px, 4vh, 44px);
+    }
+
+    .tv-intro-copy-col {
+      grid-column: 2;
+      max-width: 390px;
+    }
+
+    .tv-intro-desc {
+      margin: 0 0 18px;
+      font-size: clamp(14px, 1.15vw, 16.5px);
+      line-height: 1.48;
+      color: #35312d;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+
+    .tv-intro-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .tv-link-plain {
+      font-size: 15px;
+      font-weight: 600;
+      color: #23211f;
+      text-decoration: none;
+      letter-spacing: -0.01em;
+      transition: opacity 0.15s ease;
+    }
+
+    .tv-link-plain:hover {
+      opacity: 0.7;
+    }
+
+    /* Bottom Peach Illustration Banner */
+    .tv-banner-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1380px;
+      margin: clamp(18px, 3vh, 36px) auto 0;
+      padding-top: clamp(44px, 6.5vw, 76px);
+    }
+
+    .tv-banner-bg {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 232, 148, 0.72) 0%, rgba(253, 184, 151, 0) 42%),
+        linear-gradient(180deg, #fdb998 0%, #fba986 100%);
+      border-radius: clamp(24px, 3vw, 38px) clamp(24px, 3vw, 38px) 0 0;
+      min-height: clamp(180px, 24vw, 275px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 clamp(12px, 2.5vw, 36px);
+      overflow: visible;
+    }
+
+    .tv-scene-svg {
+      width: 100%;
+      max-width: 1240px;
+      height: auto;
+      display: block;
+      margin-top: calc(clamp(44px, 6.5vw, 76px) * -1);
+      overflow: visible;
+    }
+
+    @media (max-width: 900px) {
+      .tv-hero-row {
+        gap: 16px;
+      }
+      .tv-intro-meta {
+        grid-template-columns: 1fr;
+      }
+      .tv-intro-copy-col {
+        grid-column: 1;
+        max-width: 440px;
+      }
+    }
+
+    @media (max-height: 740px) and (min-width: 641px) {
+      .tv-hero {
+        padding: 14px 0 10px;
+      }
+      .tv-intro-meta {
+        margin-top: 14px;
+      }
+      .tv-banner-bg {
+        min-height: clamp(135px, 21vh, 210px);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .main-site {
+        padding: 16px 14px 0;
+        overflow-y: auto;
+      }
+      .tv-nav {
+        padding-right: 46px;
+        gap: 8px;
+      }
+      .tv-nav-left {
+        gap: 6px;
+      }
+      .tv-pill {
+        height: 30px;
+        padding: 0 10px;
+        font-size: 12.5px;
+      }
+      .tv-pill--icon {
+        width: 32px;
+      }
+      .tv-hero {
+        padding: 14px 0 8px;
+      }
+      .tv-hero-row {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      .tv-wordmark-wrap {
+        width: 100%;
+        text-align: center;
+      }
+      .tv-wordmark {
+        font-size: clamp(40px, 11.4vw, 68px);
+      }
+      .tv-tape {
+        font-size: clamp(8.5px, 2.4vw, 11px);
+      }
+      .tv-circle-cta {
+        width: clamp(58px, 16vw, 76px);
+        height: clamp(58px, 16vw, 76px);
+        margin-top: 10px;
+      }
+      .tv-intro-meta {
+        margin-top: 14px;
+      }
+      .tv-intro-desc {
+        font-size: 13.5px;
+        margin-bottom: 12px;
+      }
+      .tv-banner-wrap {
+        padding-top: 28px;
+      }
+      .tv-banner-bg {
+        min-height: clamp(120px, 28vw, 175px);
+      }
+      .tv-scene-svg {
+        margin-top: -28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-arrow, .cursor, .bg-ship, .bg-doodle, .bg-note, .tv-mascot-float, .tv-sparkle, .tv-runway-plane, .cw-puller-l, .cw-puller-r, .cw-rope-l, .cw-rope-r, .cw-strain, .cw-sweat-l, .cw-sweat-r, .cw-skid-l, .cw-skid-r, .typewriter-assembly.is-tugging { animation: none; }
+    }
