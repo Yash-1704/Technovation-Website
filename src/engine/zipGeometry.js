@@ -7,10 +7,12 @@ export function createZipGeometryController(els, isLowEnd) {
     zipSeamPath,
     zipShadowLeft,
     zipCurtainLeft,
+    zipGrainLeft,
     zipTapeLeft,
     zipTeethLeft,
     zipShadowRight,
     zipCurtainRight,
+    zipGrainRight,
     zipTapeRight,
     zipTeethRight,
   } = els;
@@ -98,11 +100,13 @@ export function createZipGeometryController(els, isLowEnd) {
 
       if (zipShadowLeft) zipShadowLeft.setAttribute('d', leftSeamD || 'M -999 -999');
       if (zipCurtainLeft) zipCurtainLeft.setAttribute('d', leftCurtainD);
+      if (zipGrainLeft) zipGrainLeft.setAttribute('d', leftCurtainD);
       if (zipTapeLeft) zipTapeLeft.setAttribute('d', leftTeethD);
       if (zipTeethLeft) zipTeethLeft.setAttribute('d', leftTeethD);
 
       if (zipShadowRight) zipShadowRight.setAttribute('d', rightSeamD || 'M -999 -999');
       if (zipCurtainRight) zipCurtainRight.setAttribute('d', rightCurtainD);
+      if (zipGrainRight) zipGrainRight.setAttribute('d', rightCurtainD);
       if (zipTapeRight) zipTapeRight.setAttribute('d', rightTeethD);
       if (zipTeethRight) zipTeethRight.setAttribute('d', rightTeethD);
     },

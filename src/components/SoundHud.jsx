@@ -13,8 +13,8 @@ export default function SoundHud() {
       </div>
 
       <div className="edge-margin-note" id="edgeNote" aria-hidden="true">
-        <span className="edge-note-brand">techies</span>
-        field note // every keystroke <br />leaves a mark in the archive
+        <span className="edge-note-brand">Technovation.</span>
+        engineering, hardware &amp; systems
       </div>
     </>
   );

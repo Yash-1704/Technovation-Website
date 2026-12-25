@@ -15,13 +15,13 @@ export default function TypewriterStage() {
           </svg>
 
           <svg className="bg-doodle bg-doodle--loop" viewBox="0 0 120 70" fill="none">
-            <path d="M8 54 C30 50, 56 14, 42 12 C28 10, 26 40, 62 42 C82 43, 98 30, 112 18" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="4 4"/>
+            <path d="M8 54 C30 50, 56 14, 42 12 C28 10, 26 40, 62 42 C82 43, 98 30, 112 18" stroke="#cfc8bc" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="4 4"/>
             <path d="M104 16 L113 17 L110 26" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
 
           <svg className="bg-doodle bg-doodle--stars" viewBox="0 0 70 70" fill="none">
             <path d="M28 10 L31 23 L44 26 L31 29 L28 42 L25 29 L12 26 L25 23 Z" stroke="#df5a12" strokeWidth="1.5" strokeLinejoin="round"/>
-            <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" stroke="#1b1815" strokeWidth="1.4" strokeLinejoin="round"/>
+            <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" stroke="#cfc8bc" strokeWidth="1.4" strokeLinejoin="round"/>
           </svg>
 
           <div className="bg-note bg-note--yellow bg-note--pin bg-tech--1">
@@ -45,15 +45,15 @@ export default function TypewriterStage() {
           </svg>
 
           <svg className="bg-doodle bg-doodle--bulb" viewBox="0 0 64 76" fill="none">
-            <path d="M32 10 C19 10, 12 20, 12 30 C12 38, 18 43, 21 50 H43 C46 43, 52 38, 52 30 C52 20, 45 10, 32 10 Z" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M24 56 H40 M26 62 H38 M29 68 H35" stroke="#1b1815" strokeWidth="1.6" strokeLinecap="round"/>
+            <path d="M32 10 C19 10, 12 20, 12 30 C12 38, 18 43, 21 50 H43 C46 43, 52 38, 52 30 C52 20, 45 10, 32 10 Z" stroke="#cfc8bc" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M24 56 H40 M26 62 H38 M29 68 H35" stroke="#cfc8bc" strokeWidth="1.6" strokeLinecap="round"/>
             <path d="M32 2 V6 M10 14 L13 17 M54 14 L51 17 M4 30 H8 M56 30 H60" stroke="#df5a12" strokeWidth="1.6" strokeLinecap="round"/>
           </svg>
 
           <svg className="bg-doodle bg-doodle--brackets" viewBox="0 0 88 52" fill="none">
-            <path d="M26 10 L10 26 L26 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M26 10 L10 26 L26 42" stroke="#cfc8bc" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M50 8 L38 44" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round"/>
-            <path d="M62 10 L78 26 L62 42" stroke="#1b1815" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M62 10 L78 26 L62 42" stroke="#cfc8bc" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
 
           <div className="bg-note bg-note--mint bg-note--tape bg-tech--3">
@@ -62,7 +62,7 @@ export default function TypewriterStage() {
             <span className="bg-note-sub">[ ] sleep</span>
           </div>
           <div className="bg-note bg-note--blue bg-note--pin bg-tech--4">
-            <span className="bg-note-tag">ABES · ROOM 402</span>
+            <span className="bg-note-tag">BUILDER LOG · 2026</span>
             <code>systems · hardware</code>
             <span className="bg-note-sub">ai · networking</span>
           </div>
@@ -108,16 +108,16 @@ export default function TypewriterStage() {
         <div className="paper-slot">
           <article className="paper" id="paper" aria-live="polite">
             <header className="paper-header">
-              <span>club.2026 // archive_04</span>
-              <span className="paper-stamp">BOND 80GSM</span>
+              <span>TECHNOVATION · 2026</span>
+              <span className="paper-stamp">LAB NOTES</span>
             </header>
 
             <div className="paper-body" id="paperBody"><p className="manifesto-lead" id="typedOutput"></p><span className="cursor" id="cursor" aria-hidden="true"></span></div>
 
             <footer className="paper-footer">
-              <div className="paper-footer-brand">club.2026</div>
+              <div className="paper-footer-brand">Technovation 2026</div>
               <div className="paper-footer-rule" aria-hidden="true"></div>
-              <div className="paper-footer-sub">old memory of new time ....</div>
+              <div className="paper-footer-sub">Systems · Hardware · Creative Engineering</div>
             </footer>
           </article>
         </div>

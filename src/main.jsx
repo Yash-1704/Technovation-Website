@@ -1,4 +1,19 @@
+import { startBootLoader } from './engine/appLoader.js';
+
 const rootEl = document.getElementById('root');
+const rawPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+const isAdminRoute = rawPath === '/admin' || rawPath.startsWith('/admin/');
+
+if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+  if (rawPath !== '/admin' && isAdminRoute) {
+    window.history.replaceState(null, '', `/admin${window.location.hash || ''}`);
+  } else if (rawPath !== '/' && !isAdminRoute) {
+    window.history.replaceState(null, '', `/${window.location.hash || ''}`);
+  }
+}
+
+startBootLoader({ isAdmin: isAdminRoute });
+
 let mounted = false;
 
 const bootEvents = [
@@ -10,6 +25,22 @@ const bootEvents = [
   'keydown',
   'hashchange',
 ];
+
+function mountAdminApp() {
+  if (mounted) return;
+  mounted = true;
+  if (rootEl) rootEl.replaceChildren();
+  Promise.all([
+    import('react'),
+    import('react-dom/client'),
+    import('./pages/AdminPage.jsx'),
+  ]).then(([{ StrictMode, createElement }, { createRoot }, { default: AdminPage }]) => {
+    createRoot(rootEl).render(createElement(StrictMode, null, createElement(AdminPage)));
+    if (typeof window.__tvFinishRouteBoot === 'function') {
+      window.__tvFinishRouteBoot();
+    }
+  });
+}
 
 function mountApp() {
   if (mounted) return;
@@ -42,7 +73,9 @@ function onFirstEvent(e) {
   mountApp();
 }
 
-if (window.scrollY > 4 || window.location.hash) {
+if (isAdminRoute) {
+  mountAdminApp();
+} else if (window.scrollY > 4 || window.location.hash) {
   mountApp();
 } else {
   bootEvents.forEach((ev) =>

@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
+import SiteHeader from './components/SiteHeader.jsx';
 import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
+import DepartmentsSection from './components/DepartmentsSection.jsx';
+import ProjectsSection from './components/ProjectsSection.jsx';
+import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
+import Footer from './components/Footer.jsx';
 
 export default function App() {
   const initializedRef = useRef(false);
@@ -14,8 +19,6 @@ export default function App() {
 
     let origamiLoading = false;
     let origamiLoaded = false;
-    let teamLoading = false;
-    let teamLoaded = false;
     let introApi = null;
 
     const loadOrigami = () => {
@@ -34,24 +37,6 @@ export default function App() {
         });
     };
 
-    const loadTeamGallery = () => {
-      if (teamLoading || teamLoaded) return;
-      teamLoading = true;
-      import('./engine/teamGallery')
-        .then(({ initTeamGallery }) => {
-          initTeamGallery();
-          teamLoaded = true;
-        })
-        .catch(() => {
-          teamLoading = false;
-        });
-    };
-
-    const teamListEl = document.getElementById('teamList');
-    const teamPageEl = document.getElementById('teamPage');
-    if (teamListEl) teamListEl.inert = true;
-    if (teamPageEl) teamPageEl.inert = true;
-
     let scrollBooted = false;
     let pendingClickEl = window.__pendingClickEl || null;
     if (window.__pendingClickEl) window.__pendingClickEl = null;
@@ -66,7 +51,6 @@ export default function App() {
         const lenis = initSmoothScroll();
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
-          onNeedTeamGallery: loadTeamGallery,
         });
         if (pendingClickEl) {
           const target = pendingClickEl;
@@ -92,24 +76,13 @@ export default function App() {
     } else {
       bootEvents.forEach((ev) => window.addEventListener(ev, onFirstBootEvent, { passive: true, once: true }));
     }
-
-    const teamSection = document.getElementById('teamSection');
-    if (teamSection && 'IntersectionObserver' in window) {
-      const teamLoadObs = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          teamLoadObs.disconnect();
-          loadTeamGallery();
-        }
-      }, { rootMargin: '1000px 0px' });
-      teamLoadObs.observe(teamSection);
-    } else {
-      loadTeamGallery();
-    }
   }, []);
 
   return (
     <>
+      <div className="studio-backdrop" id="studioBackdrop" aria-hidden="true" />
       <SoundHud />
+      <SiteHeader />
 
       <main>
         <section className="intro-track" id="introTrack" aria-label="Typewriter introduction">
@@ -120,8 +93,13 @@ export default function App() {
           </div>
         </section>
 
+        <DepartmentsSection />
+        <ProjectsSection />
+        <LegacySection />
         <TeamSection />
       </main>
+
+      <Footer />
     </>
   );
 }

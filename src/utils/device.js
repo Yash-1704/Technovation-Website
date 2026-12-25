@@ -4,7 +4,11 @@
 
 export function isLowEndDevice() {
   if (typeof window === 'undefined') return false;
+  const saveData =
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.connection && navigator.connection.saveData);
   return (
+    saveData ||
     window.innerWidth <= 768 ||
     (typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
     (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4)
