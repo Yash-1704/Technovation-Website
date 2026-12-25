@@ -200,7 +200,7 @@ export const TEAM_MEMBERS = [
   },
 
   // ============================================================
-  // ADVISORY BOARD (6)
+  // ADVISORY BOARD (8)
   // ============================================================
   {
     id: 'archana-singh',
@@ -285,6 +285,34 @@ export const TEAM_MEMBERS = [
     photo: '/assets/team/vedansh-srivastava.webp',
     tilt: 1.9,
     cordDrop: 46,
+  },
+  {
+    id: 'pranav-gupta',
+    num: '21',
+    name: 'Pranav Gupta',
+    role: 'Advisory Board Member',
+    group: 'Advisory Board',
+    department: 'Advisory Board',
+    year: '2026',
+    focus: 'Strategic Perspective · Mentorship',
+    bio: 'True influence lingers after titles pass — offering honest perspective so incoming builders spot blind spots early and trust their own judgment.',
+    photo: '/assets/team/pranav-gupta.webp',
+    tilt: -2.1,
+    cordDrop: 44,
+  },
+  {
+    id: 'ayushman-singh',
+    num: '22',
+    name: 'Ayushman Singh',
+    role: 'Advisory Board Member',
+    group: 'Advisory Board',
+    department: 'Advisory Board',
+    year: '2026',
+    focus: 'Stewardship · Club Continuity',
+    bio: 'Standards survive through example rather than rules — advising club leads on balanced execution, accountability, and durable foundations.',
+    photo: '/assets/team/ayushman-singh.webp',
+    tilt: 2.3,
+    cordDrop: 24,
   },
 
   // ============================================================
@@ -672,6 +700,20 @@ export const TEAM_MEMBERS = [
     bio: 'Physical print tests whether an idea still works without motion effects — crafting banners, editorial spreads, and identity pieces built to stand still cleanly.',
     photo: '/assets/team/shifa.webp',
     tilt: 2.5,
+    cordDrop: 24,
+  },
+  {
+    id: 'aaniya-singh',
+    num: '47',
+    name: 'Aaniya Singh',
+    role: 'Graphics Member',
+    group: 'Graphics',
+    department: 'Graphics',
+    year: '2026',
+    focus: 'Visual Identity · Spatial Layout',
+    bio: 'Restraint gives space meaning — composing posters, digital assets, and clean visual rhythms that hold a viewer’s attention without shouting.',
+    photo: '/assets/team/aaniya-singh.webp',
+    tilt: -2.0,
     cordDrop: 24,
   },
 ];
