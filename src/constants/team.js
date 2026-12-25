@@ -656,6 +656,20 @@ export const TEAM_MEMBERS = [
     tilt: -1.9,
     cordDrop: 44,
   },
+  {
+    id: 'shreya',
+    num: '44',
+    name: 'Shreya',
+    role: 'Content Member',
+    group: 'Content',
+    department: 'Content',
+    year: '2026',
+    focus: 'Editorial Craft · Club Archives',
+    bio: 'Thoughtful writing keeps momentum from dissolving into mere noise — giving lasting clarity and warmth to the stories behind our events.',
+    photo: '/assets/team/shreya.webp',
+    tilt: 2.2,
+    cordDrop: 24,
+  },
 
   // ============================================================
   // GRAPHICS (3)
