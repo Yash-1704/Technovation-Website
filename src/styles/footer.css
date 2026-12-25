@@ -293,12 +293,66 @@
   align-items: stretch;
 }
 
-/* Left Brand Column: Mark top, Tagline stack bottom */
+/* Left Brand Column: Mark + Bio + Socials top, Tagline stack bottom */
 .ft-brand-col {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 28px;
+  gap: 24px;
+}
+
+.ft-brand-top {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ft-brand-bio {
+  margin: 0;
+  max-width: 310px;
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--ft-ink-muted);
+}
+
+.ft-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ft-social-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ft-ink-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.ft-social-btn:hover,
+.ft-social-btn:focus-visible {
+  border-color: var(--ft-orange);
+  background: rgba(249, 115, 22, 0.12);
+  color: var(--ft-orange);
+  transform: translate3d(0, -1px, 0);
+}
+
+.ft-social-btn:focus-visible {
+  outline: 2px solid var(--ft-orange);
+  outline-offset: 2px;
+}
+
+.ft-social-icon {
+  flex: 0 0 auto;
+  color: var(--ft-orange);
 }
 
 .ft-brand-link {
@@ -369,11 +423,11 @@
   color: var(--ft-orange);
 }
 
-/* Right Multi-Column Link Matrix (clean, airy, zero boxy borders) */
+/* Right Multi-Column Link Matrix (3 club columns + Address & Contact) */
 .ft-matrix {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(195px, 0.85fr);
-  gap: clamp(20px, 2.8vw, 40px);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(215px, 1.15fr);
+  gap: clamp(18px, 2.4vw, 36px);
   align-items: start;
 }
 
@@ -515,6 +569,12 @@
   font-weight: 500;
   color: var(--ft-ink-primary);
   width: fit-content;
+}
+
+.ft-contact-socials {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* ============================================================
@@ -772,7 +832,7 @@
   }
 
   .ft-matrix {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(190px, 0.85fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(210px, 1.1fr);
   }
 }
 
