@@ -52,7 +52,7 @@ export const PROJECTS = [
     shortTitle: 'ROVER MK-II',
     tabLabel: 'ROVER MK-II',
     title: 'Autonomous Rover Mk-II',
-    tagline: 'SLAM mapping, ESP32 motor control, and live browser telemetry on four wheels.',
+    tagline: 'Where code stops being abstract and starts navigating physical space with intent.',
     year: '2026',
     builders: 'Robotics & Embedded Track',
     tabSide: 'center-left',
@@ -61,9 +61,9 @@ export const PROJECTS = [
     image: '/assets/proj-rover.jpg',
     url: 'https://github.com/technovation-club/rover-mk2',
     summary:
-      'Designed and wired by the robotics team, Rover Mk-II combines custom power-distribution PCBs, ultrasonic proximity arrays, and a top-mounted 360° LIDAR scanner running ROS2 navigation nodes.',
+      'Born on late-night hardware benches, Rover Mk-II bridges bare silicon and autonomy — uniting custom power-distribution PCBs, ultrasonic awareness, and 360-degree LIDAR SLAM under ROS2 control.',
     impact:
-      'Used as our live demo platform at orientations and technical showcases, streaming real-time obstacle maps over local Wi-Fi straight to any laptop.',
+      'Proves what student teams can command on four wheels: mapping crowded exhibition rooms in real time and streaming live obstacle telemetry over local Wi-Fi.',
     stack: ['ROS2', 'ESP32', 'C++', 'LIDAR', 'WebSockets'],
   },
   {
@@ -72,7 +72,7 @@ export const PROJECTS = [
     shortTitle: 'NETPULSE',
     tabLabel: 'NETPULSE',
     title: 'NetPulse Lab Hub',
-    tagline: 'Zero-latency LAN telemetry, hackathon check-ins, and live club ops dashboard.',
+    tagline: 'Built from a simple conviction: infrastructure should never fail when a room is ready to build.',
     year: '2026',
     builders: 'Web & Networking Wing',
     tabSide: 'center',
@@ -81,9 +81,9 @@ export const PROJECTS = [
     image: '/assets/proj-netpulse.jpg',
     url: 'https://github.com/technovation-club/netpulse',
     summary:
-      'An offline-first local network monitor and event console built by Technovation developers so hackathons run smoothly even without external cloud access.',
+      'When venue internet buckles under hundreds of laptops, external tools stop working. Our networking wing engineered an offline-first local control plane so hackathons stay self-reliant.',
     impact:
-      'Handles live judge scoring, project queue status, and QR check-in for 400+ attendees from a single local Linux machine.',
+      'Powers live judge scoring, project queues, and check-ins across 400+ builders simultaneously from a single compact Linux machine on the LAN.',
     stack: ['React', 'Node.js', 'WebSockets', 'Linux', 'Nginx'],
   },
   {
@@ -92,7 +92,7 @@ export const PROJECTS = [
     shortTitle: 'VISION-EYE',
     tabLabel: 'VISION-EYE',
     title: 'Vision-Eye PCB Inspector',
-    tagline: 'Edge computer vision built to catch cold solder joints and track hand gestures.',
+    tagline: 'Teaching machines the patience to inspect tiny imperfections human eyes miss after midnight.',
     year: '2026',
     builders: 'Applied AI & CV Pod',
     tabSide: 'left',
@@ -101,9 +101,9 @@ export const PROJECTS = [
     image: '/assets/proj-vision.jpg',
     url: 'https://github.com/technovation-club/vision-eye',
     summary:
-      'Trained on student-soldered perfboards and custom KiCad layouts from our hardware bench, Vision-Eye flags bridged pins, missing headers, and misaligned parts in real time.',
+      'Trained directly on hand-soldered boards and KiCad prototypes from our own lab tables, Vision-Eye spots cold solder joints, bridged pins, and misaligned headers in a single camera frame.',
     impact:
-      'Cuts hardware debugging time in half during weekend buildathons and powers a secondary hand-gesture controller for workshop robotics arms.',
+      'Turns hours of frustrating hardware troubleshooting into seconds of clarity during buildathons while driving gesture control for student robotic arms.',
     stack: ['Python', 'PyTorch', 'OpenCV', 'ONNX', 'FastAPI'],
   },
   {
@@ -112,7 +112,7 @@ export const PROJECTS = [
     shortTitle: 'CLUB PORTAL',
     tabLabel: 'CLUB PORTAL',
     title: 'Technovation Web Portal',
-    tagline: 'Student-built interactive showcase for builds, club wings, and the 3D archive.',
+    tagline: 'A living digital archive crafted with the same physical care we bring to our hardware.',
     year: '2026',
     builders: 'Web, Graphics & Content',
     tabSide: 'right',
@@ -121,9 +121,29 @@ export const PROJECTS = [
     image: '/assets/proj-portal.jpg',
     url: '#mainSite',
     summary:
-      'Built from scratch by our web, graphics, and content wings to capture the hands-on culture of Technovation — uniting interactive hardware props, 3D WebGL archives, and separated admin tools.',
+      'Designed and engineered in-house across web, graphics, and content wings — replacing static brochure templates with tactile shaders, mechanical storytelling, and curated archives.',
     impact:
-      'Serves as the central showcase for Technovation, connecting builders directly to departments, active engineering builds, and the club archive.',
+      'Stands as Technovation’s open front door, letting visitors step directly through our departments, shipped builds, lived seasons, and the people behind them.',
     stack: ['React 18', 'Three.js', 'GSAP', 'Lenis', 'Web Audio'],
+  },
+  {
+    id: 'dsa-vation',
+    num: '5',
+    shortTitle: 'DSA-VATION',
+    tabLabel: 'DSA-VATION',
+    title: 'DSA-vation',
+    tagline: 'Consistency becomes culture when difficult problems are faced together — turning solitary practice into shared momentum across the club.',
+    year: '2026',
+    builders: 'Technical Wing · Club Wide Series',
+    tabSide: 'center-left',
+    peekSide: 'left',
+    peekTag: 'CLUB DSA SERIES',
+    image: '/assets/proj-dsavation.jpg',
+    url: 'https://dsavation.vercel.app/',
+    summary:
+      'Our internal LeetCode 220-question DSA arena built so every Technovation member can train side by side — featuring curated daily Question of the Day tracks, monthly activity heatmaps, private progress tracking, and a live club scoreboard.',
+    impact:
+      'Sparks healthy competition without isolation: peers push daily streaks, compare approaches across departments, help one another crack tough patterns, and strengthen camaraderie through shared effort.',
+    stack: ['React', 'Node.js', 'LeetCode Sync', 'Leaderboard', 'Daily Tracks'],
   },
 ];
