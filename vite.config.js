@@ -30,6 +30,7 @@ function ssrPrerenderAndInlineCssPlugin() {
         appHtml = renderToString(React.createElement(React.StrictMode, null, React.createElement(App)));
         const rawCss = [
           fs.readFileSync(path.resolve('src/styles/tokens.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/loader.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/intro.css'), 'utf8'),
         ].join('\n');
         const { code: minCss } = await esbuildTransform(rawCss, { loader: 'css', minify: true });

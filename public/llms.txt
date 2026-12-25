@@ -1,11 +1,11 @@
 # Technovation 2026 — The Networking Club
 
-> Official web showcase for Technovation 2026, the experimental engineering, robotics, open-source software, and hardware collective at ABES Engineering College.
+> Official web showcase for Technovation 2026, a student engineering, robotics, networking, web systems, and creative production collective.
 
 ## Sections
 
-- [Home & Hero](https://technovation.abes.ac.in/#mainSite): Overview of Technovation 2026, club focus areas, and visual showcase.
-- [Projects](https://technovation.abes.ac.in/#projects): Open-source software tools, autonomous systems, and kinetic hardware builds.
-- [Events](https://technovation.abes.ac.in/#events): Workshops, hackathons, and technical sessions hosted by the club.
-- [Meet the Team](https://technovation.abes.ac.in/#teamSection): Interactive 3D gallery and roster of Advisory, Core Team, and student members.
-- [Join Us](https://technovation.abes.ac.in/#join): Application and contact links for prospective student engineers and designers.
+- [Home & Hero](#mainSite): Interactive typewriter introduction, paper craft transition, and Technovation showcase.
+- [Departments](#departmentsSection): Core club wings including Technical, Content, Graphics, Production, and PR & Outreach.
+- [Projects](#projectsSection): Hardware rovers, LAN tooling, edge computer vision tools, and student-built web platforms.
+- [Our Legacy](#legacySection): Multi-season milestone archive covering robotics, systems, design, and maintainer captures.
+- [Meet the Team](#teamSection): Core Team, Advisory, and student builders across all wings.

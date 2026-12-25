@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CLUB_EVENTS } from '../constants/events';
+import { EVENTS_STORAGE_KEY, STORE_EVENT, getEffectiveEvents } from '../utils/clubStore';
 
 // Exact portrait 2:3 vintage ticket silhouette (C=22 concave corners + 9 top/bottom punch notches)
 const TICKET_SVG_PATH = (() => {
@@ -64,6 +65,7 @@ function EventEmblem({ kind }) {
 }
 
 export default function EventsSection() {
+  const [eventsList, setEventsList] = useState(CLUB_EVENTS);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [attendeeName, setAttendeeName] = useState('');
@@ -71,13 +73,34 @@ export default function EventsSection() {
   const [issuedPass, setIssuedPass] = useState(null);
   const closeBtnRef = useRef(null);
 
-  const hasEvents = CLUB_EVENTS.length > 0;
-  const activeEvent = hasEvents ? CLUB_EVENTS[currentIdx % CLUB_EVENTS.length] : null;
+  useEffect(() => {
+    const sync = () => {
+      const next = getEffectiveEvents(CLUB_EVENTS);
+      setEventsList(next);
+      setCurrentIdx((idx) => (next.length ? idx % next.length : 0));
+    };
+    sync();
+    const onStorage = (e) => {
+      if (e.key === EVENTS_STORAGE_KEY) sync();
+    };
+    const onStore = (e) => {
+      if (!e.detail?.scope || e.detail.scope === 'events') sync();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener(STORE_EVENT, onStore);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener(STORE_EVENT, onStore);
+    };
+  }, []);
+
+  const hasEvents = eventsList.length > 0;
+  const activeEvent = hasEvents ? eventsList[currentIdx % eventsList.length] : null;
 
   const stepEvent = (delta) => {
     if (!hasEvents) return;
     setIssuedPass(null);
-    setCurrentIdx((prev) => (prev + delta + CLUB_EVENTS.length) % CLUB_EVENTS.length);
+    setCurrentIdx((prev) => (prev + delta + eventsList.length) % eventsList.length);
   };
 
   useEffect(() => {
@@ -123,12 +146,12 @@ export default function EventsSection() {
             Upcoming <strong className="ev-header-bold">Events</strong>
           </p>
           <p className="ev-header-sub">
-            {hasEvents ? `${String(currentIdx + 1).padStart(2, '0')} / ${String(CLUB_EVENTS.length).padStart(2, '0')} · Click pass to book` : 'Schedule updated by Technovation'}
+            {hasEvents ? `Event ${currentIdx + 1} of ${eventsList.length} · Click ticket to register` : 'Schedule updated by Technovation'}
           </p>
         </header>
 
         <div className="ev-stage">
-          {hasEvents && CLUB_EVENTS.length > 1 && (
+          {hasEvents && eventsList.length > 1 && (
             <button
               type="button"
               className="ev-arrow-btn"
@@ -202,8 +225,8 @@ export default function EventsSection() {
                     <p className="ev-event-sub">No Live Events Yet</p>
                   </div>
                   <div className="ev-credits">
-                    <p className="ev-credit-line">NEW WORKSHOPS & HACKATHONS ANNOUNCED SOON</p>
-                    <p className="ev-credit-line">ROOM 402 · ABES ENGINEERING COLLEGE</p>
+                    <p className="ev-credit-line">NEW WORKSHOPS &amp; HACKATHONS ANNOUNCED SOON</p>
+                    <p className="ev-credit-line">TECHNOVATION · UPCOMING SCHEDULE</p>
                   </div>
                   <p className="ev-stars" aria-hidden="true">✶✶✶✶✶✶</p>
                 </div>
@@ -211,7 +234,7 @@ export default function EventsSection() {
             )}
           </div>
 
-          {hasEvents && CLUB_EVENTS.length > 1 && (
+          {hasEvents && eventsList.length > 1 && (
             <button
               type="button"
               className="ev-arrow-btn"
@@ -239,9 +262,9 @@ export default function EventsSection() {
                 </button>
               </div>
 
-              {CLUB_EVENTS.length > 1 && (
+              {eventsList.length > 1 && (
                 <div className="ev-dots" role="tablist" aria-label="Select upcoming event">
-                  {CLUB_EVENTS.map((ev, idx) => (
+                  {eventsList.map((ev, idx) => (
                     <button
                       key={ev.id}
                       type="button"
@@ -320,17 +343,17 @@ export default function EventsSection() {
                   <input
                     type="text"
                     required
-                    placeholder="Alex Sharma"
+                    placeholder="Rohan Verma"
                     value={attendeeName}
                     onChange={(e) => setAttendeeName(e.target.value)}
                   />
                 </label>
                 <label className="ev-field">
-                  <span>College / Email</span>
+                  <span>Email</span>
                   <input
                     type="email"
                     required
-                    placeholder="alex@abes.ac.in"
+                    placeholder="rohan@technovation.club"
                     value={attendeeEmail}
                     onChange={(e) => setAttendeeEmail(e.target.value)}
                   />

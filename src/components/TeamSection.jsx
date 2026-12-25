@@ -118,7 +118,7 @@ export default function TeamSection() {
       <div className="team-shell">
         <header className="team-header-bar">
           <div className="team-header-left">
-            <p className="team-eyebrow">OUR STUDIO · THE PEOPLE</p>
+            <p className="team-eyebrow">THE BUILDERS</p>
             <h2 className="team-headline">
               <span>Meet the people</span>
               <span className="team-headline-accent">behind the work.</span>
@@ -127,11 +127,11 @@ export default function TeamSection() {
 
           <div className="team-header-right">
             <p className="team-blurb">
-              Different minds, shared curiosity. Builders making thoughtful hardware, networks, and stories together.
+              Engineers, designers, and organizers running every project, workshop, and live showcase.
             </p>
             <div className="team-meta-controls">
               <p className="team-count-note">
-                {String(TEAM_MEMBERS.length).padStart(2, '0')} PEOPLE, ONE TEAM
+                {TEAM_MEMBERS.length} Members · Core &amp; Teams
               </p>
 
               <div className="team-filter-pills" role="tablist" aria-label="Filter team group">
@@ -198,8 +198,8 @@ export default function TeamSection() {
                         <div className="team-badge-shimmer" aria-hidden="true"></div>
 
                         <div className="team-badge-top">
-                          <span>PEOPLE · STUDIO</span>
-                          <span>#{member.num}</span>
+                          <span>{member.group}</span>
+                          <span>{member.year}</span>
                         </div>
 
                         <div className="team-badge-portrait">
@@ -241,7 +241,7 @@ export default function TeamSection() {
                 ←
               </button>
               <span className="team-pager-count">
-                {String(safePage + 1).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
+                Page {safePage + 1} of {totalPages}
               </span>
               <button
                 type="button"
@@ -303,7 +303,7 @@ export default function TeamSection() {
                   ←
                 </button>
                 <span className="team-profile-count">
-                  {String(activeIndex + 1).padStart(2, '0')} / {String(filteredMembers.length).padStart(2, '0')}
+                  {activeIndex + 1} of {filteredMembers.length}
                 </span>
                 <button
                   type="button"
@@ -322,8 +322,8 @@ export default function TeamSection() {
                 <div className="team-profile-card-frame">
                   <span className="team-badge-slot-hole" aria-hidden="true"></span>
                   <div className="team-badge-top">
-                    <span>DETACHED PASS · #{activeMember.num}</span>
-                    <span className="team-badge-group-tag">{activeMember.group}</span>
+                    <span>{activeMember.group.toUpperCase()}</span>
+                    <span className="team-badge-group-tag">{activeMember.year}</span>
                   </div>
 
                   <div className="team-profile-avatar-box">
@@ -331,8 +331,8 @@ export default function TeamSection() {
                   </div>
 
                   <div className="team-profile-card-foot">
-                    <span>TECHNOVATION · {activeMember.year}</span>
-                    <span>ABES ROOM 402</span>
+                    <span>TECHNOVATION</span>
+                    <span>EDITION {activeMember.year}</span>
                   </div>
                 </div>
               </div>

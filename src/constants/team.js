@@ -7,7 +7,7 @@ export const TEAM_MEMBERS = [
     group: 'Advisory',
     year: '2026',
     focus: 'Mentorship · Research · Club Governance',
-    bio: 'Guiding Technovation — The Networking Club at ABES Engineering College across technical workshops, research initiatives, and annual editions.',
+    bio: 'Guiding Technovation across technical workshops, applied engineering initiatives, and annual editions.',
     backdrop: ['#f2c8d8', '#d4a3b9'],
     avatar: { skin: '#e8ab8a', shadow: '#c58060', hair: '#1d191b', hairStyle: 'long-bun', shirt: '#7b3e62', earrings: true },
     tilt: -2.8,

@@ -1,0 +1,126 @@
+/* ============================================================
+   COMPACT IRON MAN ARC REACTOR LOADING OVERLAY
+   ============================================================ */
+.tv-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 6, 6, 0.86);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+  will-change: opacity, transform;
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.tv-loader.is-ready {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.32s;
+}
+
+.tv-loader-core {
+  position: relative;
+  width: clamp(44px, 4.2vw, 54px);
+  height: clamp(44px, 4.2vw, 54px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.tv-loader-core::before {
+  content: '';
+  position: absolute;
+  inset: -42%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 154, 69, 0.28) 0%,
+    rgba(232, 96, 46, 0.12) 45%,
+    rgba(7, 6, 6, 0) 72%
+  );
+  pointer-events: none;
+}
+
+.tv-loader-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.tv-loader-orbit-arc {
+  transform-origin: 60px 60px;
+  animation: tvLoaderSpin 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.tv-loader-coils {
+  transform-origin: 60px 60px;
+  animation: tvLoaderSpin 7s linear infinite;
+}
+
+.tv-loader-aperture {
+  transform-origin: 60px 60px;
+  animation: tvLoaderSpinRev 3.6s linear infinite;
+}
+
+.tv-loader-plasma {
+  transform-origin: 60px 60px;
+  animation: tvLoaderPulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes tvLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tvLoaderSpinRev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes tvLoaderPulse {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.tv-loader.is-ready .tv-loader-orbit-arc,
+.tv-loader.is-ready .tv-loader-coils,
+.tv-loader.is-ready .tv-loader-aperture,
+.tv-loader.is-ready .tv-loader-plasma {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-loader,
+  .tv-loader.is-ready {
+    transition-duration: 0.01ms !important;
+  }
+  .tv-loader-orbit-arc,
+  .tv-loader-coils,
+  .tv-loader-aperture,
+  .tv-loader-plasma {
+    animation: none !important;
+  }
+}

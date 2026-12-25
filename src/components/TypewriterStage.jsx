@@ -62,7 +62,7 @@ export default function TypewriterStage() {
             <span className="bg-note-sub">[ ] sleep</span>
           </div>
           <div className="bg-note bg-note--blue bg-note--pin bg-tech--4">
-            <span className="bg-note-tag">ABES · ROOM 402</span>
+            <span className="bg-note-tag">BUILDER LOG · 2026</span>
             <code>systems · hardware</code>
             <span className="bg-note-sub">ai · networking</span>
           </div>
@@ -108,16 +108,16 @@ export default function TypewriterStage() {
         <div className="paper-slot">
           <article className="paper" id="paper" aria-live="polite">
             <header className="paper-header">
-              <span>club.2026 // archive_04</span>
-              <span className="paper-stamp">BOND 80GSM</span>
+              <span>TECHNOVATION · 2026</span>
+              <span className="paper-stamp">LAB NOTES</span>
             </header>
 
             <div className="paper-body" id="paperBody"><p className="manifesto-lead" id="typedOutput"></p><span className="cursor" id="cursor" aria-hidden="true"></span></div>
 
             <footer className="paper-footer">
-              <div className="paper-footer-brand">club.2026</div>
+              <div className="paper-footer-brand">Technovation 2026</div>
               <div className="paper-footer-rule" aria-hidden="true"></div>
-              <div className="paper-footer-sub">old memory of new time ....</div>
+              <div className="paper-footer-sub">Systems · Hardware · Creative Engineering</div>
             </footer>
           </article>
         </div>
