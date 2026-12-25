@@ -71,7 +71,7 @@ export default function DepartmentsSection() {
       >
       <div className="dept-shell">
         <header className="dept-header">
-          <p className="dept-eyebrow">FIVE CORE PILLARS · ROOM 402</p>
+          <p className="dept-eyebrow">CORE DIVISIONS</p>
           <h2 className="dept-heading">Our Departments<span className="dept-heading-dot">.</span></h2>
         </header>
 
@@ -208,7 +208,7 @@ export default function DepartmentsSection() {
                       className="tv-pill tv-pill--peach"
                       onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
                     >
-                      Next Division
+                      Next Department
                     </button>
                   </div>
                 </div>

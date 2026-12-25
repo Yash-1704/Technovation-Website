@@ -2,6 +2,8 @@ import '../styles/legacy.css';
 import { LEGACY_MILESTONES, LEGACY_STORIES } from '../constants/legacy';
 import { renderLegacyPlateToCanvas } from '../utils/legacyPoster';
 import { isLowEndDevice, clamp } from '../utils/device';
+import { LEGACY_FLAG_KEY, STORE_EVENT, hasCustomLegacyPhotos, loadLegacyPhotos } from '../utils/clubStore';
+import { showDataLoader, hideDataLoader } from './appLoader';
 
 /* ============================================================
    MATH, TIMING & CUBIC-BEZIER SOLVER
@@ -93,13 +95,13 @@ function mat4PerspectiveShift(out, fovyRad, aspect, near, far, shiftNDCY) {
   out[14] = 2 * far * near * nf;
 }
 
+const _mat4VecOut = new Float32Array(4);
 function mulMat4Vec4(m, x, y, z, w = 1) {
-  return [
-    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
-    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
-    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
-    m[3] * x + m[7] * y + m[11] * z + m[15] * w,
-  ];
+  _mat4VecOut[0] = m[0] * x + m[4] * y + m[8] * z + m[12] * w;
+  _mat4VecOut[1] = m[1] * x + m[5] * y + m[9] * z + m[13] * w;
+  _mat4VecOut[2] = m[2] * x + m[6] * y + m[10] * z + m[14] * w;
+  _mat4VecOut[3] = m[3] * x + m[7] * y + m[11] * z + m[15] * w;
+  return _mat4VecOut;
 }
 
 function pointInPoly(px, py, poly) {
@@ -164,29 +166,28 @@ float hashNoise(vec2 p) {
 }
 
 vec3 renderPagePixel(vec3 baseCol, vec2 px) {
-  // Exact WebGL match to the site's dark #070606 + warm #e8602e radial glow + dark vignette
+  // Exact WebGL match to unified --studio-bg (#070606 + glowing orange Hero aura)
   float darkFactor = 1.0 - smoothstep(0.08, 0.45, baseCol.r);
   if (darkFactor <= 0.001) return baseCol;
   vec2 uv = px / uRes;
 
   float d1 = length((uv - vec2(0.5, 0.48)) / vec2(0.64, 0.48));
-  float a1 = d1 < 0.44
-    ? mix(0.20, 0.06, clamp(d1 / 0.44, 0.0, 1.0))
-    : mix(0.06, 0.0, smoothstep(0.44, 0.74, d1));
+  float a1 = d1 < 0.46
+    ? mix(0.22, 0.08, clamp(d1 / 0.46, 0.0, 1.0))
+    : mix(0.08, 0.0, smoothstep(0.46, 0.76, d1));
   vec3 col = mix(baseCol, vec3(0.91, 0.376, 0.18), a1 * darkFactor);
 
-  float d2 = length((uv - vec2(0.5, 0.0)) / vec2(0.72, 0.34));
-  float a2 = mix(0.10, 0.0, smoothstep(0.0, 0.66, d2));
+  float d2 = length((uv - vec2(0.5, 0.18)) / vec2(0.52, 0.36));
+  float a2 = mix(0.08, 0.0, smoothstep(0.0, 0.64, d2));
   col = mix(col, vec3(1.0, 0.604, 0.27), a2 * darkFactor);
 
-  float d3 = length((uv - vec2(0.5, 0.5)) / vec2(0.88, 0.88));
-  float a3 = mix(0.0, 0.90, smoothstep(0.40, 1.0, d3));
-  col = mix(col, vec3(0.0), a3 * darkFactor);
+  float dRingShadow = length((uv - vec2(0.5, 0.76)) / vec2(0.40, 0.11));
+  float ringShadow = (1.0 - smoothstep(0.18, 1.0, dRingShadow)) * 0.42 * darkFactor;
+  col *= (1.0 - ringShadow);
 
-  // Grounded studio drop shadow directly beneath the hanging 3D ring
-  float dRingShadow = length((uv - vec2(0.5, 0.77)) / vec2(0.44, 0.13));
-  float ringShadow = (1.0 - smoothstep(0.15, 1.0, dRingShadow)) * 0.68 * darkFactor;
-  return col * (1.0 - ringShadow);
+  // Subtle darkroom background grain strictly behind the 3D prints (never washes across foreground cards)
+  float grain = (hashNoise(floor(px * 0.75)) - 0.5) * 0.052 * darkFactor;
+  return clamp(col + grain, 0.0, 1.0);
 }
 
 void main() {
@@ -480,29 +481,29 @@ void main() {
   vec3 paperCol = vec3(0.922, 0.898, 0.863); // warm archival studio cotton
   vec3 col = mix(paperCol, photoRGB, photoMask);
 
-  // Depth-separated 3D illumination: front prints pop crisply, rear ring recedes into studio shadow
+  // Depth-separated 3D illumination: front prints pop crisply with warm copper rim light, rear ring recedes
   float frontFactor = smoothstep(-0.85, 0.78, vDepthZ);
   vec3 n = gl_FrontFacing ? normalize(vNormal) : -normalize(vNormal);
   vec3 lightDir = normalize(vec3(-0.45, 0.35, 0.82));
-  float keyShade = 0.94 + 0.14 * max(0.0, dot(n, lightDir));
-  float depthShade = mix(0.42, 1.08, frontFactor);
+  float keyShade = 0.96 + 0.16 * max(0.0, dot(n, lightDir));
+  float depthShade = mix(0.40, 1.12, frontFactor);
   col *= keyShade * depthShade;
 
   // Rear atmospheric shadow separation so overlapping front cards detach cleanly
-  col = mix(col, vec3(0.04, 0.032, 0.034), (1.0 - frontFactor) * 0.42);
+  col = mix(col, vec3(0.035, 0.028, 0.030), (1.0 - frontFactor) * 0.46);
 
   // Soft overhead rail shadow cast across the top hanging edge
-  float topShadow = mix(0.62, 1.0, smoothstep(0.0, 0.075, vUV.y));
+  float topShadow = mix(0.60, 1.0, smoothstep(0.0, 0.075, vUV.y));
   col *= topShadow;
 
-  // Directional 3D beveled card rim (bright top-left catchlight, shaded bottom-right thickness)
-  float rimW = 0.011;
+  // Directional 3D beveled card rim with warm copper-orange catchlight on active front plates
+  float rimW = 0.013;
   float edgeInner = smoothstep(rimW, rimW + max(fwidth(vUV.x), 0.003), vUV.x)
                   * smoothstep(rimW, rimW + max(fwidth(vUV.x), 0.003), 1.0 - vUV.x)
                   * smoothstep(rimW * 0.67, rimW * 0.67 + max(fwidth(vUV.y), 0.003), vUV.y)
                   * smoothstep(rimW * 0.67, rimW * 0.67 + max(fwidth(vUV.y), 0.003), 1.0 - vUV.y);
-  float topLeftBias = clamp((1.0 - vUV.x) * 0.55 + (1.0 - vUV.y) * 0.45, 0.0, 1.0);
-  vec3 darkGlassRim = mix(vec3(0.18, 0.16, 0.17), vec3(0.66, 0.58, 0.54), topLeftBias) * mix(0.45, 1.0, frontFactor);
+  float topLeftBias = clamp((1.0 - vUV.x) * 0.52 + (1.0 - vUV.y) * 0.48, 0.0, 1.0);
+  vec3 darkGlassRim = mix(vec3(0.24, 0.18, 0.17), vec3(0.96, 0.56, 0.34), topLeftBias) * mix(0.42, 1.05, frontFactor);
   vec3 rimCol = uBorder > 0.5 ? paperCol * depthShade : darkGlassRim;
   col = mix(rimCol, col, edgeInner);
 
@@ -609,10 +610,10 @@ export function initLegacyGallery() {
   const capTitleEl = document.getElementById('legCapTitle');
   const themeBtn = document.getElementById('legThemeBtn');
   const frontBtn = document.getElementById('legFrontBtn');
-  const loadBtn = document.getElementById('legLoadBtn');
   const backBtn = document.getElementById('legBackBtn');
-  const fileInput = document.getElementById('legFileInput');
   const fallbackEl = document.getElementById('legFallback');
+  const videoStageEl = document.getElementById('legVideoStage');
+  const openVideoEl = document.getElementById('legOpenVideo');
 
   const projNoEl = document.getElementById('legProjNo');
   const projTitleEl = document.getElementById('legProjTitle');
@@ -648,6 +649,75 @@ export function initLegacyGallery() {
   const progBg = linkProgram(gl, BG_VS, BG_FS);
   const progRail = linkProgram(gl, RAIL_VS, RAIL_FS);
   const progPrint = linkProgram(gl, PRINT_VS, PRINT_FS);
+
+  const bgU = {
+    uRes: gl.getUniformLocation(progBg, 'uRes'),
+    uOldPage: gl.getUniformLocation(progBg, 'uOldPage'),
+    uNewPage: gl.getUniformLocation(progBg, 'uNewPage'),
+    uDropActive: gl.getUniformLocation(progBg, 'uDropActive'),
+    uDropOrigin: gl.getUniformLocation(progBg, 'uDropOrigin'),
+    uDropRad: gl.getUniformLocation(progBg, 'uDropRad'),
+    uDropE: gl.getUniformLocation(progBg, 'uDropE'),
+    uTime: gl.getUniformLocation(progBg, 'uTime'),
+  };
+
+  const printU = {
+    uVP: gl.getUniformLocation(progPrint, 'uViewProj'),
+    uCA: gl.getUniformLocation(progPrint, 'uCenterArc'),
+    uW: gl.getUniformLocation(progPrint, 'uWidth'),
+    uH: gl.getUniformLocation(progPrint, 'uHeight'),
+    uCurv: gl.getUniformLocation(progPrint, 'uCurv'),
+    uRingR: gl.getUniformLocation(progPrint, 'uRingR'),
+    uSw: gl.getUniformLocation(progPrint, 'uSway'),
+    uFl: gl.getUniformLocation(progPrint, 'uFlare'),
+    uHem: gl.getUniformLocation(progPrint, 'uHemLift'),
+    uTexA: gl.getUniformLocation(progPrint, 'uTexA'),
+    uTexB: gl.getUniformLocation(progPrint, 'uTexB'),
+    uKeepA: gl.getUniformLocation(progPrint, 'uKeepA'),
+    uKeepB: gl.getUniformLocation(progPrint, 'uKeepB'),
+    uAspA: gl.getUniformLocation(progPrint, 'uAspectA'),
+    uAspB: gl.getUniformLocation(progPrint, 'uAspectB'),
+    uPW: gl.getUniformLocation(progPrint, 'uPrintW'),
+    uPH: gl.getUniformLocation(progPrint, 'uPrintH'),
+    uBdr: gl.getUniformLocation(progPrint, 'uBorder'),
+    uERoll: gl.getUniformLocation(progPrint, 'uEffectiveRoll'),
+    uSoakA: gl.getUniformLocation(progPrint, 'uSoakActive'),
+    uSoakE: gl.getUniformLocation(progPrint, 'uSoakE'),
+    uSoakEl: gl.getUniformLocation(progPrint, 'uSoakElapsed'),
+    uSoakO: gl.getUniformLocation(progPrint, 'uSoakOrigin'),
+    uSoakFr: gl.getUniformLocation(progPrint, 'uSoakFront'),
+    uScrH: gl.getUniformLocation(progPrint, 'uScreenH'),
+    uTm: gl.getUniformLocation(progPrint, 'uTime'),
+    uRs: gl.getUniformLocation(progPrint, 'uRes'),
+    uOP: gl.getUniformLocation(progPrint, 'uOldPage'),
+    uNP: gl.getUniformLocation(progPrint, 'uNewPage'),
+    uDA: gl.getUniformLocation(progPrint, 'uDropActive'),
+    uDO: gl.getUniformLocation(progPrint, 'uDropOrigin'),
+    uDR: gl.getUniformLocation(progPrint, 'uDropRad'),
+    uDE: gl.getUniformLocation(progPrint, 'uDropE'),
+  };
+
+  const railU = {
+    uRVP: gl.getUniformLocation(progRail, 'uViewProj'),
+    uRCW: gl.getUniformLocation(progRail, 'uCenterWorld'),
+    uRTg: gl.getUniformLocation(progRail, 'uTangent'),
+    uRSz: gl.getUniformLocation(progRail, 'uSize'),
+    uRSh: gl.getUniformLocation(progRail, 'uShear'),
+    uRId: gl.getUniformLocation(progRail, 'uIsDot'),
+    uRRes: gl.getUniformLocation(progRail, 'uRes'),
+    uROP: gl.getUniformLocation(progRail, 'uOldPage'),
+    uRNP: gl.getUniformLocation(progRail, 'uNewPage'),
+    uROS: gl.getUniformLocation(progRail, 'uOldShape'),
+    uRNS: gl.getUniformLocation(progRail, 'uNewShape'),
+    uRMix: gl.getUniformLocation(progRail, 'uMixPage'),
+    uRDA: gl.getUniformLocation(progRail, 'uDropActive'),
+    uRDO: gl.getUniformLocation(progRail, 'uDropOrigin'),
+    uRDR: gl.getUniformLocation(progRail, 'uDropRad'),
+    uRDE: gl.getUniformLocation(progRail, 'uDropE'),
+    uRTm: gl.getUniformLocation(progRail, 'uTime'),
+    uRClip: gl.getUniformLocation(progRail, 'uClipMarker'),
+    uRRect: gl.getUniformLocation(progRail, 'uMarkerRect'),
+  };
 
   // Unit quad VAO
   const quadVao = gl.createVertexArray();
@@ -709,18 +779,17 @@ export function initLegacyGallery() {
       series: story.series,
       mood: story.mood,
       shot: m.year,
-      work: 'Portraits and lighting',
+      work: 'Technovation Builders',
       lines: story.lines,
       milestone: m,
       index: i,
       texture: null,
-      aspect: 600 / 900,
+      aspect: m.width / m.height,
       thumbUrl: '',
     };
   });
 
   let prints = defaultItems;
-  let objectUrls = [];
   let userMode = false;
 
   function createTextureFromCanvas(srcCanvas) {
@@ -756,17 +825,17 @@ export function initLegacyGallery() {
     return tex;
   }
 
-  const plateW = isLowEnd ? 400 : 600;
   const plateH = isLowEnd ? 600 : 900;
   defaultItems.forEach((item, idx) => {
     item.texture = createPlaceholderTex(item.placeholder);
     const c = document.createElement('canvas');
-    c.width = plateW;
+    c.width = Math.max(320, Math.round(plateH * (item.baseWidth / item.baseHeight)));
     c.height = plateH;
     renderLegacyPlateToCanvas(c, item.milestone, idx);
     const tex = createTextureFromCanvas(c);
     gl.deleteTexture(item.texture);
     item.texture = tex;
+    item.aspect = c.width / c.height;
     item.thumbUrl = c.toDataURL('image/webp', 0.88);
   });
 
@@ -802,7 +871,7 @@ export function initLegacyGallery() {
     }
     numSpans.forEach((sp, i) => {
       if (i < prints.length) {
-        sp.textContent = prints[i].num;
+        sp.textContent = String(i + 1);
         sp.style.display = '';
       } else {
         sp.style.display = 'none';
@@ -813,7 +882,7 @@ export function initLegacyGallery() {
   function computeLayout() {
     W = section.clientWidth || window.innerWidth;
     H = section.clientHeight || window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, isLowEnd ? 1.5 : 2);
+    dpr = isLowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
 
@@ -995,7 +1064,7 @@ export function initLegacyGallery() {
   function snapCameraToClosedRest() {
     const pRad = (pitchTargetDeg * Math.PI) / 180;
     const steep = 1 - Math.cos(pRad);
-    const liftT = -H0 * (0.375 - 0.151 * steep);
+    const liftT = -H0 * (0.43 - 0.16 * steep);
     const sinP = Math.abs(Math.sin(pRad));
     const cosP = Math.cos(pRad);
     let distT = Math.max(
@@ -1020,7 +1089,7 @@ export function initLegacyGallery() {
     if (wrapped === currentCaptionIdx && firstPaintDone) return;
     currentCaptionIdx = wrapped;
     const item = prints[wrapped];
-    if (capCountEl) capCountEl.textContent = `${item.num} / ${String(N).padStart(2, '0')}`;
+    if (capCountEl) capCountEl.textContent = `${item.shot}`;
     if (!capTitleEl) return;
     if (!animate || reducedMQ.matches) {
       capTitleEl.classList.remove('is-pre-rise', 'is-rising');
@@ -1046,9 +1115,11 @@ export function initLegacyGallery() {
     const pw = item.w;
     const ph = item.h;
     if (tier === 'wide') {
-      const zoom = Math.max(1, Math.min((0.72 * H) / ph, (0.42 * W) / pw));
+      const thH = 54;
+      const room = Math.max(120, H - 56 - (thH + 28));
+      const zoom = Math.max(1, Math.min((0.68 * H) / ph, room / ph, (0.38 * W) / pw));
       const centreX = 0.27 * W;
-      const top = H * 0.5 - zoom * (ph * 0.5 + 8 * U);
+      const top = Math.max(54, H * 0.5 - zoom * (ph * 0.5 + 8 * U));
       return { zoom, centreX, top };
     }
     if (tier === 'short') {
@@ -1075,8 +1146,7 @@ export function initLegacyGallery() {
 
   function populateProjectCopy(idx) {
     const item = prints[idx];
-    const N = prints.length;
-    if (projNoEl) projNoEl.textContent = `NO ${item.num} / ${String(N).padStart(2, '0')}`;
+    if (projNoEl) projNoEl.textContent = `${item.shot} · ${item.series}`;
     if (projTitleEl) projTitleEl.textContent = item.title;
     if (factSeriesEl) factSeriesEl.textContent = item.series;
     if (factMoodEl) factMoodEl.textContent = item.mood;
@@ -1113,15 +1183,44 @@ export function initLegacyGallery() {
       btn.style.backgroundPosition = `0px ${yOff.toFixed(1)}px`;
     });
 
-    // Stagger gap tweak if short
-    if (thumbsEl && gap) {
-      // layout position updated each frame
-    }
+    syncOpenVideoBox();
   }
 
   let thumbHoverTimer = null;
   let lastThumbAnchorX = 0;
   let lastThumbAnchorY = 0;
+
+  function syncOpenVideoBox() {
+    if (!videoStageEl || !openVideoEl) return;
+    const activeOpenItem = prints[soak.toIdx];
+    const showVid =
+      (openState === 'open' || (openState === 'opening' && openP >= 0.85)) &&
+      activeOpenItem &&
+      activeOpenItem.mediaType === 'video' &&
+      activeOpenItem.videoUrl;
+    if (showVid) {
+      const box = getOpenPrintBox(openIndex);
+      const pw = prints[openIndex].w * box.zoom;
+      const ph = prints[openIndex].h * box.zoom;
+      const vx = box.centreX - pw * 0.5 + openPanOffset;
+      const vy = box.top;
+      videoStageEl.hidden = false;
+      videoStageEl.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+      videoStageEl.style.width = `${pw.toFixed(1)}px`;
+      videoStageEl.style.height = `${ph.toFixed(1)}px`;
+      if (openVideoEl.src !== activeOpenItem.videoUrl) {
+        openVideoEl.src = activeOpenItem.videoUrl;
+        openVideoEl.play().catch(() => {});
+      }
+      videoStageEl.classList.add('is-active');
+    } else {
+      if (!videoStageEl.hidden) {
+        videoStageEl.classList.remove('is-active');
+        videoStageEl.hidden = true;
+      }
+      if (!openVideoEl.paused) openVideoEl.pause();
+    }
+  }
 
   function triggerSoak(targetIdx, slotIdx) {
     if (soak.active) {
@@ -1136,6 +1235,8 @@ export function initLegacyGallery() {
     soak.toIdx = targetIdx;
     soak.slot = slotIdx;
     thumbBtns.forEach((b, k) => b.classList.toggle('is-active', k === slotIdx));
+    populateProjectCopy(targetIdx);
+    syncOpenVideoBox();
     needsRender = true;
   }
 
@@ -1268,7 +1369,6 @@ export function initLegacyGallery() {
     if (wasFullyOpen) {
       snapCameraToClosedRest();
     }
-    section.classList.remove('is-project-open');
     canvas.focus({ preventScroll: true });
     needsRender = true;
   }
@@ -1568,91 +1668,126 @@ export function initLegacyGallery() {
   }
 
   /* ============================================================
-     VISITOR PHOTO PICKER + DRAG DROP (SECTION 18)
+     ADMIN-PUBLISHED GALLERY HYDRATION (via /admin IndexedDB store)
      ============================================================ */
-  function loadVisitorFiles(fileList) {
-    const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/')).slice(0, 24);
-    if (!files.length) return;
-    Promise.all(files.map((file) => new Promise((resolve) => {
-      const objUrl = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 1600;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const cw = Math.max(2, Math.round(img.width * scale));
-        const ch = Math.max(2, Math.round(img.height * scale));
-        const c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        c.getContext('2d').drawImage(img, 0, 0, cw, ch);
-        const title = file.name.replace(/\.[^/.]+$/, '') || 'Untitled';
-        resolve({ canvas: c, aspect: cw / ch, thumbUrl: objUrl, title });
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(objUrl);
-        resolve(null);
-      };
-      img.src = objUrl;
-    }))).then((loaded) => {
-      const valid = loaded.filter(Boolean);
-      if (!valid.length) return;
-      objectUrls.forEach((u) => URL.revokeObjectURL(u));
-      objectUrls = valid.map((v) => v.thumbUrl);
-      if (userMode) {
-        prints.forEach((p) => { if (p.texture) gl.deleteTexture(p.texture); });
-      }
-      const yr = new Date().getFullYear();
-      userMode = true;
-      prints = valid.map((v, i) => ({
-        num: String(i + 1).padStart(2, '0'),
-        title: v.title,
-        baseWidth: 320,
-        baseHeight: 400,
-        gapAfter: 32,
-        keep: [0.5, 0.5],
-        placeholder: '#1b1815',
-        paperBorder: false,
-        series: 'Your photos',
-        mood: 'As loaded',
-        shot: yr,
-        work: 'On this device only',
-        lines: [
-          'Your photograph, hung on the ring.',
-          'It has not been uploaded anywhere',
-          'and is gone when the page closes.',
-        ],
-        aspect: v.aspect,
-        texture: createTextureFromCanvas(v.canvas),
-        thumbUrl: v.thumbUrl,
-      }));
-      ringTarget = ringGoal = ringSpring.val = 0;
-      ringSpring.vel = 0;
-      glides.length = 0;
-      computeLayout();
-      syncNumberSpans();
-      snapCameraToClosedRest();
-      setCaption(0, false);
-      prevRailX = prevRailX2 = arcPosFromPrintPos(0);
-      if (openState !== 'closed') closeProject();
-      needsRender = true;
-    });
-  }
+    let activeObjectUrls = [];
 
-  if (loadBtn && fileInput) {
-    loadBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      loadVisitorFiles(e.target.files);
-      fileInput.value = '';
-    });
-  }
-
-  section.addEventListener('dragover', (e) => {
-    if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
-  });
-  section.addEventListener('drop', (e) => {
-    if (e.dataTransfer?.files?.length) {
-      e.preventDefault();
-      loadVisitorFiles(e.dataTransfer.files);
+    function revokeAdminUrls() {
+      activeObjectUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
+      activeObjectUrls = [];
     }
+
+    function hydrateAdminLegacyPhotos() {
+      if (!hasCustomLegacyPhotos()) {
+        revokeAdminUrls();
+        if (userMode) {
+        prints.forEach((p) => { if (p.texture) gl.deleteTexture(p.texture); });
+        userMode = false;
+        prints = defaultItems;
+        ringTarget = ringGoal = ringSpring.val = REST_PRINT;
+        ringSpring.vel = 0;
+        glides.length = 0;
+        computeLayout();
+        syncNumberSpans();
+        snapCameraToClosedRest();
+        setCaption(REST_PRINT, false);
+        prevRailX = prevRailX2 = arcPosFromPrintPos(REST_PRINT);
+        if (openState !== 'closed') closeProject();
+        needsRender = true;
+      }
+      return;
+    }
+
+    const token = showDataLoader(220);
+    loadLegacyPhotos().then((records) => {
+      if (!records || !records.length) {
+        hideDataLoader(token);
+        return;
+      }
+      Promise.all(records.map((rec) => new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = isLowEnd ? 768 : 1280;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const cw = Math.max(2, Math.round(img.width * scale));
+          const ch = Math.max(2, Math.round(img.height * scale));
+          const c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          const videoUrl = rec.mediaType === 'video' && rec.videoBlob ? URL.createObjectURL(rec.videoBlob) : '';
+          if (videoUrl) activeObjectUrls.push(videoUrl);
+          resolve({
+            canvas: c,
+            aspect: cw / ch,
+            thumbUrl: rec.dataUrl,
+            mediaType: rec.mediaType || 'image',
+            videoUrl,
+            title: rec.title || 'Club Moment',
+            series: rec.series || 'Technovation Gallery',
+            mood: rec.mood || 'Club Archive',
+            shot: rec.shot || new Date().getFullYear(),
+            subtitle: rec.subtitle || 'Technovation Gallery Archive.',
+          });
+        };
+        img.onerror = () => resolve(null);
+        img.src = rec.dataUrl;
+      }))).then((loaded) => {
+        const valid = loaded.filter(Boolean);
+        if (!valid.length) return;
+        revokeAdminUrls();
+        if (userMode) {
+          prints.forEach((p) => { if (p.texture) gl.deleteTexture(p.texture); });
+        }
+        userMode = true;
+        prints = valid.map((v, i) => ({
+          num: String(i + 1),
+          title: v.title,
+          baseWidth: 320,
+          baseHeight: 400,
+          gapAfter: 32,
+          keep: [0.5, 0.5],
+          placeholder: '#1b1815',
+          paperBorder: false,
+          mediaType: v.mediaType,
+          videoUrl: v.videoUrl,
+          series: v.series,
+          mood: v.mood,
+          shot: v.shot,
+          work: v.mediaType === 'video' ? 'ARCHIVE VIDEO' : 'ARCHIVE PHOTO',
+          lines: [
+            v.subtitle,
+            v.mediaType === 'video' ? 'Interactive studio clip from the Technovation archive.' : 'Archived inside the Technovation Hardware & Software Showcase.',
+            'Click thumbnails below or press Esc to return to the ring.',
+          ],
+          aspect: v.aspect,
+          texture: createTextureFromCanvas(v.canvas),
+          thumbUrl: v.thumbUrl,
+        }));
+        ringTarget = ringGoal = ringSpring.val = 0;
+        ringSpring.vel = 0;
+        glides.length = 0;
+        computeLayout();
+        syncNumberSpans();
+        snapCameraToClosedRest();
+        setCaption(0, false);
+        prevRailX = prevRailX2 = arcPosFromPrintPos(0);
+        if (openState !== 'closed') closeProject();
+        needsRender = true;
+      }).finally(() => {
+        hideDataLoader(token);
+      });
+    }).catch(() => {
+      hideDataLoader(token);
+    });
+  }
+
+  hydrateAdminLegacyPhotos();
+  window.addEventListener('storage', (e) => {
+    if (e.key === LEGACY_FLAG_KEY) hydrateAdminLegacyPhotos();
+  });
+  window.addEventListener(STORE_EVENT, (e) => {
+    if (!e.detail?.scope || e.detail.scope === 'legacy') hydrateAdminLegacyPhotos();
   });
 
   /* ============================================================
@@ -1676,7 +1811,7 @@ export function initLegacyGallery() {
         isVisible = entry.isIntersecting;
         if (isVisible) needsRender = true;
       });
-    }, { rootMargin: '160px 0px' });
+    }, { rootMargin: '480px 0px' });
     obs.observe(section);
   }
 
@@ -1798,7 +1933,7 @@ export function initLegacyGallery() {
         rollProgress[i] = BEZ_ROLL_UP(clamp((openElapsed - startT) / durR, 0, 1));
       }
 
-      if (!wordsRevealed && openElapsed >= (fast ? 0 : 1.5)) {
+      if (!wordsRevealed && openElapsed >= (fast ? 0 : 0.22)) {
         wordsRevealed = true;
         if (projectEl) projectEl.classList.add('is-revealed');
         if (thumbsEl) thumbsEl.classList.add('is-revealed');
@@ -1808,7 +1943,9 @@ export function initLegacyGallery() {
         setCaption(openIndex, true);
       }
       if (tP >= 1) openState = 'open';
+      syncOpenVideoBox();
     } else if (openState === 'closing') {
+      syncOpenVideoBox();
       closeDelayTimer += h;
       const pDelay = fast ? 0 : 0.15;
       const durCam = fast ? 0.01 : 2.8;
@@ -1841,10 +1978,12 @@ export function initLegacyGallery() {
         openState = 'closed';
         rollProgress.fill(0);
         veilVal = veilInner = 0;
+        section.classList.remove('is-project-open');
       }
     } else if (openState === 'open') {
       openP = 1;
       veilVal = veilInner = 1;
+      syncOpenVideoBox();
     } else {
       veilVal = veilInner = 0;
       rollProgress.fill(0);
@@ -1853,7 +1992,7 @@ export function initLegacyGallery() {
     // Camera goals blended by P
     const pRad = (pitchTargetDeg * Math.PI) / 180;
     const steep = 1 - Math.cos(pRad);
-    const closedLift = -H0 * (0.375 - 0.151 * steep);
+    const closedLift = -H0 * (0.43 - 0.16 * steep);
     const sinP = Math.abs(Math.sin(pRad));
     const cosP = Math.cos(pRad);
     let closedDist = Math.max(
@@ -1964,14 +2103,14 @@ export function initLegacyGallery() {
     gl.disable(gl.CULL_FACE);
     gl.useProgram(progBg);
     gl.bindVertexArray(quadVao);
-    gl.uniform2f(gl.getUniformLocation(progBg, 'uRes'), W, H);
-    gl.uniform3fv(gl.getUniformLocation(progBg, 'uOldPage'), oldPageRGB);
-    gl.uniform3fv(gl.getUniformLocation(progBg, 'uNewPage'), newPageRGB);
-    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropActive'), drop.active ? 1 : 0);
-    gl.uniform2f(gl.getUniformLocation(progBg, 'uDropOrigin'), drop.originX, drop.originY);
-    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropRad'), drop.baseRad);
-    gl.uniform1f(gl.getUniformLocation(progBg, 'uDropE'), drop.e);
-    gl.uniform1f(gl.getUniformLocation(progBg, 'uTime'), nowSec);
+    gl.uniform2f(bgU.uRes, W, H);
+    gl.uniform3fv(bgU.uOldPage, oldPageRGB);
+    gl.uniform3fv(bgU.uNewPage, newPageRGB);
+    gl.uniform1f(bgU.uDropActive, drop.active ? 1 : 0);
+    gl.uniform2f(bgU.uDropOrigin, drop.originX, drop.originY);
+    gl.uniform1f(bgU.uDropRad, drop.baseRad);
+    gl.uniform1f(bgU.uDropE, drop.e);
+    gl.uniform1f(bgU.uTime, nowSec);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // 2. Enable Depth Testing for Prints + Rail
@@ -2016,39 +2155,12 @@ export function initLegacyGallery() {
     gl.useProgram(progPrint);
     gl.bindVertexArray(printVao);
 
-    const uVP = gl.getUniformLocation(progPrint, 'uViewProj');
-    const uCA = gl.getUniformLocation(progPrint, 'uCenterArc');
-    const uW = gl.getUniformLocation(progPrint, 'uWidth');
-    const uH = gl.getUniformLocation(progPrint, 'uHeight');
-    const uCurv = gl.getUniformLocation(progPrint, 'uCurv');
-    const uRingR = gl.getUniformLocation(progPrint, 'uRingR');
-    const uSw = gl.getUniformLocation(progPrint, 'uSway');
-    const uFl = gl.getUniformLocation(progPrint, 'uFlare');
-    const uHem = gl.getUniformLocation(progPrint, 'uHemLift');
-    const uTexA = gl.getUniformLocation(progPrint, 'uTexA');
-    const uTexB = gl.getUniformLocation(progPrint, 'uTexB');
-    const uKeepA = gl.getUniformLocation(progPrint, 'uKeepA');
-    const uKeepB = gl.getUniformLocation(progPrint, 'uKeepB');
-    const uAspA = gl.getUniformLocation(progPrint, 'uAspectA');
-    const uAspB = gl.getUniformLocation(progPrint, 'uAspectB');
-    const uPW = gl.getUniformLocation(progPrint, 'uPrintW');
-    const uPH = gl.getUniformLocation(progPrint, 'uPrintH');
-    const uBdr = gl.getUniformLocation(progPrint, 'uBorder');
-    const uERoll = gl.getUniformLocation(progPrint, 'uEffectiveRoll');
-    const uSoakA = gl.getUniformLocation(progPrint, 'uSoakActive');
-    const uSoakE = gl.getUniformLocation(progPrint, 'uSoakE');
-    const uSoakEl = gl.getUniformLocation(progPrint, 'uSoakElapsed');
-    const uSoakO = gl.getUniformLocation(progPrint, 'uSoakOrigin');
-    const uSoakFr = gl.getUniformLocation(progPrint, 'uSoakFront');
-    const uScrH = gl.getUniformLocation(progPrint, 'uScreenH');
-    const uTm = gl.getUniformLocation(progPrint, 'uTime');
-    const uRs = gl.getUniformLocation(progPrint, 'uRes');
-    const uOP = gl.getUniformLocation(progPrint, 'uOldPage');
-    const uNP = gl.getUniformLocation(progPrint, 'uNewPage');
-    const uDA = gl.getUniformLocation(progPrint, 'uDropActive');
-    const uDO = gl.getUniformLocation(progPrint, 'uDropOrigin');
-    const uDR = gl.getUniformLocation(progPrint, 'uDropRad');
-    const uDE = gl.getUniformLocation(progPrint, 'uDropE');
+    const {
+      uVP, uCA, uW, uH, uCurv, uRingR, uSw, uFl, uHem,
+      uTexA, uTexB, uKeepA, uKeepB, uAspA, uAspB, uPW, uPH, uBdr, uERoll,
+      uSoakA, uSoakE, uSoakEl, uSoakO, uSoakFr, uScrH,
+      uTm, uRs, uOP, uNP, uDA, uDO, uDR, uDE,
+    } = printU;
 
     gl.uniformMatrix4fv(uVP, false, viewProjMat);
     gl.uniform1f(uCurv, curv);
@@ -2183,25 +2295,10 @@ export function initLegacyGallery() {
 
     // 3. Draw Dotted Rail + Front Marker + Masked Overlap Dots
     gl.useProgram(progRail);
-    const uRVP = gl.getUniformLocation(progRail, 'uViewProj');
-    const uRCW = gl.getUniformLocation(progRail, 'uCenterWorld');
-    const uRTg = gl.getUniformLocation(progRail, 'uTangent');
-    const uRSz = gl.getUniformLocation(progRail, 'uSize');
-    const uRSh = gl.getUniformLocation(progRail, 'uShear');
-    const uRId = gl.getUniformLocation(progRail, 'uIsDot');
-    const uRRes = gl.getUniformLocation(progRail, 'uRes');
-    const uROP = gl.getUniformLocation(progRail, 'uOldPage');
-    const uRNP = gl.getUniformLocation(progRail, 'uNewPage');
-    const uROS = gl.getUniformLocation(progRail, 'uOldShape');
-    const uRNS = gl.getUniformLocation(progRail, 'uNewShape');
-    const uRMix = gl.getUniformLocation(progRail, 'uMixPage');
-    const uRDA = gl.getUniformLocation(progRail, 'uDropActive');
-    const uRDO = gl.getUniformLocation(progRail, 'uDropOrigin');
-    const uRDR = gl.getUniformLocation(progRail, 'uDropRad');
-    const uRDE = gl.getUniformLocation(progRail, 'uDropE');
-    const uRTm = gl.getUniformLocation(progRail, 'uTime');
-    const uRClip = gl.getUniformLocation(progRail, 'uClipMarker');
-    const uRRect = gl.getUniformLocation(progRail, 'uMarkerRect');
+    const {
+      uRVP, uRCW, uRTg, uRSz, uRSh, uRId, uRRes, uROP, uRNP, uROS, uRNS,
+      uRMix, uRDA, uRDO, uRDR, uRDE, uRTm, uRClip, uRRect,
+    } = railU;
 
     gl.uniformMatrix4fv(uRVP, false, viewProjMat);
     gl.uniform2f(uRRes, W, H);

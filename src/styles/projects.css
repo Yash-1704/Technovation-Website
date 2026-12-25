@@ -3,12 +3,11 @@
        ============================================================ */
     .proj-track {
       position: relative;
-      z-index: 8;
+      z-index: 10;
+      margin-top: -100vh;
       width: 100%;
-      height: 190vh;
-      background:
-        url('/assets/grain.webp') repeat,
-        #000000;
+      height: 270vh;
+      background: transparent;
     }
 
     .proj-section {
@@ -17,11 +16,8 @@
       width: 100%;
       height: 100vh;
       height: 100dvh;
-      background:
-        radial-gradient(ellipse 68% 42% at 50% 18%, rgba(232, 96, 46, 0.24) 0%, rgba(232, 96, 46, 0.08) 42%, rgba(0, 0, 0, 0) 74%),
-        radial-gradient(ellipse 52% 36% at 50% 0%, rgba(255, 154, 69, 0.12) 0%, transparent 66%),
-        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
-        #070606;
+      background: transparent;
+      box-shadow: none;
       color: #ffffff;
       padding: clamp(78px, 10vh, 96px) 0 0;
       display: flex;
@@ -29,19 +25,7 @@
       justify-content: flex-end;
       overflow: hidden;
       box-sizing: border-box;
-    }
-
-    .proj-section::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: var(--fx-noise);
-      background-repeat: repeat;
-      background-size: 150px 150px;
-      opacity: 0.24;
-      mix-blend-mode: screen;
-      pointer-events: none;
-      z-index: 0;
+      will-change: transform, opacity;
     }
 
     .proj-cabinet {
@@ -67,9 +51,10 @@
     }
 
     .proj-folder {
+      --folder-overlap: 88px;
       position: relative;
       width: 100%;
-      margin-top: -92px;
+      margin-top: calc(var(--folder-overlap) * -1);
       will-change: transform, opacity;
     }
 
@@ -86,12 +71,12 @@
 
     .proj-folder.is-interactive:hover .proj-folder-lift,
     .proj-folder.is-interactive:focus-within .proj-folder-lift {
-      transform: translate3d(0, -30px, 0);
-      filter: drop-shadow(0 -12px 26px rgba(255, 122, 41, 0.28));
+      transform: translate3d(0, -32px, 0);
+      filter: drop-shadow(0 -14px 28px rgba(0, 0, 0, 0.85));
     }
 
     .proj-folder--cover {
-      margin-top: -92px;
+      margin-top: calc(var(--folder-overlap, 88px) * -1);
     }
 
     .proj-folder--cover .proj-tab-row .proj-tab {
@@ -122,20 +107,38 @@
       align-items: center;
       justify-content: center;
       min-width: clamp(160px, 24vw, 290px);
-      height: clamp(38px, 5.2vh, 48px);
-      padding: 6px clamp(24px, 3vw, 42px) 2px;
+      height: clamp(36px, 4.8vh, 44px);
+      padding: 6px clamp(22px, 2.8vw, 38px) 2px;
       border: none;
       background:
-        url('/assets/grain.webp') repeat,
-        var(--folder-color, #e8cf7e);
-      color: #23211f;
-      font-family: var(--font-sans);
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.16) 100%),
+        var(--folder-color, #9e3b17);
+      color: #ffffff;
+      font-family: var(--font-mono);
       font-weight: 700;
-      font-size: clamp(13px, 1.35vw, 18px);
-      letter-spacing: 0.04em;
+      font-size: clamp(11px, 1.05vw, 13px);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
       cursor: pointer;
       clip-path: polygon(8% 0%, 92% 0%, 100% 100%, 0% 100%);
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+      box-shadow: inset 0 2px 0 var(--folder-rim, rgba(255, 255, 255, 0.35));
+    }
+
+    /* Keep colored folders & foreground cover crisp and satin-smooth so they detach cleanly from the grainy wall behind */
+    .proj-tab::after,
+    .proj-body::after,
+    .proj-cover-body::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: var(--studio-grain-size);
+      opacity: 0.08;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      z-index: 0;
     }
 
     .proj-tab:focus-visible {
@@ -146,17 +149,58 @@
     .proj-body {
       position: relative;
       width: 100%;
-      height: clamp(128px, calc(38vh / var(--proj-count, 4) + 92px), 192px);
+      height: clamp(146px, calc(38vh / var(--proj-count, 4) + 96px), 202px);
       background:
-        url('/assets/grain.webp') repeat,
-        var(--folder-color, #e8cf7e);
-      border-top: 1.5px solid rgba(255, 255, 255, 0.25);
+        radial-gradient(ellipse 68% 90% at 50% 0%, rgba(255, 232, 208, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.12) 54%, rgba(0, 0, 0, 0.56) 100%),
+        var(--folder-color, #9e3b17);
+      border-top: 2px solid var(--folder-rim, rgba(255, 255, 255, 0.42));
       box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.42),
-        0 -12px 28px rgba(0, 0, 0, 0.58),
-        0 -3px 8px rgba(0, 0, 0, 0.42);
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 -20px 44px rgba(0, 0, 0, 0.94),
+        0 -6px 18px rgba(232, 96, 46, 0.16),
+        0 -4px 12px rgba(0, 0, 0, 0.85);
       cursor: pointer;
       box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .proj-file-face {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: calc(100% - var(--folder-overlap, 88px));
+      padding: 6px clamp(20px, 5vw, 64px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .proj-file-name {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: clamp(20px, 3vw, 42px);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow:
+        0 3px 16px rgba(0, 0, 0, 0.62),
+        0 1px 3px rgba(0, 0, 0, 0.78);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), letter-spacing 0.32s ease;
+    }
+
+    .proj-folder.is-interactive:hover .proj-file-name,
+    .proj-folder.is-interactive:focus-within .proj-file-name {
+      transform: translate3d(0, -2px, 0);
+      letter-spacing: -0.02em;
     }
 
     /* Peeking mini artifact cards tucked cleanly inside folder pockets */
@@ -226,8 +270,9 @@
     /* Front Cover Folder ("2026" Tab + Binder Clip + Full-Height Cover) */
     .proj-folder--cover .proj-tab {
       background:
-        url('/assets/grain.webp') repeat,
-        #99a660;
+        radial-gradient(ellipse 80% 90% at 50% 0%, rgba(232, 96, 46, 0.34) 0%, transparent 72%),
+        #18161d;
+      color: #ff9a45;
       font-family: var(--font-sans);
       font-weight: 700;
     }
@@ -237,18 +282,21 @@
       width: 100%;
       padding: clamp(38px, 6.2vh, 66px) clamp(20px, 4vw, 60px) clamp(32px, 5vh, 52px);
       background:
-        url('/assets/grain.webp') repeat,
-        #99a660;
-      border-top: 1.5px solid rgba(255, 255, 255, 0.24);
+        radial-gradient(ellipse 68% 58% at 50% 18%, rgba(232, 96, 46, 0.24) 0%, rgba(232, 96, 46, 0.06) 52%, transparent 78%),
+        #0b0a0e;
+      border-top: 2px solid rgba(232, 96, 46, 0.68);
       box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.35),
-        0 -14px 32px rgba(0, 0, 0, 0.72),
-        0 -3px 8px rgba(0, 0, 0, 0.5);
+        inset 0 1px 0 rgba(255, 190, 145, 0.32),
+        0 -24px 52px rgba(0, 0, 0, 0.96),
+        0 -8px 26px rgba(232, 96, 46, 0.20);
       text-align: center;
       box-sizing: border-box;
+      overflow: hidden;
     }
 
     .proj-binder-clip {
+      position: relative;
+      z-index: 2;
       position: absolute;
       left: 50%;
       top: -40px;
@@ -256,20 +304,22 @@
       width: 70px;
       height: 66px;
       pointer-events: none;
-      filter: drop-shadow(0 6px 10px rgba(18, 13, 8, 0.36));
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.65));
     }
 
     .proj-cover-title {
+      position: relative;
+      z-index: 2;
       margin: 0;
       font-family: var(--font-sans);
       font-weight: 800;
       font-size: clamp(54px, 9.2vw, 118px);
       line-height: 0.92;
       letter-spacing: -0.04em;
-      color: #23201b;
+      color: #ffffff;
       text-shadow:
-        0 1px 0 rgba(255, 250, 244, 0.36),
-        0 6px 18px rgba(27, 24, 21, 0.14);
+        0 4px 26px rgba(0, 0, 0, 0.92),
+        0 0 42px rgba(232, 96, 46, 0.24);
     }
 
     .proj-add-file-btn {
@@ -437,10 +487,8 @@
       box-sizing: border-box;
       z-index: 92;
       background:
-        radial-gradient(ellipse 64% 48% at 50% 24%, rgba(232, 96, 46, 0.20) 0%, rgba(232, 96, 46, 0.06) 44%, transparent 74%),
-        radial-gradient(ellipse 72% 32% at 50% 0%, rgba(255, 154, 69, 0.10) 0%, transparent 66%),
-        radial-gradient(ellipse 88% 88% at 50% 50%, rgba(8, 7, 7, 0) 40%, rgba(0, 0, 0, 0.90) 100%),
-        #070606;
+        radial-gradient(ellipse 68% 48% at 28% 42%, rgba(232, 96, 46, 0.12) 0%, transparent 64%),
+        var(--studio-bg);
       color: #ffffff;
       overflow-y: auto;
       overflow-x: hidden;
@@ -457,8 +505,8 @@
       inset: 0;
       background-image: var(--fx-noise);
       background-repeat: repeat;
-      background-size: 150px 150px;
-      opacity: 0.24;
+      background-size: var(--studio-grain-size);
+      opacity: var(--studio-grain-opacity);
       mix-blend-mode: screen;
       pointer-events: none;
       z-index: 0;
@@ -533,46 +581,72 @@
     .proj-modal-tab.is-active {
       height: 42px;
       z-index: 3;
-      background: #1c1b22;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%),
+        var(--tab-col, #1c1b22);
       color: #ffffff;
-      box-shadow: inset 0 3px 0 #e8602e;
+      box-shadow: inset 0 3px 0 #ff9a45;
     }
 
-    /* Outer Dark Anodized Folder Frame */
+    /* Outer Dark Recessed Machined Casing */
     .proj-modal-board {
       position: relative;
       flex: 1 0 auto;
-      background: #121116;
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: #0c0b0f;
+      border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 18px;
-      padding: clamp(14px, 2vw, 24px);
+      padding: clamp(10px, 1.5vw, 18px);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 28px 70px rgba(0, 0, 0, 0.94);
+        inset 0 2px 12px rgba(0, 0, 0, 0.90),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 38px 96px rgba(0, 0, 0, 0.96),
+        0 14px 34px rgba(0, 0, 0, 0.88);
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
     }
 
-    /* Inner Obsidian Glass Dossier Panel matching Team & Department Spreads */
+    /* Inner Obsidian Dossier Surface with Tactile Film Grain & Warm Key Light */
     .proj-modal-sheet {
       position: relative;
+      overflow: hidden;
       width: 100%;
       flex: 1 0 auto;
       background:
-        radial-gradient(ellipse 68% 48% at 50% 0%, rgba(232, 96, 46, 0.10) 0%, transparent 66%),
-        #17161c;
-      border: 1.5px solid rgba(255, 255, 255, 0.20);
+        radial-gradient(ellipse 64% 58% at 24% 28%, rgba(232, 96, 46, 0.13) 0%, transparent 66%),
+        radial-gradient(ellipse 56% 40% at 75% 0%, rgba(255, 154, 69, 0.06) 0%, transparent 62%),
+        #141319;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 14px;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 20px 48px rgba(0, 0, 0, 0.88);
-      padding: clamp(24px, 3.6vh, 46px) clamp(20px, 4.5vw, 64px) clamp(24px, 3.8vh, 44px);
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+        0 24px 56px rgba(0, 0, 0, 0.94),
+        0 8px 18px rgba(0, 0, 0, 0.86);
+      padding: clamp(24px, 3.6vh, 46px) clamp(20px, 4.5vw, 60px) clamp(24px, 3.8vh, 44px);
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: clamp(22px, 3.4vh, 34px);
       box-sizing: border-box;
+    }
+
+    .proj-modal-sheet::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: var(--studio-grain-size);
+      opacity: 0.08;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .proj-modal-sheet > * {
+      position: relative;
+      z-index: 1;
     }
 
     .proj-paperclip,
@@ -671,6 +745,7 @@
       line-height: 1.06;
       letter-spacing: -0.035em;
       color: #ffffff;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
     }
 
     .proj-center-sub {
@@ -681,14 +756,66 @@
       letter-spacing: 0.08em;
     }
 
+    .proj-dossier-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.14fr) minmax(0, 1fr);
+      gap: clamp(24px, 4vw, 52px);
+      align-items: center;
+    }
+
+    .proj-media-frame {
+      position: relative;
+      margin: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #070609;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -2px 10px rgba(0, 0, 0, 0.85),
+        0 4px 12px rgba(0, 0, 0, 0.92),
+        0 22px 46px -4px rgba(0, 0, 0, 0.96),
+        0 42px 84px -12px rgba(0, 0, 0, 0.92),
+        0 12px 34px -8px rgba(232, 96, 46, 0.22);
+      aspect-ratio: 16 / 10;
+    }
+
+    .proj-media-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow:
+        inset 0 18px 32px rgba(255, 255, 255, 0.04),
+        inset 0 -26px 42px rgba(0, 0, 0, 0.56);
+      pointer-events: none;
+    }
+
+    .proj-media-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .proj-media-frame:hover .proj-media-img {
+      transform: scale(1.028);
+    }
+
+    .proj-modal-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     /* Editorial Copy Area matching Website Sans & Mono System */
     .proj-modal-copy {
-      max-width: 740px;
       width: 100%;
-      margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       box-sizing: border-box;
     }
 
@@ -696,9 +823,9 @@
       margin: 0;
       font-family: var(--font-sans);
       font-weight: 600;
-      font-size: clamp(20px, 2.2vw, 26px);
-      line-height: 1.28;
-      letter-spacing: -0.025em;
+      font-size: clamp(18px, 1.8vw, 22px);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
       color: #ffffff;
     }
 
@@ -706,8 +833,8 @@
       margin: 0;
       font-family: var(--font-sans);
       font-weight: 400;
-      font-size: clamp(14.5px, 1.15vw, 16px);
-      line-height: 1.68;
+      font-size: clamp(14px, 1.1vw, 15.5px);
+      line-height: 1.66;
       color: rgba(255, 255, 255, 0.80);
     }
 
@@ -715,10 +842,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
       padding-top: 16px;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .proj-open-link {
+      text-decoration: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 10px 26px -4px rgba(0, 0, 0, 0.9),
+        0 8px 22px -6px rgba(232, 96, 46, 0.42);
     }
 
     .proj-stack-list {
@@ -729,13 +864,16 @@
 
     .proj-stack-pill {
       padding: 5px 11px;
-      background: #111015;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #100f14;
+      border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 8px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
       color: rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        0 6px 14px rgba(0, 0, 0, 0.72);
     }
 
     .proj-builders {
@@ -756,14 +894,16 @@
       .proj-section {
         padding-top: 68px;
       }
-      .proj-folder { margin-top: -64px; }
-      .proj-folder--cover { margin-top: -64px; }
-      .proj-body { height: clamp(102px, calc(26vh / var(--proj-count, 4) + 64px), 136px); }
+      .proj-folder { --folder-overlap: 62px; }
+      .proj-folder--cover { margin-top: calc(var(--folder-overlap, 62px) * -1); }
+      .proj-body { height: clamp(114px, calc(28vh / var(--proj-count, 4) + 72px), 148px); }
+      .proj-file-face { padding: 4px 16px; }
+      .proj-file-name { font-size: clamp(16px, 4.6vw, 24px); }
       .proj-tab {
-        min-width: clamp(108px, 34vw, 170px);
-        height: 36px;
-        font-size: clamp(11px, 3vw, 13.5px);
-        padding: 4px 14px 2px;
+        min-width: clamp(116px, 36vw, 178px);
+        height: 32px;
+        font-size: clamp(9.5px, 2.7vw, 11.5px);
+        padding: 4px 12px 2px;
       }
       .proj-tab-row--right { padding-right: 14px; }
       .proj-tab-row--left { padding-left: 14px; }
@@ -795,6 +935,7 @@
       .proj-modal-tab { min-width: 58px; flex: 0 0 auto; }
       .proj-modal-board { padding: 12px; border-radius: 14px; }
       .proj-modal-sheet { padding: 18px 16px 22px; gap: 18px; }
+      .proj-dossier-grid { grid-template-columns: 1fr; gap: 18px; }
       .proj-collage { gap: 12px; }
       .proj-center-card {
         order: -1;
@@ -830,12 +971,29 @@
       .proj-binder-clip { display: none; }
     }
 
+    @media (max-width: 900px) {
+      .proj-section::before,
+      .proj-modal::before,
+      .proj-modal-sheet::before {
+        mix-blend-mode: normal;
+        opacity: var(--studio-grain-opacity-low);
+      }
+    }
+
+    html.is-low-end .proj-section::before,
+    html.is-low-end .proj-modal::before,
+    html.is-low-end .proj-modal-sheet::before {
+      mix-blend-mode: normal;
+      opacity: var(--studio-grain-opacity-low);
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .proj-track { height: auto; }
+      .proj-track { margin-top: 0; height: auto; }
       .proj-section { position: relative; height: auto; min-height: 100dvh; }
       .proj-folder,
       .proj-folder-lift,
       .proj-peek-card,
+      .proj-media-img,
       .proj-modal,
       .proj-add-modal { transition: none; animation: none; }
     }

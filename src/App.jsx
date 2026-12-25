@@ -6,7 +6,6 @@ import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
-import EventsSection from './components/EventsSection.jsx';
 import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
 
@@ -19,8 +18,6 @@ export default function App() {
 
     let origamiLoading = false;
     let origamiLoaded = false;
-    let legacyLoading = false;
-    let legacyLoaded = false;
     let introApi = null;
 
     const loadOrigami = () => {
@@ -39,19 +36,6 @@ export default function App() {
         });
     };
 
-    const loadLegacyGallery = () => {
-      if (legacyLoading || legacyLoaded) return;
-      legacyLoading = true;
-      import('./engine/legacyGallery')
-        .then(({ initLegacyGallery }) => {
-          initLegacyGallery();
-          legacyLoaded = true;
-        })
-        .catch(() => {
-          legacyLoading = false;
-        });
-    };
-
     let scrollBooted = false;
     let pendingClickEl = window.__pendingClickEl || null;
     if (window.__pendingClickEl) window.__pendingClickEl = null;
@@ -66,7 +50,6 @@ export default function App() {
         const lenis = initSmoothScroll();
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
-          onNeedLegacyGallery: loadLegacyGallery,
         });
         if (pendingClickEl) {
           const target = pendingClickEl;
@@ -92,23 +75,11 @@ export default function App() {
     } else {
       bootEvents.forEach((ev) => window.addEventListener(ev, onFirstBootEvent, { passive: true, once: true }));
     }
-
-    const legacySection = document.getElementById('legacySection');
-    if (legacySection && 'IntersectionObserver' in window) {
-      const legLoadObs = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          legLoadObs.disconnect();
-          loadLegacyGallery();
-        }
-      }, { rootMargin: '1000px 0px' });
-      legLoadObs.observe(legacySection);
-    } else {
-      loadLegacyGallery();
-    }
   }, []);
 
   return (
     <>
+      <div className="studio-backdrop" id="studioBackdrop" aria-hidden="true" />
       <SoundHud />
       <SiteHeader />
 
@@ -123,7 +94,6 @@ export default function App() {
 
         <DepartmentsSection />
         <ProjectsSection />
-        <EventsSection />
         <LegacySection />
         <TeamSection />
       </main>

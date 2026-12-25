@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
+import { isLowEndDevice } from '../../utils/device';
 
 /**
  * Minimalistic futuristic corridor backdrop with subtle cursor parallax
- * and lightweight atmospheric light-shaft motes (zero 3D Earth or 3D models).
+ * and lightweight atmospheric light-shaft motes on desktop GPUs.
  */
 export default function FuturisticWorldCanvas() {
   const bgImgRef = useRef(null);
@@ -14,10 +15,14 @@ export default function FuturisticWorldCanvas() {
     const mainSite = document.getElementById('mainSite');
     if (!bgImg || !canvas || !mainSite) return undefined;
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const disableCanvasAnim = reducedMotion || isLowEndDevice() || window.innerWidth <= 900;
+    if (disableCanvasAnim) {
+      return undefined;
+    }
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pointer = {
       tx: 0,
       ty: 0,
@@ -32,11 +37,12 @@ export default function FuturisticWorldCanvas() {
     };
     let rafId = 0;
     let isInView = true;
+    let isHeroVisible = mainSite.classList.contains('is-revealed');
     let w = 1;
     let h = 1;
     let dpr = 1;
 
-    const motes = Array.from({ length: 64 }, () => {
+    const motes = Array.from({ length: 32 }, () => {
       const far = Math.random() > 0.48;
       return {
         x: 0.08 + Math.random() * 0.84,
@@ -61,7 +67,7 @@ export default function FuturisticWorldCanvas() {
       const rect = mainSite.getBoundingClientRect();
       w = Math.max(1, rect.width || window.innerWidth);
       h = Math.max(1, rect.height || window.innerHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -89,7 +95,7 @@ export default function FuturisticWorldCanvas() {
     }
 
     function tick(timeMs) {
-      if (!isInView) {
+      if (!isInView || !isHeroVisible) {
         rafId = 0;
         return;
       }
@@ -268,26 +274,38 @@ export default function FuturisticWorldCanvas() {
     }
 
     function startLoop() {
-      if (!rafId && isInView) {
+      if (!rafId && isInView && isHeroVisible) {
         rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function syncVisibility() {
+      isHeroVisible =
+        mainSite.classList.contains('is-revealed') &&
+        mainSite.style.visibility !== 'hidden' &&
+        mainSite.style.opacity !== '0';
+      if (isInView && isHeroVisible) {
+        startLoop();
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
       }
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         isInView = entries.some((e) => e.isIntersecting);
-        if (isInView) startLoop();
-        else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        syncVisibility();
       },
       { threshold: 0.05 }
     );
     observer.observe(mainSite);
 
+    const stateObs = new MutationObserver(syncVisibility);
+    stateObs.observe(mainSite, { attributes: true, attributeFilter: ['class', 'style'] });
+
     resize();
-    startLoop();
+    syncVisibility();
     window.addEventListener('resize', resize, { passive: true });
     mainSite.addEventListener('pointermove', onPointerMove, { passive: true });
     mainSite.addEventListener('pointerleave', onPointerLeave, { passive: true });
@@ -295,6 +313,7 @@ export default function FuturisticWorldCanvas() {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       observer.disconnect();
+      stateObs.disconnect();
       window.removeEventListener('resize', resize);
       mainSite.removeEventListener('pointermove', onPointerMove);
       mainSite.removeEventListener('pointerleave', onPointerLeave);
@@ -308,8 +327,9 @@ export default function FuturisticWorldCanvas() {
         className="tv-corridor-img"
         src="/assets/hero-corridor.jpg"
         alt=""
+        loading="lazy"
         decoding="async"
-        fetchpriority="high"
+        fetchpriority="low"
       />
       <div className="tv-corridor-scrim" />
       <div className="tv-grand-aura" />

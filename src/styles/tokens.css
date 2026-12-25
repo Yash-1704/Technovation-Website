@@ -46,7 +46,14 @@
       --sh-ink-soft: rgba(255, 255, 255, 0.86);
       --sh-ink-muted: #b5b0a8;
       --sh-border: rgba(255, 255, 255, 0.22);
-      --fx-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.76' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+      --fx-noise: url('/assets/film-grain.png');
+      --studio-grain-size: 128px 128px;
+      --studio-grain-opacity: 0.34;
+      --studio-grain-opacity-low: 0.22;
+      --studio-bg:
+        radial-gradient(ellipse 64% 48% at 50% 48%, rgba(232, 96, 46, 0.22) 0%, rgba(232, 96, 46, 0.08) 46%, rgba(7, 6, 6, 0) 76%),
+        radial-gradient(ellipse 52% 36% at 50% 18%, rgba(255, 154, 69, 0.08) 0%, rgba(7, 6, 6, 0) 64%),
+        #070606;
       --accent-orange: #e8602e;
       --accent-orange-soft: rgba(232, 96, 46, 0.16);
       --studio-gray: #dcdcdc;
@@ -294,6 +301,40 @@
     }
 
     /* Unified Sheryians-Inspired Sleek Dark Obsidian & Flame Coral Controls */
+    /* Single Continuous Fixed Charcoal + Film Grain Canvas Across Entire Page */
+    .studio-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: var(--studio-bg);
+      pointer-events: none;
+      contain: strict;
+    }
+
+    .studio-backdrop::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: var(--studio-grain-size);
+      opacity: var(--studio-grain-opacity);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .studio-backdrop::before {
+        mix-blend-mode: normal;
+        opacity: var(--studio-grain-opacity-low);
+      }
+    }
+
+    html.is-low-end .studio-backdrop::before {
+      mix-blend-mode: normal;
+      opacity: var(--studio-grain-opacity-low);
+    }
+
     .tv-pill {
       display: inline-flex;
       align-items: center;

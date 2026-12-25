@@ -16,12 +16,8 @@ export default function ZipCurtainOverlay() {
             <stop offset="66%" stopColor="#090808" />
             <stop offset="100%" stopColor="#020202" />
           </radialGradient>
-          <filter id="zipGrainFilter" x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.76 0.45" numOctaves="3" stitchTiles="stitch" />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
           <pattern id="zipGrainPat" patternUnits="userSpaceOnUse" width="95" height="165">
-            <rect width="95" height="165" filter="url(#zipGrainFilter)" opacity="0.85" />
+            <image href="/assets/film-grain.png" width="95" height="165" preserveAspectRatio="none" opacity="0.6" />
           </pattern>
           <mask id="launchTrailMask">
             <path

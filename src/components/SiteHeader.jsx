@@ -4,7 +4,6 @@ const NAV_ITEMS = [
   { href: '#mainSite', label: 'Home' },
   { href: '#departmentsSection', label: 'Departments' },
   { href: '#projectsSection', label: 'Projects' },
-  { href: '#eventsSection', label: 'Events' },
   { href: '#legacySection', label: 'Legacy' },
   { href: '#teamSection', label: 'Team' },
 ];
@@ -33,22 +32,6 @@ export default function SiteHeader() {
   return (
     <header className="site-header" id="siteHeader" aria-label="Primary navigation">
       <div className="tv-nav-inner">
-        <a href="#mainSite" className="tv-header-brand" aria-label="Technovation home">
-          <svg
-            className="tv-brand-t"
-            viewBox="0 0 100 100"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <polygon points="52,11 64,23 52,35 40,23" fill="#e8602e" />
-            <polygon points="8,39 48,39 41,51 15,51" fill="#e8602e" />
-            <polygon points="55,39 92,39 85,51 63,51 41,89 32,80" fill="#ffffff" />
-          </svg>
-          <span className="tv-brand-name">echnovation</span>
-          <span className="tv-brand-dot" aria-hidden="true">.</span>
-        </a>
-
         {/* Centered Sheryians-style Metallic Rim Capsule Navigation */}
         <div className="tv-nav-capsule-wrap">
           <nav className="tv-nav-capsule" aria-label="Sections">
@@ -62,7 +45,7 @@ export default function SiteHeader() {
 
         <div className="tv-nav-right">
           <div className="tv-cta-rim">
-            <a href="#eventsSection" className="tv-btn-reactor">
+            <a href="#departmentsSection" className="tv-btn-reactor">
               <RollText>Join Us</RollText>
             </a>
           </div>
@@ -98,7 +81,7 @@ export default function SiteHeader() {
           ))}
           <div className="tv-cta-rim tv-mobile-cta">
             <a
-              href="#eventsSection"
+              href="#departmentsSection"
               className="tv-btn-reactor"
               onClick={() => setMobileOpen(false)}
             >

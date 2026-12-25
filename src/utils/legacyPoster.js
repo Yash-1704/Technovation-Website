@@ -1,7 +1,6 @@
 /**
- * Renders rich, nocturnal high-contrast atmospheric photography-style plates
- * onto offscreen canvases (2:3 portrait aspect) matching Technovation's obsidian
- * & glowing copper studio lighting palette.
+ * Renders crisp architectural & hardware schematic exhibition posters sized dynamically
+ * to the milestone's exact aspect ratio so WebGL textures never clip or stretch.
  */
 function seeded(idx, offset) {
   const x = Math.sin(idx * 127.1 + offset * 311.7) * 43758.5453;
@@ -12,244 +11,331 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
   const w = canvas.width;
   const h = canvas.height;
   const ctx = canvas.getContext('2d');
-  ctx.save();
-  ctx.scale(w / 600, h / 900);
+  const unit = h / 900;
+  const W = w / unit; // Logical width at 900px height (varies cleanly with aspect ratio)
+  const cx = W * 0.5;
+  const padX = Math.max(42, W * 0.085);
+  const innerW = W - padX * 2;
 
-  // Lifted obsidian-slate plate surface so every print separates crisply from #070606
+  ctx.save();
+  ctx.scale(unit, unit);
+
+  // Obsidian gallery plate ground
   const bgGrad = ctx.createLinearGradient(0, 0, 0, 900);
-  bgGrad.addColorStop(0, '#222028');
-  bgGrad.addColorStop(0.5, '#19171e');
-  bgGrad.addColorStop(1, '#141318');
+  bgGrad.addColorStop(0, '#1e1c24');
+  bgGrad.addColorStop(0.5, '#15141a');
+  bgGrad.addColorStop(1, '#100f14');
   ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 600, 900);
+  ctx.fillRect(0, 0, W, 900);
 
-  const focalX = 180 + seeded(index, 1) * 240;
-  const focalY = 200 + seeded(index, 2) * 210;
+  const focalX = W * (0.34 + seeded(index, 1) * 0.32);
+  const focalY = 260 + seeded(index, 2) * 160;
 
-  // Primary atmospheric copper-amber street/lab light pool
-  const glow = ctx.createRadialGradient(focalX, focalY, 8, focalX, focalY, 460);
-  glow.addColorStop(0, 'rgba(255, 224, 184, 0.96)');
-  glow.addColorStop(0.16, 'rgba(255, 142, 60, 0.68)');
-  glow.addColorStop(0.42, 'rgba(232, 96, 46, 0.30)');
-  glow.addColorStop(0.76, 'rgba(64, 34, 24, 0.12)');
-  glow.addColorStop(1, 'rgba(20, 19, 24, 0)');
+  // Ambient keylight wash
+  const glow = ctx.createRadialGradient(focalX, focalY, 8, focalX, focalY, Math.min(W, 560) * 0.72);
+  glow.addColorStop(0, 'rgba(255, 162, 88, 0.28)');
+  glow.addColorStop(0.45, 'rgba(232, 96, 46, 0.11)');
+  glow.addColorStop(1, 'rgba(16, 15, 20, 0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 600, 900);
+  ctx.fillRect(0, 0, W, 900);
 
-  // Secondary cool studio fill bounce to keep lower shadow tones definitive
-  const secX = 600 - focalX;
-  const secY = 620 + seeded(index, 3) * 140;
-  const coolBounce = ctx.createRadialGradient(secX, secY, 10, secX, secY, 360);
-  coolBounce.addColorStop(0, 'rgba(156, 178, 220, 0.24)');
-  coolBounce.addColorStop(0.55, 'rgba(84, 96, 130, 0.10)');
-  coolBounce.addColorStop(1, 'rgba(20, 19, 24, 0)');
-  ctx.fillStyle = coolBounce;
-  ctx.fillRect(0, 0, 600, 900);
-
-  // Architectural silhouette + moody nocturnal subject framing per scene
-  ctx.save();
-  switch (milestone.scene) {
-    case 'rainy_glass': {
-      // Blurred bokeh city lamps behind glass pane
-      for (let i = 0; i < 18; i++) {
-        const bx = 40 + seeded(index, 10 + i) * 520;
-        const by = 60 + seeded(index, 40 + i) * 760;
-        const br = 12 + seeded(index, 70 + i) * 44;
-        const bg = ctx.createRadialGradient(bx, by, 1, bx, by, br);
-        const warm = i % 3 !== 0;
-        bg.addColorStop(0, warm ? 'rgba(255, 166, 92, 0.52)' : 'rgba(218, 226, 245, 0.24)');
-        bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Subtle profile silhouette against warm backlit window frame
-      ctx.fillStyle = '#09090c';
-      ctx.beginPath();
-      ctx.ellipse(295, 360, 88, 112, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(110, 900);
-      ctx.quadraticCurveTo(160, 520, 295, 480);
-      ctx.quadraticCurveTo(430, 520, 490, 900);
-      ctx.closePath();
-      ctx.fill();
-      // Rim highlight on shoulder & cheek
-      ctx.strokeStyle = 'rgba(255, 152, 74, 0.65)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(295, 360, 88, -Math.PI * 0.42, Math.PI * 0.12);
-      ctx.stroke();
-      break;
-    }
-    case 'bench_lamp':
-    case 'cafe_doorway': {
-      // Glowing suspended lamp dome / doorway rectangle
-      ctx.fillStyle = 'rgba(255, 198, 138, 0.22)';
-      ctx.beginPath();
-      ctx.moveTo(focalX - 18, 0);
-      ctx.lineTo(focalX + 18, 0);
-      ctx.lineTo(focalX + 240, 820);
-      ctx.lineTo(focalX - 240, 820);
-      ctx.closePath();
-      ctx.fill();
-
-      // Silhouette beneath warm pool
-      ctx.fillStyle = '#08090c';
-      ctx.beginPath();
-      ctx.arc(focalX, 390, 68, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(focalX - 155, 900);
-      ctx.quadraticCurveTo(focalX - 115, 505, focalX, 470);
-      ctx.quadraticCurveTo(focalX + 115, 505, focalX + 155, 900);
-      ctx.closePath();
-      ctx.fill();
-      // Copper top rim
-      ctx.strokeStyle = 'rgba(255, 174, 102, 0.78)';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(focalX, 390, 68, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.stroke();
-      break;
-    }
-    case 'wet_cobbles':
-    case 'river_rail': {
-      // Perspective horizon + shimmering wet surface streaks
-      const hy = 460;
-      const horizonGlow = ctx.createLinearGradient(0, hy - 80, 0, hy + 180);
-      horizonGlow.addColorStop(0, 'rgba(255, 128, 42, 0)');
-      horizonGlow.addColorStop(0.5, 'rgba(255, 134, 52, 0.34)');
-      horizonGlow.addColorStop(1, 'rgba(223, 90, 18, 0)');
-      ctx.fillStyle = horizonGlow;
-      ctx.fillRect(0, hy - 80, 600, 260);
-
-      for (let r = 0; r < 26; r++) {
-        const y = hy + 20 + r * 16;
-        const spread = 24 + (r * 7) * (0.4 + seeded(index, 90 + r));
-        ctx.fillStyle = r % 2 === 0
-          ? `rgba(255, 162, 88, ${(0.34 - r * 0.011).toFixed(3)})`
-          : `rgba(244, 241, 234, ${(0.18 - r * 0.005).toFixed(3)})`;
-        ctx.fillRect(focalX - spread * 0.5, y, spread, 2.5);
-      }
-      // Foreground railing / architectural silhouette
-      ctx.fillStyle = '#07080b';
-      ctx.fillRect(0, hy + 52, 600, 14);
-      ctx.fillRect(0, hy + 128, 600, 8);
-      break;
-    }
-    default: {
-      // Moody dark coat / hooded figure lit against amber lamp arc
-      const sx = 220 + seeded(index, 5) * 160;
-      const sy = 315 + seeded(index, 6) * 85;
-      // Overhead translucent canopy / rain arc
-      ctx.strokeStyle = 'rgba(255, 194, 136, 0.52)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(sx, sy - 64, 180, Math.PI * 1.12, Math.PI * 1.88);
-      ctx.stroke();
-
-      const domeGrad = ctx.createRadialGradient(sx, sy - 90, 10, sx, sy - 64, 190);
-      domeGrad.addColorStop(0, 'rgba(255, 162, 88, 0.22)');
-      domeGrad.addColorStop(1, 'rgba(255, 122, 41, 0)');
-      ctx.fillStyle = domeGrad;
-      ctx.beginPath();
-      ctx.arc(sx, sy - 64, 180, Math.PI * 1.05, Math.PI * 1.95);
-      ctx.fill();
-
-      // Portrait silhouette
-      ctx.fillStyle = '#08090c';
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, 66, 84, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(sx - 150, 900);
-      ctx.quadraticCurveTo(sx - 125, sy + 120, sx, sy + 88);
-      ctx.quadraticCurveTo(sx + 125, sy + 120, sx + 150, 900);
-      ctx.closePath();
-      ctx.fill();
-
-      // Copper key-light rim
-      ctx.strokeStyle = 'rgba(255, 146, 68, 0.72)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, 66, 84, 0, -Math.PI * 0.75, -Math.PI * 0.08);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  // Falling nocturnal rain streaks catching copper light
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 224, 192, 0.16)';
-  ctx.lineWidth = 1.2;
-  for (let i = 0; i < 64; i++) {
-    const rx = seeded(index, 200 + i) * 600;
-    const ry = seeded(index, 300 + i) * 900;
-    const len = 18 + seeded(index, 400 + i) * 44;
+  // Precision drafting grid inside safe frame
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+  ctx.lineWidth = 1;
+  for (let gx = padX; gx <= W - padX; gx += 40) {
     ctx.beginPath();
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(rx - len * 0.16, ry + len);
+    ctx.moveTo(gx, 48);
+    ctx.lineTo(gx, 720);
     ctx.stroke();
   }
-  ctx.restore();
-
-  // Light corner depth vignette keeping plate boundaries lifted above background
-  const vig = ctx.createRadialGradient(300, 430, 220, 300, 450, 560);
-  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(1, 'rgba(12, 11, 15, 0.26)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, 600, 900);
-
-  for (let g = 0; g < 900; g++) {
-    const gx = seeded(index, 500 + g) * 600;
-    const gy = seeded(index, 1400 + g) * 900;
-    ctx.fillStyle = g % 2 === 0 ? 'rgba(255, 232, 205, 0.04)' : 'rgba(0, 0, 0, 0.08)';
-    ctx.fillRect(gx, gy, 1.5, 1.5);
+  for (let gy = 48; gy <= 720; gy += 40) {
+    ctx.beginPath();
+    ctx.moveTo(padX, gy);
+    ctx.lineTo(W - padX, gy);
+    ctx.stroke();
   }
 
-  // Crisp studio glass border + hairline exhibition mat frame
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 596, 896);
+  ctx.save();
+  switch (milestone.scene) {
+    case 'network_mesh': {
+      const nodes = [];
+      for (let i = 0; i < 10; i++) {
+        nodes.push([
+          padX + 24 + seeded(index, 10 + i) * (innerW - 48),
+          140 + seeded(index, 30 + i) * 460,
+        ]);
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dist = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]);
+          if (dist < Math.max(175, innerW * 0.56)) {
+            ctx.strokeStyle = i % 3 === 0 ? 'rgba(232, 96, 46, 0.52)' : 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.2;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i][0], nodes[i][1]);
+            ctx.lineTo(nodes[j][0], nodes[j][1]);
+            ctx.stroke();
+          }
+        }
+      }
+      nodes.forEach(([nx, ny], idx) => {
+        ctx.fillStyle = idx % 3 === 0 ? '#e8602e' : '#1b1a22';
+        ctx.strokeStyle = idx % 3 === 0 ? '#ffba78' : 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(nx, ny, idx % 3 === 0 ? 10 : 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      break;
+    }
 
+    case 'pcb_traces': {
+      const boxW = Math.min(165, innerW * 0.42);
+      const bx = cx - boxW * 0.5;
+      const by = 295;
+      ctx.fillStyle = '#0e0e12';
+      ctx.strokeStyle = 'rgba(255, 154, 69, 0.72)';
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(bx, by, boxW, boxW);
+      ctx.strokeRect(bx, by, boxW, boxW);
+
+      ctx.strokeStyle = 'rgba(232, 96, 46, 0.65)';
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 5; i++) {
+        const y = by + 22 + i * ((boxW - 44) / 4);
+        const leg = 34 + i * 10;
+        ctx.beginPath();
+        ctx.moveTo(bx, y);
+        ctx.lineTo(bx - leg, y);
+        ctx.lineTo(bx - leg - 26, y - 26);
+        ctx.lineTo(padX + 12, y - 26);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(bx + boxW, y);
+        ctx.lineTo(bx + boxW + leg, y);
+        ctx.lineTo(bx + boxW + leg + 26, y + 26);
+        ctx.lineTo(W - padX - 12, y + 26);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ff9a45';
+        ctx.beginPath();
+        ctx.arc(padX + 12, y - 26, 4.5, 0, Math.PI * 2);
+        ctx.arc(W - padX - 12, y + 26, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let p = 0; p < 4; p++) {
+        const px = bx + 22 + p * ((boxW - 44) / 3);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, by);
+        ctx.lineTo(px, 145 + (p % 2) * 30);
+        ctx.moveTo(px, by + boxW);
+        ctx.lineTo(px, 605 - (p % 2) * 28);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'rover_lidar': {
+      const cy = 385;
+      const maxR = Math.min(220, innerW * 0.45);
+      [0.26, 0.5, 0.76, 1].forEach((f, idx) => {
+        ctx.strokeStyle = idx === 2 ? 'rgba(232, 96, 46, 0.65)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = idx === 2 ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      const sweep = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
+      sweep.addColorStop(0, 'rgba(255, 154, 69, 0.42)');
+      sweep.addColorStop(1, 'rgba(232, 96, 46, 0.02)');
+      ctx.fillStyle = sweep;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, maxR, -Math.PI * 0.65, -Math.PI * 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2;
+        const dist = maxR * (0.45 + seeded(index, 70 + i) * 0.48);
+        ctx.fillStyle = dist < maxR * 0.72 ? '#ff9a45' : 'rgba(255, 255, 255, 0.62)';
+        ctx.fillRect(cx + Math.cos(a) * dist - 3, cy + Math.sin(a) * dist - 3, 5.5, 5.5);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'oscilloscope': {
+      const xStart = padX + 8;
+      const xEnd = W - padX - 8;
+      const span = Math.max(80, xEnd - xStart);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xStart, 385);
+      ctx.lineTo(xEnd, 385);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ff9a45';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = xStart; x <= xEnd; x += 4) {
+        const t = (x - xStart) / span;
+        const y = 385 - Math.sin(t * Math.PI * 6 + index) * 112 * Math.exp(-Math.pow((t - 0.5) * 1.9, 2));
+        if (x === xStart) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = xStart; x <= xEnd; x += 5) {
+        const t = (x - xStart) / span;
+        const y = 385 + Math.cos(t * Math.PI * 10 + index * 0.7) * 48;
+        if (x === xStart) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      break;
+    }
+
+    case 'terminal_rack': {
+      const rackW = innerW - 24;
+      const rx = padX + 12;
+      for (let row = 0; row < 6; row++) {
+        const y = 165 + row * 78;
+        ctx.fillStyle = '#1b1a22';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(rx, y, rackW, 54);
+        ctx.strokeRect(rx, y, rackW, 54);
+
+        const active = (row + index) % 3 === 0;
+        ctx.fillStyle = active ? '#e8602e' : 'rgba(255, 255, 255, 0.32)';
+        ctx.fillRect(rx + 16, y + 21, 11, 11);
+
+        const maxBars = Math.max(4, Math.floor((rackW - 60) / 17));
+        const bars = Math.min(maxBars, 6 + Math.round(seeded(index, 90 + row) * (maxBars - 6)));
+        for (let b = 0; b < bars; b++) {
+          ctx.fillStyle = b > bars - 3 ? '#ff9a45' : 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(rx + 46 + b * 17, y + 18, 10, 18);
+        }
+      }
+      break;
+    }
+
+    case 'stage_beams': {
+      const trussW = innerW - 24;
+      const trussX = padX + 12;
+      for (let i = 0; i < 4; i++) {
+        const sx = trussX + ((i + 0.5) / 4) * trussW;
+        const beam = ctx.createLinearGradient(sx, 105, cx, 645);
+        beam.addColorStop(0, i % 2 === 0 ? 'rgba(255, 154, 69, 0.36)' : 'rgba(255, 255, 255, 0.14)');
+        beam.addColorStop(1, 'rgba(16, 15, 20, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(sx - 10, 105);
+        ctx.lineTo(sx + 10, 105);
+        ctx.lineTo(cx + (i - 1.5) * (innerW * 0.25) + 64, 645);
+        ctx.lineTo(cx + (i - 1.5) * (innerW * 0.25) - 64, 645);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 2.6;
+      ctx.strokeRect(trussX, 100, trussW, 14);
+      break;
+    }
+
+    default: {
+      const cy = 365;
+      const outerR = Math.min(165, innerW * 0.38);
+      ctx.strokeStyle = 'rgba(232, 96, 46, 0.58)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR * 0.65, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - outerR * 1.2, cy);
+      ctx.lineTo(cx + outerR * 1.2, cy);
+      ctx.moveTo(cx, cy - outerR * 1.2);
+      ctx.lineTo(cx, cy + outerR * 1.2);
+      ctx.stroke();
+      ctx.fillStyle = '#e8602e';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Outer frame & subtle exhibition mat inset safely within card bounds
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, W - 4, 896);
+
+  const mat = 22;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(20, 20, 560, 860);
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(mat, mat, W - mat * 2, 900 - mat * 2);
 
-  // Top milestone index badge inside plate
-  ctx.fillStyle = 'rgba(14, 13, 17, 0.78)';
-  ctx.fillRect(34, 34, 144, 34);
-  ctx.strokeStyle = 'rgba(232, 96, 46, 0.65)';
+  // Year badge aligned inside safe horizontal bounds
+  const badgeX = padX;
+  const badgeY = 38;
+  ctx.fillStyle = 'rgba(14, 13, 17, 0.86)';
+  ctx.fillRect(badgeX, badgeY, 80, 32);
+  ctx.strokeStyle = 'rgba(232, 96, 46, 0.7)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(34, 34, 144, 34);
-  ctx.font = '700 14px "IBM Plex Mono", monospace';
+  ctx.strokeRect(badgeX, badgeY, 80, 32);
+  ctx.font = '700 13.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ff9a45';
-  ctx.fillText(`ARCHIVE // ${milestone.num}`, 46, 56);
+  ctx.fillText(String(milestone.year), badgeX + 20, badgeY + 21);
 
-  // Bottom frosted dark label plate for sharp readability
-  const footerGrad = ctx.createLinearGradient(0, 720, 0, 880);
+  // Bottom frosted label plate cleanly inside safe margin
+  const footerGrad = ctx.createLinearGradient(0, 718, 0, 876);
   footerGrad.addColorStop(0, 'rgba(16, 15, 20, 0)');
-  footerGrad.addColorStop(0.35, 'rgba(16, 15, 20, 0.86)');
-  footerGrad.addColorStop(1, 'rgba(16, 15, 20, 0.96)');
+  footerGrad.addColorStop(0.35, 'rgba(16, 15, 20, 0.88)');
+  footerGrad.addColorStop(1, 'rgba(16, 15, 20, 0.98)');
   ctx.fillStyle = footerGrad;
-  ctx.fillRect(21, 720, 558, 159);
+  ctx.fillRect(mat + 1, 718, W - mat * 2 - 2, 158);
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(36, 766);
-  ctx.lineTo(564, 766);
+  ctx.moveTo(padX, 764);
+  ctx.lineTo(W - padX, 764);
   ctx.stroke();
 
-  ctx.font = '700 28px "Manrope Variable", system-ui, sans-serif';
+  let titleSize = 26;
+  ctx.font = `700 ${titleSize}px "Manrope Variable", system-ui, sans-serif`;
+  while (titleSize > 16 && ctx.measureText(milestone.title).width > innerW) {
+    titleSize -= 1;
+    ctx.font = `700 ${titleSize}px "Manrope Variable", system-ui, sans-serif`;
+  }
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(milestone.title, 36, 808);
+  ctx.fillText(milestone.title, padX, 806);
 
-  ctx.font = '600 14px "IBM Plex Mono", monospace';
+  const rawSub = milestone.subtitle || 'Technovation Archive';
+  ctx.font = '500 13.5px "Manrope Variable", system-ui, sans-serif';
+  let cleanSub = rawSub;
+  while (cleanSub.length > 10 && ctx.measureText(cleanSub).width > innerW) {
+    cleanSub = `${cleanSub.slice(0, -4).trim()}...`;
+  }
   ctx.fillStyle = 'rgba(255, 154, 69, 0.92)';
-  ctx.fillText(`TV-${milestone.num} · ${milestone.year}`, 36, 842);
+  ctx.fillText(cleanSub, padX, 840);
 
   ctx.restore();
 }
