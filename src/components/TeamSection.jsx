@@ -3,7 +3,16 @@ import { createPortal } from 'react-dom';
 import { TEAM_MEMBERS } from '../constants/team';
 import TeamAvatar from './TeamAvatar';
 
-const GROUPS = ['ALL', 'Core Team', 'Advisory', 'Teams'];
+const GROUPS = [
+  'ALL',
+  'Advisory Board',
+  'Core Team',
+  'Technical',
+  'Events',
+  'Production',
+  'PR & Outreach',
+  'Graphics',
+];
 // Exact vertical Y offsets matching the quadratic curve M -20 14 Q 600 84 1220 14 across 4 columns
 const WIRE_ANCHOR_Y = [24, 37, 37, 24];
 
@@ -18,7 +27,9 @@ export default function TeamSection() {
 
   const filteredMembers = useMemo(() => {
     if (activeGroup === 'ALL') return TEAM_MEMBERS;
-    return TEAM_MEMBERS.filter((m) => m.group === activeGroup);
+    return TEAM_MEMBERS.filter(
+      (m) => m.group === activeGroup || m.department === activeGroup
+    );
   }, [activeGroup]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMembers.length / 4));
@@ -131,7 +142,7 @@ export default function TeamSection() {
             </p>
             <div className="team-meta-controls">
               <p className="team-count-note">
-                {TEAM_MEMBERS.length} Members · Core &amp; Teams
+                {TEAM_MEMBERS.length} Members · Core &amp; Departments
               </p>
 
               <div className="team-filter-pills" role="tablist" aria-label="Filter team group">
@@ -198,12 +209,24 @@ export default function TeamSection() {
                         <div className="team-badge-shimmer" aria-hidden="true"></div>
 
                         <div className="team-badge-top">
-                          <span>{member.group}</span>
+                          <span>{member.department || member.group}</span>
                           <span>{member.year}</span>
                         </div>
 
                         <div className="team-badge-portrait">
-                          <TeamAvatar member={member} />
+                          {member.photo ? (
+                            <img
+                              src={member.photo}
+                              alt={member.name}
+                              className="team-photo-img"
+                              loading="lazy"
+                              decoding="async"
+                              width="440"
+                              height="480"
+                            />
+                          ) : (
+                            <TeamAvatar member={member} />
+                          )}
                         </div>
 
                         <div className="team-badge-info">
@@ -322,12 +345,23 @@ export default function TeamSection() {
                 <div className="team-profile-card-frame">
                   <span className="team-badge-slot-hole" aria-hidden="true"></span>
                   <div className="team-badge-top">
-                    <span>{activeMember.group.toUpperCase()}</span>
-                    <span className="team-badge-group-tag">{activeMember.year}</span>
+                    <span>{(activeMember.department || activeMember.group).toUpperCase()}</span>
+                    <span className="team-badge-group-tag">{activeMember.group.toUpperCase()} · {activeMember.year}</span>
                   </div>
 
                   <div className="team-profile-avatar-box">
-                    <TeamAvatar member={activeMember} />
+                    {activeMember.photo ? (
+                      <img
+                        src={activeMember.photo}
+                        alt={activeMember.name}
+                        className="team-photo-img"
+                        decoding="async"
+                        width="440"
+                        height="480"
+                      />
+                    ) : (
+                      <TeamAvatar member={activeMember} />
+                    )}
                   </div>
 
                   <div className="team-profile-card-foot">
