@@ -1,7 +1,7 @@
 export const DEPARTMENTS = [
   {
     id: 'technical',
-    index: '1 of 5',
+    index: '1 of 6',
     name: 'Technical',
     accent: '#df5a12',
     image: '/assets/dept-technical.webp',
@@ -34,7 +34,7 @@ export const DEPARTMENTS = [
   },
   {
     id: 'content',
-    index: '2 of 5',
+    index: '2 of 6',
     name: 'Content',
     accent: '#c84b0c',
     image: '/assets/dept-content.webp',
@@ -67,7 +67,7 @@ export const DEPARTMENTS = [
   },
   {
     id: 'pr-outreach',
-    index: '3 of 5',
+    index: '3 of 6',
     name: 'PR & Outreach',
     accent: '#df5a12',
     image: '/assets/dept-pr.webp',
@@ -100,7 +100,7 @@ export const DEPARTMENTS = [
   },
   {
     id: 'graphics',
-    index: '4 of 5',
+    index: '4 of 6',
     name: 'Graphics',
     accent: '#23211f',
     image: '/assets/dept-graphics.webp',
@@ -133,7 +133,7 @@ export const DEPARTMENTS = [
   },
   {
     id: 'production',
-    index: '5 of 5',
+    index: '5 of 6',
     name: 'Production',
     accent: '#df5a12',
     image: '/assets/dept-production.webp',
@@ -161,6 +161,39 @@ export const DEPARTMENTS = [
         tag: 'Post & Sound',
         title: 'Raw Energy Preserved',
         body: 'Handheld cinematography, tight editing, audio mixing, and event reels made to hold up years later.',
+      },
+    ],
+  },
+  {
+    id: 'events',
+    index: '6 of 6',
+    name: 'Events',
+    accent: '#c84b0c',
+    image: '/assets/dept-events.webp',
+    imageAlt: 'Hand-inked anime illustration of a tech festival stage arena and organizer coordinating live spotlights for Events department',
+    tagline: 'Two-day quests, typing sprints, and packed arenas — every live moment is timed down to the minute.',
+    focusLine: 'Flagship Quests · Venue Ops · Competitions · Live Logistics',
+    sideStamp: 'TECHNOVATION EVENTS · ARENAS, FORMATS & LOGISTICS',
+    comicPanels: [
+      {
+        tag: 'About Us',
+        title: 'Floor Commanders',
+        body: 'The organizers, showcallers, and operations crew who turn raw ideas into high-energy hackathons, fests, and workshops.',
+      },
+      {
+        tag: 'What We Run',
+        title: 'Quests & Formats',
+        body: 'We architect competition rounds, rulesets, CyberQuest puzzles, Typobuzz heats, and Vertigo stage programming.',
+      },
+      {
+        tag: 'In The Club',
+        title: 'Zero-Gap Execution',
+        body: 'From venue setup and registration desks to judging flows and rapid troubleshooting, we keep every room moving smoothly.',
+      },
+      {
+        tag: 'Show Craft',
+        title: 'Pressure Into Pace',
+        body: 'Run sheets, backup contingencies, crowd energy, and stage timing engineered so builders focus purely on shipping.',
       },
     ],
   },
