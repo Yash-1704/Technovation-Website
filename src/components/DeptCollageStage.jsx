@@ -90,62 +90,6 @@ function DeptCollageStage({ dept, onOpenSpread }) {
   const propRef = useRef(null);
   const stampRef = useRef(null);
 
-  // Smooth multi-depth GPU pointer parallax (zero React re-renders)
-  useEffect(() => {
-    const board = boardRef.current;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!board || reduced || window.innerWidth <= 900) return undefined;
-
-    const bg = bgLayerRef.current;
-    const ticket = ticketRef.current;
-    const pol = polaroidRef.current;
-    const prop = propRef.current;
-    const stamp = stampRef.current;
-
-    const qBgX = bg ? gsap.quickTo(bg, 'x', { duration: 0.45, ease: 'power3.out' }) : null;
-    const qBgY = bg ? gsap.quickTo(bg, 'y', { duration: 0.45, ease: 'power3.out' }) : null;
-    const qTkX = ticket ? gsap.quickTo(ticket, 'x', { duration: 0.36, ease: 'power3.out' }) : null;
-    const qTkY = ticket ? gsap.quickTo(ticket, 'y', { duration: 0.36, ease: 'power3.out' }) : null;
-    const qPlX = pol ? gsap.quickTo(pol, 'x', { duration: 0.30, ease: 'power3.out' }) : null;
-    const qPlY = pol ? gsap.quickTo(pol, 'y', { duration: 0.30, ease: 'power3.out' }) : null;
-    const qPlRX = pol ? gsap.quickTo(pol, 'rotationX', { duration: 0.32, ease: 'power2.out' }) : null;
-    const qPlRY = pol ? gsap.quickTo(pol, 'rotationY', { duration: 0.32, ease: 'power2.out' }) : null;
-    const qPrX = prop ? gsap.quickTo(prop, 'x', { duration: 0.24, ease: 'power3.out' }) : null;
-    const qPrY = prop ? gsap.quickTo(prop, 'y', { duration: 0.24, ease: 'power3.out' }) : null;
-    const qStX = stamp ? gsap.quickTo(stamp, 'x', { duration: 0.28, ease: 'power3.out' }) : null;
-    const qStY = stamp ? gsap.quickTo(stamp, 'y', { duration: 0.28, ease: 'power3.out' }) : null;
-
-    if (pol) gsap.set(pol, { transformPerspective: 1100 });
-
-    const onMove = (e) => {
-      const r = board.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
-      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-      if (qBgX && qBgY) { qBgX(nx * 10); qBgY(ny * 8); }
-      if (qTkX && qTkY) { qTkX(nx * 18); qTkY(ny * 14); }
-      if (qPlX && qPlY) { qPlX(nx * 24); qPlY(ny * 18); }
-      if (qPlRX && qPlRY) { qPlRX(-ny * 6.5); qPlRY(nx * 8.5); }
-      if (qPrX && qPrY) { qPrX(nx * 34); qPrY(ny * 26); }
-      if (qStX && qStY) { qStX(nx * 28); qStY(ny * 22); }
-    };
-
-    const onLeave = () => {
-      [qBgX, qBgY, qTkX, qTkY, qPlX, qPlY, qPlRX, qPlRY, qPrX, qPrY, qStX, qStY].forEach((fn) => {
-        if (fn) fn(0);
-      });
-    };
-
-    board.addEventListener('pointermove', onMove, { passive: true });
-    board.addEventListener('pointerleave', onLeave, { passive: true });
-    return () => {
-      board.removeEventListener('pointermove', onMove);
-      board.removeEventListener('pointerleave', onLeave);
-    };
-  }, []);
-
   // Layered spring entrance whenever the active department changes
   useEffect(() => {
     const reduced =
@@ -190,25 +134,6 @@ function DeptCollageStage({ dept, onOpenSpread }) {
 
   return (
     <div className="dept-collage-board" ref={boardRef}>
-      {/* Background Calligraphic Orbital Wireframe & Sparks */}
-      <div className="dept-collage-bg" ref={bgLayerRef} aria-hidden="true">
-        <svg className="dept-orbit-svg" viewBox="0 0 640 560" fill="none">
-          <defs>
-            <linearGradient id="deptArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.45" />
-              <stop offset="50%" stopColor="#3b82f6" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#bfdbfe" stopOpacity="0.40" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="320" cy="280" rx="268" ry="188" transform="rotate(-14 320 280)" stroke="url(#deptArcGrad)" strokeWidth="1.2" />
-          <ellipse cx="320" cy="280" rx="212" ry="136" transform="rotate(18 320 280)" stroke="rgba(147,197,253,0.18)" strokeWidth="1" strokeDasharray="5 7" />
-          <path d="M58 430 C160 320, 290 480, 562 150" stroke="rgba(96,165,250,0.28)" strokeWidth="1.25" />
-          {/* 4-point editorial sparkles */}
-          <path d="M110 108 Q113 122 126 125 Q113 128 110 142 Q107 128 94 125 Q107 122 110 108 Z" fill="#bfdbfe" fillOpacity="0.72" />
-          <path d="M524 416 Q526 426 536 428 Q526 430 524 440 Q522 430 512 428 Q522 426 524 416 Z" fill="#60a5fa" fillOpacity="0.78" />
-        </svg>
-      </div>
-
       {/* Layered Secondary Translucent Ticket / Editorial Dispatch Card */}
       <aside className="dept-ticket-card" ref={ticketRef} aria-label={`${dept.name} division summary`}>
         <span className="dept-tape dept-tape--sm" aria-hidden="true" />
@@ -271,11 +196,46 @@ function DeptCollageStage({ dept, onOpenSpread }) {
         </button>
       </div>
 
+      {/* Minimal Light-Orange Curved Thread & Sparkle */}
+      <svg className="dept-thread-svg" viewBox="0 0 680 560" fill="none" aria-hidden="true">
+        <defs>
+          <filter id="deptThreadShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.48" />
+            <feDropShadow dx="0" dy="5" stdDeviation="3.5" floodColor="#fb923c" floodOpacity="0.22" />
+          </filter>
+        </defs>
+        <g filter="url(#deptThreadShadow)">
+          {/* Smooth outer arc connecting ticket -> stamp -> polaroid */}
+          <path
+            d="M148 302 C142 204, 178 134, 246 98 C292 74, 338 78, 368 88"
+            stroke="#fdba74"
+            strokeWidth="1.5"
+            strokeOpacity="0.82"
+            strokeLinecap="round"
+          />
+          {/* Subtle dashed inner echo */}
+          <path
+            d="M168 296 C168 214, 198 148, 254 114"
+            stroke="#fed7aa"
+            strokeWidth="1"
+            strokeOpacity="0.38"
+            strokeDasharray="4 6"
+            strokeLinecap="round"
+          />
+          {/* Minimal 4-point sparkle next to the small white card */}
+          <path
+            d="M150 118 Q152 130 164 132 Q152 134 150 146 Q148 134 136 132 Q148 130 150 118 Z"
+            fill="#fed7aa"
+            fillOpacity="0.78"
+          />
+        </g>
+      </svg>
+
       {/* Perforated Archival Stamp Tag (Top-Right Accent) */}
       <div className="dept-stamp-badge" ref={stampRef} aria-hidden="true">
         <span className="dept-stamp-ring" />
-        <span className="dept-stamp-label">DIV · {dept.num}</span>
-        <span className="dept-stamp-sub">{dept.prop.label}</span>
+        <span className="dept-stamp-label">UNIT // {dept.num}</span>
+        <span className="dept-stamp-sub">{dept.code}</span>
       </div>
 
       {/* Foreground Tactile 3D Chrome / Crystal / Halftone Prop */}

@@ -167,16 +167,16 @@ export default function DepartmentsSection() {
         <div className="dept-ambient-glow" aria-hidden="true" />
 
         <div className="dept-shell">
-          <div className="dept-split-grid">
-            {/* Left Column: Header + Laptop Optical Disc Bay + 6 Cassette Cartridges */}
-            <div className="dept-left-col">
-              <header className="dept-header">
-                <p className="dept-eyebrow">CORE DIVISIONS</p>
-                <h2 className="dept-heading">
-                  Our Departments<span className="dept-heading-dot">.</span>
-                </h2>
-              </header>
+          <header className="dept-header">
+            <p className="dept-eyebrow">CORE DIVISIONS</p>
+            <h2 className="dept-heading">
+              Our Departments<span className="dept-heading-dot">.</span>
+            </h2>
+          </header>
 
+          <div className="dept-split-grid">
+            {/* Left Column: Laptop Optical Disc Bay + 6 Cassette Cartridges */}
+            <div className="dept-left-col">
               <div className="dept-hardware-deck">
                 <DeptDiscDrive
                   dept={selectedDept}
