@@ -622,11 +622,6 @@ export default function TeamSection() {
                   <h3 className="team-archive-member-name">{activeMember.name}</h3>
                   <p className="team-archive-member-role">{activeMember.role}</p>
 
-                  <div className="team-archive-focus-plate">
-                    <span className="team-archive-focus-label">DOMAIN</span>
-                    <p className="team-archive-focus">{activeMember.focus}</p>
-                  </div>
-
                   <p className="team-archive-bio">{activeMember.bio}</p>
 
                   <div className="team-archive-meta-foot">

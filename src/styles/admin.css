@@ -414,7 +414,65 @@
   color: rgba(255, 255, 255, 0.62);
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
+  .admin-root {
+    padding: 20px 16px calc(36px + env(safe-area-inset-bottom));
+    gap: 20px;
+  }
+  .admin-root--gate {
+    justify-content: flex-start;
+    padding-top: 36px;
+  }
+  .admin-login-card,
+  .admin-panel {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .admin-title,
+  .admin-heading {
+    font-size: clamp(24px, 6.8vw, 28px);
+    line-height: 1.15;
+  }
+  .admin-sub,
+  .admin-panel-desc {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .admin-eyebrow,
+  .admin-field,
+  .admin-drop-meta,
+  .admin-row-meta,
+  .admin-badge-core,
+  .admin-error {
+    font-size: 12px;
+  }
+  .admin-field input,
+  .admin-field textarea,
+  .admin-photo-fields input {
+    font-size: 16px;
+    min-height: 48px;
+    padding: 12px;
+  }
+  .admin-field textarea {
+    min-height: 96px;
+  }
+  .admin-login-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .admin-login-actions .tv-pill,
+  .admin-form-submit .tv-pill {
+    width: 100%;
+    min-height: 48px;
+  }
+  .admin-tab,
+  .admin-mini-btn,
+  .admin-remove-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .admin-photo-grid,
   .admin-form-grid {
     grid-template-columns: 1fr;
   }

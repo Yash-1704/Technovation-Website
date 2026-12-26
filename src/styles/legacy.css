@@ -898,30 +898,42 @@
       }
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 768px) {
+      .leg-track {
+        margin-top: 0;
+        height: auto;
+        min-height: 0;
+      }
       .leg-section {
-        padding: 68px 16px max(24px, env(safe-area-inset-bottom));
+        position: relative;
+        height: auto;
+        min-height: 0;
+        padding: 36px var(--site-gutter, 16px) 36px;
+        overflow: hidden;
       }
       .leg-eyebrow {
-        font-size: 10px;
+        font-size: 12px;
       }
       .leg-heading {
-        font-size: clamp(28px, 8vw, 38px);
+        font-size: clamp(24px, 6.8vw, 28px);
+        line-height: 1.15;
       }
       .leg-deck-clip {
-        padding: 8px 10px 42px;
-        margin: -8px -10px -42px;
+        padding: 8px 6px 24px;
+        margin: -8px -6px -24px;
       }
       .leg-deck {
-        height: clamp(430px, 62vh, 520px);
+        height: clamp(420px, 60vh, 520px);
       }
       .leg-era-card {
         padding: 0;
         border-radius: 16px;
       }
       .leg-side-arrow {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
       }
       .leg-side-arrow svg {
         width: 18px;
@@ -932,17 +944,31 @@
         flex-wrap: wrap;
         align-items: flex-end;
         gap: 10px 14px;
-        padding: 36px 14px 14px;
+        padding: 36px 16px 16px;
+      }
+      .leg-lower-wing,
+      .leg-lower-count {
+        font-size: 12px;
       }
       .leg-lower-title {
-        font-size: clamp(19px, 5vw, 24px);
+        font-size: clamp(20px, 5.2vw, 24px);
       }
       .leg-lower-desc {
-        font-size: 12.5px;
-        line-height: 1.44;
+        font-size: 15px;
+        line-height: 1.5;
       }
+      .leg-stage-sound,
       .leg-sound-btn {
-        width: 100%;
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 12.5px;
+      }
+      .leg-scroll-down {
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+      .leg-scroll-label {
+        font-size: 12px;
       }
     }
 

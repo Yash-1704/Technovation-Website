@@ -582,11 +582,15 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function updateHeaderScrollState() {
     if (!siteHeaderEl) return;
     const isBelowHero = currentExitT > 0.08 && currentProgress >= 0.96;
+    const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
     const y = window.scrollY;
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
+    } else if (isMobileViewport) {
+      suppressHeaderNav = false;
+      siteHeaderEl.classList.remove('is-hidden');
     } else if (!isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
@@ -604,10 +608,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       siteHeaderEl.classList.remove('is-hidden');
       lastHeaderScrollY = y;
     }
-    document.body.classList.toggle(
-      'is-header-active',
-      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden')
-    );
+    const isHeaderActive =
+      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden');
+    document.body.classList.toggle('is-header-active', isHeaderActive);
+    const mobileTabBar = document.getElementById('mobileTabBar');
+    if (mobileTabBar) {
+      mobileTabBar.classList.toggle('is-visible', isHeaderActive);
+    }
   }
 
   window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
@@ -868,8 +875,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cancelAutoUnzip();
     unzipAutoArmed = false;
     heroBypassDwell = true;
-    suppressHeaderNav = hideNavOnArrival;
-    if (hideNavOnArrival && siteHeaderEl) {
+    const keepNavVisible = window.innerWidth <= 768;
+    suppressHeaderNav = keepNavVisible ? false : hideNavOnArrival;
+    if (!keepNavVisible && hideNavOnArrival && siteHeaderEl) {
       siteHeaderEl.classList.add('is-hidden');
       document.body.classList.remove('is-header-active');
     }
@@ -909,6 +917,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getAboutTargetY() {
     const aboutTrack = document.getElementById('aboutTrack');
     const aboutEl = document.getElementById('aboutSection');
+    if (window.innerWidth <= 768 && aboutEl) {
+      return Math.max(0, Math.round(aboutEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (aboutTrack) {
       return Math.round(aboutTrack.offsetTop + window.innerHeight * 0.14);
     }
@@ -926,6 +937,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getDeptTargetY() {
     const deptTrack = document.getElementById('deptTrack');
     const deptEl = document.getElementById('departmentsSection');
+    if (window.innerWidth <= 768 && deptEl) {
+      return Math.max(0, Math.round(deptEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (deptTrack) {
       return Math.round(deptTrack.offsetTop + window.innerHeight * 0.72);
     }
@@ -935,6 +949,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getProjTargetY() {
     const projTrack = document.getElementById('projectsTrack');
     const projEl = document.getElementById('projectsSection');
+    if (window.innerWidth <= 768 && projEl) {
+      return Math.max(0, Math.round(projEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (projTrack) {
       return Math.round(projTrack.offsetTop + window.innerHeight * 0.18);
     }
@@ -960,6 +977,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getLegacyTargetY() {
     const legTrack = document.getElementById('legacyTrack');
     const legEl = document.getElementById('legacySection');
+    if (window.innerWidth <= 768 && legEl) {
+      return Math.max(0, Math.round(legEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (legTrack) {
       return Math.round(legTrack.offsetTop + window.innerHeight * 0.18);
     }
@@ -981,8 +1001,23 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
       const teamEl = document.getElementById('teamSection');
       if (teamEl) {
-        scrollToTarget(teamEl, true, true);
+        const teamTarget =
+          window.innerWidth <= 768
+            ? Math.max(0, Math.round(teamEl.getBoundingClientRect().top + window.scrollY - 62))
+            : teamEl;
+        scrollToTarget(teamTarget, true, true);
         history.replaceState(null, '', '#teamSection');
+      }
+    });
+  });
+
+  document.querySelectorAll('a[href="#footerContact"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const contactEl = document.getElementById('footerContact');
+      if (contactEl) {
+        e.preventDefault();
+        scrollToTarget(Math.max(0, Math.round(contactEl.getBoundingClientRect().top + window.scrollY - 68)), true, false);
+        history.replaceState(null, '', '#footerContact');
       }
     });
   });
@@ -998,7 +1033,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const teamObserverEl = document.getElementById('teamSection');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reducedMotion) {
+  const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
+  if (useDesktopStickyScroll) {
     const aboutShell = aboutObserverEl ? aboutObserverEl.querySelector('.about-shell') : null;
     const aboutCrest = aboutObserverEl ? aboutObserverEl.querySelector('.about-crest-stage') : null;
     const aboutCopy = aboutObserverEl ? aboutObserverEl.querySelector('.about-copy-stage') : null;

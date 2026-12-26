@@ -335,7 +335,8 @@
     }
 
     @media (max-width: 768px) {
-      .hud { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+      .hud { top: max(7px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 56; }
+      .scroll-cue { min-height: 44px; }
       .stage-warmth::after { mix-blend-mode: normal; opacity: var(--studio-grain-opacity-low); }
       .bg-ship,
       .bg-doodle,
