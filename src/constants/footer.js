@@ -1,17 +1,15 @@
 /**
- * Footer configuration — TECHNOVATION — The Networking Club (ABESEC).
- *
- * TODO: Replace placeholder '#' URLs below with official club form/page URLs when ready.
+ * Footer configuration — Technovation — The Networking Club.
  */
 
 export const FOOTER_BRAND = {
-  name: 'TECHNOVATION',
-  club: 'The Networking Club • ABESEC',
-  bio: "TECHNOVATION is ABES Engineering College's networking club—bringing together coders, designers, storytellers, and builders through hands-on sprints, peer reviews, and flagship events.",
+  name: 'Technovation',
+  club: 'The Networking Club',
+  bio: 'Engineers, designers, writers, and organizers building real hardware, live software, and open student showcases.',
   taglines: ['Learn.', 'Build.', 'Innovate.', 'Lead.'],
-  shelfHeading: 'Where Curiosity Meets \n Community',
+  shelfHeading: 'Where Curiosity Meets Community',
   shelfCopy:
-    'A student-run networking and tech community where builders turn late-night ideas into shipped projects, peer mockups, and real connections. Pull up to our workshops, meet the crew, or jump into our socials below.',
+    'Behind every workshop, buildathon, and packed room is a crew of students learning side by side.',
 };
 
 export const FOOTER_SOCIALS = [
@@ -30,9 +28,9 @@ export const FOOTER_SOCIALS = [
 ];
 
 /**
- * Upper tucked Polaroid shelf items (7 campus photos),
+ * Upper tucked Polaroid shelf items (7 photos),
  * with explicit rendered heights and restOffsets so the visible heights
- * above the seam follow the exact dramatic UP / DOWN wave from the video.
+ * above the seam follow a balanced wave.
  */
 export const FOOTER_SHELF_ITEMS = [
   {
@@ -44,7 +42,7 @@ export const FOOTER_SHELF_ITEMS = [
     tilt: -2.4,
     widthPx: 186,
     heightPx: 222,
-    restOffset: 0, // ~212px visible (TALL UP)
+    restOffset: 0,
     z: 6,
     objectPosition: 'center 46%',
   },
@@ -52,12 +50,12 @@ export const FOOTER_SHELF_ITEMS = [
     id: 'campus-linkedin-poster',
     type: 'photo',
     src: '/assets/footer/linkedin-101-poster.webp',
-    alt: 'LinkedIn 101 workshop poster by Technovation — The Networking Club at ABES Engineering College',
+    alt: 'LinkedIn 101 workshop poster by Technovation — The Networking Club',
     caption: 'LinkedIn 101',
     tilt: -5.8,
     widthPx: 180,
     heightPx: 214,
-    restOffset: 84, // ~120px visible (DEEP DOWN)
+    restOffset: 84,
     z: 3,
     objectPosition: 'center top',
   },
@@ -65,12 +63,12 @@ export const FOOTER_SHELF_ITEMS = [
     id: 'campus-linkedin-stage',
     type: 'photo',
     src: '/assets/footer/linkedin-stage.jpg',
-    alt: 'Phone displaying the Technovation ABESEC LinkedIn page during an auditorium session',
+    alt: 'Phone displaying the Technovation LinkedIn page during an auditorium session',
     caption: 'Live Session',
     tilt: 1.8,
     widthPx: 214,
     heightPx: 196,
-    restOffset: 14, // ~172px visible (MID-HIGH)
+    restOffset: 14,
     z: 5,
     objectPosition: 'center 85%',
   },
@@ -83,7 +81,7 @@ export const FOOTER_SHELF_ITEMS = [
     tilt: -4.2,
     widthPx: 196,
     heightPx: 194,
-    restOffset: 76, // ~108px visible (DEEP DOWN)
+    restOffset: 76,
     z: 4,
     objectPosition: 'center 55%',
   },
@@ -91,12 +89,12 @@ export const FOOTER_SHELF_ITEMS = [
     id: 'campus-coderlands-team',
     type: 'photo',
     src: '/assets/footer/coderlands-team.jpg',
-    alt: 'Technovation team group photo on stage during Coderlands in ABES auditorium',
+    alt: 'Technovation team group photo on stage during Coderlands',
     caption: 'Coderlands',
     tilt: -2.6,
     widthPx: 236,
     heightPx: 204,
-    restOffset: 0, // ~194px visible (TALL UP)
+    restOffset: 0,
     z: 7,
     objectPosition: 'center 42%',
   },
@@ -109,7 +107,7 @@ export const FOOTER_SHELF_ITEMS = [
     tilt: 4.4,
     widthPx: 184,
     heightPx: 196,
-    restOffset: 72, // ~114px visible (DEEP DOWN)
+    restOffset: 72,
     z: 4,
     objectPosition: 'center 62%',
   },
@@ -122,7 +120,7 @@ export const FOOTER_SHELF_ITEMS = [
     tilt: -3.2,
     widthPx: 224,
     heightPx: 192,
-    restOffset: 10, // ~172px visible (MID-HIGH)
+    restOffset: 10,
     z: 6,
     objectPosition: 'center 52%',
   },
@@ -131,29 +129,29 @@ export const FOOTER_SHELF_ITEMS = [
 export const FOOTER_COLUMNS = [
   {
     id: 'ft-explore',
-    title: 'EXPLORE',
+    title: 'Explore',
     links: [
-      { label: 'About Technovation', href: '#mainSite' },
-      { label: 'Core Team', href: '#teamSection' },
-      { label: 'Join the Club', href: '#departmentsSection' },
-      { label: 'Past Recaps & Gallery', href: '#legacySection' },
-      { label: 'Code of Conduct', href: '#code-of-conduct', isPlaceholder: true }, // TODO: Link club Code of Conduct
+      { label: 'Home', href: '#mainSite' },
+      { label: 'Departments', href: '#departmentsSection' },
+      { label: 'Projects', href: '#projectsSection' },
+      { label: 'Our Legacy', href: '#legacySection' },
+      { label: 'Meet the Team', href: '#teamSection' },
     ],
   },
   {
-    id: 'ft-events',
-    title: 'EVENTS & TRACKS',
+    id: 'ft-builds',
+    title: 'Projects & Series',
     links: [
-      { label: 'Flagship Events', href: '#eventsSection' },
-      { label: 'Workshops & Bootcamps', href: '#eventsSection' },
-      { label: 'Hackathons & Sprints', href: '#eventsSection' },
-      { label: 'Project Showcase', href: '#projectsSection' },
-      { label: 'Speaker Sessions', href: '#legacySection' },
+      { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
+      { label: 'Autonomous Rover Mk-II', href: '#projectsSection' },
+      { label: 'NetPulse Lab Hub', href: '#projectsSection' },
+      { label: 'Vision-Eye PCB Inspector', href: '#projectsSection' },
+      { label: 'Legacy Archive Reels', href: '#legacySection' },
     ],
   },
   {
     id: 'ft-connect',
-    title: 'CONNECT',
+    title: 'Connect',
     links: [
       {
         label: 'Instagram',
@@ -165,23 +163,21 @@ export const FOOTER_COLUMNS = [
         href: 'https://www.linkedin.com/company/the-networking-club-abesec/',
         external: true,
       },
-      { label: 'Collaborate With Us', href: '#collaborate', isPlaceholder: true }, // TODO: Link collab form
-      { label: 'Pitch an Idea', href: '#pitch-idea', isPlaceholder: true }, // TODO: Link idea pitch form
-      { label: 'Sponsor a Session', href: '#sponsor-session', isPlaceholder: true }, // TODO: Link sponsorship deck/form
+      { label: 'Send an Email', href: 'mailto:technovation@abes.ac.in' },
     ],
   },
 ];
 
 export const FOOTER_CONTACT = {
-  campusBaseLabel: 'Campus Base',
-  campusBase: 'ABES Engineering College, 19th KM Stone, NH-09, Ghaziabad (UP), PIN - 201009',
-  socialsLabel: 'Socials',
-  collabLabel: 'Contact / Collab',
+  campusBaseLabel: 'Base',
+  campusBase: '19th KM Stone, NH-09, Ghaziabad (UP), 201009',
+  socialsLabel: 'Channels',
+  collabLabel: 'Email',
   collabDisplay: 'technovation@abes.ac.in',
-  collabHref: 'mailto:technovation@abes.ac.in', // TODO: Confirm official club collab email
+  collabHref: 'mailto:technovation@abes.ac.in',
 };
 
 export const FOOTER_COPYRIGHT = {
-  prefix: 'Copyright',
-  statement: 'All Rights Reserved. TECHNOVATION — The Networking Club, ABESEC',
+  prefix: 'Technovation',
+  statement: 'The Networking Club',
 };
