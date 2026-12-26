@@ -406,7 +406,7 @@ export default function LegacySection() {
             <div className="leg-head-vertical">
               <p className="leg-eyebrow">CLUB ARCHIVE</p>
               <h2 className="leg-heading">
-                Our Legacy<span className="leg-heading-dot">.</span>
+                Our Legacy
               </h2>
             </div>
           </header>
