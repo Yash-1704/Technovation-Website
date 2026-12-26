@@ -27,14 +27,15 @@ function waitCriticalHeroImage() {
  * exceeds the grace window (`180ms` on `/`, `80ms` on `/admin`), so fast
  * cached visits render directly with zero unnecessary loading interruption.
  */
-export function startBootLoader({ isAdmin = false } = {}) {
+export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {}) {
   if (typeof document === 'undefined') return;
   const root = getLoaderEl();
   if (!root) return;
 
-  const token = showDataLoader(isAdmin ? 80 : 180);
+  // For deep-scrolled reloads or /admin route hydration, cover immediately so unsettled layouts never bleed through
+  const token = showDataLoader(isAdmin || hasScrollBoot ? 0 : 180);
 
-  if (isAdmin) {
+  if (isAdmin || hasScrollBoot) {
     window.__tvFinishRouteBoot = () => {
       hideDataLoader(token);
       delete window.__tvFinishRouteBoot;

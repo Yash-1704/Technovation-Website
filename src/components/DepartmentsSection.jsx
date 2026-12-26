@@ -29,8 +29,21 @@ export default function DepartmentsSection() {
   }, []);
 
   const openDepartment = useCallback((idx, triggerEl) => {
+    const safeIdx = ((idx % DEPARTMENTS.length) + DEPARTMENTS.length) % DEPARTMENTS.length;
     openerRef.current = triggerEl || document.activeElement;
-    setActiveIndex(idx);
+    manualLockUntilRef.current = Date.now() + 2600;
+    setSelectedIdx(safeIdx);
+    setActiveIndex(safeIdx);
+  }, []);
+
+  const stepDepartment = useCallback((delta) => {
+    setActiveIndex((prev) => {
+      const base = prev === null ? 0 : prev;
+      const next = (base + delta + DEPARTMENTS.length) % DEPARTMENTS.length;
+      manualLockUntilRef.current = Date.now() + 2600;
+      setSelectedIdx(next);
+      return next;
+    });
   }, []);
 
   const closeDepartment = useCallback(() => {
@@ -115,9 +128,9 @@ export default function DepartmentsSection() {
       if (e.key === 'Escape') {
         closeDepartment();
       } else if (e.key === 'ArrowRight') {
-        setActiveIndex((prev) => (prev === null ? 0 : (prev + 1) % DEPARTMENTS.length));
+        stepDepartment(1);
       } else if (e.key === 'ArrowLeft') {
-        setActiveIndex((prev) => (prev === null ? 0 : (prev - 1 + DEPARTMENTS.length) % DEPARTMENTS.length));
+        stepDepartment(-1);
       }
     };
 
@@ -126,7 +139,7 @@ export default function DepartmentsSection() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeIndex, closeDepartment]);
+  }, [activeIndex, closeDepartment, stepDepartment]);
 
   const handleGoToTeam = (e) => {
     e.preventDefault();
@@ -229,7 +242,7 @@ export default function DepartmentsSection() {
                   type="button"
                   className="tv-pill tv-pill--peach tv-pill--icon"
                   aria-label="Previous department"
-                  onClick={() => setActiveIndex((prev) => (prev - 1 + DEPARTMENTS.length) % DEPARTMENTS.length)}
+                  onClick={() => stepDepartment(-1)}
                 >
                   <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M19 12H5M11 18l-6-6 6-6" />
@@ -240,7 +253,7 @@ export default function DepartmentsSection() {
                   type="button"
                   className="tv-pill tv-pill--peach tv-pill--icon"
                   aria-label="Next department"
-                  onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
+                  onClick={() => stepDepartment(1)}
                 >
                   <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />

@@ -260,7 +260,7 @@ function AboutSection() {
 
               <img
                 src="/assets/technovation-crest.png"
-                alt="Technovation Networking Club ABES emblem"
+                alt="Technovation — The Networking Club emblem"
                 className="about-crest-img"
                 loading="lazy"
                 decoding="async"

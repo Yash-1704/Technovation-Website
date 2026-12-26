@@ -535,7 +535,6 @@ export default function LegacySection() {
                     <span className="leg-counter-slash" aria-hidden="true" />
                     <span className="leg-counter-total">
                       <strong>{totalNum}</strong>
-                      <span>SLIDES</span>
                     </span>
                   </div>
                 );
