@@ -1,19 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import ArcReactor from './hero/ArcReactor';
-import DomainArtifactDeck, { HERO_DOMAINS } from './hero/DomainArtifactDeck';
 import FuturisticWorldCanvas from './hero/FuturisticWorldCanvas';
 import KineticOrbitalRig from './hero/KineticOrbitalRig';
 import PaperPlaneSvg from './PaperPlaneSvg';
 
+const HERO_DOMAINS = [
+  { id: 'networking', freq: '2.48 GHz', code: 'ROUTING & MESH' },
+  { id: 'cyber', freq: '5.12 GHz', code: 'CLOUD & DEFENSE' },
+  { id: 'systems', freq: '9.64 GHz', code: 'HARDWARE & AI' },
+];
+
 export default function HeroSection() {
   const [activeDomain, setActiveDomain] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [manualTick, setManualTick] = useState(0);
   const currentDomain = HERO_DOMAINS[activeDomain] || HERO_DOMAINS[0];
 
   useEffect(() => {
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || isPaused) return undefined;
+    if (reducedMotion) return undefined;
 
     const timer = window.setInterval(() => {
       const mainSite = document.getElementById('mainSite');
@@ -23,11 +26,6 @@ export default function HeroSection() {
     }, 4500);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, manualTick]);
-
-  const handleSelectDomain = useCallback((idx) => {
-    setActiveDomain(idx);
-    setManualTick((prev) => prev + 1);
   }, []);
 
   return (
@@ -68,12 +66,6 @@ export default function HeroSection() {
                   <span>EST. 2019</span>
                 </p>
               </div>
-
-              <DomainArtifactDeck
-                activeIndex={activeDomain}
-                onSelectDomain={handleSelectDomain}
-                onPauseChange={setIsPaused}
-              />
             </div>
           </div>
 

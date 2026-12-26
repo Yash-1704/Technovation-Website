@@ -92,22 +92,22 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
           className="tv-rig-torus"
           style={{ transform: `rotate(${ringShift}deg)` }}
         >
-          <circle cx="720" cy="430" r="326" fill="url(#torusObsidianRing)" />
+          <circle cx="720" cy="450" r="326" fill="url(#torusObsidianRing)" />
           <path
-            d="M 442 292 A 312 312 0 0 1 992 276"
+            d="M 442 312 A 312 312 0 0 1 992 296"
             stroke="url(#torusSpecularArc)"
             strokeWidth="2.4"
             strokeLinecap="round"
           />
           <path
-            d="M 984 584 A 312 312 0 0 1 464 596"
+            d="M 984 604 A 312 312 0 0 1 464 616"
             stroke="url(#torusCounterArc)"
             strokeWidth="1.8"
             strokeLinecap="round"
           />
           <circle
             cx="720"
-            cy="430"
+            cy="450"
             r="268"
             stroke="rgba(255, 255, 255, 0.08)"
             strokeWidth="1"
@@ -161,8 +161,8 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             rx="540"
             ry="198"
             transform="rotate(11 720 450)"
-            stroke="rgba(255, 255, 255, 0.11)"
-            strokeWidth="0.9"
+            stroke="rgba(96, 165, 250, 0.28)"
+            strokeWidth="0.95"
             strokeDasharray="4 8"
           />
         </g>
@@ -185,7 +185,7 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
               cx={1180 + dx}
               cy={116}
               r="14"
-              stroke="rgba(255,154,69,0.58)"
+              stroke="rgba(96,165,250,0.52)"
               strokeWidth="0.75"
             />
           ))}
@@ -215,7 +215,7 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             <g key={c.id} className="tv-rig-corner">
               <line x1={c.x - 7} y1={c.y} x2={c.x + 7} y2={c.y} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
               <line x1={c.x} y1={c.y - 7} x2={c.x} y2={c.y + 7} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
-              <circle cx={c.x} cy={c.y} r="10.5" stroke="rgba(232, 96, 46, 0.3)" strokeWidth="0.75" />
+              <circle cx={c.x} cy={c.y} r="10.5" stroke={c.id === 'tr' || c.id === 'bl' ? 'rgba(96, 165, 250, 0.42)' : 'rgba(232, 96, 46, 0.34)'} strokeWidth="0.75" />
               <text
                 x={textX}
                 y={c.y + 3.5}

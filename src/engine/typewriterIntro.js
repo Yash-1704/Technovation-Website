@@ -71,14 +71,158 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
 
+  // Unified 3D Product-Launch Arc Reactor Hero refs
+  const rhStage = document.getElementById('reactorHeroStage');
+  const rhCanvasWrap = document.getElementById('reactor3DCanvas');
+  const rhAmbientWash = document.getElementById('rhAmbientWash');
+  const rhBlastRays = document.getElementById('rhBlastRays');
+  const rhBlastRing = document.getElementById('rhBlastRing');
+  const rhFlash = document.getElementById('rhFlash');
+  const rhBeamFan = document.getElementById('rhBeamFan');
+  const rhBeamTop = document.getElementById('rhBeamTop');
+  const rhBeamBot = document.getElementById('rhBeamBot');
+  const rhWave1 = document.getElementById('rhWave1');
+  const rhWave2 = document.getElementById('rhWave2');
+  const rhWave3 = document.getElementById('rhWave3');
+  const rhAmbientPulse1 = document.getElementById('rhAmbientPulse1');
+  const rhAmbientPulse2 = document.getElementById('rhAmbientPulse2');
+  const rhCopyInner = rhStage ? rhStage.querySelector('.rh-copy-inner') : null;
+  const rhHoloGuide = document.getElementById('rhHoloGuide');
+  const rhStandbyMeta = document.getElementById('rhStandbyMeta');
+  const rhPowerReadout = document.getElementById('rhPowerReadout');
+  if (rhStage) {
+    document.body.classList.add('has-reactor-hero');
+  }
+  let reactor3D = null;
+  let lastReactorP = 0;
+  let lastBeamReveal = 0;
+  let rhAnchors = { cx: window.innerWidth * 0.28, cy: window.innerHeight * 0.5, topX: window.innerWidth * 0.34, topY: window.innerHeight * 0.3, botX: window.innerWidth * 0.34, botY: window.innerHeight * 0.7, isMobile: window.innerWidth <= 900, width: window.innerWidth, height: window.innerHeight };
+
+  function updateSeismicBeamSvg(a, p) {
+    if (!rhStage) return;
+    rhStage.style.setProperty('--rh-cx', `${a.cx.toFixed(1)}px`);
+    rhStage.style.setProperty('--rh-cy', `${a.cy.toFixed(1)}px`);
+    if (rhAmbientPulse1) {
+      rhAmbientPulse1.setAttribute('cx', a.cx.toFixed(1));
+      rhAmbientPulse1.setAttribute('cy', a.cy.toFixed(1));
+    }
+    if (rhAmbientPulse2) {
+      rhAmbientPulse2.setAttribute('cx', a.cx.toFixed(1));
+      rhAmbientPulse2.setAttribute('cy', a.cy.toFixed(1));
+    }
+
+    const coneT = easeOutCubic(clamp((p - 0.50) / 0.18, 0, 1));
+    const fanOp = coneT > 0.005 ? clamp(coneT * 0.96, 0, 1) : 0;
+    const w = a.width || window.innerWidth;
+    const h = a.height || window.innerHeight;
+
+    if (a.isMobile) {
+      // Vertical top -> bottom projection cone for phones/tablets
+      const reachY = a.topY + (h - a.topY + 40) * coneT;
+      const spreadX = Math.max(w * 0.58, 220) * coneT;
+      const farLeft = a.cx - spreadX;
+      const farRight = a.cx + spreadX;
+      if (rhBeamFan) {
+        rhBeamFan.setAttribute('fill', 'url(#rhBeamFillMob)');
+        rhBeamFan.setAttribute('points', `${a.topX.toFixed(1)},${a.topY.toFixed(1)} ${a.botX.toFixed(1)},${a.botY.toFixed(1)} ${farRight.toFixed(1)},${reachY.toFixed(1)} ${farLeft.toFixed(1)},${reachY.toFixed(1)}`);
+        rhBeamFan.setAttribute('opacity', (fanOp * 0.85).toFixed(3));
+      }
+      if (rhBeamTop) {
+        rhBeamTop.setAttribute('x1', a.topX.toFixed(1));
+        rhBeamTop.setAttribute('y1', a.topY.toFixed(1));
+        rhBeamTop.setAttribute('x2', farLeft.toFixed(1));
+        rhBeamTop.setAttribute('y2', reachY.toFixed(1));
+        rhBeamTop.setAttribute('opacity', fanOp.toFixed(3));
+      }
+      if (rhBeamBot) {
+        rhBeamBot.setAttribute('x1', a.botX.toFixed(1));
+        rhBeamBot.setAttribute('y1', a.botY.toFixed(1));
+        rhBeamBot.setAttribute('x2', farRight.toFixed(1));
+        rhBeamBot.setAttribute('y2', reachY.toFixed(1));
+        rhBeamBot.setAttribute('opacity', fanOp.toFixed(3));
+      }
+      [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
+        if (!el) return;
+        const wt = clamp((p - (0.48 + i * 0.036)) / 0.20, 0, 1);
+        const we = easeOutCubic(wt);
+        const wy = a.cy + we * (h - a.cy + 20);
+        const hw = 48 + we * (w * 0.58);
+        el.setAttribute('d', `M ${(a.cx - hw).toFixed(1)} ${(wy - 14).toFixed(1)} Q ${a.cx.toFixed(1)} ${(wy + 28).toFixed(1)} ${(a.cx + hw).toFixed(1)} ${(wy - 14).toFixed(1)}`);
+        el.setAttribute('stroke-width', (5.0 - i * 1.1).toFixed(1));
+        el.setAttribute('opacity', (wt > 0 && wt < 1 ? (1 - we) * 1.0 : 0).toFixed(3));
+      });
+      return;
+    }
+
+    // Desktop left -> right diverging projection cone matching user sketch!
+    const reachX = a.topX + (w - a.topX + 80) * coneT;
+    const farTopY = a.topY - Math.max(h * 0.34, 210) * coneT;
+    const farBotY = a.botY + Math.max(h * 0.34, 210) * coneT;
+    if (rhBeamFan) {
+      rhBeamFan.setAttribute('fill', 'url(#rhBeamFill)');
+      rhBeamFan.setAttribute('points', `${a.topX.toFixed(1)},${a.topY.toFixed(1)} ${reachX.toFixed(1)},${farTopY.toFixed(1)} ${reachX.toFixed(1)},${farBotY.toFixed(1)} ${a.botX.toFixed(1)},${a.botY.toFixed(1)}`);
+      rhBeamFan.setAttribute('opacity', fanOp.toFixed(3));
+    }
+    if (rhBeamTop) {
+      rhBeamTop.setAttribute('x1', a.topX.toFixed(1));
+      rhBeamTop.setAttribute('y1', a.topY.toFixed(1));
+      rhBeamTop.setAttribute('x2', reachX.toFixed(1));
+      rhBeamTop.setAttribute('y2', farTopY.toFixed(1));
+      rhBeamTop.setAttribute('opacity', fanOp.toFixed(3));
+    }
+    if (rhBeamBot) {
+      rhBeamBot.setAttribute('x1', a.botX.toFixed(1));
+      rhBeamBot.setAttribute('y1', a.botY.toFixed(1));
+      rhBeamBot.setAttribute('x2', reachX.toFixed(1));
+      rhBeamBot.setAttribute('y2', farBotY.toFixed(1));
+      rhBeamBot.setAttribute('opacity', fanOp.toFixed(3));
+    }
+    // Thick aggressive sweeping curved seismic wavefront arcs riding inside the projection cone
+    [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
+      if (!el) return;
+      const wt = clamp((p - (0.48 + i * 0.036)) / 0.20, 0, 1);
+      const we = easeOutCubic(wt);
+      const wx = a.cx + 32 + we * (w - a.cx);
+      const hh = 82 + we * (h * 0.48);
+      const bulge = 32 + we * 98;
+      el.setAttribute('d', `M ${(wx - bulge * 0.28).toFixed(1)} ${(a.cy - hh).toFixed(1)} Q ${(wx + bulge).toFixed(1)} ${a.cy.toFixed(1)} ${(wx - bulge * 0.28).toFixed(1)} ${(a.cy + hh).toFixed(1)}`);
+      el.setAttribute('stroke-width', (5.4 - i * 1.3).toFixed(1));
+      el.setAttribute('opacity', (wt > 0 && wt < 1 ? (1 - we) * 1.0 : 0).toFixed(3));
+    });
+  }
+
+  if (rhStage && rhCanvasWrap) {
+    import('./arcReactor3D')
+      .then(({ initArcReactor3D }) => {
+        reactor3D = initArcReactor3D(rhCanvasWrap, {
+          onAnchors: (a) => {
+            rhAnchors = a;
+            updateSeismicBeamSvg(a, lastReactorP);
+          },
+          onReady: () => {
+            rhStage.classList.add('has-webgl');
+          },
+        });
+        if (reactor3D) {
+          reactor3D.update({ p: lastReactorP, active: currentExitT < 0.92 });
+        }
+      })
+      .catch(() => {});
+
+    window.addEventListener('pointermove', (e) => {
+      if (!reactor3D || currentExitT >= 0.92) return;
+      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      reactor3D.update({ pointerX: nx, pointerY: ny });
+    }, { passive: true });
+  }
+
   // Scroll-driven Arc Reactor home stage refs
   const hrStage = document.getElementById('homeReactorStage');
   const hrAssembly = document.getElementById('hrAssembly');
   const hrCoreWrap = document.getElementById('hrCoreWrap');
   const hrRipples = hrStage ? hrStage.querySelector('.hr-ripples') : null;
   const hrBezelRing = document.getElementById('hrBezelRing');
-  const hrCoils = document.getElementById('hrCoils');
-  const hrAperture = document.getElementById('hrAperture');
   const hrBloomCircle = document.getElementById('hrBloomCircle');
   const hrPlasma = document.getElementById('hrPlasma');
   const hrCoilGlows = hrStage ? hrStage.querySelectorAll('.hr-coil-glow') : [];
@@ -89,6 +233,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const hrRipple2 = document.getElementById('hrRipple2');
   const hrRipple3 = document.getElementById('hrRipple3');
   const hrFlash = document.getElementById('hrFlash');
+  const hrRays = document.getElementById('hrRays');
+  const hrCherenkovRing = document.getElementById('hrCherenkovRing');
+  const hrChamberWash = document.getElementById('hrChamberWash');
   const hrBlueprintBg = document.getElementById('hrBlueprintBg');
   const hrConsole = document.getElementById('hrConsole');
   const hrConduit = document.getElementById('hrConduit');
@@ -97,6 +244,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const hrSegs = hrStage ? Array.from(hrStage.querySelectorAll('.hr-seg')) : [];
   let lastLitSegs = -1;
   const tvReactorO = document.getElementById('tvReactorO');
+  if (hrStage && mainSiteEl) {
+    mainSiteEl.classList.add('has-home-reactor');
+  }
 
   // Measure #tvReactorO's exact resting (cx, cy, svgWidth) so the home reactor sits ALREADY aligned
   // and shrinks straight in place on the sonic boom instead of moving up!
@@ -138,6 +288,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (hrFlash) {
         hrFlash.style.setProperty('--hr-cx', `${cx.toFixed(1)}px`);
         hrFlash.style.setProperty('--hr-cy', `${cy.toFixed(1)}px`);
+      }
+      if (hrChamberWash) {
+        hrChamberWash.style.setProperty('--hr-cx', `${cx.toFixed(1)}px`);
+        hrChamberWash.style.setProperty('--hr-cy', `${cy.toFixed(1)}px`);
       }
     }
   }
@@ -234,19 +388,24 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   }
 
-  scrollCue.addEventListener('click', () => {
-    const targetY = Math.round((track.offsetHeight - window.innerHeight) * 0.36 * DIVE_START_P);
-    if (lenis) {
-      lenis.scrollTo(targetY, { duration: 1.15 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    }
-  });
+  if (scrollCue) {
+    scrollCue.addEventListener('click', () => {
+      const targetRatio = rhStage ? 0.68 : 0.36 * DIVE_START_P;
+      const targetY = Math.round((track.offsetHeight - window.innerHeight) * targetRatio);
+      if (lenis) {
+        lenis.scrollTo(targetY, { duration: 1.25 });
+      } else {
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+    });
+  }
 
-  soundToggle.addEventListener('click', () => {
-    const next = audio.setEnabled(!audio.isEnabled());
-    soundToggle.setAttribute('aria-pressed', String(next));
-  });
+  if (soundToggle) {
+    soundToggle.addEventListener('click', () => {
+      const next = audio.setEnabled(!audio.isEnabled());
+      soundToggle.setAttribute('aria-pressed', String(next));
+    });
+  }
 
   let manualPaperOffset = 0;
   let userTypedText = null;
@@ -276,7 +435,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (hrStage) return;
+    if (hrStage || rhStage) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
 
@@ -337,7 +496,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     currentProgress = p;
 
     const showCue = p <= 0.025;
-    if (showCue !== lastShowCue) {
+    if (!rhStage && scrollCue && showCue !== lastShowCue) {
       lastShowCue = showCue;
       scrollCue.style.opacity = showCue ? '1' : '0';
       scrollCue.style.pointerEvents = showCue ? 'auto' : 'none';
@@ -352,44 +511,118 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const baseY = isPhone ? 6 : (isTablet ? 7 : 6);
     const endY = isPhone ? 12 : (isTablet ? 12 : 14);
 
-    // Scroll-driven Arc Reactor ignition — LOCKED directly on #tvReactorO's exact (cx, cy)!
-    // Zero X/Y movement: reactor scales in place on the sonic boom while Hero elements burst up around it.
+    // Unified 3D Product-Launch Arc Reactor Hero (Ra.One x Iron Man inspired)
+    if (rhStage) {
+      lastReactorP = p;
+      const chargeT = clamp((p - 0.30) / 0.16, 0, 1);
+      const flashUp = smoothstep(0.46, 0.505, p);
+      const flashDown = 1 - smoothstep(0.505, 0.61, p);
+      const flashPeak = flashUp * flashDown;
+      const blastT = clamp((p - 0.465) / 0.20, 0, 1);
+      const blastEase = easeOutCubic(blastT);
+      const washGlow = smoothstep(0.42, 0.505, p) * (1 - smoothstep(0.60, 0.76, p));
+      // STRICTLY gated AFTER ignition blast peaks (ZERO early Technovation overlap!)
+      const revealT = easeOutCubic(clamp((p - 0.555) / 0.15, 0, 1));
+      const copyOp = smoothstep(0.555, 0.605, p);
+      const standbyFade = 1 - smoothstep(0.36, 0.45, p);
+      lastBeamReveal = revealT;
+
+      if (reactor3D) {
+        reactor3D.update({ p });
+      }
+      updateSeismicBeamSvg(rhAnchors, p);
+
+      // Violent screen-shake punch strictly during aggressive blast!
+      const shakeX = Math.sin(p * 340) * flashPeak * 11;
+      const shakeY = Math.cos(p * 290) * flashPeak * 8;
+      rhStage.style.transform = flashPeak > 0.01
+        ? `translate3d(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px, 0)`
+        : '';
+
+      if (rhBlastRays) {
+        rhBlastRays.style.opacity = clamp(flashPeak * 1.15, 0, 1).toFixed(3);
+        rhBlastRays.style.transform = `scale(${(0.28 + blastEase * 1.35).toFixed(3)}) rotate(${(blastT * 18).toFixed(2)}deg)`;
+      }
+      if (rhBlastRing) {
+        rhBlastRing.style.opacity = (blastT > 0 && blastT < 1 ? (1 - blastEase) * 1.0 : 0).toFixed(3);
+        rhBlastRing.style.transform = `scale(${(0.25 + blastEase * 7.8).toFixed(3)})`;
+      }
+      if (rhFlash) {
+        rhFlash.style.opacity = clamp(flashPeak * 1.0, 0, 1).toFixed(3);
+      }
+      if (rhAmbientWash) {
+        rhAmbientWash.style.opacity = clamp(washGlow * 0.96, 0, 1).toFixed(3);
+      }
+      if (rhCopyInner) {
+        rhCopyInner.style.setProperty('--rh-reveal', revealT.toFixed(4));
+        rhCopyInner.style.setProperty('--rh-copy-op', copyOp.toFixed(3));
+      }
+      if (rhStandbyMeta) {
+        rhStandbyMeta.style.opacity = standbyFade.toFixed(3);
+      }
+      if (rhHoloGuide) {
+        // Hologram interference peaks while Mark I reactor drops through the top guide toward the hand!
+        const disturbT = smoothstep(0.08, 0.20, p) * (1 - smoothstep(0.26, 0.34, p));
+        const guideFade = 1 - smoothstep(0.26, 0.34, p);
+        rhHoloGuide.style.setProperty('--holo-disturb', disturbT.toFixed(3));
+        rhHoloGuide.classList.toggle('is-disturbed', disturbT > 0.06);
+        rhHoloGuide.style.opacity = guideFade.toFixed(3);
+        rhHoloGuide.style.pointerEvents = guideFade > 0.1 ? 'auto' : 'none';
+      }
+      if (rhPowerReadout) {
+        rhPowerReadout.textContent = `${String(Math.round(chargeT * 400)).padStart(3, '0')}%`;
+      }
+      const isSettled = p >= 0.68;
+      rhStage.classList.toggle('is-settled', isSettled);
+      if (siteHeaderEl) {
+        const headerVisible = p >= 0.68;
+        siteHeaderEl.classList.toggle('is-visible', headerVisible);
+        document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
+      }
+      return;
+    }
+
+    // Scroll-driven Cherenkov-inspired Arc Reactor startup pulse!
+    // 1) 0.00-0.14: quiet dark standby  2) 0.14-0.28: coil charge  3) 0.28-0.34: blinding white-hot flash + radial rays
+    // 4) 0.33-0.44: collapse into blazing ring + saturated chamber wash  5) 0.36-0.56: in-place dock into Hero #tvReactorO
     if (hrStage) {
-      const chargeT = clamp(p / 0.28, 0, 1);
-      const boomT = clamp((p - 0.26) / 0.24, 0, 1);
-      const shrinkT = easeInOutCubic(clamp((p - 0.30) / 0.22, 0, 1));
-      const heroRevealT = easeOutCubic(clamp((p - 0.34) / 0.24, 0, 1));
+      const chargeT = clamp((p - 0.02) / 0.26, 0, 1);
+      const flashUp = smoothstep(0.265, 0.305, p);
+      const flashDown = 1 - smoothstep(0.305, 0.365, p);
+      const flashPeak = flashUp * flashDown;
+      const ringIn = smoothstep(0.30, 0.34, p);
+      const ringFade = 1 - smoothstep(0.41, 0.49, p);
+      const ringGlow = ringIn * ringFade;
+      const washGlow = smoothstep(0.28, 0.335, p) * (1 - smoothstep(0.42, 0.50, p));
+      const boomT = clamp((p - 0.28) / 0.22, 0, 1);
+      const shrinkT = easeInOutCubic(clamp((p - 0.33) / 0.19, 0, 1));
+      const heroRevealT = easeOutCubic(clamp((p - 0.34) / 0.18, 0, 1));
 
-      // Rotate bezel, coils & aperture smoothly with scroll
+      // Loading screen bezel stays upright & clears before Hero; coils/lugs/aperture rotate via CSS!
       if (hrBezelRing) {
-        const bezelFade = 1 - smoothstep(0.28, 0.42, p);
+        const bezelFade = 1 - smoothstep(0.24, 0.33, p);
         hrBezelRing.style.opacity = bezelFade.toFixed(3);
-        hrBezelRing.style.transform = `rotate(${(chargeT * 60).toFixed(2)}deg) scale(${(1 + boomT * 0.28).toFixed(3)})`;
-      }
-      if (hrCoils) {
-        hrCoils.style.transform = `rotate(${(chargeT * 260 + shrinkT * 100).toFixed(2)}deg)`;
-      }
-      if (hrAperture) {
-        hrAperture.style.transform = `rotate(${(-chargeT * 380 - shrinkT * 140).toFixed(2)}deg)`;
+        hrBezelRing.style.transform = `scale(${(1 + boomT * 0.14).toFixed(3)})`;
       }
 
-      // Sequential coil glow (0 -> 10 coils)
+      // Sequential pinpoint coil ignition (0 -> 10 coils, bright flare at flash)
       if (hrCoilGlows.length) {
         const litCount = chargeT * hrCoilGlows.length;
         for (let i = 0; i < hrCoilGlows.length; i++) {
-          const op = 0.22 + clamp(litCount - i, 0, 1) * 0.78;
-          hrCoilGlows[i].style.opacity = op.toFixed(3);
+          const base = 0.16 + clamp(litCount - i, 0, 1) * 0.84;
+          hrCoilGlows[i].style.opacity = clamp(base + flashPeak * 0.35, 0, 1).toFixed(3);
         }
       }
 
-      // Core plasma & bloom intensify smoothly
+      // Core plasma & bloom stay ominous in standby, explode white-hot at pulse, then match #tvReactorO
       if (hrBloomCircle) {
-        hrBloomCircle.style.opacity = (0.22 + chargeT * 0.76 - shrinkT * 0.14).toFixed(3);
-        hrBloomCircle.style.transform = `scale(${(0.90 + chargeT * 0.36).toFixed(3)})`;
+        const bloomOp = 0.16 + chargeT * 0.76 + flashPeak * 0.36 + ringGlow * 0.22;
+        hrBloomCircle.style.opacity = clamp(bloomOp, 0, 1).toFixed(3);
+        hrBloomCircle.style.transform = `scale(${(0.86 + chargeT * 0.16 + flashPeak * 0.5).toFixed(3)})`;
       }
       if (hrPlasma) {
-        hrPlasma.style.opacity = (0.52 + chargeT * 0.48).toFixed(3);
-        hrPlasma.style.transform = `scale(${(0.92 + chargeT * 0.14).toFixed(3)})`;
+        hrPlasma.style.opacity = clamp(0.34 + chargeT * 0.66 + flashPeak * 0.35, 0, 1).toFixed(3);
+        hrPlasma.style.transform = `scale(${(0.90 + chargeT * 0.10 + flashPeak * 0.30).toFixed(3)})`;
       }
 
       // Live power output readout (000% -> 400%)
@@ -406,7 +639,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         else hrStatusLabel.textContent = 'STANDBY';
       }
 
-      // Lower Stark-lab diagnostic console: live temp, containment, conduit & 24-segment meter
+      // Lower Stark-lab diagnostic console clears BEFORE Hero enters (zero overlap!)
       const litSegs = Math.round(chargeT * hrSegs.length);
       if (litSegs !== lastLitSegs) {
         lastLitSegs = litSegs;
@@ -419,77 +652,92 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         hrCoreTemp.textContent = `${kelvin.toLocaleString('en-US')} K`;
       }
       if (hrContainLabel) {
-        hrContainLabel.textContent = pctVal >= 360 ? 'OVERDRIVE' : (pctVal >= 20 ? 'HOLDING' : 'LOCKED');
+        hrContainLabel.textContent = pctVal >= 360 ? 'CRITICAL' : (pctVal >= 20 ? 'HOLDING' : 'LOCKED');
       }
       if (hrConduit) {
-        hrConduit.style.opacity = (0.28 + chargeT * 0.72).toFixed(3);
+        hrConduit.style.opacity = (0.24 + chargeT * 0.76).toFixed(3);
       }
-      const consoleFade = 1 - smoothstep(0.28, 0.44, p);
+      const hudClear = 1 - smoothstep(0.24, 0.33, p);
       if (hrConsole) {
-        hrConsole.style.opacity = consoleFade.toFixed(3);
-        hrConsole.style.transform = `translate3d(-50%, ${(boomT * 88).toFixed(1)}px, 0)`;
+        hrConsole.style.opacity = hudClear.toFixed(3);
+        hrConsole.style.transform = `translate3d(-50%, ${(boomT * 64).toFixed(1)}px, 0)`;
       }
       if (hrBlueprintBg) {
-        hrBlueprintBg.style.opacity = (1 - smoothstep(0.30, 0.46, p)).toFixed(3);
+        hrBlueprintBg.style.opacity = hudClear.toFixed(3);
       }
 
-      // Concentric sonic-boom shockwave ripples blasting straight out from #tvReactorO!
+      // 1) Sharp blinding white-hot flash burst
+      if (hrFlash) {
+        hrFlash.style.opacity = clamp(flashPeak * 0.96, 0, 1).toFixed(3);
+      }
+      // 2) Radial Cherenkov light streaks behind silhouetted HUD cards (clear cleanly before handoff)
+      if (hrRays) {
+        const rayFade = 1 - smoothstep(0.36, 0.46, p);
+        hrRays.style.opacity = clamp((flashPeak * 0.85 + ringGlow * 0.28) * rayFade, 0, 1).toFixed(3);
+        hrRays.style.transform = `scale(${(0.32 + boomT * 1.15).toFixed(3)})`;
+      }
+      // 3) Snappy collapse into intense circular glowing ring hugging the exact reactor bezel
+      if (hrCherenkovRing) {
+        hrCherenkovRing.style.opacity = ringGlow.toFixed(3);
+        const rScale = 1.28 - smoothstep(0.30, 0.355, p) * 0.34 - shrinkT * (1 - reactorTarget.scale);
+        hrCherenkovRing.style.transform = `scale(${Math.max(reactorTarget.scale * 0.94, rScale).toFixed(3)})`;
+      }
+      // 4) Saturated glowing wash flooding the dark chamber (slow decay into Hero!)
+      if (hrChamberWash) {
+        hrChamberWash.style.opacity = (washGlow * 0.92).toFixed(3);
+      }
+      // 5) Clean subtle outer shockwave rings
       [hrRipple1, hrRipple2, hrRipple3].forEach((el, i) => {
         if (!el) return;
-        const rT = clamp((boomT - i * 0.15) / 0.72, 0, 1);
+        const rT = clamp((boomT - i * 0.14) / 0.72, 0, 1);
         const rEase = easeOutCubic(rT);
-        el.style.opacity = (rT > 0 && rT < 1 ? (1 - rEase) * 0.92 : 0).toFixed(3);
-        el.style.transform = `scale(${(0.45 + rEase * (6.2 + i * 1.1)).toFixed(3)})`;
+        el.style.opacity = (rT > 0 && rT < 1 ? (1 - rEase) * 0.78 : 0).toFixed(3);
+        el.style.transform = `scale(${(0.5 + rEase * (6.4 + i * 1.15)).toFixed(3)})`;
       });
-      if (hrFlash) {
-        const flashAlpha = Math.sin(clamp((boomT - 0.04) / 0.56, 0, 1) * Math.PI) * 0.78;
-        hrFlash.style.opacity = flashAlpha.toFixed(3);
-      }
 
-      // Pure IN-PLACE scale down from big home reactor -> exact #tvReactorO pixel width (NO X/Y move!)
+      // Pure IN-PLACE scale down + subtle recoil punch (ZERO rotation, ZERO X/Y drift!)
       if (hrCoreWrap) {
-        const pulseBump = Math.sin(clamp(boomT / 0.25, 0, 1) * Math.PI) * 0.06;
-        const curScale = 1 + chargeT * 0.05 + pulseBump - shrinkT * (1 - reactorTarget.scale);
-        hrCoreWrap.style.transform = `scale(${Math.max(reactorTarget.scale, curScale).toFixed(4)})`;
+        const recoil = flashPeak * 0.06;
+        const curScale = 1 + chargeT * 0.04 + recoil - shrinkT * (1 - reactorTarget.scale);
+        const shakeX = Math.sin(boomT * Math.PI * 10) * flashPeak * 3.0;
+        const shakeY = Math.cos(boomT * Math.PI * 8) * flashPeak * 2.0;
+        hrCoreWrap.style.transform = `translate3d(${shakeX.toFixed(2)}px, ${shakeY.toFixed(2)}px, 0) scale(${Math.max(reactorTarget.scale, curScale).toFixed(4)})`;
       }
 
-      // Once shrunken right onto #tvReactorO (p >= 0.51), hand off seamlessly to the live Hero reactor!
-      const stageFade = 1 - smoothstep(0.50, 0.56, p);
-      hrStage.style.opacity = stageFade.toFixed(3);
+      // ATOMIC SINGLE-REACTOR HANDOFF at p = 0.525 (ZERO frame ever shows both reactors!)
+      const handedOff = p >= 0.525;
+      hrStage.style.opacity = handedOff ? '0' : '1';
+      hrStage.style.visibility = handedOff ? 'hidden' : 'visible';
 
-      // Ambient techy cards get pushed cleanly outward by the sonic boom
+      // Clear ambient techy cards completely BEFORE Hero elements appear (zero text overlap!)
       if (bgSpaceTech) {
-        const techFade = 1 - smoothstep(0.28, 0.44, p);
-        bgSpaceTech.style.opacity = techFade.toFixed(3);
+        bgSpaceTech.style.opacity = hudClear.toFixed(3);
         bgSpaceTech.style.zIndex = '3';
       }
       if (bgSideLeft) {
-        bgSideLeft.style.transform = `translate3d(${(-boomT * 130).toFixed(1)}px, 0, 0)`;
+        bgSideLeft.style.transform = `translate3d(${(-boomT * 110).toFixed(1)}px, 0, 0)`;
       }
       if (bgSideRight) {
-        bgSideRight.style.transform = `translate3d(${(boomT * 130).toFixed(1)}px, 0, 0)`;
-      }
-      if (edgeNote) {
-        edgeNote.style.opacity = (1 - smoothstep(0.04, 0.22, p)).toFixed(3);
+        bgSideRight.style.transform = `translate3d(${(boomT * 110).toFixed(1)}px, 0, 0)`;
       }
       if (paperBackdrop) paperBackdrop.style.opacity = '0';
       if (zipCurvedSvg) zipCurvedSvg.style.opacity = '0';
       if (zipCurvedTab) zipCurvedTab.style.opacity = '0';
       if (paperCraftStage) paperCraftStage.style.opacity = '0';
 
-      // Reveal Hero elements bursting outward around the anchored Arc Reactor!
-      const mainVisible = p >= 0.30;
+      // Hero elements emerge cleanly AFTER intro HUD clears, orbiting the SINGLE reactor!
+      const mainVisible = p >= 0.34;
       if (mainSiteEl && (mainVisible || lastMainVisible)) {
         lastMainVisible = mainVisible;
         if (!mainVisible || currentExitT <= 0.001) {
           mainSiteEl.style.opacity = mainVisible ? heroRevealT.toFixed(3) : '0';
         }
         mainSiteEl.style.clipPath = 'none';
-        mainSiteEl.style.pointerEvents = p >= 0.50 ? 'auto' : 'none';
-        mainSiteEl.classList.toggle('is-revealed', p >= 0.38);
-        mainSiteEl.classList.toggle('is-reactor-aligned', p >= 0.50);
+        mainSiteEl.style.pointerEvents = p >= 0.525 ? 'auto' : 'none';
+        mainSiteEl.classList.toggle('is-revealed', p >= 0.36);
+        mainSiteEl.classList.toggle('is-reactor-aligned', handedOff);
         if (siteHeaderEl) {
-          const headerVisible = p >= 0.52;
+          const headerVisible = p >= 0.53;
           siteHeaderEl.classList.toggle('is-visible', headerVisible);
           document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
         }
@@ -499,25 +747,12 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           tvShellEl.style.opacity = '1';
         }
         if (tvRunwayPlane) {
-          const flyInT = easeInOutCubic(clamp((p - 0.50) / 0.14, 0, 1));
-          const heroPlaneVisible = crossFlightU <= 0.015;
-          tvRunwayPlane.style.opacity = heroPlaneVisible
-            ? smoothstep(0.50, 0.55, p).toFixed(3)
-            : '0';
+          const flyInT = easeInOutCubic(clamp((p - 0.525) / 0.14, 0, 1));
+          tvRunwayPlane.style.opacity = smoothstep(0.525, 0.56, p).toFixed(3);
           const outerDX = Math.max(220, vw * 0.30);
           const outerDY = -Math.max(90, vh * 0.14);
           tvRunwayPlane.style.transform = `translate3d(${(outerDX * (1 - flyInT)).toFixed(2)}px, ${(outerDY * (1 - flyInT) - Math.sin(flyInT * Math.PI) * 20).toFixed(2)}px, 0) rotate(${(-16 * (1 - flyInT) - 6 * flyInT).toFixed(2)}deg) scale(${(1.2 - flyInT * 0.2).toFixed(3)})`;
-          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96 && heroPlaneVisible);
-          if (heroPlaneVisible && flyInT >= 0.96 && currentExitT <= 0.005) {
-            const pRect = tvRunwayPlane.getBoundingClientRect();
-            if (pRect.width > 8) {
-              cachedHeroPlanePos = {
-                x: pRect.left + pRect.width * 0.5,
-                y: pRect.top + pRect.height * 0.5,
-                w: pRect.width,
-              };
-            }
-          }
+          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96);
         }
       }
       return;
@@ -884,6 +1119,26 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function applyHeroExit(t) {
     currentExitT = clamp(t, 0, 1);
     updateHeaderScrollState();
+    if (rhStage) {
+      if (reactor3D) {
+        reactor3D.setActive(currentExitT < 0.94);
+      }
+      if (stageEl) {
+        if (currentExitT <= 0.001) {
+          stageEl.style.opacity = '1';
+          stageEl.style.visibility = 'visible';
+          stageEl.style.pointerEvents = 'auto';
+          stageEl.style.transform = '';
+        } else {
+          const exitEase = easeInOutCubic(currentExitT);
+          stageEl.style.opacity = (1 - smoothstep(0.08, 0.85, currentExitT)).toFixed(3);
+          stageEl.style.transform = `translate3d(0, ${(-exitEase * 36).toFixed(2)}px, 0) scale(${(1 - exitEase * 0.03).toFixed(4)})`;
+          stageEl.style.visibility = currentExitT >= 0.94 ? 'hidden' : 'visible';
+          stageEl.style.pointerEvents = currentExitT >= 0.55 ? 'none' : 'auto';
+        }
+      }
+      return;
+    }
     if (!mainSiteEl) return;
 
     if (currentExitT <= 0.001) {
@@ -960,7 +1215,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function startAutoUnzip() {
-    if (autoZipTween || heroBypassDwell || reducedMotionIntro || hrStage) return;
+    if (autoZipTween || heroBypassDwell || reducedMotionIntro || hrStage || rhStage) return;
     updateLayoutCache();
     const targetY = Math.max(0, Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P));
     const startY = window.scrollY || window.pageYOffset || 0;
@@ -1010,6 +1265,12 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       invalidateOnRefresh: true,
     },
     onUpdate: () => {
+      if (rhStage) {
+        const sp = scrollState.p;
+        renderFrame(sp);
+        applyHeroExit(clamp((sp - 0.74) / 0.26, 0, 1));
+        return;
+      }
       if (userTypedText === null) manualPaperOffset = 0;
       const introP = clamp(scrollState.p / DIVE_START_P, 0, 1);
       const diveT = clamp((scrollState.p - DIVE_START_P) / (1 - DIVE_START_P), 0, 1);
@@ -1034,7 +1295,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (heroBypassDwell) return;
       const now = performance.now();
 
-      if (hrStage) return;
+      if (hrStage || rhStage) return;
       if (autoZipTween) {
         if (e.deltaY < -14) {
           cancelAutoUnzip();
@@ -1149,7 +1410,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function scrollToHomepage(smooth = true) {
-    scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P)), smooth);
+    const restP = rhStage ? 0.68 : HERO_REST_P;
+    scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * restP)), smooth);
   }
 
   document.querySelectorAll('a[href="#mainSite"]').forEach((link) => {
@@ -1195,7 +1457,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       return Math.max(0, Math.round(deptEl.getBoundingClientRect().top + window.scrollY - 62));
     }
     if (deptTrack) {
-      return Math.round(deptTrack.offsetTop + window.innerHeight * 0.72);
+      return Math.round(deptTrack.offsetTop + 4);
     }
     return deptEl || 0;
   }
@@ -1215,6 +1477,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   document.querySelectorAll('a[href="#departmentsSection"]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
+      window.dispatchEvent(new CustomEvent('technovation:reset-dept'));
       scrollToTarget(getDeptTargetY(), true, true);
       history.replaceState(null, '', '#departmentsSection');
     });

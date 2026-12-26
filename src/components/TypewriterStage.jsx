@@ -115,12 +115,17 @@ export default function TypewriterStage() {
         </div>
       </div>
 
-      {/* Central Scroll-Driven Arc Reactor Stage */}
+      {/* Central Scroll-Driven Arc Reactor Stage (Cherenkov startup pulse inspired) */}
       <div className="hr-stage" id="homeReactorStage" aria-hidden="true">
+        {/* Saturated chamber floodlight wash (echoes dark pool flooding with Cherenkov glow) */}
+        <div className="hr-chamber-wash" id="hrChamberWash" />
+
         <div className="hr-ripples">
+          <span className="hr-rays" id="hrRays" />
           <span className="hr-ripple hr-ripple--1" id="hrRipple1" />
           <span className="hr-ripple hr-ripple--2" id="hrRipple2" />
           <span className="hr-ripple hr-ripple--3" id="hrRipple3" />
+          <span className="hr-cherenkov-ring" id="hrCherenkovRing" />
           <span className="hr-flash" id="hrFlash" />
         </div>
 
@@ -155,6 +160,9 @@ export default function TypewriterStage() {
           </div>
 
           <div className="hr-core-wrap" id="hrCoreWrap">
+            {/* Ambient periodic seismic pulse waves (reactor stays solid & stationary — no spin!) */}
+            <span className="hr-seismic-ring" aria-hidden="true" />
+            <span className="hr-seismic-ring hr-seismic-ring--delayed" aria-hidden="true" />
             <svg
               className="hr-reactor-svg"
               viewBox="0 0 120 120"

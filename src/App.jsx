@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
-import TypewriterStage from './components/TypewriterStage.jsx';
-import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
-import HeroSection from './components/HeroSection.jsx';
+import ReactorHeroStage from './components/ReactorHeroStage.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
@@ -23,7 +21,7 @@ export default function App() {
     let introApi = null;
 
     const loadOrigami = () => {
-      if (document.getElementById('homeReactorStage')) return;
+      if (document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
       if (origamiLoading || origamiLoaded) return;
       origamiLoading = true;
       import('./engine/origamiCanvas')
@@ -77,8 +75,9 @@ export default function App() {
       loadOrigami();
     };
 
-    if (window.scrollY > 4 || window.location.hash || pendingClickEl) {
-      bootScrollIntro();
+    // Immediately mount 3D product-launch Hero on next animation frame
+    if (document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
+      requestAnimationFrame(() => bootScrollIntro());
       if (pendingClickEl) loadOrigami();
     } else {
       bootEvents.forEach((ev) => window.addEventListener(ev, onFirstBootEvent, { passive: true, once: true }));
@@ -92,11 +91,9 @@ export default function App() {
       <SiteHeader />
 
       <main>
-        <section className="intro-track" id="introTrack" aria-label="Typewriter introduction">
+        <section className="intro-track is-reactor-hero" id="introTrack" aria-label="Technovation 2026 Hero">
           <div className="stage" id="stage">
-            <TypewriterStage />
-            <ZipCurtainOverlay />
-            <HeroSection />
+            <ReactorHeroStage />
           </div>
         </section>
 

@@ -50,6 +50,10 @@
       --sh-accent: #e8602e;
       --sh-accent-hot: #ff9a45;
       --sh-accent-deep: #340e00;
+      /* 80% orange / 20% cobalt blue dual-tone palette */
+      --sh-blue: #3b82f6;
+      --sh-blue-hot: #60a5fa;
+      --sh-blue-soft: rgba(59, 130, 246, 0.16);
       --sh-ink: #ffffff;
       --sh-ink-soft: rgba(255, 255, 255, 0.86);
       --sh-ink-muted: #b5b0a8;
@@ -58,9 +62,14 @@
       --studio-grain-size: 128px 128px;
       --studio-grain-opacity: 0.34;
       --studio-grain-opacity-low: 0.22;
+      /* Reusable 90s analog film grading (applied to non-member photos/videos only) */
+      --film-90s-photo: contrast(1.09) saturate(0.76) sepia(0.14) brightness(0.94);
+      --film-90s-video: contrast(1.12) saturate(0.74) sepia(0.13) brightness(0.96) blur(0.28px);
+      --film-90s-grain-opacity: 0.32;
       --studio-bg:
         radial-gradient(ellipse 64% 48% at 50% 48%, rgba(232, 96, 46, 0.22) 0%, rgba(232, 96, 46, 0.08) 46%, rgba(7, 6, 6, 0) 76%),
-        radial-gradient(ellipse 52% 36% at 50% 18%, rgba(255, 154, 69, 0.08) 0%, rgba(7, 6, 6, 0) 64%),
+        radial-gradient(ellipse 46% 36% at 84% 22%, rgba(59, 130, 246, 0.11) 0%, rgba(59, 130, 246, 0.03) 48%, rgba(7, 6, 6, 0) 74%),
+        radial-gradient(ellipse 40% 34% at 14% 78%, rgba(37, 99, 235, 0.08) 0%, rgba(7, 6, 6, 0) 70%),
         #070606;
       --accent-orange: #e8602e;
       --accent-orange-soft: rgba(232, 96, 46, 0.16);
@@ -516,6 +525,13 @@
         height: 44px;
         min-height: 44px;
       }
+    }
+
+    @keyframes film90sGrain {
+      0%, 100% { background-position: 0 0; }
+      25% { background-position: -36px 24px; }
+      50% { background-position: 28px -32px; }
+      75% { background-position: -18px -22px; }
     }
 
     @media (min-width: 430px) and (max-width: 768px) {

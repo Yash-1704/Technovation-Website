@@ -70,7 +70,8 @@
           rgba(7, 6, 6, 0.10) 56%,
           rgba(7, 6, 6, 0.72) 100%
         ),
-        radial-gradient(ellipse 56% 42% at 52% 46%, rgba(232, 96, 46, 0.12) 0%, rgba(7, 6, 6, 0) 72%);
+        radial-gradient(ellipse 56% 42% at 52% 46%, rgba(232, 96, 46, 0.14) 0%, rgba(7, 6, 6, 0) 72%),
+        radial-gradient(ellipse 38% 32% at 86% 24%, rgba(59, 130, 246, 0.10) 0%, rgba(7, 6, 6, 0) 70%);
     }
 
     /* Full-Stage Precision Vector Orbital Rig & Smoked-Glass Torus (Z1) */
@@ -99,7 +100,7 @@
     }
 
     .tv-rig-torus {
-      transform-origin: 720px 430px;
+      transform-origin: 720px 450px;
       transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -204,9 +205,16 @@
       animation: reactorBoot 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
     }
 
-    /* Seamless pixel-locked handoff from sonic-boom home reactor (zero pop/re-spin) */
-    .main-site.is-reactor-aligned .tv-reactor-o {
+    /* Single-asset handoff: keep #tvReactorO hidden while home reactor is visible (ZERO double-overlap!) */
+    .main-site.has-home-reactor:not(.is-reactor-aligned) .tv-reactor-o {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      animation: none !important;
+    }
+
+    .main-site.has-home-reactor.is-reactor-aligned .tv-reactor-o {
       opacity: 1 !important;
+      visibility: visible !important;
       transform: scale(1) rotate(0deg) !important;
       animation: none !important;
     }
@@ -325,19 +333,29 @@
       animation: reactorGlowSurge 0.95s ease-out 0.48s forwards;
     }
 
-    .tv-reactor-lugs {
-      transform-origin: 60px 60px;
-      animation: reactorSpinSlow 28s linear infinite;
-    }
-
-    .tv-reactor-coils {
-      transform-origin: 60px 60px;
-      animation: reactorSpinSlow 14s linear infinite;
-    }
-
+    /* Stationary bolted-in reactor state (zero continuous rotation) + periodic seismic pulse */
+    .tv-reactor-lugs,
+    .tv-reactor-coils,
     .tv-reactor-aperture {
       transform-origin: 60px 60px;
-      animation: reactorSpinSlow 9s linear infinite reverse;
+      animation: none;
+    }
+
+    .tv-reactor-o::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 154, 69, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      animation: reactorSeismicPing 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    @keyframes reactorSeismicPing {
+      0% { transform: scale(0.95); opacity: 0.68; }
+      45% { transform: scale(2.15); opacity: 0; }
+      100% { transform: scale(2.15); opacity: 0; }
     }
 
     .tv-reactor-bloom,
@@ -841,7 +859,7 @@
       content: '';
       position: absolute;
       left: 50%;
-      top: 34%;
+      top: 50%;
       width: min(980px, 94vw);
       height: clamp(220px, 32vh, 380px);
       transform: translate(-50%, -50%);
@@ -914,14 +932,14 @@
         0 0 48px rgba(232, 96, 46, 0.28);
     }
 
-    /* Asymmetric Editorial Split Below Wordmark */
+    /* Centered Editorial Copy Below Dead-Center Wordmark */
     .tv-hero-editorial {
       width: 100%;
-      max-width: min(1160px, 92vw);
+      max-width: min(760px, 92vw);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: clamp(20px, 4vw, 56px);
+      justify-content: center;
+      gap: 16px;
       opacity: 0;
       transform: translate3d(0, 16px, 0);
       transition: opacity 0.25s ease, transform 0.25s ease;
@@ -938,9 +956,9 @@
     .tv-editorial-copy {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 12px;
-      text-align: left;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
       flex: 1 1 auto;
     }
 
@@ -982,9 +1000,9 @@
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 500;
-      color: #ff9a45;
+      color: var(--sh-blue-hot, #60a5fa);
       padding-left: 8px;
-      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      border-left: 1px solid rgba(96, 165, 250, 0.32);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -1528,6 +1546,34 @@
       }
       .tv-nav-inner {
         max-width: min(1640px, 90vw);
+      }
+    }
+
+    @media (min-width: 901px) {
+      .tv-hero-stage {
+        flex: 1 1 auto;
+        margin: 0;
+        position: relative;
+        gap: 0;
+      }
+
+      .tv-hero-editorial {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: clamp(18px, 3.2vh, 36px);
+        margin: 0 auto;
+        align-items: center;
+      }
+
+      .tv-artifact-deck {
+        margin-top: 0;
+        gap: clamp(10px, 1.4vh, 16px);
+      }
+
+      .tv-artifact-stack {
+        width: clamp(204px, 17vw, 240px);
+        height: clamp(150px, 21vh, 216px);
       }
     }
 

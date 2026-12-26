@@ -1111,7 +1111,7 @@
     .hr-stage {
       position: absolute;
       inset: 0;
-      z-index: 4;
+      z-index: 8;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1122,7 +1122,7 @@
     .hr-ripples {
       position: absolute;
       left: 50%;
-      top: 40%;
+      top: 50%;
       width: 0;
       height: 0;
       display: flex;
@@ -1155,18 +1155,82 @@
 
     .hr-ripple--3 {
       border-width: 1.5px;
-      border-color: rgba(232, 96, 46, 0.7);
+      border-color: rgba(96, 165, 250, 0.72);
+    }
+
+    /* Chamber floodlight wash (echoes the entire pool flooding with intense glow post-flash) */
+    .hr-chamber-wash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 0;
+      background: radial-gradient(
+        circle at var(--hr-cx, 50%) var(--hr-cy, 50%),
+        rgba(255, 166, 86, 0.56) 0%,
+        rgba(232, 96, 46, 0.34) 26%,
+        rgba(148, 44, 14, 0.16) 54%,
+        rgba(7, 6, 6, 0) 80%
+      );
+      will-change: opacity;
+    }
+
+    /* Sharp radial Cherenkov light streaks blasting behind silhouetted HUD/pipes */
+    .hr-rays {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 170vmax;
+      height: 170vmax;
+      margin-left: -85vmax;
+      margin-top: -85vmax;
+      border-radius: 50%;
+      opacity: 0;
+      transform: scale(0.35);
+      pointer-events: none;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 248, 232, 0.52) 0deg 2.2deg,
+        transparent 2.2deg 13deg,
+        rgba(255, 154, 69, 0.32) 13deg 14.5deg,
+        transparent 14.5deg 24deg
+      );
+      -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 4%, rgba(0, 0, 0, 0.65) 24%, transparent 60%);
+      mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 4%, rgba(0, 0, 0, 0.65) 24%, transparent 60%);
+      will-change: transform, opacity;
+    }
+
+    /* Tight electric ring hugging the reactor core right after the white-out flash collapses */
+    .hr-cherenkov-ring {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: min(336px, 40vmin, 58vw);
+      height: min(336px, 40vmin, 58vw);
+      margin-left: calc(min(336px, 40vmin, 58vw) * -0.5);
+      margin-top: calc(min(336px, 40vmin, 58vw) * -0.5);
+      border-radius: 50%;
+      border: 4px solid #fff5e6;
+      box-shadow:
+        0 0 18px 4px rgba(255, 168, 86, 0.9),
+        0 0 54px 12px rgba(232, 96, 46, 0.62),
+        inset 0 0 22px rgba(255, 214, 158, 0.6);
+      opacity: 0;
+      transform: scale(0.88);
+      pointer-events: none;
+      will-change: transform, opacity;
     }
 
     .hr-flash {
       position: fixed;
       inset: 0;
       background: radial-gradient(
-        circle at var(--hr-cx, 50%) var(--hr-cy, 40%),
-        rgba(255, 246, 232, 0.78) 0%,
-        rgba(255, 146, 62, 0.36) 24%,
-        rgba(232, 96, 46, 0.12) 48%,
-        transparent 74%
+        circle at var(--hr-cx, 50%) var(--hr-cy, 50%),
+        rgba(255, 255, 255, 0.98) 0%,
+        rgba(255, 245, 224, 0.90) 18%,
+        rgba(255, 154, 69, 0.54) 38%,
+        rgba(232, 96, 46, 0.18) 62%,
+        rgba(232, 96, 46, 0) 84%
       );
       opacity: 0;
       pointer-events: none;
@@ -1177,9 +1241,10 @@
     .hr-assembly {
       position: absolute;
       left: 50%;
-      top: 40%;
-      width: min(470px, 56vmin, 84vw);
-      height: min(470px, 56vmin, 84vw);
+      top: 50%;
+      z-index: 2;
+      width: min(430px, 46vmin, 80vw);
+      height: min(430px, 46vmin, 80vw);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1213,13 +1278,36 @@
 
     .hr-core-wrap {
       position: relative;
-      width: min(340px, 40vmin, 58vw);
-      height: min(340px, 40vmin, 58vw);
+      width: min(310px, 34vmin, 56vw);
+      height: min(310px, 34vmin, 56vw);
       display: flex;
       align-items: center;
       justify-content: center;
       transform-origin: center center;
       will-change: transform, opacity;
+    }
+
+    /* Periodic seismic pulse waves radiating off the stationary Arc Reactor */
+    .hr-seismic-ring {
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 154, 69, 0.58);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: hrSeismicWave 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .hr-seismic-ring--delayed {
+      border-color: rgba(232, 96, 46, 0.42);
+      animation-delay: 1.8s;
+    }
+
+    @keyframes hrSeismicWave {
+      0% { transform: scale(0.96); opacity: 0.62; }
+      52% { transform: scale(1.95); opacity: 0; }
+      100% { transform: scale(1.95); opacity: 0; }
     }
 
     .hr-reactor-svg {
@@ -1239,10 +1327,29 @@
       will-change: opacity;
     }
 
+    .hr-lugs,
     .hr-coils,
     .hr-aperture {
       transform-origin: 60px 60px;
       will-change: transform;
+    }
+
+    /* Rotate on the loading/intro screen; the docked Hero reactor stays stationary */
+    .hr-lugs {
+      animation: hrSpinSlow 28s linear infinite;
+    }
+
+    .hr-coils {
+      animation: hrSpinSlow 14s linear infinite;
+    }
+
+    .hr-aperture {
+      animation: hrSpinSlow 9s linear infinite reverse;
+    }
+
+    @keyframes hrSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     .hr-plasma {
@@ -1300,9 +1407,9 @@
     .hr-hud-card--tl { left: clamp(20px, 4.5vw, 64px); top: 15%; }
     .hr-hud-card--midl { left: clamp(20px, 4.5vw, 64px); top: 44%; min-width: 190px; }
     .hr-hud-card--bl { left: clamp(20px, 4.5vw, 64px); bottom: 13%; }
-    .hr-hud-card--tr { right: clamp(20px, 4.5vw, 64px); top: 15%; min-width: 176px; }
+    .hr-hud-card--tr { right: clamp(20px, 4.5vw, 64px); top: 15%; min-width: 176px; border-top-color: rgba(96, 165, 250, 0.56); }
     .hr-hud-card--midr { right: clamp(20px, 4.5vw, 64px); top: 44%; min-width: 190px; }
-    .hr-hud-card--br { right: clamp(20px, 4.5vw, 64px); bottom: 13%; }
+    .hr-hud-card--br { right: clamp(20px, 4.5vw, 64px); bottom: 13%; border-top-color: rgba(96, 165, 250, 0.52); }
 
     .hr-mesh-svg,
     .hr-spec-svg {
@@ -1340,21 +1447,21 @@
     }
 
     .hr-corner--tl { top: 20px; left: 20px; border-width: 1.5px 0 0 1.5px; }
-    .hr-corner--tr { top: 20px; right: 72px; border-width: 1.5px 1.5px 0 0; }
-    .hr-corner--bl { bottom: 20px; left: 20px; border-width: 0 0 1.5px 1.5px; }
+    .hr-corner--tr { top: 20px; right: 72px; border-width: 1.5px 1.5px 0 0; border-color: rgba(96, 165, 250, 0.44); }
+    .hr-corner--bl { bottom: 20px; left: 20px; border-width: 0 0 1.5px 1.5px; border-color: rgba(96, 165, 250, 0.40); }
     .hr-corner--br { bottom: 20px; right: 20px; border-width: 0 1.5px 1.5px 0; }
 
     /* Move Scroll Cue cleanly to bottom-center so engraved bezel is 100% unobstructed */
     .scroll-cue--bottom {
       top: auto !important;
-      bottom: clamp(18px, 3vh, 30px) !important;
+      bottom: clamp(12px, 1.8vh, 22px) !important;
     }
 
     /* Lower Stark-Lab Reactor Diagnostics Console */
     .hr-console {
       position: absolute;
       left: 50%;
-      bottom: clamp(86px, 12.5vh, 124px);
+      bottom: clamp(64px, 8.2vh, 84px);
       transform: translate3d(-50%, 0, 0);
       width: min(620px, 90vw);
       display: flex;
@@ -1367,7 +1474,7 @@
 
     .hr-conduit {
       width: 2px;
-      height: clamp(28px, 5.5vh, 56px);
+      height: clamp(14px, 2.6vh, 32px);
       background: linear-gradient(180deg, rgba(255, 154, 69, 0.85) 0%, rgba(232, 96, 46, 0.25) 100%);
       opacity: 0.35;
       margin-bottom: -1px;

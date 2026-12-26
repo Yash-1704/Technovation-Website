@@ -31,8 +31,8 @@
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 46% 52% at 68% 50%, rgba(37, 99, 235, 0.22) 0%, rgba(29, 78, 216, 0.08) 48%, transparent 76%),
-        radial-gradient(ellipse 34% 40% at 24% 38%, rgba(96, 165, 250, 0.09) 0%, transparent 72%);
+        radial-gradient(ellipse 46% 52% at 68% 50%, rgba(232, 96, 46, 0.22) 0%, rgba(232, 96, 46, 0.08) 48%, transparent 76%),
+        radial-gradient(ellipse 34% 40% at 24% 38%, rgba(59, 130, 246, 0.11) 0%, transparent 72%);
       z-index: 0;
     }
 
@@ -63,7 +63,7 @@
     .dept-header {
       margin: 0 0 clamp(14px, 2vh, 24px);
       padding-bottom: clamp(10px, 1.3vh, 14px);
-      border-bottom: 1px solid rgba(147, 197, 253, 0.14);
+      border-bottom: 1px solid rgba(232, 96, 46, 0.24);
     }
 
     .dept-eyebrow {
@@ -88,7 +88,7 @@
     }
 
     .dept-heading-dot {
-      color: #3b82f6;
+      color: var(--sh-accent, #e8602e);
     }
 
     /* Hardware Optical Bay Deck + 6-Cassette Rack */
@@ -297,11 +297,11 @@
     }
 
     .dept-tray-eject-btn:hover {
-      border-color: #93c5fd;
-      background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%);
+      border-color: #ff9a45;
+      background: linear-gradient(180deg, #431407 0%, #140c0a 100%);
       box-shadow:
         0 2.5px 0 #04060b,
-        0 0 10px rgba(59, 130, 246, 0.42);
+        0 0 10px rgba(232, 96, 46, 0.45);
     }
 
     .dept-tray-eject-btn:active {
@@ -314,14 +314,14 @@
       height: 0;
       border-left: 4.5px solid transparent;
       border-right: 4.5px solid transparent;
-      border-bottom: 5.5px solid #93c5fd;
+      border-bottom: 5.5px solid #ff9a45;
     }
 
     .dept-eject-bar {
       width: 9px;
       height: 2px;
       border-radius: 1px;
-      background: #93c5fd;
+      background: #ff9a45;
     }
 
     /* Loaded Holographic Department Optical Disc Aligned to SVG Cavity (cx=128, cy=124, r=98) */
@@ -334,13 +334,13 @@
       border-radius: 50%;
       padding: 0;
       border: 2px solid #94a3b8;
-      background: radial-gradient(circle at 50% 50%, #0b1222 0%, #16223b 64%, #090e1a 100%);
+      background: radial-gradient(circle at 50% 50%, #120d0c 0%, #241816 64%, #0c090a 100%);
       cursor: pointer;
       overflow: hidden;
       box-shadow:
         0 0 0 1.5px #04060b,
         0 12px 28px rgba(0, 0, 0, 0.9),
-        inset 0 0 16px rgba(59, 130, 246, 0.28);
+        inset 0 0 16px rgba(232, 96, 46, 0.28);
       will-change: transform, opacity;
       transition: box-shadow 0.28s ease, border-color 0.28s ease;
     }
@@ -349,7 +349,7 @@
       border-color: #ffffff;
       box-shadow:
         0 12px 30px rgba(0, 0, 0, 0.9),
-        0 0 24px rgba(59, 130, 246, 0.55);
+        0 0 24px rgba(232, 96, 46, 0.55);
     }
 
     .dept-disc-rotor:focus-visible {
@@ -379,8 +379,22 @@
       object-fit: cover;
       object-position: center 16%;
       opacity: 0.62;
-      filter: saturate(1.12) contrast(1.06);
+      filter: var(--film-90s-photo);
       display: block;
+    }
+
+    .dept-disc-art-ring::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: 50%;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: var(--studio-grain-size);
+      opacity: 0.28;
+      mix-blend-mode: overlay;
+      pointer-events: none;
     }
 
     .dept-disc-art-ring::after {
@@ -795,12 +809,24 @@
       background: #090d16;
     }
 
+    .dept-jcard-art::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: var(--fx-noise);
+      background-repeat: repeat;
+      background-size: var(--studio-grain-size);
+      opacity: 0.28;
+      mix-blend-mode: overlay;
+    }
+
     .dept-jcard-art img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center 18%;
-      filter: contrast(1.06) saturate(0.92);
+      filter: var(--film-90s-photo);
       display: block;
     }
 
@@ -1099,11 +1125,26 @@
       box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.32);
     }
 
+    .dept-polaroid-photo::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 84% 80% at 50% 48%, transparent 50%, rgba(4, 4, 8, 0.34) 100%),
+        var(--fx-noise);
+      background-repeat: no-repeat, repeat;
+      background-size: 100% 100%, var(--studio-grain-size);
+      opacity: 0.32;
+      mix-blend-mode: overlay;
+    }
+
     .dept-polaroid-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center 8%;
+      filter: var(--film-90s-photo);
       display: block;
     }
 
@@ -1509,11 +1550,11 @@
       top: -15px;
       height: 48px;
       border-radius: 11px 11px 0 0;
-      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
-      border: 1.5px solid #60a5fa;
+      background: linear-gradient(180deg, #e8602e 0%, #9a2f0c 100%);
+      border: 1.5px solid #ff9a45;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        0 -10px 26px rgba(37, 99, 235, 0.34);
+        inset 0 1px 0 rgba(255, 232, 210, 0.45),
+        0 -10px 26px rgba(232, 96, 46, 0.34);
       z-index: 1;
       pointer-events: none;
     }
@@ -1538,12 +1579,12 @@
       box-sizing: border-box;
       border-radius: 14px;
       background:
-        radial-gradient(ellipse 74% 48% at 50% 0%, rgba(59, 130, 246, 0.14) 0%, transparent 64%),
-        radial-gradient(ellipse 46% 40% at 14% 34%, rgba(37, 99, 235, 0.09) 0%, transparent 65%),
-        linear-gradient(162deg, #151a26 0%, #0d111a 56%, #080a10 100%);
+        radial-gradient(ellipse 74% 48% at 50% 0%, rgba(232, 96, 46, 0.14) 0%, transparent 64%),
+        radial-gradient(ellipse 46% 40% at 14% 34%, rgba(59, 130, 246, 0.10) 0%, transparent 65%),
+        linear-gradient(162deg, #171419 0%, #0e0c10 56%, #070609 100%);
       color: #f8fafc;
-      border: 2px solid #35476b;
-      border-top-color: #6b93d6;
+      border: 2px solid #493832;
+      border-top-color: #c96a42;
       box-shadow:
         inset 0 1px 0 rgba(219, 234, 254, 0.24),
         inset 0 -2px 0 rgba(0, 0, 0, 0.9),
@@ -1581,15 +1622,15 @@
       right: 28%;
       top: -2px;
       height: 14px;
-      background: linear-gradient(180deg, #2563eb 0%, #3b82f6 100%);
-      border-left: 1.5px solid #0f172a;
-      border-right: 1.5px solid #0f172a;
-      border-bottom: 1.5px solid #60a5fa;
+      background: linear-gradient(180deg, #c2410c 0%, #e8602e 100%);
+      border-left: 1.5px solid #140b08;
+      border-right: 1.5px solid #140b08;
+      border-bottom: 1.5px solid #ff9a45;
       border-bottom-left-radius: 8px;
       border-bottom-right-radius: 8px;
       box-shadow:
         inset 0 2px 6px rgba(0, 0, 0, 0.45),
-        0 4px 12px rgba(37, 99, 235, 0.35);
+        0 4px 12px rgba(232, 96, 46, 0.35);
       pointer-events: none;
       z-index: 3;
     }
@@ -1736,12 +1777,27 @@
     }
 
     .dept-cf-photo-frame {
+      position: relative;
       width: 100%;
       aspect-ratio: 4 / 4.6;
       border-radius: 5px;
       overflow: hidden;
-      background: #0b1120;
+      background: #0b0a0e;
       border: 1.5px solid #1e293b;
+    }
+
+    .dept-cf-photo-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 84% 80% at 50% 48%, transparent 50%, rgba(4, 4, 8, 0.36) 100%),
+        var(--fx-noise);
+      background-repeat: no-repeat, repeat;
+      background-size: 100% 100%, var(--studio-grain-size);
+      opacity: 0.32;
+      mix-blend-mode: overlay;
     }
 
     .dept-cf-photo-img {
@@ -1749,6 +1805,7 @@
       height: 100%;
       object-fit: cover;
       object-position: center 8%;
+      filter: var(--film-90s-photo);
       display: block;
     }
 
@@ -1851,13 +1908,13 @@
       border: none;
       background: linear-gradient(
         90deg,
-        rgba(59, 130, 246, 0) 0%,
-        rgba(59, 130, 246, 0.85) 26%,
-        #93c5fd 50%,
-        rgba(232, 96, 46, 0.78) 74%,
-        rgba(232, 96, 46, 0) 100%
+        rgba(232, 96, 46, 0) 0%,
+        rgba(232, 96, 46, 0.90) 30%,
+        #ffba78 52%,
+        rgba(96, 165, 250, 0.80) 76%,
+        rgba(96, 165, 250, 0) 100%
       );
-      box-shadow: 0 0 12px rgba(59, 130, 246, 0.55);
+      box-shadow: 0 0 12px rgba(232, 96, 46, 0.50);
     }
 
     .dept-cf-tagline {

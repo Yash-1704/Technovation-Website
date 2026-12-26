@@ -86,9 +86,16 @@ export default function DepartmentsSection() {
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    const handleResetDept = () => {
+      lastScrollStepRef.current = 0;
+      manualLockUntilRef.current = Date.now() + 2600;
+      setSelectedIdx(0);
+    };
+    window.addEventListener('technovation:reset-dept', handleResetDept);
     syncFromScroll();
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('technovation:reset-dept', handleResetDept);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);

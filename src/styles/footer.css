@@ -12,6 +12,7 @@
   --ft-border: rgba(255, 255, 255, 0.1);
   --ft-orange: #d95c26;
   --ft-orange-hot: #e8602e;
+  --ft-blue: #60a5fa;
   --ft-ink-primary: #f5f5f5;
   --ft-ink-body: #e5e5e5;
   --ft-ink-muted: #a3a3a3;
@@ -106,12 +107,27 @@
   border-radius: 1px;
 }
 
+.ft-deck-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 84% 80% at 50% 48%, transparent 50%, rgba(10, 8, 8, 0.32) 100%),
+    var(--fx-noise);
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, var(--studio-grain-size);
+  opacity: 0.28;
+  mix-blend-mode: overlay;
+}
+
 .ft-deck-img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+  filter: var(--film-90s-photo);
   pointer-events: none;
 }
 
@@ -135,7 +151,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--ft-orange);
+  background: var(--ft-blue);
   flex: 0 0 5px;
 }
 
