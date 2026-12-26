@@ -204,10 +204,14 @@
     .leg-era-card {
       position: absolute;
       inset: 0;
-      border-radius: 20px;
+      border-radius: 18px;
       background-color: #060508;
-      border: none;
-      box-shadow: 0 32px 72px -12px rgba(0, 0, 0, 0.94);
+      border: 2px solid #34303c;
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.88),
+        7px 9px 0 #040306,
+        0 34px 72px -10px rgba(0, 0, 0, 0.96),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
       padding: 0;
       display: block;
       box-sizing: border-box;
