@@ -9,6 +9,55 @@ const NAV_ITEMS = [
   { href: '#teamSection', label: 'Team' },
 ];
 
+const TAB_ITEMS = [
+  { href: '#mainSite', label: 'Home', kind: 'home' },
+  { href: '#aboutSection', label: 'About', kind: 'about' },
+  { href: '#departmentsSection', label: 'Depts', kind: 'depts' },
+  { href: '#projectsSection', label: 'Projects', kind: 'projects' },
+];
+
+function TabIcon({ kind }) {
+  switch (kind) {
+    case 'home':
+      return (
+        <svg className="tv-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h5v-6h4v6h5V9.5" />
+        </svg>
+      );
+    case 'about':
+      return (
+        <svg className="tv-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 16v-4M12 8h.01" />
+        </svg>
+      );
+    case 'depts':
+      return (
+        <svg className="tv-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'projects':
+      return (
+        <svg className="tv-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className="tv-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+          <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+        </svg>
+      );
+  }
+}
+
 function RollText({ children }) {
   return (
     <span className="tv-roll-wrap">
@@ -31,71 +80,134 @@ export default function SiteHeader() {
   }, [mobileOpen]);
 
   return (
-    <header className="site-header" id="siteHeader" aria-label="Primary navigation">
-      <div className="tv-nav-inner">
-        {/* Centered Sheryians-style Metallic Rim Capsule Navigation */}
-        <div className="tv-nav-capsule-wrap">
-          <nav className="tv-nav-capsule" aria-label="Sections">
-            {NAV_ITEMS.map((item) => (
-              <a key={item.href} href={item.href} className="tv-nav-link">
-                <RollText>{item.label}</RollText>
+    <>
+      <header className="site-header" id="siteHeader" aria-label="Primary navigation">
+        <div className="tv-nav-inner">
+          {/* Mobile-only compact brand mark (hidden on desktop > 768px) */}
+          <a href="#mainSite" className="tv-mobile-brand" aria-label="Technovation home">
+            <img
+              src="/assets/technovation-crest.png"
+              alt=""
+              width="28"
+              height="28"
+              className="tv-mobile-brand-logo"
+              decoding="async"
+            />
+            <span className="tv-mobile-brand-name">Technovation</span>
+          </a>
+
+          {/* Centered Sheryians-style Metallic Rim Capsule Navigation */}
+          <div className="tv-nav-capsule-wrap">
+            <nav className="tv-nav-capsule" aria-label="Sections">
+              {NAV_ITEMS.map((item) => (
+                <a key={item.href} href={item.href} className="tv-nav-link">
+                  <RollText>{item.label}</RollText>
+                </a>
+              ))}
+            </nav>
+          </div>
+
+          <div className="tv-nav-right">
+            <div className="tv-cta-rim">
+              <a href="#departmentsSection" className="tv-btn-reactor">
+                <RollText>
+                  Join Us
+                  <svg className="tv-btn-arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" />
+                  </svg>
+                </RollText>
               </a>
-            ))}
-          </nav>
+            </div>
+
+            <button
+              type="button"
+              className={`tv-hamburger${mobileOpen ? ' is-open' : ''}`}
+              aria-expanded={mobileOpen}
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              <span className="tv-ham-bar tv-ham-bar--top" />
+              <span className="tv-ham-bar tv-ham-bar--bot" />
+            </button>
+          </div>
         </div>
 
-        <div className="tv-nav-right">
-          <div className="tv-cta-rim">
-            <a href="#departmentsSection" className="tv-btn-reactor">
-              <RollText>
-                Join Us
-                <svg className="tv-btn-arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" />
-                </svg>
-              </RollText>
-            </a>
+        {/* Fullscreen / Mobile More Sheet Drawer */}
+        <div
+          className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
+          aria-hidden={!mobileOpen}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileOpen(false);
+          }}
+        >
+          <div className="tv-mobile-sheet" role="dialog" aria-modal="true" aria-label="More navigation">
+            <div className="tv-mobile-sheet-head">
+              <span className="tv-mobile-sheet-title">Explore Technovation</span>
+              <button
+                type="button"
+                className="tv-mobile-sheet-close"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <nav className="tv-mobile-nav" aria-label="Mobile sections">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="tv-mobile-link"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <a
+                href="#footerContact"
+                className="tv-mobile-link"
+                onClick={() => setMobileOpen(false)}
+              >
+                Contact
+              </a>
+              <div className="tv-cta-rim tv-mobile-cta">
+                <a
+                  href="#departmentsSection"
+                  className="tv-btn-reactor"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Join Us
+                </a>
+              </div>
+            </nav>
           </div>
+        </div>
+      </header>
 
-          <button
-            type="button"
-            className={`tv-hamburger${mobileOpen ? ' is-open' : ''}`}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            onClick={() => setMobileOpen((prev) => !prev)}
+      {/* Mobile-only Sticky Bottom Tab Bar (hidden > 768px) */}
+      <nav className="tv-mobile-tabbar" id="mobileTabBar" aria-label="Quick section tabs">
+        {TAB_ITEMS.map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="tv-tab-btn"
+            onClick={() => setMobileOpen(false)}
           >
-            <span className="tv-ham-bar tv-ham-bar--top" />
-            <span className="tv-ham-bar tv-ham-bar--bot" />
-          </button>
-        </div>
-      </div>
-
-      {/* Fullscreen Mobile Drawer */}
-      <div
-        className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
-        aria-hidden={!mobileOpen}
-      >
-        <nav className="tv-mobile-nav" aria-label="Mobile sections">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="tv-mobile-link"
-              onClick={() => setMobileOpen(false)}
-            >
-              {item.label}
-            </a>
-          ))}
-          <div className="tv-cta-rim tv-mobile-cta">
-            <a
-              href="#departmentsSection"
-              className="tv-btn-reactor"
-              onClick={() => setMobileOpen(false)}
-            >
-              Join Us
-            </a>
-          </div>
-        </nav>
-      </div>
-    </header>
+            <TabIcon kind={item.kind} />
+            <span className="tv-tab-label">{item.label}</span>
+          </a>
+        ))}
+        <button
+          type="button"
+          className={`tv-tab-btn${mobileOpen ? ' is-active' : ''}`}
+          aria-expanded={mobileOpen}
+          aria-label="More sections"
+          onClick={() => setMobileOpen((prev) => !prev)}
+        >
+          <TabIcon kind="more" />
+          <span className="tv-tab-label">More</span>
+        </button>
+      </nav>
+    </>
   );
 }

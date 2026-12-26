@@ -48,9 +48,9 @@ export function ChromeStarSvg({ className = '' }) {
   );
 }
 
-function PaperclipSvg() {
+export function PaperclipSvg({ className = 'dept-paperclip' }) {
   return (
-    <svg className="dept-paperclip" viewBox="0 0 36 86" fill="none" aria-hidden="true">
+    <svg className={className} viewBox="0 0 36 86" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="clipMetal" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#f8fafc" />
@@ -68,11 +68,11 @@ function PaperclipSvg() {
   );
 }
 
-function BarcodeSvg() {
+export function BarcodeSvg({ className = 'dept-barcode' }) {
   const widths = [2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3];
   let x = 0;
   return (
-    <svg className="dept-barcode" viewBox="0 0 74 18" fill="currentColor" aria-hidden="true">
+    <svg className={className} viewBox="0 0 74 18" fill="currentColor" aria-hidden="true">
       {widths.map((w, idx) => {
         const curX = x;
         x += w + (idx % 2 === 0 ? 1.5 : 2.3);
@@ -82,7 +82,7 @@ function BarcodeSvg() {
   );
 }
 
-function DeptStickerEmblem({ deptId }) {
+export function DeptStickerEmblem({ deptId }) {
   switch (deptId) {
     case 'technical':
       return (

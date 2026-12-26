@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PROJECTS, normalizeProject } from '../constants/projects';
 import { PROJECTS_STORAGE_KEY, STORE_EVENT, loadCustomProjects } from '../utils/clubStore';
-import PaperPlaneSvg from './PaperPlaneSvg';
 
 export default function ProjectsSection() {
   const [customProjects, setCustomProjects] = useState([]);
@@ -241,11 +240,6 @@ export default function ProjectsSection() {
                 </div>
               </div>
             )}
-
-            {/* Floating Half-Aeroplane peeking inward from the bottom-right edge of the board */}
-            <div className="proj-plane-dock" id="projPlaneDock" aria-hidden="true">
-              <PaperPlaneSvg className="proj-dock-plane" id="projDockPlane" />
-            </div>
           </div>
         </div>
       </section>
