@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PROJECTS, normalizeProject } from '../constants/projects';
 import { PROJECTS_STORAGE_KEY, STORE_EVENT, loadCustomProjects } from '../utils/clubStore';
+import PaperPlaneSvg from './PaperPlaneSvg';
 
 export default function ProjectsSection() {
   const [customProjects, setCustomProjects] = useState([]);
   const [activeIndex, setActiveIndex] = useState(null);
+  const [previewIndex, setPreviewIndex] = useState(null);
 
   const closeBtnRef = useRef(null);
   const openerRef = useRef(null);
@@ -38,10 +40,15 @@ export default function ProjectsSection() {
     [allProjects]
   );
 
+  const defaultPreviewIdx = stackedOrder.length ? stackedOrder[0] : 0;
+  const safePreviewIdx =
+    previewIndex !== null && allProjects[previewIndex] ? previewIndex : defaultPreviewIdx;
+  const previewProject = allProjects[safePreviewIdx] || null;
   const activeProject = activeIndex !== null ? allProjects[activeIndex] || null : null;
 
   const openProject = (idx, triggerEl) => {
     openerRef.current = triggerEl || document.activeElement;
+    setPreviewIndex(idx);
     setActiveIndex(idx);
   };
 
@@ -86,87 +93,150 @@ export default function ProjectsSection() {
           className="proj-cabinet"
           style={{ '--proj-count': allProjects.length }}
         >
-          <div className="proj-stack" role="list">
-            {stackedOrder.map((projIdx, stackPos) => {
-              const proj = allProjects[projIdx];
-              return (
+          <div className="proj-split-board">
+            {/* Left Column: Interactive Stacked Manila Folder Drawer + PROJECTS Cover */}
+            <div className="proj-left-col">
+              <div className="proj-stack" role="list">
+                {stackedOrder.map((projIdx, stackPos) => {
+                  const proj = allProjects[projIdx];
+                  const isPreviewed = projIdx === safePreviewIdx;
+                  return (
+                    <div
+                      key={proj.id}
+                      role="listitem"
+                      className={`proj-folder is-interactive${isPreviewed ? ' is-previewed' : ''}`}
+                      style={{
+                        '--folder-color': proj.color,
+                        '--folder-rim': proj.rimColor,
+                        '--peek-accent': proj.peekAccent,
+                        zIndex: stackPos + 1,
+                      }}
+                      onPointerEnter={() => setPreviewIndex(projIdx)}
+                      onPointerMove={() => {
+                        if (safePreviewIdx !== projIdx) setPreviewIndex(projIdx);
+                      }}
+                      onFocus={() => setPreviewIndex(projIdx)}
+                    >
+                      <div className="proj-folder-lift">
+                        <div className={`proj-tab-row proj-tab-row--${proj.tabSide}`}>
+                          <button
+                            type="button"
+                            className="proj-tab"
+                            aria-label={`Open project folder ${proj.title}`}
+                            onClick={(e) => openProject(projIdx, e.currentTarget)}
+                          >
+                            {proj.peekTag || proj.year}
+                          </button>
+                        </div>
+
+                        <div
+                          className="proj-body"
+                          onClick={(e) => openProject(projIdx, e.currentTarget)}
+                        >
+                          <div className="proj-file-face">
+                            <span className="proj-file-num">0{projIdx + 1}</span>
+                            <h3 className="proj-file-name">{proj.title}</h3>
+                            <span className="proj-file-arrow" aria-hidden="true">
+                              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M5 15L15 5M8 5h7v7" />
+                              </svg>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Front Cover Folder ("2026" Tab + Pen + Binder Clip + "PROJECTS") */}
                 <div
-                  key={proj.id}
-                  role="listitem"
-                  className="proj-folder is-interactive"
-                  style={{
-                    '--folder-color': proj.color,
-                    '--folder-rim': proj.rimColor,
-                    '--peek-accent': proj.peekAccent,
-                    zIndex: stackPos + 1,
-                  }}
+                  className="proj-folder proj-folder--cover"
+                  style={{ zIndex: allProjects.length + 1 }}
                 >
                   <div className="proj-folder-lift">
-                    <div className={`proj-tab-row proj-tab-row--${proj.tabSide}`}>
+                    <div className="proj-tab-row proj-tab-row--right">
                       <button
                         type="button"
                         className="proj-tab"
-                        aria-label={`Open project folder ${proj.title}`}
-                        onClick={(e) => openProject(projIdx, e.currentTarget)}
+                        aria-label="Open spotlight project folder"
+                        onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
                       >
-                        {proj.peekTag || proj.year}
+                        2026
                       </button>
                     </div>
 
-                    <div
-                      className="proj-body"
-                      onClick={(e) => openProject(projIdx, e.currentTarget)}
-                    >
-                      <div className="proj-file-face">
-                        <h3 className="proj-file-name">{proj.title}</h3>
-                      </div>
-                      <div className={`proj-peek-card proj-peek-card--${proj.peekSide}`} aria-hidden="true">
-                        <span>{proj.year}</span>
-                      </div>
+                    <div className="proj-cover-body">
+                      <svg className="proj-pen-peek" viewBox="0 0 120 70" fill="none" aria-hidden="true">
+                        <g transform="rotate(-14 60 35)">
+                          <polygon points="10,40 30,33 32,45" fill="#d9b46c" stroke="#1b1815" strokeWidth="1.8" />
+                          <rect x="30" y="31" width="78" height="14" rx="3" fill="#1e1c1a" stroke="#1b1815" strokeWidth="1.8" />
+                          <rect x="52" y="31" width="6" height="14" fill="#d9b46c" />
+                          <line x1="36" y1="35" x2="96" y2="35" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
+                        </g>
+                      </svg>
+
+                      <svg className="proj-binder-clip" viewBox="0 0 80 76" fill="none" aria-hidden="true">
+                        <path d="M27 32 C27 10, 53 10, 53 32" stroke="#2c2926" strokeWidth="3.2" fill="none" />
+                        <path d="M32 32 C32 16, 48 16, 48 32" stroke="#5e5852" strokeWidth="2" fill="none" />
+                        <polygon points="14,34 66,34 72,68 8,68" fill="#1e1c1a" stroke="#141210" strokeWidth="2" strokeLinejoin="round" />
+                        <line x1="16" y1="40" x2="64" y2="40" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
+                        <rect x="12" y="64" width="56" height="6" rx="3" fill="#2c2926" />
+                      </svg>
+
+                      <h2 className="proj-cover-title">PROJECTS</h2>
                     </div>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            </div>
 
-            {/* Front Cover Folder ("2026" Tab + Pen + Binder Clip + "PROJECTS") */}
-            <div
-              className="proj-folder proj-folder--cover"
-              style={{ zIndex: allProjects.length + 1 }}
-            >
-              <div className="proj-folder-lift">
-                <div className="proj-tab-row proj-tab-row--right">
-                  <button
-                    type="button"
-                    className="proj-tab"
-                    aria-label="Open flagship project folder"
-                    onClick={(e) => openProject(0, e.currentTarget)}
-                  >
-                    2026
-                  </button>
-                </div>
+            <div className="proj-col-divider" aria-hidden="true" />
 
-                <div className="proj-cover-body">
-                  <svg className="proj-pen-peek" viewBox="0 0 120 70" fill="none" aria-hidden="true">
-                    <g transform="rotate(-14 60 35)">
-                      <polygon points="10,40 30,33 32,45" fill="#d9b46c" stroke="#1b1815" strokeWidth="1.8" />
-                      <rect x="30" y="31" width="78" height="14" rx="3" fill="#1e1c1a" stroke="#1b1815" strokeWidth="1.8" />
-                      <rect x="52" y="31" width="6" height="14" fill="#d9b46c" />
-                      <line x1="36" y1="35" x2="96" y2="35" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
-                    </g>
-                  </svg>
+            {/* Right Column: Clean Project Image, Project Name, "About Project ->" Button & Separate Paper Aeroplane Dock */}
+            {previewProject && (
+              <div className="proj-right-col">
+                <div className="proj-preview-card">
+                  <div className="proj-preview-stage" key={previewProject.id}>
+                    <button
+                      type="button"
+                      className="proj-preview-media-btn"
+                      aria-label={`About ${previewProject.title}`}
+                      onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
+                    >
+                      <figure className="proj-preview-frame">
+                        <img
+                          src={previewProject.image}
+                          alt={previewProject.title}
+                          className="proj-preview-img"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </figure>
+                    </button>
 
-                  <svg className="proj-binder-clip" viewBox="0 0 80 76" fill="none" aria-hidden="true">
-                    <path d="M27 32 C27 10, 53 10, 53 32" stroke="#2c2926" strokeWidth="3.2" fill="none" />
-                    <path d="M32 32 C32 16, 48 16, 48 32" stroke="#5e5852" strokeWidth="2" fill="none" />
-                    <polygon points="14,34 66,34 72,68 8,68" fill="#1e1c1a" stroke="#141210" strokeWidth="2" strokeLinejoin="round" />
-                    <line x1="16" y1="40" x2="64" y2="40" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
-                    <rect x="12" y="64" width="56" height="6" rx="3" fill="#2c2926" />
-                  </svg>
+                    <h3 className="proj-preview-title">{previewProject.title}</h3>
+                  </div>
 
-                  <h2 className="proj-cover-title">PROJECTS</h2>
+                  <div className="proj-preview-bottom">
+                    <button
+                      type="button"
+                      className="proj-preview-cta"
+                      aria-label={`About ${previewProject.title}`}
+                      onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
+                    >
+                      <span className="proj-cta-text">About Project</span>
+                      <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
+            )}
+
+            {/* Floating Half-Aeroplane peeking inward from the bottom-right edge of the board */}
+            <div className="proj-plane-dock" id="projPlaneDock" aria-hidden="true">
+              <PaperPlaneSvg className="proj-dock-plane" id="projDockPlane" />
             </div>
           </div>
         </div>
