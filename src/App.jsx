@@ -9,7 +9,6 @@ import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
 import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
-import PaperPlaneSvg from './components/PaperPlaneSvg.jsx';
 import Footer from './components/Footer.jsx';
 
 export default function App() {
@@ -55,6 +54,11 @@ export default function App() {
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
         });
+        if (typeof window.__tvFinishRouteBoot === 'function') {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => window.__tvFinishRouteBoot?.());
+          });
+        }
         if (pendingClickEl) {
           const target = pendingClickEl;
           pendingClickEl = null;
@@ -84,9 +88,6 @@ export default function App() {
   return (
     <>
       <div className="studio-backdrop" id="studioBackdrop" aria-hidden="true" />
-      <div className="flight-plane-layer" id="flightPlaneLayer" aria-hidden="true">
-        <PaperPlaneSvg className="flight-plane-svg" id="flightPlane" />
-      </div>
       <SoundHud />
       <SiteHeader />
 

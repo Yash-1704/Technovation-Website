@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PROJECTS, normalizeProject } from '../constants/projects';
 import { PROJECTS_STORAGE_KEY, STORE_EVENT, loadCustomProjects } from '../utils/clubStore';
-import PaperPlaneSvg from './PaperPlaneSvg';
 
 export default function ProjectsSection() {
   const [customProjects, setCustomProjects] = useState([]);
@@ -73,9 +72,17 @@ export default function ProjectsSection() {
       if (e.key === 'Escape') {
         closeProject();
       } else if (e.key === 'ArrowRight') {
-        setActiveIndex((prev) => (prev === null ? 0 : (prev + 1) % allProjects.length));
+        setActiveIndex((prev) => {
+          const next = prev === null ? 0 : (prev + 1) % allProjects.length;
+          setPreviewIndex(next);
+          return next;
+        });
       } else if (e.key === 'ArrowLeft') {
-        setActiveIndex((prev) => (prev === null ? 0 : (prev - 1 + allProjects.length) % allProjects.length));
+        setActiveIndex((prev) => {
+          const next = prev === null ? 0 : (prev - 1 + allProjects.length) % allProjects.length;
+          setPreviewIndex(next);
+          return next;
+        });
       }
     };
 
@@ -233,11 +240,6 @@ export default function ProjectsSection() {
                 </div>
               </div>
             )}
-
-            {/* Floating Half-Aeroplane peeking inward from the bottom-right edge of the board */}
-            <div className="proj-plane-dock" id="projPlaneDock" aria-hidden="true">
-              <PaperPlaneSvg className="proj-dock-plane" id="projDockPlane" />
-            </div>
           </div>
         </div>
       </section>
@@ -266,7 +268,11 @@ export default function ProjectsSection() {
                 <button
                   type="button"
                   className="tv-pill tv-pill--peach"
-                  onClick={() => setActiveIndex((prev) => (prev + 1) % allProjects.length)}
+                  onClick={() => {
+                    const next = ((activeIndex ?? 0) + 1) % allProjects.length;
+                    setPreviewIndex(next);
+                    setActiveIndex(next);
+                  }}
                 >
                   Next Project →
                 </button>
@@ -283,7 +289,10 @@ export default function ProjectsSection() {
                     aria-selected={idx === activeIndex}
                     className={`proj-modal-tab${idx === activeIndex ? ' is-active' : ''}`}
                     style={{ '--tab-col': proj.color }}
-                    onClick={() => setActiveIndex(idx)}
+                    onClick={() => {
+                      setPreviewIndex(idx);
+                      setActiveIndex(idx);
+                    }}
                   >
                     {proj.shortTitle}
                   </button>

@@ -152,36 +152,38 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
               </linearGradient>
             </defs>
 
-            {/* Outer Black Polymer Tray Bed */}
-            <rect x="0" y="14" width="246" height="220" rx="10" fill="url(#trayDarkFrame)" stroke="rgba(148,163,184,0.28)" strokeWidth="1.2" />
+            {/* Outer Black Polymer Tray Bed With Crisp Mechanical Rim */}
+            <rect x="0" y="14" width="246" height="220" rx="10" fill="url(#trayDarkFrame)" stroke="#64748b" strokeWidth="1.8" />
+            <line x1="2" y1="16" x2="240" y2="16" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
             {/* Guide Rails */}
-            <rect x="0" y="8" width="222" height="6" rx="2" fill="#334155" />
-            <rect x="0" y="234" width="222" height="6" rx="2" fill="#1e293b" />
+            <rect x="0" y="7" width="224" height="7" rx="2" fill="#334155" stroke="#64748b" strokeWidth="1.2" />
+            <rect x="0" y="234" width="224" height="7" rx="2" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
 
             {/* Circular Disc Recess Cavity */}
-            <circle cx="116" cy="124" r="98" fill="#060911" stroke="rgba(96,165,250,0.22)" strokeWidth="1" />
+            <circle cx="128" cy="124" r="98" fill="#060911" stroke="#475569" strokeWidth="1.8" />
 
             {/* Brushed Steel Internal Pickup Plate */}
             <path
-              d="M28 54 C52 28, 128 24, 174 58 L206 108 C210 124, 206 146, 184 168 L138 206 C86 218, 34 188, 22 140 Z"
+              d="M40 54 C64 28, 140 24, 186 58 L218 108 C222 124, 218 146, 196 168 L150 206 C98 218, 46 188, 34 140 Z"
               fill="url(#steelPlate)"
               fillOpacity="0.92"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="1"
+              stroke="rgba(255,255,255,0.48)"
+              strokeWidth="1.1"
             />
             {/* Flex Ribbon Track & Optical Laser Lens Window */}
-            <path d="M128 134 L178 176 L154 196 L106 154 Z" fill="#0f172a" stroke="#475569" strokeWidth="1" />
-            <rect x="114" y="122" width="24" height="18" rx="3" fill="#1e293b" stroke="#94a3b8" strokeWidth="1" />
-            <circle cx="126" cy="131" r="4.8" fill="#1e40af" stroke="#93c5fd" strokeWidth="1.2" />
-            <circle cx="126" cy="131" r="2" fill="#e0f2fe" />
+            <path d="M140 134 L190 176 L166 196 L118 154 Z" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+            <rect x="126" y="122" width="24" height="18" rx="3" fill="#1e293b" stroke="#94a3b8" strokeWidth="1" />
+            <circle cx="138" cy="131" r="4.8" fill="#1e40af" stroke="#93c5fd" strokeWidth="1.2" />
+            <circle cx="138" cy="131" r="2" fill="#e0f2fe" />
 
             {/* Corner Phillips Micro Screws */}
-            <circle cx="88" cy="46" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
-            <circle cx="52" cy="176" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
-            <circle cx="190" cy="112" r="3.2" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+            <circle cx="100" cy="46" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+            <circle cx="64" cy="176" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+            <circle cx="202" cy="112" r="3.2" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
 
             {/* Outer Drive Bezel Faceplate */}
-            <rect x="242" y="2" width="32" height="244" rx="4" fill="#111827" stroke="rgba(148,163,184,0.34)" strokeWidth="1.2" />
+            <rect x="242" y="2" width="32" height="244" rx="5" fill="#131b2c" stroke="#64748b" strokeWidth="2" />
+            <line x1="244" y1="5" x2="244" y2="243" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
             <rect x="248" y="8" width="4" height="232" rx="2" fill="#020617" />
           </svg>
 

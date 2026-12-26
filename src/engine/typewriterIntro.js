@@ -1,11 +1,3 @@
-import '../styles/hero.css';
-import '../styles/about.css';
-import '../styles/departments.css';
-import '../styles/projects.css';
-import '../styles/legacy.css';
-import '../styles/events.css';
-import '../styles/team.css';
-import '../styles/footer.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/instrument-serif/latin-400.css';
@@ -43,7 +35,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const track = document.getElementById('introTrack');
   const bgSpaceTech = document.getElementById('bgSpaceTech');
   const deskProps = document.getElementById('deskProps');
-  const edgeNote = document.getElementById('edgeNote');
   const assembly = document.getElementById('assembly');
   const twBack = assembly ? assembly.querySelector('.tw-back') : null;
   const twFront = assembly ? assembly.querySelector('.tw-front') : null;
@@ -67,7 +58,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const launchTrailPath = document.getElementById('launchTrailPath');
   const zipCurvedTab = document.getElementById('zipCurvedTab');
   const tvRunwayPlane = document.getElementById('tvRunwayPlane');
-  const flightPlaneEl = document.getElementById('flightPlane');
   const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
   const stageEl = document.getElementById('stage');
@@ -591,7 +581,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       assembly.style.transform = `translate3d(0, ${pageY.toFixed(3)}vh, 0) scale(${pageScale.toFixed(4)})`;
       paper.style.opacity = swapped ? '0' : paperCrossFade.toFixed(3);
       assembly.style.opacity = swapped ? '0' : paperCrossFade.toFixed(3);
-      edgeNote.style.opacity = (1 - zoomT).toFixed(3);
     }
 
     if (userTypedText === null) {
@@ -813,10 +802,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         // Paper airplane glides in from outer right and lands directly in the "." dot position above "i"
         const flyInT = easeInOutCubic(clamp((p - 0.835) / 0.115, 0, 1));
         if (tvRunwayPlane) {
-          const heroPlaneVisible = crossFlightU <= 0.015;
-          tvRunwayPlane.style.opacity = heroPlaneVisible
-            ? smoothstep(0.835, 0.865, p).toFixed(3)
-            : '0';
+          tvRunwayPlane.style.opacity = smoothstep(0.835, 0.865, p).toFixed(3);
           const outerDX = Math.max(240, vw * 0.34);
           const outerDY = -Math.max(100, vh * 0.16);
           const flyDX = outerDX * (1 - flyInT);
@@ -824,17 +810,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           const planeRot = -18 * (1 - flyInT) - 6 * flyInT;
           const planeScale = 1.24 - flyInT * 0.24;
           tvRunwayPlane.style.transform = `translate3d(${flyDX.toFixed(2)}px, ${flyDY.toFixed(2)}px, 0) rotate(${planeRot.toFixed(2)}deg) scale(${planeScale.toFixed(3)})`;
-          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96 && heroPlaneVisible);
-          if (heroPlaneVisible && flyInT >= 0.96 && currentExitT <= 0.005) {
-            const pRect = tvRunwayPlane.getBoundingClientRect();
-            if (pRect.width > 8) {
-              cachedHeroPlanePos = {
-                x: pRect.left + pRect.width * 0.5,
-                y: pRect.top + pRect.height * 0.5,
-                w: pRect.width,
-              };
-            }
-          }
+          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96);
         }
       }
     }
@@ -844,8 +820,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const HERO_REST_P = 0.975 * DIVE_START_P;
 
   let currentExitT = 0;
-  let crossFlightU = 0;
-  let cachedHeroPlanePos = null;
   let lastHeaderScrollY = window.scrollY;
   let suppressHeaderNav = false;
 
@@ -861,11 +835,15 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function updateHeaderScrollState() {
     if (!siteHeaderEl) return;
     const isBelowHero = currentExitT > 0.08 && currentProgress >= 0.96;
+    const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
     const y = window.scrollY;
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
+    } else if (isMobileViewport) {
+      suppressHeaderNav = false;
+      siteHeaderEl.classList.remove('is-hidden');
     } else if (!isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
@@ -883,10 +861,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       siteHeaderEl.classList.remove('is-hidden');
       lastHeaderScrollY = y;
     }
-    document.body.classList.toggle(
-      'is-header-active',
-      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden')
-    );
+    const isHeaderActive =
+      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden');
+    document.body.classList.toggle('is-header-active', isHeaderActive);
+    const mobileTabBar = document.getElementById('mobileTabBar');
+    if (mobileTabBar) {
+      mobileTabBar.classList.toggle('is-visible', isHeaderActive);
+    }
   }
 
   window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
@@ -1042,104 +1023,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
       renderFrame(introP);
       applyHeroExit(diveT);
-      updateCrossSectionFlight();
     },
   });
-
-  function updateCrossSectionFlight() {
-    const dockEl = document.getElementById('projPlaneDock');
-    const vw = window.innerWidth || 1200;
-    const vh = window.innerHeight || 800;
-    const projTrack = document.getElementById('projectsTrack');
-    const flightStartY = cachedTrackTop + cachedScrollable * DIVE_START_P;
-    const flightEndY = projTrack ? projTrack.offsetTop : flightStartY + vh * 2.2;
-    const curY = window.scrollY || window.pageYOffset || 0;
-    crossFlightU = clamp((curY - flightStartY) / Math.max(1, flightEndY - flightStartY), 0, 1);
-
-    if (reducedMotionIntro || !flightPlaneEl) {
-      if (dockEl) dockEl.classList.add('is-landed');
-      if (flightPlaneEl) flightPlaneEl.style.opacity = '0';
-      return;
-    }
-
-    if (crossFlightU <= 0.015) {
-      flightPlaneEl.style.opacity = '0';
-      if (dockEl) dockEl.classList.remove('is-landed');
-      return;
-    }
-
-    if (crossFlightU >= 0.985) {
-      flightPlaneEl.style.opacity = '0';
-      if (dockEl) dockEl.classList.add('is-landed');
-      if (tvRunwayPlane) tvRunwayPlane.style.opacity = '0';
-      return;
-    }
-
-    if (tvRunwayPlane) tvRunwayPlane.style.opacity = '0';
-    if (dockEl) dockEl.classList.remove('is-landed');
-
-    const start = cachedHeroPlanePos || { x: vw * 0.65, y: vh * 0.44, w: clamp(vw * 0.038, 28, 54) };
-    let end = { x: vw * 0.90, y: vh * 0.78, w: clamp(vw * 0.17, 160, 224) };
-    if (dockEl) {
-      const dr = dockEl.getBoundingClientRect();
-      const projSecEl = document.getElementById('projectsSection');
-      const secTop = projSecEl ? projSecEl.getBoundingClientRect().top : 0;
-      if (dr.width > 10) {
-        // Project dock Y relative to settled section top (= 0) so the trajectory never dives offscreen before Projects reaches top
-        const settledEndY = clamp((dr.top + dr.height * 0.5) - Math.max(0, secTop), vh * 0.55, vh * 0.88);
-        end = { x: dr.left + dr.width * 0.5, y: settledEndY, w: dr.width };
-      }
-    }
-
-    // Staged cubic trajectory: sweeps across upper-right above Projects, then glides down right side into dock as Projects settles
-    let bx;
-    let by;
-    let divePitch;
-    if (crossFlightU < 0.45) {
-      const seg = easeInOutSine(crossFlightU / 0.45);
-      const cpX = vw * 0.72;
-      const cpY = vh * 0.14;
-      const midX = vw * 0.78;
-      const midY = vh * 0.18;
-      const o = 1 - seg;
-      bx = o * o * start.x + 2 * o * seg * cpX + seg * seg * midX;
-      by = o * o * start.y + 2 * o * seg * cpY + seg * seg * midY;
-      divePitch = -14 * Math.sin(seg * Math.PI * 0.5);
-    } else if (crossFlightU < 0.80) {
-      const seg = easeInOutSine((crossFlightU - 0.45) / 0.35);
-      const midX = vw * 0.78;
-      const midY = vh * 0.18;
-      const dropX = Math.min(vw - 64, end.x - 16);
-      const dropY = vh * 0.38;
-      const cpX = Math.min(vw - 56, end.x - 8);
-      const cpY = vh * 0.20;
-      const o = 1 - seg;
-      bx = o * o * midX + 2 * o * seg * cpX + seg * seg * dropX;
-      by = o * o * midY + 2 * o * seg * cpY + seg * seg * dropY;
-      divePitch = -14 - 24 * seg;
-    } else {
-      const seg = easeInOutCubic((crossFlightU - 0.80) / 0.185);
-      const dropX = Math.min(vw - 64, end.x - 16);
-      const dropY = vh * 0.38;
-      const cpX = Math.min(vw - 36, end.x + 22);
-      const cpY = dropY + (end.y - dropY) * 0.62;
-      const o = 1 - clamp(seg, 0, 1);
-      const s = clamp(seg, 0, 1);
-      bx = o * o * dropX + 2 * o * s * cpX + s * s * end.x;
-      by = o * o * dropY + 2 * o * s * cpY + s * s * end.y;
-      divePitch = -38 * (1 - s) - 10 * s;
-    }
-
-    const wingBank = Math.sin(crossFlightU * Math.PI) * 20;
-    const rotZ = -6 * Math.max(0, 1 - crossFlightU * 3) + divePitch;
-    const curW = start.w + (end.w - start.w) * smoothstep(0.10, 0.985, crossFlightU);
-    const scale = curW / 120;
-
-    flightPlaneEl.style.opacity = '1';
-    flightPlaneEl.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) translate(-50%, -50%) perspective(900px) rotateZ(${rotZ.toFixed(2)}deg) rotateY(${wingBank.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-  }
-
-  window.addEventListener('scroll', updateCrossSectionFlight, { passive: true });
 
   // Capture-phase wheel gate so Lenis inertia and tiny touchpad bounce/zero-delta
   // events cannot stall or kill the auto-unzip before Hero lands cleanly.
@@ -1234,11 +1119,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         updateLayoutCache();
         scrollToHomepage(false);
         renderFrame(0.975);
-        updateCrossSectionFlight();
       });
     } else {
       scheduleRender();
-      requestAnimationFrame(updateCrossSectionFlight);
     }
   }, { passive: true });
 
@@ -1246,8 +1129,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cancelAutoUnzip();
     unzipAutoArmed = false;
     heroBypassDwell = true;
-    suppressHeaderNav = hideNavOnArrival;
-    if (hideNavOnArrival && siteHeaderEl) {
+    const keepNavVisible = window.innerWidth <= 768;
+    suppressHeaderNav = keepNavVisible ? false : hideNavOnArrival;
+    if (!keepNavVisible && hideNavOnArrival && siteHeaderEl) {
       siteHeaderEl.classList.add('is-hidden');
       document.body.classList.remove('is-header-active');
     }
@@ -1287,6 +1171,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getAboutTargetY() {
     const aboutTrack = document.getElementById('aboutTrack');
     const aboutEl = document.getElementById('aboutSection');
+    if (window.innerWidth <= 768 && aboutEl) {
+      return Math.max(0, Math.round(aboutEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (aboutTrack) {
       return Math.round(aboutTrack.offsetTop + window.innerHeight * 0.14);
     }
@@ -1304,6 +1191,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getDeptTargetY() {
     const deptTrack = document.getElementById('deptTrack');
     const deptEl = document.getElementById('departmentsSection');
+    if (window.innerWidth <= 768 && deptEl) {
+      return Math.max(0, Math.round(deptEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (deptTrack) {
       return Math.round(deptTrack.offsetTop + window.innerHeight * 0.72);
     }
@@ -1313,6 +1203,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getProjTargetY() {
     const projTrack = document.getElementById('projectsTrack');
     const projEl = document.getElementById('projectsSection');
+    if (window.innerWidth <= 768 && projEl) {
+      return Math.max(0, Math.round(projEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (projTrack) {
       return Math.round(projTrack.offsetTop + window.innerHeight * 0.18);
     }
@@ -1338,6 +1231,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getLegacyTargetY() {
     const legTrack = document.getElementById('legacyTrack');
     const legEl = document.getElementById('legacySection');
+    if (window.innerWidth <= 768 && legEl) {
+      return Math.max(0, Math.round(legEl.getBoundingClientRect().top + window.scrollY - 62));
+    }
     if (legTrack) {
       return Math.round(legTrack.offsetTop + window.innerHeight * 0.18);
     }
@@ -1359,8 +1255,23 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
       const teamEl = document.getElementById('teamSection');
       if (teamEl) {
-        scrollToTarget(teamEl, true, true);
+        const teamTarget =
+          window.innerWidth <= 768
+            ? Math.max(0, Math.round(teamEl.getBoundingClientRect().top + window.scrollY - 62))
+            : teamEl;
+        scrollToTarget(teamTarget, true, true);
         history.replaceState(null, '', '#teamSection');
+      }
+    });
+  });
+
+  document.querySelectorAll('a[href="#footerContact"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      const contactEl = document.getElementById('footerContact');
+      if (contactEl) {
+        e.preventDefault();
+        scrollToTarget(Math.max(0, Math.round(contactEl.getBoundingClientRect().top + window.scrollY - 68)), true, false);
+        history.replaceState(null, '', '#footerContact');
       }
     });
   });
@@ -1376,7 +1287,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const teamObserverEl = document.getElementById('teamSection');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reducedMotion) {
+  const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
+  if (useDesktopStickyScroll) {
     const aboutShell = aboutObserverEl ? aboutObserverEl.querySelector('.about-shell') : null;
     const aboutCrest = aboutObserverEl ? aboutObserverEl.querySelector('.about-crest-stage') : null;
     const aboutCopy = aboutObserverEl ? aboutObserverEl.querySelector('.about-copy-stage') : null;
@@ -1517,6 +1429,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           0
         );
       }
+
       if (deptShell) {
         deptHandoffTl.fromTo(
           deptShell,
@@ -1643,29 +1556,29 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (legacyObserverEl) {
         teamTl.fromTo(legacyObserverEl,
           { y: 0, scale: 1, autoAlpha: 1 },
-          { y: -62, scale: 0.94, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
+          { y: -62, scale: 0.94, autoAlpha: 0, duration: 0.44, ease: 'power2.inOut', immediateRender: false },
           0
         );
       }
       if (teamShell) {
         teamTl.fromTo(teamShell,
           { y: 76, scale: 0.95, autoAlpha: 0 },
-          { y: 0, scale: 1, autoAlpha: 1, duration: 0.72, ease: 'power3.out' },
-          0.28
+          { y: 0, scale: 1, autoAlpha: 1, duration: 0.54, ease: 'power3.out' },
+          0.46
         );
       }
       if (teamWireStage) {
         teamTl.fromTo(teamWireStage,
           { scale: 0.95, y: lowEnd ? 20 : 34 },
-          { scale: 1, y: 0, duration: 0.70, ease: 'power3.out' },
-          0.30
+          { scale: 1, y: 0, duration: 0.54, ease: 'power3.out' },
+          0.46
         );
       }
       if (teamChromeEls.length) {
         teamTl.fromTo(teamChromeEls,
           { y: 18, opacity: 0.5 },
-          { y: 0, opacity: 1, stagger: 0.07, duration: 0.64, ease: 'power2.out' },
-          0.34
+          { y: 0, opacity: 1, stagger: 0.06, duration: 0.48, ease: 'power2.out' },
+          0.50
         );
       }
     }
@@ -1706,7 +1619,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   } else {
     renderFrame();
   }
-  requestAnimationFrame(updateCrossSectionFlight);
 
   return {
     syncOrigami: () => renderFrame(currentProgress),

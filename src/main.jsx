@@ -12,7 +12,10 @@ if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'fu
   }
 }
 
-startBootLoader({ isAdmin: isAdminRoute });
+const hasDeepScroll =
+  typeof window !== 'undefined' && (window.scrollY > 4 || Boolean(window.location.hash));
+
+startBootLoader({ isAdmin: isAdminRoute, hasScrollBoot: hasDeepScroll });
 
 let mounted = false;
 

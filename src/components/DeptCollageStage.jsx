@@ -48,9 +48,9 @@ export function ChromeStarSvg({ className = '' }) {
   );
 }
 
-function PaperclipSvg() {
+export function PaperclipSvg({ className = 'dept-paperclip' }) {
   return (
-    <svg className="dept-paperclip" viewBox="0 0 36 86" fill="none" aria-hidden="true">
+    <svg className={className} viewBox="0 0 36 86" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="clipMetal" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#f8fafc" />
@@ -68,11 +68,11 @@ function PaperclipSvg() {
   );
 }
 
-function BarcodeSvg() {
+export function BarcodeSvg({ className = 'dept-barcode' }) {
   const widths = [2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3];
   let x = 0;
   return (
-    <svg className="dept-barcode" viewBox="0 0 74 18" fill="currentColor" aria-hidden="true">
+    <svg className={className} viewBox="0 0 74 18" fill="currentColor" aria-hidden="true">
       {widths.map((w, idx) => {
         const curX = x;
         x += w + (idx % 2 === 0 ? 1.5 : 2.3);
@@ -82,6 +82,70 @@ function BarcodeSvg() {
   );
 }
 
+export function DeptStickerEmblem({ deptId }) {
+  switch (deptId) {
+    case 'technical':
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <rect x="9" y="5" width="46" height="34" rx="6" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" />
+          <path d="M23 16 L16 22 L23 28" stroke="#1e40af" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M41 16 L48 22 L41 28" stroke="#1e40af" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M35 14 L29 30" stroke="#c86234" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'content':
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <path d="M32 5 L44 21 L37 37 H27 L20 21 Z" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
+          <line x1="32" y1="5" x2="32" y2="21" stroke="#c86234" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="32" cy="22" r="2.6" fill="#c86234" />
+          <line x1="21" y1="40" x2="43" y2="40" stroke="#3b69b8" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'pr-outreach':
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <path d="M13 18 L34 10 V34 L13 26 Z" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="9" y="18" width="5" height="8" rx="1.5" fill="#c86234" stroke="#334155" strokeWidth="1.3" />
+          <path d="M40 16 C44 19 44 25 40 28" stroke="#c86234" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M46 12 C52 17 52 27 46 32" stroke="#3b69b8" strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case 'graphics':
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <path d="M12 32 C19 10, 45 10, 52 32" stroke="#3b69b8" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="16" y1="13" x2="48" y2="13" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 3" />
+          <circle cx="32" cy="13" r="3.2" fill="#c86234" stroke="#334155" strokeWidth="1.3" />
+          <rect x="9.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
+          <rect x="49.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
+        </svg>
+      );
+    case 'production':
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <rect x="13" y="16" width="38" height="22" rx="3" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" />
+          <path d="M13 16 L49 8 L51 14 L13 21 Z" fill="#c86234" fillOpacity="0.86" stroke="#334155" strokeWidth="1.4" strokeLinejoin="round" />
+          <polygon points="29,22 39,27 29,32" fill="#284975" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
+          <path
+            d="M11 12 H53 V18 A4 4 0 0 0 53 26 V32 H11 V26 A4 4 0 0 0 11 18 Z"
+            fill="#dce7f8"
+            stroke="#334155"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <line x1="25" y1="13" x2="25" y2="31" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
+          <polygon points="39,15 41.2,19.8 46.5,20.3 42.5,23.8 43.7,29 39,26.2 34.3,29 35.5,23.8 31.5,20.3 36.8,19.8" fill="#c86234" stroke="#334155" strokeWidth="1.1" />
+        </svg>
+      );
+  }
+}
+
 function DeptCollageStage({ dept, onOpenSpread }) {
   const boardRef = useRef(null);
   const bgLayerRef = useRef(null);
@@ -89,62 +153,6 @@ function DeptCollageStage({ dept, onOpenSpread }) {
   const polaroidRef = useRef(null);
   const propRef = useRef(null);
   const stampRef = useRef(null);
-
-  // Smooth multi-depth GPU pointer parallax (zero React re-renders)
-  useEffect(() => {
-    const board = boardRef.current;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!board || reduced || window.innerWidth <= 900) return undefined;
-
-    const bg = bgLayerRef.current;
-    const ticket = ticketRef.current;
-    const pol = polaroidRef.current;
-    const prop = propRef.current;
-    const stamp = stampRef.current;
-
-    const qBgX = bg ? gsap.quickTo(bg, 'x', { duration: 0.45, ease: 'power3.out' }) : null;
-    const qBgY = bg ? gsap.quickTo(bg, 'y', { duration: 0.45, ease: 'power3.out' }) : null;
-    const qTkX = ticket ? gsap.quickTo(ticket, 'x', { duration: 0.36, ease: 'power3.out' }) : null;
-    const qTkY = ticket ? gsap.quickTo(ticket, 'y', { duration: 0.36, ease: 'power3.out' }) : null;
-    const qPlX = pol ? gsap.quickTo(pol, 'x', { duration: 0.30, ease: 'power3.out' }) : null;
-    const qPlY = pol ? gsap.quickTo(pol, 'y', { duration: 0.30, ease: 'power3.out' }) : null;
-    const qPlRX = pol ? gsap.quickTo(pol, 'rotationX', { duration: 0.32, ease: 'power2.out' }) : null;
-    const qPlRY = pol ? gsap.quickTo(pol, 'rotationY', { duration: 0.32, ease: 'power2.out' }) : null;
-    const qPrX = prop ? gsap.quickTo(prop, 'x', { duration: 0.24, ease: 'power3.out' }) : null;
-    const qPrY = prop ? gsap.quickTo(prop, 'y', { duration: 0.24, ease: 'power3.out' }) : null;
-    const qStX = stamp ? gsap.quickTo(stamp, 'x', { duration: 0.28, ease: 'power3.out' }) : null;
-    const qStY = stamp ? gsap.quickTo(stamp, 'y', { duration: 0.28, ease: 'power3.out' }) : null;
-
-    if (pol) gsap.set(pol, { transformPerspective: 1100 });
-
-    const onMove = (e) => {
-      const r = board.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
-      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-      if (qBgX && qBgY) { qBgX(nx * 10); qBgY(ny * 8); }
-      if (qTkX && qTkY) { qTkX(nx * 18); qTkY(ny * 14); }
-      if (qPlX && qPlY) { qPlX(nx * 24); qPlY(ny * 18); }
-      if (qPlRX && qPlRY) { qPlRX(-ny * 6.5); qPlRY(nx * 8.5); }
-      if (qPrX && qPrY) { qPrX(nx * 34); qPrY(ny * 26); }
-      if (qStX && qStY) { qStX(nx * 28); qStY(ny * 22); }
-    };
-
-    const onLeave = () => {
-      [qBgX, qBgY, qTkX, qTkY, qPlX, qPlY, qPlRX, qPlRY, qPrX, qPrY, qStX, qStY].forEach((fn) => {
-        if (fn) fn(0);
-      });
-    };
-
-    board.addEventListener('pointermove', onMove, { passive: true });
-    board.addEventListener('pointerleave', onLeave, { passive: true });
-    return () => {
-      board.removeEventListener('pointermove', onMove);
-      board.removeEventListener('pointerleave', onLeave);
-    };
-  }, []);
 
   // Layered spring entrance whenever the active department changes
   useEffect(() => {
@@ -190,25 +198,6 @@ function DeptCollageStage({ dept, onOpenSpread }) {
 
   return (
     <div className="dept-collage-board" ref={boardRef}>
-      {/* Background Calligraphic Orbital Wireframe & Sparks */}
-      <div className="dept-collage-bg" ref={bgLayerRef} aria-hidden="true">
-        <svg className="dept-orbit-svg" viewBox="0 0 640 560" fill="none">
-          <defs>
-            <linearGradient id="deptArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.45" />
-              <stop offset="50%" stopColor="#3b82f6" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#bfdbfe" stopOpacity="0.40" />
-            </linearGradient>
-          </defs>
-          <ellipse cx="320" cy="280" rx="268" ry="188" transform="rotate(-14 320 280)" stroke="url(#deptArcGrad)" strokeWidth="1.2" />
-          <ellipse cx="320" cy="280" rx="212" ry="136" transform="rotate(18 320 280)" stroke="rgba(147,197,253,0.18)" strokeWidth="1" strokeDasharray="5 7" />
-          <path d="M58 430 C160 320, 290 480, 562 150" stroke="rgba(96,165,250,0.28)" strokeWidth="1.25" />
-          {/* 4-point editorial sparkles */}
-          <path d="M110 108 Q113 122 126 125 Q113 128 110 142 Q107 128 94 125 Q107 122 110 108 Z" fill="#bfdbfe" fillOpacity="0.72" />
-          <path d="M524 416 Q526 426 536 428 Q526 430 524 440 Q522 430 512 428 Q522 426 524 416 Z" fill="#60a5fa" fillOpacity="0.78" />
-        </svg>
-      </div>
-
       {/* Layered Secondary Translucent Ticket / Editorial Dispatch Card */}
       <aside className="dept-ticket-card" ref={ticketRef} aria-label={`${dept.name} division summary`}>
         <span className="dept-tape dept-tape--sm" aria-hidden="true" />
@@ -271,11 +260,55 @@ function DeptCollageStage({ dept, onOpenSpread }) {
         </button>
       </div>
 
-      {/* Perforated Archival Stamp Tag (Top-Right Accent) */}
+      {/* Minimal Light-Orange Curved Thread & Sparkle */}
+      <svg className="dept-thread-svg" viewBox="0 0 680 560" fill="none" aria-hidden="true">
+        <defs>
+          <filter id="deptThreadShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.48" />
+            <feDropShadow dx="0" dy="5" stdDeviation="3.5" floodColor="#fb923c" floodOpacity="0.22" />
+          </filter>
+        </defs>
+        <g filter="url(#deptThreadShadow)">
+          {/* Smooth outer arc connecting ticket -> stamp -> polaroid */}
+          <path
+            d="M148 302 C142 204, 178 134, 246 98 C292 74, 338 78, 368 88"
+            stroke="#fdba74"
+            strokeWidth="1.5"
+            strokeOpacity="0.82"
+            strokeLinecap="round"
+          />
+          {/* Subtle dashed inner echo */}
+          <path
+            d="M168 296 C168 214, 198 148, 254 114"
+            stroke="#fed7aa"
+            strokeWidth="1"
+            strokeOpacity="0.38"
+            strokeDasharray="4 6"
+            strokeLinecap="round"
+          />
+          {/* Minimal 4-point sparkle next to the small white card */}
+          <path
+            d="M150 118 Q152 130 164 132 Q152 134 150 146 Q148 134 136 132 Q148 130 150 118 Z"
+            fill="#fed7aa"
+            fillOpacity="0.78"
+          />
+        </g>
+      </svg>
+
+      {/* Tactile Department-Specific Vinyl Sticker Patch + Soft Corner Seal */}
       <div className="dept-stamp-badge" ref={stampRef} aria-hidden="true">
-        <span className="dept-stamp-ring" />
-        <span className="dept-stamp-label">DIV · {dept.num}</span>
-        <span className="dept-stamp-sub">{dept.prop.label}</span>
+        <span className="dept-sticker-tape" />
+        <span className="dept-sticker-round">'26</span>
+
+        <div className="dept-sticker-bar">
+          <span className="dept-sticker-brand">{dept.code}</span>
+          <span className="dept-sticker-num">{dept.num}</span>
+        </div>
+
+        <DeptStickerEmblem deptId={dept.id} />
+
+        <span className="dept-stamp-label">{dept.name}</span>
+        <span className="dept-sticker-sub">{dept.polaroidCaption}</span>
       </div>
 
       {/* Foreground Tactile 3D Chrome / Crystal / Halftone Prop */}

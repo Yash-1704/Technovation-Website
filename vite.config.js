@@ -19,7 +19,7 @@ function ssrPrerenderAndInlineCssPlugin() {
     },
     handleHotUpdate({ file, server }) {
       const norm = file.replace(/\\/g, '/');
-      if (norm.endsWith('/src/styles/tokens.css') || norm.endsWith('/src/styles/intro.css')) {
+      if (norm.includes('/src/styles/') && norm.endsWith('.css')) {
         server.ws.send({ type: 'full-reload' });
       }
     },
@@ -32,6 +32,13 @@ function ssrPrerenderAndInlineCssPlugin() {
           fs.readFileSync(path.resolve('src/styles/tokens.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/loader.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/intro.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/hero.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/about.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/departments.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/projects.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/legacy.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/team.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/footer.css'), 'utf8'),
         ].join('\n');
         const { code: minCss } = await esbuildTransform(rawCss, { loader: 'css', minify: true });
         html = html.replace(

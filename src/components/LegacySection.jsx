@@ -304,7 +304,10 @@ export default function LegacySection() {
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const isMobileFlow = () => typeof window !== 'undefined' && window.innerWidth <= 768;
+
     const computeScrollTarget = () => {
+      if (isMobileFlow()) return;
       const rect = trackEl.getBoundingClientRect();
       const vh = Math.max(1, window.innerHeight);
       const soloEndPx = Math.max(vh, trackEl.offsetHeight - 2 * vh);
@@ -336,6 +339,7 @@ export default function LegacySection() {
     };
 
     const kick = () => {
+      if (isMobileFlow()) return;
       computeScrollTarget();
       if (reducedMotion) {
         currentProgressRef.current = targetProgressRef.current;
@@ -364,13 +368,32 @@ export default function LegacySection() {
   }, [chapters.length, applyDeckTransforms]);
 
   const jumpToPage = (idx) => {
+    const clampedIdx = clamp(idx, 0, Math.max(0, chapters.length - 1));
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      targetProgressRef.current = clampedIdx;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      const stepMobile = () => {
+        rafRef.current = 0;
+        const cur = currentProgressRef.current;
+        const next = cur + (clampedIdx - cur) * 0.22;
+        if (Math.abs(clampedIdx - next) < 0.002) {
+          currentProgressRef.current = clampedIdx;
+          applyDeckTransforms(clampedIdx);
+          return;
+        }
+        currentProgressRef.current = next;
+        applyDeckTransforms(next);
+        rafRef.current = requestAnimationFrame(stepMobile);
+      };
+      rafRef.current = requestAnimationFrame(stepMobile);
+      return;
+    }
     const trackEl = trackRef.current;
     if (!trackEl) return;
     const vh = Math.max(1, window.innerHeight);
     const soloEndPx = Math.max(vh, trackEl.offsetHeight - 2 * vh);
     const startHold = vh * 0.25;
     const endHold = Math.max(startHold + vh * 0.5, soloEndPx - vh * 0.55);
-    const clampedIdx = clamp(idx, 0, Math.max(0, chapters.length - 1));
     const maxStep = Math.max(1, chapters.length - 1);
     const norm = clampedIdx / maxStep;
     const targetScrollY = Math.round(trackEl.offsetTop + startHold + norm * (endHold - startHold));
@@ -535,7 +558,6 @@ export default function LegacySection() {
                     <span className="leg-counter-slash" aria-hidden="true" />
                     <span className="leg-counter-total">
                       <strong>{totalNum}</strong>
-                      <span>SLIDES</span>
                     </span>
                   </div>
                 );

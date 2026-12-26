@@ -292,34 +292,6 @@
       50% { transform: translate3d(-5px, 8px, 0) rotate(-1.4deg); }
     }
 
-    .edge-margin-note {
-      position: fixed;
-      left: 30px;
-      bottom: 24px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      line-height: 1.4;
-      letter-spacing: 0.04em;
-      color: rgba(244, 241, 234, 0.56);
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
-      opacity: 1;
-      pointer-events: none;
-      z-index: 2;
-      transition: opacity 0.25s ease;
-    }
-
-    .edge-note-brand {
-      display: block;
-      font-family: var(--font-sans);
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      margin-bottom: 2px;
-      color: #e8602e;
-      text-shadow: 0 0 12px rgba(223, 90, 18, 0.24);
-    }
-
     /* Typewriter + Paper Assembly (Zooms from medium-framed shot -> full hero; always in front of desk/bulletin props) */
     .typewriter-assembly {
       position: relative;
@@ -363,17 +335,12 @@
     }
 
     @media (max-width: 768px) {
-      .hud { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+      .hud { top: max(7px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 56; }
+      .scroll-cue { min-height: 44px; }
       .stage-warmth::after { mix-blend-mode: normal; opacity: var(--studio-grain-opacity-low); }
       .bg-ship,
       .bg-doodle,
       .bg-note { animation: none; }
-      .edge-margin-note {
-        left: 16px;
-        bottom: 16px;
-        font-size: 11px;
-      }
-      .edge-note-brand { font-size: 16px; }
       .bg-tech--1, .bg-tech--3, .bg-doodle--loop, .bg-doodle--brackets { display: none; }
       .bg-note { font-size: 8.5px; padding: 10px 10px 8px; max-width: 42vw; }
       .bg-ship--1 { left: 4%; top: 13%; width: clamp(46px, 12vw, 66px); }
@@ -385,7 +352,6 @@
     }
 
     @media (max-width: 424px) {
-      .edge-margin-note { display: none; }
       .bg-tech--2, .bg-tech--4 { display: none; }
       .scroll-cue { top: 14px; }
       .scroll-cue-serif { font-size: 24px; }
@@ -395,7 +361,6 @@
     @media (max-height: 520px) and (max-width: 920px) {
       .scroll-cue { top: 10px; }
       .scroll-cue-serif { font-size: 22px; }
-      .edge-margin-note,
       .bg-tech--2,
       .bg-tech--4,
       .bg-doodle--stars,
@@ -446,7 +411,6 @@
         width: clamp(34px, 8.5vw, 42px);
         filter: drop-shadow(0 4px 6px rgba(18, 13, 8, 0.28));
       }
-      .edge-margin-note { display: none; }
     }
 
     html.is-low-end .bg-ship,
