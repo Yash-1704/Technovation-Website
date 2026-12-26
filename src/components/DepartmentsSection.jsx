@@ -284,11 +284,11 @@ export default function DepartmentsSection() {
               <div className="dept-cf-folder">
                 {/* Clean Top Wing Header */}
                 <div className="dept-cf-top-row">
-                  <span className="dept-cf-wing-tag">Division {Number(activeDept.num)}</span>
+                  <span className="dept-cf-wing-tag">DIVISION // {activeDept.num}</span>
 
                   <div className="dept-cf-class-box">
                     <div className="dept-cf-class-copy">
-                      <span className="dept-cf-class-id">Technovation Wing</span>
+                      <span className="dept-cf-class-id">CASE FILE · TNV-{activeDept.num}</span>
                       <span className="dept-cf-class-dept">{activeDept.code}</span>
                     </div>
                     <div className="dept-cf-class-emblem" aria-hidden="true">
@@ -332,7 +332,7 @@ export default function DepartmentsSection() {
                   <div className="dept-cf-center-col">
                     <span className="dept-cf-tape dept-cf-tape--scrap" aria-hidden="true" />
                     <div className="dept-cf-center-scrap">
-                      <span className="dept-cf-scrap-kicker">Department File</span>
+                      <span className="dept-cf-scrap-kicker">CASE FILE</span>
                       <h2 className="dept-cf-title" id="deptPageTitle">{activeDept.name}</h2>
                       <div className="dept-cf-double-rule" aria-hidden="true" />
                       <p className="dept-cf-tagline">{activeDept.tagline}</p>
@@ -365,10 +365,10 @@ export default function DepartmentsSection() {
 
                 {/* Concise 4 Department Pillar Cards */}
                 <div className="dept-cf-evidence-grid">
-                  {activeDept.comicPanels.map((panel) => (
+                  {activeDept.comicPanels.map((panel, idx) => (
                     <section key={panel.tag} className="dept-cf-pillar">
                       <div className="dept-cf-pillar-head">
-                        <span className="dept-cf-pillar-tag">{panel.tag}</span>
+                        <span className="dept-cf-pillar-tag">0{idx + 1} · {panel.tag}</span>
                       </div>
                       <h3 className="dept-cf-pillar-title">{panel.title}</h3>
                       <p className="dept-cf-pillar-body">{panel.body}</p>
@@ -381,7 +381,7 @@ export default function DepartmentsSection() {
                 <div className="dept-pop-actions-row">
                   <div className="dept-cf-foot-serial" aria-hidden="true">
                     <BarcodeSvg className="dept-cf-foot-barcode" />
-                    <span>Technovation 2026</span>
+                    <span>TV-2026-{activeDept.num}</span>
                   </div>
                   <div className="dept-page-actions">
                     <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
