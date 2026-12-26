@@ -18,9 +18,9 @@
       height: 100dvh;
       background: transparent;
       color: #ffffff;
-      padding: clamp(72px, 9.2vh, 92px) var(--site-gutter, clamp(20px, 4.2vw, 60px)) clamp(22px, 3vh, 36px);
+      padding: clamp(96px, 12vh, 128px) var(--site-gutter, clamp(20px, 4.2vw, 60px)) clamp(22px, 3vh, 36px);
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       overflow: hidden;
       box-sizing: border-box;
       will-change: transform, opacity;
@@ -61,7 +61,9 @@
     }
 
     .dept-header {
-      margin: 0;
+      margin: 0 0 clamp(24px, 3.6vh, 40px);
+      padding-bottom: clamp(12px, 1.8vh, 18px);
+      border-bottom: 1px solid rgba(147, 197, 253, 0.14);
     }
 
     .dept-eyebrow {
@@ -863,6 +865,15 @@
       animation: deptOrbitFloat 18s ease-in-out infinite alternate;
     }
 
+    .dept-thread-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
     @keyframes deptOrbitFloat {
       from { transform: rotate(-1deg) scale(0.99); }
       to { transform: rotate(2deg) scale(1.015); }
@@ -901,13 +912,13 @@
     /* Secondary Frosted Dispatch Ticket Card */
     .dept-ticket-card {
       position: absolute;
-      left: 0%;
+      left: 8%;
       bottom: 8%;
       z-index: 3;
-      width: clamp(228px, 21vw, 272px);
-      padding: 18px 26px 14px 16px;
+      width: clamp(232px, 21vw, 276px);
+      padding: 18px 28px 14px 16px;
       border-radius: 14px;
-      background: rgba(11, 18, 34, 0.86);
+      background: rgba(11, 18, 34, 0.90);
       border: 1px solid rgba(147, 197, 253, 0.34);
       box-shadow:
         0 26px 52px -8px rgba(0, 0, 0, 0.88),
@@ -918,7 +929,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      transform: rotate(-2.2deg);
+      transform: rotate(-1.6deg);
     }
 
     .dept-ticket-top {
@@ -1002,7 +1013,7 @@
     /* Primary Tilted Ice-White Polaroid Frame */
     .dept-polaroid-wrap {
       position: absolute;
-      right: 15%;
+      right: 11%;
       top: 4%;
       z-index: 4;
       width: clamp(248px, 23.5vw, 312px);
@@ -1021,16 +1032,15 @@
       display: flex;
       flex-direction: column;
       gap: 11px;
-      transform: rotate(var(--polaroid-tilt, -3deg));
+      transform: rotate(var(--polaroid-tilt, -1.5deg));
       box-shadow:
         0 34px 70px -8px rgba(0, 0, 0, 0.92),
         0 14px 28px rgba(0, 0, 0, 0.65),
         0 0 42px -4px rgba(59, 130, 246, 0.34);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s ease;
+      transition: box-shadow 0.28s ease;
     }
 
     .dept-polaroid-btn:hover {
-      transform: rotate(0deg) translateY(-6px) scale(1.015);
       box-shadow:
         0 40px 80px -8px rgba(0, 0, 0, 0.95),
         0 0 54px rgba(96, 165, 250, 0.52);
@@ -1068,11 +1078,6 @@
       object-fit: cover;
       object-position: center 8%;
       display: block;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .dept-polaroid-btn:hover .dept-polaroid-img {
-      transform: scale(1.045);
     }
 
     .dept-polaroid-sheen {
@@ -1139,12 +1144,12 @@
     /* Perforated Archival Postage Stamp Tag */
     .dept-stamp-badge {
       position: absolute;
-      left: 6%;
-      top: 7%;
-      z-index: 4;
-      width: 124px;
-      padding: 12px 10px;
-      background: rgba(239, 246, 255, 0.94);
+      left: 24%;
+      top: 9%;
+      z-index: 5;
+      width: 120px;
+      padding: 10px 8px;
+      background: rgba(239, 246, 255, 0.96);
       color: #1e3a8a;
       border-radius: 4px;
       border: 2px dotted #60a5fa;
@@ -1154,16 +1159,16 @@
       align-items: center;
       text-align: center;
       gap: 4px;
-      transform: rotate(-8deg);
+      transform: rotate(-5deg);
       pointer-events: none;
     }
 
     .dept-stamp-ring {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      border: 2px solid #2563eb;
-      box-shadow: inset 0 0 0 3px #bfdbfe;
+      border: 2px solid #ea580c;
+      box-shadow: inset 0 0 0 3px #ffedd5;
     }
 
     .dept-stamp-label {
@@ -1179,7 +1184,7 @@
       font-size: 8.5px;
       font-weight: 600;
       letter-spacing: 0.06em;
-      color: #2563eb;
+      color: #ea580c;
     }
 
     /* Foreground Floating Tactile 3D Chrome / Crystal / Halftone Prop */
