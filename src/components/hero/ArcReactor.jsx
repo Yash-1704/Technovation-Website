@@ -1,9 +1,28 @@
+import { memo, useEffect, useRef, useState } from 'react';
+
 const COIL_ANGLES = Array.from({ length: 10 }, (_, i) => i * 36);
 const LUG_ANGLES = Array.from({ length: 12 }, (_, i) => i * 30);
 
-export default function ArcReactor() {
+function ArcReactor() {
+  const [overdrive, setOverdrive] = useState(false);
+  const timerRef = useRef(0);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  function triggerOverdrive() {
+    setOverdrive(true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setOverdrive(false), 950);
+  }
+
   return (
-    <span className="tv-reactor-o" id="tvReactorO">
+    <span
+      className={`tv-reactor-o${overdrive ? ' is-overdrive' : ''}`}
+      id="tvReactorO"
+      onClick={triggerOverdrive}
+      onMouseEnter={triggerOverdrive}
+      title="Pulse Arc Core"
+    >
       <span className="sr-only">o</span>
       <svg
         className="tv-reactor-svg"
@@ -152,3 +171,5 @@ export default function ArcReactor() {
     </span>
   );
 }
+
+export default memo(ArcReactor);

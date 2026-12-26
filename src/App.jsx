@@ -4,6 +4,7 @@ import SiteHeader from './components/SiteHeader.jsx';
 import TypewriterStage from './components/TypewriterStage.jsx';
 import ZipCurtainOverlay from './components/ZipCurtainOverlay.jsx';
 import HeroSection from './components/HeroSection.jsx';
+import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
 import LegacySection from './components/LegacySection.jsx';
@@ -52,6 +53,11 @@ export default function App() {
         introApi = initTypewriterIntro(lenis, {
           onNeedOrigami: loadOrigami,
         });
+        if (typeof window.__tvFinishRouteBoot === 'function') {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => window.__tvFinishRouteBoot?.());
+          });
+        }
         if (pendingClickEl) {
           const target = pendingClickEl;
           pendingClickEl = null;
@@ -93,6 +99,7 @@ export default function App() {
           </div>
         </section>
 
+        <AboutSection />
         <DepartmentsSection />
         <ProjectsSection />
         <LegacySection />

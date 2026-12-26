@@ -1,0 +1,507 @@
+/* ============================================================
+   ABOUT TECHNOVATION — KINETIC ASTROLABE & EDITORIAL MANIFESTO
+   ============================================================ */
+.about-track {
+  position: relative;
+  z-index: 8;
+  margin-top: -140vh;
+  width: 100%;
+  height: 235vh;
+  background: transparent;
+}
+
+.about-section {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: transparent;
+  color: #ffffff;
+  padding: clamp(70px, 8.5vh, 88px) var(--site-gutter, clamp(20px, 4.2vw, 60px)) clamp(22px, 3vh, 34px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  will-change: transform, opacity;
+}
+
+.about-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.about-aura {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 46% at 24% 48%, rgba(232, 96, 46, 0.16) 0%, rgba(7, 6, 6, 0) 74%),
+    linear-gradient(124deg, rgba(232, 96, 46, 0) 32%, rgba(255, 154, 69, 0.06) 52%, rgba(7, 6, 6, 0) 72%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+/* Whisper-Light Resting Grain Near Top Fade, Clean Obsidian Below */
+.about-grain-fade {
+  position: absolute;
+  inset: 0;
+  background-image: var(--fx-noise);
+  background-repeat: repeat;
+  background-size: var(--studio-grain-size);
+  opacity: 0.075;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0) 75%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0) 75%);
+  pointer-events: none;
+}
+
+.about-cursor-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(255, 168, 92, 0.18) 0%,
+    rgba(232, 96, 46, 0.08) 38%,
+    rgba(232, 96, 46, 0) 72%
+  );
+  will-change: transform, opacity;
+}
+
+/* Tactile Extra Film Grain Lens Appearing Strictly Under Cursor */
+.about-cursor-grain {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background-image: var(--fx-noise);
+  background-repeat: repeat;
+  background-size: var(--studio-grain-size);
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0) 72%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0) 72%);
+  will-change: transform, opacity;
+}
+
+.about-ghost-word {
+  position: absolute;
+  left: -4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(96px, 16vw, 230px);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  color: rgba(255, 255, 255, 0.026);
+  white-space: nowrap;
+  user-select: none;
+  will-change: transform;
+}
+
+.about-orbital-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.about-orbit-pulse {
+  stroke-dashoffset: 0;
+  animation: aboutOrbitTravel 12s linear infinite;
+}
+
+@keyframes aboutOrbitTravel {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1060; }
+}
+
+.about-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--site-max-w, 1420px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.88fr) minmax(0, 1.34fr);
+  align-items: center;
+  gap: clamp(28px, 4.6vw, 68px);
+  will-change: transform, opacity;
+}
+
+/* Left Orbital Astrolabe Stage (Zero Box Card) */
+.about-crest-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.8vh, 18px);
+  perspective: 1100px;
+}
+
+.about-crest-astro {
+  position: relative;
+  width: min(100%, clamp(270px, 27vw, 390px));
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.about-crest-aura {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 154, 69, 0.24) 0%,
+    rgba(232, 96, 46, 0.11) 44%,
+    rgba(7, 6, 6, 0) 74%
+  );
+  animation: aboutAuraPulse 4.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes aboutAuraPulse {
+  0% { opacity: 0.7; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1.04); }
+}
+
+.about-astro-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.about-astro-ring {
+  transform-origin: 210px 210px;
+}
+
+.about-astro-ring--outer {
+  animation: aboutSpin 44s linear infinite;
+}
+
+.about-astro-ring--inner {
+  animation: aboutSpin 26s linear infinite reverse;
+}
+
+.about-astro-ring-shift {
+  transform-origin: 210px 210px;
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes aboutSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.about-crest-img {
+  position: relative;
+  z-index: 2;
+  width: 58%;
+  height: auto;
+  object-fit: contain;
+  transform: translateZ(26px);
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 22px rgba(232, 96, 46, 0.22));
+}
+
+/* Right Copy Stage: Clipped Headline + Scroll-Illuminated Manifesto */
+.about-copy-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(12px, 1.8vh, 18px);
+}
+
+.about-header {
+  margin: 0;
+}
+
+.about-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #e8602e;
+  text-transform: uppercase;
+}
+
+.about-heading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.036em;
+  color: #ffffff;
+}
+
+.about-head-line {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.about-head-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.about-heading-italic {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.14em;
+  color: #ff9a45;
+  letter-spacing: -0.01em;
+}
+
+.about-heading-italic::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    rgba(255, 255, 255, 0) 28%,
+    rgba(255, 244, 224, 0.92) 50%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  background-size: 240% 100%;
+  background-position: 160% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sparkWordGleam 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes sparkWordGleam {
+  0%, 58% { background-position: 160% 0; opacity: 0; }
+  68% { opacity: 0.95; }
+  92%, 100% { background-position: -80% 0; opacity: 0; }
+}
+
+.about-heading-dot {
+  color: #e8602e;
+}
+
+/* Word-by-Word Kinetic Lead Text */
+.about-lead {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(14.5px, 1.18vw, 17.5px);
+  font-weight: 400;
+  line-height: 1.56;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 68ch;
+}
+
+.about-kword {
+  display: inline-block;
+  will-change: opacity, transform;
+  transition: color 0.25s ease;
+}
+
+.about-kword.is-strong {
+  color: #fff3e2;
+  font-weight: 700;
+}
+
+.about-kword.is-accent {
+  color: #ff9a45;
+  font-weight: 600;
+}
+
+/* Open Borderless Architectural Editorial Columns */
+.about-editorial-acts {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  gap: clamp(20px, 3vw, 44px);
+  margin-top: 6px;
+}
+
+.about-act {
+  position: relative;
+  padding-top: 14px;
+  cursor: pointer;
+  transition: opacity 0.35s ease;
+}
+
+.about-act-rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.about-act-rule-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff9a45 0%, #e8602e 55%, rgba(232, 96, 46, 0) 100%);
+  transform-origin: left center;
+  transform: scaleX(0.32);
+  opacity: 0.45;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.about-act.is-active .about-act-rule-fill,
+.about-act:hover .about-act-rule-fill {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.about-act-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.about-act-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 154, 69, 0.72);
+  transition: color 0.3s ease;
+}
+
+.about-act.is-active .about-act-num,
+.about-act:hover .about-act-num {
+  color: #ff9a45;
+}
+
+.about-act-title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.76);
+  transition: color 0.3s ease;
+}
+
+.about-act.is-active .about-act-title,
+.about-act:hover .about-act-title {
+  color: #fff3e2;
+}
+
+.about-act-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(12.5px, 0.96vw, 14px);
+  line-height: 1.54;
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 0.35s ease;
+}
+
+.about-act.is-active .about-act-text,
+.about-act:hover .about-act-text {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+@media (max-width: 1120px) {
+  .about-shell {
+    grid-template-columns: minmax(220px, 0.78fr) minmax(0, 1.35fr);
+    gap: 24px;
+  }
+  .about-editorial-acts {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  .about-track {
+    margin-top: -120vh;
+    height: auto;
+    min-height: 155vh;
+  }
+  .about-section {
+    position: sticky;
+    top: 0;
+    height: auto;
+    min-height: 100dvh;
+    padding: 58px var(--site-gutter, clamp(16px, 4.2vw, 32px)) 24px;
+  }
+  .about-shell {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .about-crest-astro {
+    width: min(176px, 46vw);
+  }
+  .about-crest-img {
+    width: 60%;
+  }
+  .about-heading {
+    font-size: clamp(23px, 6.2vw, 32px);
+  }
+  .about-lead {
+    font-size: 12.2px;
+    line-height: 1.42;
+  }
+  .about-editorial-acts {
+    gap: 10px;
+  }
+  .about-act {
+    padding-top: 10px;
+  }
+  .about-act-text {
+    font-size: 11.5px;
+    line-height: 1.42;
+  }
+  .about-copy-stage {
+    align-items: flex-start;
+    gap: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-track {
+    margin-top: 0;
+    height: auto;
+  }
+  .about-section {
+    position: relative;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .about-orbit-pulse,
+  .about-crest-aura,
+  .about-astro-ring,
+  .about-heading-italic::after {
+    animation: none;
+  }
+  .about-grain-fade {
+    mix-blend-mode: normal;
+    opacity: 0.14;
+  }
+}
