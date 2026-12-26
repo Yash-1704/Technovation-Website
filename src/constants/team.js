@@ -670,6 +670,20 @@ export const TEAM_MEMBERS = [
     tilt: 2.2,
     cordDrop: 24,
   },
+  {
+    id: 'alia-idris',
+    num: '45',
+    name: 'Alia Idris',
+    role: 'Content Member',
+    group: 'Content',
+    department: 'Content',
+    year: '2026',
+    focus: 'Essays · Narrative Direction',
+    bio: 'Behind every prototype sits an unspoken human motive — shaping ideas into candid words that make listeners feel why the work began.',
+    photo: '/assets/team/alia-idris.webp',
+    tilt: -2.0,
+    cordDrop: 46,
+  },
 
   // ============================================================
   // GRAPHICS (3)
