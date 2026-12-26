@@ -24,6 +24,7 @@ export default function App() {
     let introApi = null;
 
     const loadOrigami = () => {
+      if (document.getElementById('homeReactorStage')) return;
       if (origamiLoading || origamiLoaded) return;
       origamiLoading = true;
       import('./engine/origamiCanvas')

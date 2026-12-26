@@ -1140,3 +1140,444 @@
       width: 100%;
       background: transparent;
     }
+
+    /* ============================================================
+       Scroll-Driven Arc Reactor Home Stage (No switch — pure scroll)
+       ============================================================ */
+    .hr-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .hr-ripples {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      width: 0;
+      height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .hr-ripple {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: clamp(220px, 34vmin, 340px);
+      height: clamp(220px, 34vmin, 340px);
+      margin-left: calc(clamp(220px, 34vmin, 340px) * -0.5);
+      margin-top: calc(clamp(220px, 34vmin, 340px) * -0.5);
+      border-radius: 50%;
+      border: 3px solid rgba(255, 164, 84, 0.92);
+      box-shadow: 0 0 36px rgba(232, 96, 46, 0.52);
+      opacity: 0;
+      transform: scale(0.45);
+      will-change: transform, opacity;
+    }
+
+    .hr-ripple--2 {
+      border-width: 2px;
+      border-color: rgba(255, 245, 230, 0.82);
+    }
+
+    .hr-ripple--3 {
+      border-width: 1.5px;
+      border-color: rgba(232, 96, 46, 0.7);
+    }
+
+    .hr-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--hr-cx, 50%) var(--hr-cy, 40%),
+        rgba(255, 246, 232, 0.78) 0%,
+        rgba(255, 146, 62, 0.36) 24%,
+        rgba(232, 96, 46, 0.12) 48%,
+        transparent 74%
+      );
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    /* Positioned directly onto #tvReactorO's exact (cx, cy) — ZERO X/Y jump! */
+    .hr-assembly {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      width: min(470px, 56vmin, 84vw);
+      height: min(470px, 56vmin, 84vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate3d(-50%, -50%, 0);
+      will-change: transform, opacity;
+    }
+
+    .hr-bezel-ring {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .hr-bezel-ring svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hr-engrave-text {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.21em;
+    }
+
+    .hr-engrave-text--sub {
+      font-size: 8.4px;
+      letter-spacing: 0.24em;
+    }
+
+    .hr-core-wrap {
+      position: relative;
+      width: min(340px, 40vmin, 58vw);
+      height: min(340px, 40vmin, 58vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      will-change: transform, opacity;
+    }
+
+    .hr-reactor-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .hr-bloom {
+      opacity: 0.22;
+      transform-origin: 60px 60px;
+      will-change: transform, opacity;
+    }
+
+    .hr-coil-glow {
+      opacity: 0.22;
+      will-change: opacity;
+    }
+
+    .hr-coils,
+    .hr-aperture {
+      transform-origin: 60px 60px;
+      will-change: transform;
+    }
+
+    .hr-plasma {
+      opacity: 0.55;
+      transform-origin: 60px 60px;
+      will-change: transform, opacity;
+    }
+
+    .hr-lug-led {
+      opacity: 0.5;
+    }
+
+    /* Ambient techy telemetry cards & circuit traces */
+    .hr-tech-layer {
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hr-trace {
+      position: absolute;
+      width: clamp(170px, 19vw, 270px);
+      height: auto;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .hr-trace--left {
+      left: 0;
+      top: 30%;
+      transform: translateY(-50%);
+    }
+
+    .hr-trace--right {
+      right: 0;
+      top: 30%;
+      transform: translateY(-50%);
+    }
+
+    .hr-hud-card {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 15px;
+      min-width: 158px;
+      background: rgba(16, 14, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-top: 1px solid rgba(232, 96, 46, 0.42);
+      border-radius: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.46);
+      font-family: var(--font-mono);
+      pointer-events: none;
+    }
+
+    .hr-hud-card--tl { left: clamp(20px, 4.5vw, 64px); top: 15%; }
+    .hr-hud-card--midl { left: clamp(20px, 4.5vw, 64px); top: 44%; min-width: 190px; }
+    .hr-hud-card--bl { left: clamp(20px, 4.5vw, 64px); bottom: 13%; }
+    .hr-hud-card--tr { right: clamp(20px, 4.5vw, 64px); top: 15%; min-width: 176px; }
+    .hr-hud-card--midr { right: clamp(20px, 4.5vw, 64px); top: 44%; min-width: 190px; }
+    .hr-hud-card--br { right: clamp(20px, 4.5vw, 64px); bottom: 13%; }
+
+    .hr-mesh-svg,
+    .hr-spec-svg {
+      width: 100%;
+      height: auto;
+      margin: 4px 0 2px;
+      display: block;
+    }
+
+    /* Blueprint framing arcs & corner viewfinder brackets */
+    .hr-blueprint-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: opacity;
+    }
+
+    .hr-outer-arcs {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .hr-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(232, 96, 46, 0.36);
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .hr-corner--tl { top: 20px; left: 20px; border-width: 1.5px 0 0 1.5px; }
+    .hr-corner--tr { top: 20px; right: 72px; border-width: 1.5px 1.5px 0 0; }
+    .hr-corner--bl { bottom: 20px; left: 20px; border-width: 0 0 1.5px 1.5px; }
+    .hr-corner--br { bottom: 20px; right: 20px; border-width: 0 1.5px 1.5px 0; }
+
+    /* Move Scroll Cue cleanly to bottom-center so engraved bezel is 100% unobstructed */
+    .scroll-cue--bottom {
+      top: auto !important;
+      bottom: clamp(18px, 3vh, 30px) !important;
+    }
+
+    /* Lower Stark-Lab Reactor Diagnostics Console */
+    .hr-console {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(86px, 12.5vh, 124px);
+      transform: translate3d(-50%, 0, 0);
+      width: min(620px, 90vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 3;
+      will-change: transform, opacity;
+    }
+
+    .hr-conduit {
+      width: 2px;
+      height: clamp(28px, 5.5vh, 56px);
+      background: linear-gradient(180deg, rgba(255, 154, 69, 0.85) 0%, rgba(232, 96, 46, 0.25) 100%);
+      opacity: 0.35;
+      margin-bottom: -1px;
+      will-change: opacity;
+    }
+
+    .hr-console-panel {
+      width: 100%;
+      padding: 14px 20px 15px;
+      background: rgba(13, 12, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-top: 1px solid rgba(232, 96, 46, 0.48);
+      border-radius: 8px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.56);
+      font-family: var(--font-mono);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hr-console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hr-console-sub {
+      font-size: 9px;
+      letter-spacing: 0.13em;
+      color: rgba(244, 241, 234, 0.42);
+      white-space: nowrap;
+    }
+
+    .hr-seg-meter {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+
+    .hr-seg {
+      height: 7px;
+      border-radius: 1.5px;
+      background: rgba(255, 255, 255, 0.08);
+      will-change: background-color, opacity;
+    }
+
+    .hr-seg.is-lit {
+      background: linear-gradient(180deg, #ffba78 0%, #e8602e 100%);
+      box-shadow: 0 0 8px rgba(232, 96, 46, 0.42);
+    }
+
+    .hr-console-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .hr-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hr-metric-k {
+      font-size: 8.5px;
+      letter-spacing: 0.14em;
+      color: rgba(244, 241, 234, 0.46);
+    }
+
+    .hr-metric-v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #f4f1ea;
+    }
+
+    .hr-metric-v--accent {
+      color: #ff9a45;
+    }
+
+    @media (max-width: 1120px) {
+      .hr-hud-card--midl,
+      .hr-hud-card--midr { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      .hr-console {
+        bottom: 92px;
+        width: calc(100vw - 28px);
+      }
+      .hr-console-sub { display: none; }
+      .hr-console-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hr-conduit { height: 22px; }
+    }
+
+    .hr-hud-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(244, 241, 234, 0.54);
+    }
+
+    .hr-hud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e8602e;
+      box-shadow: 0 0 8px rgba(232, 96, 46, 0.85);
+    }
+
+    .hr-hud-value {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f4f1ea;
+    }
+
+    .hr-hud-value--accent {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      color: #ff9a45;
+    }
+
+    .hr-hud-sub {
+      font-size: 10px;
+      color: rgba(244, 241, 234, 0.56);
+    }
+
+    .hr-power-track {
+      margin-top: 4px;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .hr-power-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #e8602e 0%, #ff9a45 72%, #fff2e2 100%);
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+
+    @media (max-width: 900px) {
+      .hr-trace { display: none; }
+      .hr-hud-card { padding: 9px 12px; min-width: 132px; }
+      .hr-hud-card--tl { top: 14%; left: 16px; }
+      .hr-hud-card--tr { top: 14%; right: 16px; min-width: 132px; }
+      .hr-hud-card--bl { bottom: 10%; left: 16px; }
+      .hr-hud-card--br { bottom: 10%; right: 16px; }
+      .hr-hud-value { font-size: 12px; }
+      .hr-hud-value--accent { font-size: 16px; }
+    }
+
+    @media (max-width: 640px) {
+      .hr-hud-card--tl,
+      .hr-hud-card--tr,
+      .hr-hud-card--bl,
+      .hr-hud-card--br { display: none; }
+      .hr-console { bottom: 84px; }
+    }

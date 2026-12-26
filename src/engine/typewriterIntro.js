@@ -81,6 +81,84 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
 
+  // Scroll-driven Arc Reactor home stage refs
+  const hrStage = document.getElementById('homeReactorStage');
+  const hrAssembly = document.getElementById('hrAssembly');
+  const hrCoreWrap = document.getElementById('hrCoreWrap');
+  const hrRipples = hrStage ? hrStage.querySelector('.hr-ripples') : null;
+  const hrBezelRing = document.getElementById('hrBezelRing');
+  const hrCoils = document.getElementById('hrCoils');
+  const hrAperture = document.getElementById('hrAperture');
+  const hrBloomCircle = document.getElementById('hrBloomCircle');
+  const hrPlasma = document.getElementById('hrPlasma');
+  const hrCoilGlows = hrStage ? hrStage.querySelectorAll('.hr-coil-glow') : [];
+  const hrPowerPct = document.getElementById('hrPowerPct');
+  const hrPowerFill = document.getElementById('hrPowerFill');
+  const hrStatusLabel = document.getElementById('hrStatusLabel');
+  const hrRipple1 = document.getElementById('hrRipple1');
+  const hrRipple2 = document.getElementById('hrRipple2');
+  const hrRipple3 = document.getElementById('hrRipple3');
+  const hrFlash = document.getElementById('hrFlash');
+  const hrBlueprintBg = document.getElementById('hrBlueprintBg');
+  const hrConsole = document.getElementById('hrConsole');
+  const hrConduit = document.getElementById('hrConduit');
+  const hrCoreTemp = document.getElementById('hrCoreTemp');
+  const hrContainLabel = document.getElementById('hrContainLabel');
+  const hrSegs = hrStage ? Array.from(hrStage.querySelectorAll('.hr-seg')) : [];
+  let lastLitSegs = -1;
+  const tvReactorO = document.getElementById('tvReactorO');
+
+  // Measure #tvReactorO's exact resting (cx, cy, svgWidth) so the home reactor sits ALREADY aligned
+  // and shrinks straight in place on the sonic boom instead of moving up!
+  let reactorTarget = { cx: window.innerWidth * 0.5, cy: window.innerHeight * 0.40, scale: 0.36 };
+  function measureHomeReactorTarget() {
+    if (!hrStage || !tvReactorO || !hrCoreWrap) return;
+    const prevShellTransform = tvShellEl ? tvShellEl.style.transform : '';
+    const prevReactorTransform = tvReactorO.style.transform;
+    const prevMainVis = mainSiteEl ? mainSiteEl.style.visibility : '';
+    const prevCoreTransform = hrCoreWrap.style.transform;
+
+    if (tvShellEl) tvShellEl.style.transform = 'none';
+    tvReactorO.style.transform = 'scale(1) rotate(0deg)';
+    if (mainSiteEl) mainSiteEl.style.visibility = 'hidden';
+    hrCoreWrap.style.transform = 'none';
+
+    const tr = tvReactorO.getBoundingClientRect();
+    const cr = hrCoreWrap.getBoundingClientRect();
+
+    if (tvShellEl) tvShellEl.style.transform = prevShellTransform;
+    tvReactorO.style.transform = prevReactorTransform;
+    if (mainSiteEl) mainSiteEl.style.visibility = prevMainVis;
+    hrCoreWrap.style.transform = prevCoreTransform;
+
+    if (tr.width > 12 && cr.width > 12) {
+      const cx = tr.left + tr.width * 0.5;
+      const cy = tr.top + tr.height * 0.5;
+      // .tv-reactor-svg inside #tvReactorO is width: 114%
+      const targetSvgW = tr.width * 1.14;
+      reactorTarget = { cx, cy, scale: targetSvgW / cr.width };
+      if (hrAssembly) {
+        hrAssembly.style.left = `${cx.toFixed(1)}px`;
+        hrAssembly.style.top = `${cy.toFixed(1)}px`;
+      }
+      if (hrRipples) {
+        hrRipples.style.left = `${cx.toFixed(1)}px`;
+        hrRipples.style.top = `${cy.toFixed(1)}px`;
+      }
+      if (hrFlash) {
+        hrFlash.style.setProperty('--hr-cx', `${cx.toFixed(1)}px`);
+        hrFlash.style.setProperty('--hr-cy', `${cy.toFixed(1)}px`);
+      }
+    }
+  }
+  measureHomeReactorTarget();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measureHomeReactorTarget();
+      scheduleRender();
+    });
+  }
+
   const MANIFESTO = 'TECHNOVATION';
 
   const trailLen = launchTrailPath && typeof launchTrailPath.getTotalLength === 'function'
@@ -189,6 +267,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function handleInteractiveChar(ch) {
+    if (!typedOutput || !cursor) return;
     if (userTypedText === null) userTypedText = typedOutput.textContent || '';
     userTypedText += ch;
     typedOutput.textContent = userTypedText;
@@ -196,6 +275,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function handleInteractiveBackspace() {
+    if (!typedOutput) return;
     if (userTypedText === null) userTypedText = typedOutput.textContent || '';
     if (userTypedText.length > 0) {
       const removed = userTypedText[userTypedText.length - 1];
@@ -206,6 +286,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   window.addEventListener('keydown', (e) => {
+    if (hrStage) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
 
@@ -253,6 +334,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     cachedTrackTop = track.offsetTop;
     cachedPaperMatch = null;
     lastPaperMatchP = -1;
+    measureHomeReactorTarget();
   }
 
   function renderFrame(forcedP) {
@@ -279,6 +361,177 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const endScale = isPhone ? 1.08 : (isTablet ? 1.08 : 1.0);
     const baseY = isPhone ? 6 : (isTablet ? 7 : 6);
     const endY = isPhone ? 12 : (isTablet ? 12 : 14);
+
+    // Scroll-driven Arc Reactor ignition — LOCKED directly on #tvReactorO's exact (cx, cy)!
+    // Zero X/Y movement: reactor scales in place on the sonic boom while Hero elements burst up around it.
+    if (hrStage) {
+      const chargeT = clamp(p / 0.28, 0, 1);
+      const boomT = clamp((p - 0.26) / 0.24, 0, 1);
+      const shrinkT = easeInOutCubic(clamp((p - 0.30) / 0.22, 0, 1));
+      const heroRevealT = easeOutCubic(clamp((p - 0.34) / 0.24, 0, 1));
+
+      // Rotate bezel, coils & aperture smoothly with scroll
+      if (hrBezelRing) {
+        const bezelFade = 1 - smoothstep(0.28, 0.42, p);
+        hrBezelRing.style.opacity = bezelFade.toFixed(3);
+        hrBezelRing.style.transform = `rotate(${(chargeT * 60).toFixed(2)}deg) scale(${(1 + boomT * 0.28).toFixed(3)})`;
+      }
+      if (hrCoils) {
+        hrCoils.style.transform = `rotate(${(chargeT * 260 + shrinkT * 100).toFixed(2)}deg)`;
+      }
+      if (hrAperture) {
+        hrAperture.style.transform = `rotate(${(-chargeT * 380 - shrinkT * 140).toFixed(2)}deg)`;
+      }
+
+      // Sequential coil glow (0 -> 10 coils)
+      if (hrCoilGlows.length) {
+        const litCount = chargeT * hrCoilGlows.length;
+        for (let i = 0; i < hrCoilGlows.length; i++) {
+          const op = 0.22 + clamp(litCount - i, 0, 1) * 0.78;
+          hrCoilGlows[i].style.opacity = op.toFixed(3);
+        }
+      }
+
+      // Core plasma & bloom intensify smoothly
+      if (hrBloomCircle) {
+        hrBloomCircle.style.opacity = (0.22 + chargeT * 0.76 - shrinkT * 0.14).toFixed(3);
+        hrBloomCircle.style.transform = `scale(${(0.90 + chargeT * 0.36).toFixed(3)})`;
+      }
+      if (hrPlasma) {
+        hrPlasma.style.opacity = (0.52 + chargeT * 0.48).toFixed(3);
+        hrPlasma.style.transform = `scale(${(0.92 + chargeT * 0.14).toFixed(3)})`;
+      }
+
+      // Live power output readout (000% -> 400%)
+      const pctVal = Math.round(chargeT * 400);
+      if (hrPowerPct) {
+        hrPowerPct.textContent = `${String(pctVal).padStart(3, '0')}%`;
+      }
+      if (hrPowerFill) {
+        hrPowerFill.style.transform = `scaleX(${chargeT.toFixed(4)})`;
+      }
+      if (hrStatusLabel) {
+        if (pctVal >= 380) hrStatusLabel.textContent = '400% CAPACITY';
+        else if (pctVal >= 20) hrStatusLabel.textContent = 'ENERGIZING';
+        else hrStatusLabel.textContent = 'STANDBY';
+      }
+
+      // Lower Stark-lab diagnostic console: live temp, containment, conduit & 24-segment meter
+      const litSegs = Math.round(chargeT * hrSegs.length);
+      if (litSegs !== lastLitSegs) {
+        lastLitSegs = litSegs;
+        for (let i = 0; i < hrSegs.length; i++) {
+          hrSegs[i].classList.toggle('is-lit', i < litSegs);
+        }
+      }
+      if (hrCoreTemp) {
+        const kelvin = Math.round(294 + chargeT * 3126);
+        hrCoreTemp.textContent = `${kelvin.toLocaleString('en-US')} K`;
+      }
+      if (hrContainLabel) {
+        hrContainLabel.textContent = pctVal >= 360 ? 'OVERDRIVE' : (pctVal >= 20 ? 'HOLDING' : 'LOCKED');
+      }
+      if (hrConduit) {
+        hrConduit.style.opacity = (0.28 + chargeT * 0.72).toFixed(3);
+      }
+      const consoleFade = 1 - smoothstep(0.28, 0.44, p);
+      if (hrConsole) {
+        hrConsole.style.opacity = consoleFade.toFixed(3);
+        hrConsole.style.transform = `translate3d(-50%, ${(boomT * 88).toFixed(1)}px, 0)`;
+      }
+      if (hrBlueprintBg) {
+        hrBlueprintBg.style.opacity = (1 - smoothstep(0.30, 0.46, p)).toFixed(3);
+      }
+
+      // Concentric sonic-boom shockwave ripples blasting straight out from #tvReactorO!
+      [hrRipple1, hrRipple2, hrRipple3].forEach((el, i) => {
+        if (!el) return;
+        const rT = clamp((boomT - i * 0.15) / 0.72, 0, 1);
+        const rEase = easeOutCubic(rT);
+        el.style.opacity = (rT > 0 && rT < 1 ? (1 - rEase) * 0.92 : 0).toFixed(3);
+        el.style.transform = `scale(${(0.45 + rEase * (6.2 + i * 1.1)).toFixed(3)})`;
+      });
+      if (hrFlash) {
+        const flashAlpha = Math.sin(clamp((boomT - 0.04) / 0.56, 0, 1) * Math.PI) * 0.78;
+        hrFlash.style.opacity = flashAlpha.toFixed(3);
+      }
+
+      // Pure IN-PLACE scale down from big home reactor -> exact #tvReactorO pixel width (NO X/Y move!)
+      if (hrCoreWrap) {
+        const pulseBump = Math.sin(clamp(boomT / 0.25, 0, 1) * Math.PI) * 0.06;
+        const curScale = 1 + chargeT * 0.05 + pulseBump - shrinkT * (1 - reactorTarget.scale);
+        hrCoreWrap.style.transform = `scale(${Math.max(reactorTarget.scale, curScale).toFixed(4)})`;
+      }
+
+      // Once shrunken right onto #tvReactorO (p >= 0.51), hand off seamlessly to the live Hero reactor!
+      const stageFade = 1 - smoothstep(0.50, 0.56, p);
+      hrStage.style.opacity = stageFade.toFixed(3);
+
+      // Ambient techy cards get pushed cleanly outward by the sonic boom
+      if (bgSpaceTech) {
+        const techFade = 1 - smoothstep(0.28, 0.44, p);
+        bgSpaceTech.style.opacity = techFade.toFixed(3);
+        bgSpaceTech.style.zIndex = '3';
+      }
+      if (bgSideLeft) {
+        bgSideLeft.style.transform = `translate3d(${(-boomT * 130).toFixed(1)}px, 0, 0)`;
+      }
+      if (bgSideRight) {
+        bgSideRight.style.transform = `translate3d(${(boomT * 130).toFixed(1)}px, 0, 0)`;
+      }
+      if (edgeNote) {
+        edgeNote.style.opacity = (1 - smoothstep(0.04, 0.22, p)).toFixed(3);
+      }
+      if (paperBackdrop) paperBackdrop.style.opacity = '0';
+      if (zipCurvedSvg) zipCurvedSvg.style.opacity = '0';
+      if (zipCurvedTab) zipCurvedTab.style.opacity = '0';
+      if (paperCraftStage) paperCraftStage.style.opacity = '0';
+
+      // Reveal Hero elements bursting outward around the anchored Arc Reactor!
+      const mainVisible = p >= 0.30;
+      if (mainSiteEl && (mainVisible || lastMainVisible)) {
+        lastMainVisible = mainVisible;
+        if (!mainVisible || currentExitT <= 0.001) {
+          mainSiteEl.style.opacity = mainVisible ? heroRevealT.toFixed(3) : '0';
+        }
+        mainSiteEl.style.clipPath = 'none';
+        mainSiteEl.style.pointerEvents = p >= 0.50 ? 'auto' : 'none';
+        mainSiteEl.classList.toggle('is-revealed', p >= 0.38);
+        mainSiteEl.classList.toggle('is-reactor-aligned', p >= 0.50);
+        if (siteHeaderEl) {
+          const headerVisible = p >= 0.52;
+          siteHeaderEl.classList.toggle('is-visible', headerVisible);
+          document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
+        }
+        if (tvShellEl && currentExitT <= 0.001) {
+          const boomPop = 0.94 + heroRevealT * 0.06;
+          tvShellEl.style.transform = `translate3d(0, 0, 0) scale(${boomPop.toFixed(4)})`;
+          tvShellEl.style.opacity = '1';
+        }
+        if (tvRunwayPlane) {
+          const flyInT = easeInOutCubic(clamp((p - 0.50) / 0.14, 0, 1));
+          const heroPlaneVisible = crossFlightU <= 0.015;
+          tvRunwayPlane.style.opacity = heroPlaneVisible
+            ? smoothstep(0.50, 0.55, p).toFixed(3)
+            : '0';
+          const outerDX = Math.max(220, vw * 0.30);
+          const outerDY = -Math.max(90, vh * 0.14);
+          tvRunwayPlane.style.transform = `translate3d(${(outerDX * (1 - flyInT)).toFixed(2)}px, ${(outerDY * (1 - flyInT) - Math.sin(flyInT * Math.PI) * 20).toFixed(2)}px, 0) rotate(${(-16 * (1 - flyInT) - 6 * flyInT).toFixed(2)}deg) scale(${(1.2 - flyInT * 0.2).toFixed(3)})`;
+          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96 && heroPlaneVisible);
+          if (heroPlaneVisible && flyInT >= 0.96 && currentExitT <= 0.005) {
+            const pRect = tvRunwayPlane.getBoundingClientRect();
+            if (pRect.width > 8) {
+              cachedHeroPlanePos = {
+                x: pRect.left + pRect.width * 0.5,
+                y: pRect.top + pRect.height * 0.5,
+                w: pRect.width,
+              };
+            }
+          }
+        }
+      }
+      return;
+    }
 
     // Phase 1 -> 3: Typewriter zoom, text typing, paper tear & chassis exit
     const swapped = p >= 0.355;
@@ -726,7 +979,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function startAutoUnzip() {
-    if (autoZipTween || heroBypassDwell || reducedMotionIntro) return;
+    if (autoZipTween || heroBypassDwell || reducedMotionIntro || hrStage) return;
     updateLayoutCache();
     const targetY = Math.max(0, Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P));
     const startY = window.scrollY || window.pageYOffset || 0;
@@ -896,6 +1149,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (heroBypassDwell) return;
       const now = performance.now();
 
+      if (hrStage) return;
       if (autoZipTween) {
         if (e.deltaY < -14) {
           cancelAutoUnzip();

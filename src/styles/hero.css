@@ -204,6 +204,13 @@
       animation: reactorBoot 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
     }
 
+    /* Seamless pixel-locked handoff from sonic-boom home reactor (zero pop/re-spin) */
+    .main-site.is-reactor-aligned .tv-reactor-o {
+      opacity: 1 !important;
+      transform: scale(1) rotate(0deg) !important;
+      animation: none !important;
+    }
+
     .main-site .tv-wordmark-left {
       display: inline-block;
       opacity: 0;

@@ -155,10 +155,10 @@ export default function ZipCurtainOverlay() {
         </svg>
       </div>
 
-      <button className="scroll-cue" id="scrollCue" type="button">
+      <button className="scroll-cue scroll-cue--bottom" id="scrollCue" type="button">
         <span className="scroll-cue-row">
           <span className="scroll-cue-serif">Scroll</span>
-          <span className="scroll-cue-mono">to unveil</span>
+          <span className="scroll-cue-mono">to ignite</span>
           <svg className="ui-icon scroll-arrow" viewBox="0 0 16 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 2v19M3 16l5 5 5-5"/>
           </svg>
