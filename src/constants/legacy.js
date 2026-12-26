@@ -284,24 +284,24 @@ export const LEGACY_MILESTONES = [
 
 const CARD_GRADES = [
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(232, 96, 46, 0.22) 0%, transparent 66%), linear-gradient(160deg, #1b1824 0%, #111017 100%)',
-    cardRim: 'rgba(232, 96, 46, 0.65)',
-    cardGlow: 'rgba(232, 96, 46, 0.22)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(160deg, #0f172a 0%, #090e1a 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.65)',
+    cardGlow: 'rgba(59, 130, 246, 0.24)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(255, 154, 69, 0.24) 0%, transparent 64%), linear-gradient(155deg, #5e220b 0%, #3d1506 55%, #260d04 100%)',
-    cardRim: 'rgba(255, 154, 69, 0.72)',
-    cardGlow: 'rgba(232, 96, 46, 0.30)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(96, 165, 250, 0.24) 0%, transparent 64%), linear-gradient(155deg, #0b1630 0%, #081022 55%, #050811 100%)',
+    cardRim: 'rgba(147, 197, 253, 0.72)',
+    cardGlow: 'rgba(59, 130, 246, 0.30)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(232, 96, 46, 0.22) 0%, transparent 66%), linear-gradient(155deg, #3c1218 0%, #240c10 56%, #16070a 100%)',
-    cardRim: 'rgba(244, 128, 82, 0.65)',
-    cardGlow: 'rgba(220, 68, 42, 0.26)',
+    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(155deg, #0c1428 0%, #080d1a 56%, #05070e 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.65)',
+    cardGlow: 'rgba(37, 99, 235, 0.26)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(255, 160, 72, 0.20) 0%, transparent 66%), linear-gradient(155deg, #151b26 0%, #0e121a 58%, #0a0c11 100%)',
-    cardRim: 'rgba(232, 120, 62, 0.62)',
-    cardGlow: 'rgba(232, 96, 46, 0.22)',
+    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(96, 165, 250, 0.20) 0%, transparent 66%), linear-gradient(155deg, #0f172a 0%, #0b1120 58%, #060911 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.62)',
+    cardGlow: 'rgba(59, 130, 246, 0.24)',
   },
 ];
 

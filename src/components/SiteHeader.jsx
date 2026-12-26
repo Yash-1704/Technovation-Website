@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 const NAV_ITEMS = [
   { href: '#mainSite', label: 'Home' },
+  { href: '#aboutSection', label: 'About' },
   { href: '#departmentsSection', label: 'Departments' },
   { href: '#projectsSection', label: 'Projects' },
   { href: '#legacySection', label: 'Legacy' },
@@ -46,7 +47,12 @@ export default function SiteHeader() {
         <div className="tv-nav-right">
           <div className="tv-cta-rim">
             <a href="#departmentsSection" className="tv-btn-reactor">
-              <RollText>Join Us</RollText>
+              <RollText>
+                Join Us
+                <svg className="tv-btn-arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" />
+                </svg>
+              </RollText>
             </a>
           </div>
 

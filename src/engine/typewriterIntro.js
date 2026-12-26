@@ -1,4 +1,5 @@
 import '../styles/hero.css';
+import '../styles/about.css';
 import '../styles/departments.css';
 import '../styles/projects.css';
 import '../styles/legacy.css';
@@ -66,6 +67,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const launchTrailPath = document.getElementById('launchTrailPath');
   const zipCurvedTab = document.getElementById('zipCurvedTab');
   const tvRunwayPlane = document.getElementById('tvRunwayPlane');
+  const flightPlaneEl = document.getElementById('flightPlane');
   const paperBodyEl = document.getElementById('paperBody');
   const mainSiteEl = document.getElementById('mainSite');
   const stageEl = document.getElementById('stage');
@@ -558,7 +560,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         // Paper airplane glides in from outer right and lands directly in the "." dot position above "i"
         const flyInT = easeInOutCubic(clamp((p - 0.835) / 0.115, 0, 1));
         if (tvRunwayPlane) {
-          tvRunwayPlane.style.opacity = smoothstep(0.835, 0.865, p).toFixed(3);
+          const heroPlaneVisible = crossFlightU <= 0.015;
+          tvRunwayPlane.style.opacity = heroPlaneVisible
+            ? smoothstep(0.835, 0.865, p).toFixed(3)
+            : '0';
           const outerDX = Math.max(240, vw * 0.34);
           const outerDY = -Math.max(100, vh * 0.16);
           const flyDX = outerDX * (1 - flyInT);
@@ -566,7 +571,17 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           const planeRot = -18 * (1 - flyInT) - 6 * flyInT;
           const planeScale = 1.24 - flyInT * 0.24;
           tvRunwayPlane.style.transform = `translate3d(${flyDX.toFixed(2)}px, ${flyDY.toFixed(2)}px, 0) rotate(${planeRot.toFixed(2)}deg) scale(${planeScale.toFixed(3)})`;
-          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96);
+          tvRunwayPlane.classList.toggle('is-landed', flyInT >= 0.96 && heroPlaneVisible);
+          if (heroPlaneVisible && flyInT >= 0.96 && currentExitT <= 0.005) {
+            const pRect = tvRunwayPlane.getBoundingClientRect();
+            if (pRect.width > 8) {
+              cachedHeroPlanePos = {
+                x: pRect.left + pRect.width * 0.5,
+                y: pRect.top + pRect.height * 0.5,
+                w: pRect.width,
+              };
+            }
+          }
         }
       }
     }
@@ -576,6 +591,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const HERO_REST_P = 0.975 * DIVE_START_P;
 
   let currentExitT = 0;
+  let crossFlightU = 0;
+  let cachedHeroPlanePos = null;
   let lastHeaderScrollY = window.scrollY;
   let suppressHeaderNav = false;
 
@@ -772,8 +789,104 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
       renderFrame(introP);
       applyHeroExit(diveT);
+      updateCrossSectionFlight();
     },
   });
+
+  function updateCrossSectionFlight() {
+    const dockEl = document.getElementById('projPlaneDock');
+    const vw = window.innerWidth || 1200;
+    const vh = window.innerHeight || 800;
+    const projTrack = document.getElementById('projectsTrack');
+    const flightStartY = cachedTrackTop + cachedScrollable * DIVE_START_P;
+    const flightEndY = projTrack ? projTrack.offsetTop : flightStartY + vh * 2.2;
+    const curY = window.scrollY || window.pageYOffset || 0;
+    crossFlightU = clamp((curY - flightStartY) / Math.max(1, flightEndY - flightStartY), 0, 1);
+
+    if (reducedMotionIntro || !flightPlaneEl) {
+      if (dockEl) dockEl.classList.add('is-landed');
+      if (flightPlaneEl) flightPlaneEl.style.opacity = '0';
+      return;
+    }
+
+    if (crossFlightU <= 0.015) {
+      flightPlaneEl.style.opacity = '0';
+      if (dockEl) dockEl.classList.remove('is-landed');
+      return;
+    }
+
+    if (crossFlightU >= 0.985) {
+      flightPlaneEl.style.opacity = '0';
+      if (dockEl) dockEl.classList.add('is-landed');
+      if (tvRunwayPlane) tvRunwayPlane.style.opacity = '0';
+      return;
+    }
+
+    if (tvRunwayPlane) tvRunwayPlane.style.opacity = '0';
+    if (dockEl) dockEl.classList.remove('is-landed');
+
+    const start = cachedHeroPlanePos || { x: vw * 0.65, y: vh * 0.44, w: clamp(vw * 0.038, 28, 54) };
+    let end = { x: vw * 0.90, y: vh * 0.78, w: clamp(vw * 0.17, 160, 224) };
+    if (dockEl) {
+      const dr = dockEl.getBoundingClientRect();
+      const projSecEl = document.getElementById('projectsSection');
+      const secTop = projSecEl ? projSecEl.getBoundingClientRect().top : 0;
+      if (dr.width > 10) {
+        // Project dock Y relative to settled section top (= 0) so the trajectory never dives offscreen before Projects reaches top
+        const settledEndY = clamp((dr.top + dr.height * 0.5) - Math.max(0, secTop), vh * 0.55, vh * 0.88);
+        end = { x: dr.left + dr.width * 0.5, y: settledEndY, w: dr.width };
+      }
+    }
+
+    // Staged cubic trajectory: sweeps across upper-right above Projects, then glides down right side into dock as Projects settles
+    let bx;
+    let by;
+    let divePitch;
+    if (crossFlightU < 0.45) {
+      const seg = easeInOutSine(crossFlightU / 0.45);
+      const cpX = vw * 0.72;
+      const cpY = vh * 0.14;
+      const midX = vw * 0.78;
+      const midY = vh * 0.18;
+      const o = 1 - seg;
+      bx = o * o * start.x + 2 * o * seg * cpX + seg * seg * midX;
+      by = o * o * start.y + 2 * o * seg * cpY + seg * seg * midY;
+      divePitch = -14 * Math.sin(seg * Math.PI * 0.5);
+    } else if (crossFlightU < 0.80) {
+      const seg = easeInOutSine((crossFlightU - 0.45) / 0.35);
+      const midX = vw * 0.78;
+      const midY = vh * 0.18;
+      const dropX = Math.min(vw - 64, end.x - 16);
+      const dropY = vh * 0.38;
+      const cpX = Math.min(vw - 56, end.x - 8);
+      const cpY = vh * 0.20;
+      const o = 1 - seg;
+      bx = o * o * midX + 2 * o * seg * cpX + seg * seg * dropX;
+      by = o * o * midY + 2 * o * seg * cpY + seg * seg * dropY;
+      divePitch = -14 - 24 * seg;
+    } else {
+      const seg = easeInOutCubic((crossFlightU - 0.80) / 0.185);
+      const dropX = Math.min(vw - 64, end.x - 16);
+      const dropY = vh * 0.38;
+      const cpX = Math.min(vw - 36, end.x + 22);
+      const cpY = dropY + (end.y - dropY) * 0.62;
+      const o = 1 - clamp(seg, 0, 1);
+      const s = clamp(seg, 0, 1);
+      bx = o * o * dropX + 2 * o * s * cpX + s * s * end.x;
+      by = o * o * dropY + 2 * o * s * cpY + s * s * end.y;
+      divePitch = -38 * (1 - s) - 10 * s;
+    }
+
+    const wingBank = Math.sin(crossFlightU * Math.PI) * 20;
+    const rotZ = -6 * Math.max(0, 1 - crossFlightU * 3) + divePitch;
+    const curW = start.w + (end.w - start.w) * smoothstep(0.10, 0.985, crossFlightU);
+    const scale = curW / 120;
+
+    flightPlaneEl.style.opacity = '1';
+    flightPlaneEl.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) translate(-50%, -50%) perspective(900px) rotateZ(${rotZ.toFixed(2)}deg) rotateY(${wingBank.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+  }
+
+  window.addEventListener('scroll', updateCrossSectionFlight, { passive: true });
 
   // Capture-phase wheel gate so Lenis inertia and tiny touchpad bounce/zero-delta
   // events cannot stall or kill the auto-unzip before Hero lands cleanly.
@@ -867,9 +980,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         updateLayoutCache();
         scrollToHomepage(false);
         renderFrame(0.975);
+        updateCrossSectionFlight();
       });
     } else {
       scheduleRender();
+      requestAnimationFrame(updateCrossSectionFlight);
     }
   }, { passive: true });
 
@@ -915,11 +1030,28 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   });
 
+  function getAboutTargetY() {
+    const aboutTrack = document.getElementById('aboutTrack');
+    const aboutEl = document.getElementById('aboutSection');
+    if (aboutTrack) {
+      return Math.round(aboutTrack.offsetTop + window.innerHeight * 0.14);
+    }
+    return aboutEl || 0;
+  }
+
+  document.querySelectorAll('a[href="#aboutSection"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToTarget(getAboutTargetY(), true, false);
+      history.replaceState(null, '', '#aboutSection');
+    });
+  });
+
   function getDeptTargetY() {
     const deptTrack = document.getElementById('deptTrack');
     const deptEl = document.getElementById('departmentsSection');
     if (deptTrack) {
-      return Math.round(deptTrack.offsetTop + window.innerHeight * 1.65);
+      return Math.round(deptTrack.offsetTop + window.innerHeight * 0.72);
     }
     return deptEl || 0;
   }
@@ -979,6 +1111,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   });
 
+  const aboutTrackEl = document.getElementById('aboutTrack');
+  const aboutObserverEl = document.getElementById('aboutSection');
   const deptTrackEl = document.getElementById('deptTrack');
   const deptObserverEl = document.getElementById('departmentsSection');
   const projTrackEl = document.getElementById('projectsTrack');
@@ -989,6 +1123,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reducedMotion) {
+    const aboutShell = aboutObserverEl ? aboutObserverEl.querySelector('.about-shell') : null;
+    const aboutCrest = aboutObserverEl ? aboutObserverEl.querySelector('.about-crest-stage') : null;
+    const aboutCopy = aboutObserverEl ? aboutObserverEl.querySelector('.about-copy-stage') : null;
     const deptShell = deptObserverEl ? deptObserverEl.querySelector('.dept-shell') : null;
     const projCabinet = projObserverEl ? projObserverEl.querySelector('.proj-cabinet') : null;
     const legShell = legacyObserverEl ? legacyObserverEl.querySelector('.leg-shell') : null;
@@ -1000,57 +1137,162 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const teamWireStage = teamObserverEl ? teamObserverEl.querySelector('.team-wire-stage') : null;
     const teamChromeEls = teamObserverEl ? teamObserverEl.querySelectorAll('.team-header-bar, .team-footer-bar') : [];
 
-    if (deptTrackEl && deptObserverEl) {
-      const deptHeading = deptObserverEl.querySelector('.dept-heading');
-      const deptItems = deptObserverEl.querySelectorAll('.dept-item');
-      const deptPlaques = deptObserverEl.querySelectorAll('.dept-name-box');
-      const driftAmp = lowEnd ? 18 : 34;
-      const headAmp = lowEnd ? 10 : 20;
+    // Hero -> About Technovation seamless handoff + kinetic text animations
+    if (aboutTrackEl && aboutObserverEl && aboutShell) {
+      const aboutHeadWords = aboutObserverEl.querySelectorAll('.about-head-word');
+      const aboutLeadWords = aboutObserverEl.querySelectorAll('.about-kword');
+      const aboutActs = aboutObserverEl.querySelectorAll('.about-act');
+      const aboutGhostWord = aboutObserverEl.querySelector('.about-ghost-word');
 
-      const deptTl = gsap.timeline({
+      const aboutInTl = gsap.timeline({
         scrollTrigger: {
-          trigger: deptTrackEl,
-          start: 'top top',
-          end: 'bottom bottom',
+          trigger: aboutTrackEl,
+          start: 'top bottom',
+          end: 'top top',
           scrub: scrubMode,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const centered = (self.progress - 0.56) * 1.25;
-            const offset = centered * driftAmp;
-            deptObserverEl.style.setProperty('--dept-head-y', `${(-centered * headAmp).toFixed(1)}px`);
-            deptObserverEl.style.setProperty('--dept-drift-a', `${(-offset).toFixed(1)}px`);
-            deptObserverEl.style.setProperty('--dept-drift-b', `${offset.toFixed(1)}px`);
-          },
+        },
+      });
+      aboutInTl.fromTo(
+        aboutShell,
+        { y: 64, scale: 0.95, autoAlpha: 0 },
+        { y: 0, scale: 1, autoAlpha: 1, duration: 0.56, ease: 'power3.out' },
+        0.16
+      );
+      if (aboutCrest) {
+        aboutInTl.fromTo(
+          aboutCrest,
+          { y: 34, opacity: 0.45 },
+          { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' },
+          0.18
+        );
+      }
+      if (aboutCopy) {
+        aboutInTl.fromTo(
+          aboutCopy,
+          { y: 32, opacity: 0.55 },
+          { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' },
+          0.20
+        );
+      }
+      if (aboutHeadWords.length) {
+        aboutInTl.fromTo(
+          aboutHeadWords,
+          { yPercent: 112, opacity: 0 },
+          { yPercent: 0, opacity: 1, stagger: 0.08, duration: 0.45, ease: 'power3.out' },
+          0.24
+        );
+      }
+      if (aboutLeadWords.length) {
+        aboutInTl.fromTo(
+          aboutLeadWords,
+          { opacity: 0.22, y: 6 },
+          { opacity: 1, y: 0, stagger: 0.012, duration: 0.28, ease: 'power2.out' },
+          0.32
+        );
+      }
+      if (aboutActs.length) {
+        aboutInTl.fromTo(
+          aboutActs,
+          { y: 20, opacity: 0.35 },
+          { y: 0, opacity: 1, stagger: 0.08, duration: 0.40, ease: 'power2.out' },
+          0.48
+        );
+      }
+
+      if (aboutGhostWord) {
+        gsap.fromTo(
+          aboutGhostWord,
+          { xPercent: 4 },
+          {
+            xPercent: -6,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: aboutTrackEl,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: scrubMode,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+
+      // Gradually eliminate global studio film grain as About settles into view and below
+      const studioBackdropEl = document.getElementById('studioBackdrop');
+      if (studioBackdropEl) {
+        gsap.fromTo(
+          studioBackdropEl,
+          { '--studio-backdrop-grain': 0.30 },
+          {
+            '--studio-backdrop-grain': 0.025,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: aboutTrackEl,
+              start: 'top bottom',
+              end: 'top top',
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      }
+    }
+
+    if (deptTrackEl && deptObserverEl) {
+      const deptHeading = deptObserverEl.querySelector('.dept-heading');
+      const deptHardwareDeck = deptObserverEl.querySelector('.dept-hardware-deck');
+      const deptCollage = deptObserverEl.querySelector('.dept-collage-board');
+
+      // About -> Departments seamless spatial crossfade on the shared studio canvas
+      const deptHandoffTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: deptTrackEl,
+          start: 'top bottom',
+          end: 'top top',
+          scrub: scrubMode,
+          invalidateOnRefresh: true,
         },
       });
 
-      // Hero -> Departments seamless spatial crossfade on the shared studio canvas
-      if (deptShell) {
-        deptTl.fromTo(deptShell,
-          { y: 58, scale: 0.94, autoAlpha: 0 },
-          { y: 0, scale: 1, autoAlpha: 1, duration: 0.30, ease: 'power3.out' },
+      if (aboutObserverEl) {
+        deptHandoffTl.fromTo(
+          aboutObserverEl,
+          { y: 0, scale: 1, autoAlpha: 1 },
+          { y: -62, scale: 0.94, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
           0
         );
       }
+      if (deptShell) {
+        deptHandoffTl.fromTo(
+          deptShell,
+          { y: 58, scale: 0.95, autoAlpha: 0 },
+          { y: 0, scale: 1, autoAlpha: 1, duration: 0.68, ease: 'power3.out' },
+          0.26
+        );
+      }
       if (deptHeading) {
-        deptTl.fromTo(deptHeading,
-          { y: 24, opacity: 0.35 },
-          { y: 0, opacity: 1, duration: 0.24, ease: 'power3.out' },
-          0.02
+        deptHandoffTl.fromTo(
+          deptHeading,
+          { y: 22, opacity: 0.35 },
+          { y: 0, opacity: 1, duration: 0.54, ease: 'power3.out' },
+          0.30
         );
       }
-      if (deptItems.length) {
-        deptTl.fromTo(deptItems,
-          { y: lowEnd ? 28 : 48, opacity: 0.35 },
-          { y: 0, opacity: 1, stagger: 0.035, duration: 0.26, ease: 'power3.out' },
-          0.03
+      if (deptHardwareDeck) {
+        deptHandoffTl.fromTo(
+          deptHardwareDeck,
+          { x: -18, opacity: 0.3 },
+          { x: 0, opacity: 1, duration: 0.52, ease: 'power3.out' },
+          0.34
         );
       }
-      if (deptPlaques.length) {
-        deptTl.fromTo(deptPlaques,
-          { y: 12, opacity: 0.45 },
-          { y: 0, opacity: 1, stagger: 0.03, duration: 0.20, ease: 'power2.out' },
-          0.06
+      if (deptCollage) {
+        deptHandoffTl.fromTo(
+          deptCollage,
+          { y: 36, scale: 0.93, opacity: 0.35 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.62, ease: 'power3.out' },
+          0.34
         );
       }
     }
@@ -1186,6 +1428,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       applyHeroExit(0);
       renderFrame(0.975);
     });
+  } else if (window.location.hash === '#aboutSection' && (aboutTrackEl || aboutObserverEl)) {
+    updateLayoutCache();
+    renderFrame(1);
+    applyHeroExit(1);
+    scrollToTarget(getAboutTargetY(), false);
   } else if (window.location.hash === '#departmentsSection' && (deptTrackEl || deptObserverEl)) {
     updateLayoutCache();
     renderFrame(1);
@@ -1205,6 +1452,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   } else {
     renderFrame();
   }
+  requestAnimationFrame(updateCrossSectionFlight);
 
   return {
     syncOrigami: () => renderFrame(currentProgress),
