@@ -5,6 +5,7 @@ import '../styles/projects.css';
 import '../styles/legacy.css';
 import '../styles/events.css';
 import '../styles/team.css';
+import '../styles/footer.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/instrument-serif/latin-400.css';
@@ -1240,10 +1241,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
     if (deptTrackEl && deptObserverEl) {
       const deptHeading = deptObserverEl.querySelector('.dept-heading');
-      const deptItems = deptObserverEl.querySelectorAll('.dept-item');
-      const deptPlaques = deptObserverEl.querySelectorAll('.dept-name-box');
-      const driftAmp = lowEnd ? 18 : 34;
-      const headAmp = lowEnd ? 10 : 20;
+      const deptHardwareDeck = deptObserverEl.querySelector('.dept-hardware-deck');
+      const deptCollage = deptObserverEl.querySelector('.dept-collage-board');
 
       // About -> Departments seamless spatial crossfade on the shared studio canvas
       const deptHandoffTl = gsap.timeline({
@@ -1267,49 +1266,33 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (deptShell) {
         deptHandoffTl.fromTo(
           deptShell,
-          { y: 58, scale: 0.94, autoAlpha: 0 },
+          { y: 58, scale: 0.95, autoAlpha: 0 },
           { y: 0, scale: 1, autoAlpha: 1, duration: 0.68, ease: 'power3.out' },
-          0.28
+          0.26
         );
       }
       if (deptHeading) {
         deptHandoffTl.fromTo(
           deptHeading,
-          { y: 24, opacity: 0.35 },
-          { y: 0, opacity: 1, duration: 0.58, ease: 'power3.out' },
+          { y: 22, opacity: 0.35 },
+          { y: 0, opacity: 1, duration: 0.54, ease: 'power3.out' },
           0.30
         );
       }
-
-      const deptTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: deptTrackEl,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: scrubMode,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            const centered = (self.progress - 0.56) * 1.25;
-            const offset = centered * driftAmp;
-            deptObserverEl.style.setProperty('--dept-head-y', `${(-centered * headAmp).toFixed(1)}px`);
-            deptObserverEl.style.setProperty('--dept-drift-a', `${(-offset).toFixed(1)}px`);
-            deptObserverEl.style.setProperty('--dept-drift-b', `${offset.toFixed(1)}px`);
-          },
-        },
-      });
-
-      if (deptItems.length) {
-        deptTl.fromTo(deptItems,
-          { y: lowEnd ? 28 : 48, opacity: 0.35 },
-          { y: 0, opacity: 1, stagger: 0.035, duration: 0.26, ease: 'power3.out' },
-          0.03
+      if (deptHardwareDeck) {
+        deptHandoffTl.fromTo(
+          deptHardwareDeck,
+          { x: -18, opacity: 0.3 },
+          { x: 0, opacity: 1, duration: 0.52, ease: 'power3.out' },
+          0.34
         );
       }
-      if (deptPlaques.length) {
-        deptTl.fromTo(deptPlaques,
-          { y: 12, opacity: 0.45 },
-          { y: 0, opacity: 1, stagger: 0.03, duration: 0.20, ease: 'power2.out' },
-          0.06
+      if (deptCollage) {
+        deptHandoffTl.fromTo(
+          deptCollage,
+          { y: 36, scale: 0.93, opacity: 0.35 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.62, ease: 'power3.out' },
+          0.34
         );
       }
     }

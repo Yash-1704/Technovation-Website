@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LEGACY_CHAPTERS } from '../constants/legacy';
+import PaperPlaneSvg from './PaperPlaneSvg';
 import {
   LEGACY_FLAG_KEY,
   STORE_EVENT,
@@ -108,9 +109,9 @@ function LegacyStageMedia({ item, shouldPlay, soundOn }) {
 
 const CUSTOM_CARD_GRADE = {
   cardBg:
-    'radial-gradient(ellipse 75% 58% at 72% 14%, rgba(255, 160, 72, 0.22) 0%, transparent 66%), linear-gradient(155deg, #2b1d12 0%, #1a120c 58%, #100b08 100%)',
-  cardRim: 'rgba(255, 164, 78, 0.72)',
-  cardGlow: 'rgba(232, 96, 46, 0.28)',
+    'radial-gradient(ellipse 75% 58% at 72% 14%, rgba(96, 165, 250, 0.22) 0%, transparent 66%), linear-gradient(155deg, #0f172a 0%, #091122 58%, #050811 100%)',
+  cardRim: 'rgba(96, 165, 250, 0.72)',
+  cardGlow: 'rgba(59, 130, 246, 0.28)',
 };
 
 export default function LegacySection() {
@@ -376,6 +377,21 @@ export default function LegacySection() {
     window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
   };
 
+  const scrollToNextSection = () => {
+    const teamEl = document.getElementById('teamSection');
+    if (teamEl) {
+      const targetY = Math.round(teamEl.getBoundingClientRect().top + window.scrollY);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+      history.replaceState(null, '', '#teamSection');
+      return;
+    }
+    const trackEl = trackRef.current;
+    if (trackEl) {
+      const fallbackY = Math.round(trackEl.offsetTop + trackEl.offsetHeight - window.innerHeight);
+      window.scrollTo({ top: fallbackY, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div
       className="leg-track"
@@ -384,6 +400,7 @@ export default function LegacySection() {
       style={{ '--leg-chapters': chapterCount }}
     >
       <section className="leg-section" id="legacySection" ref={sectionRef} aria-label="Our Legacy Video Archive">
+        <div className="leg-ambient-glow" aria-hidden="true" />
         <div className="leg-shell">
           <header className="leg-head">
             <div className="leg-head-vertical">
@@ -483,41 +500,61 @@ export default function LegacySection() {
               </div>
             </div>
 
-            <nav
-              className="leg-rail"
-              aria-label="Jump to legacy chapter"
-              style={{
-                '--rail-progress': chapterCount > 1 ? activeDotIndex / (chapterCount - 1) : 0,
-              }}
+            <aside
+              className="leg-rail leg-slide-hud"
+              aria-label="Legacy slide progress and scroll control"
             >
-              <div className="leg-rail-track">
-                <div className="leg-rail-line" aria-hidden="true">
-                  <span className="leg-rail-fill" />
-                </div>
-                {chapters.map((ch, idx) => {
-                  const isActive = idx === activeDotIndex;
-                  const isPassed = idx < activeDotIndex;
-                  return (
-                    <button
-                      key={ch.id}
-                      type="button"
-                      className={`leg-rail-dot${isActive ? ' is-active' : ''}${isPassed ? ' is-passed' : ''}`}
-                      aria-label={`Jump to ${ch.title} (${idx + 1} of ${chapterCount})`}
-                      aria-current={isActive ? 'step' : undefined}
-                      onClick={() => jumpToPage(idx)}
-                    >
-                      <span className="leg-rail-tip" aria-hidden="true">
-                        {ch.title}
-                      </span>
-                      <span className="leg-rail-num" aria-hidden="true">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="leg-rail-tick" aria-hidden="true" />
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
+              {(() => {
+                const currentNum = String(activeDotIndex + 1).padStart(2, '0');
+                const totalNum = String(chapterCount).padStart(2, '0');
+                const ratio = chapterCount > 1 ? (activeDotIndex + 1) / chapterCount : 1;
+                const radius = 34;
+                const circumference = 2 * Math.PI * radius;
+                const dashOffset = (circumference * (1 - ratio)).toFixed(2);
+                return (
+                  <div className="leg-counter-box" aria-live="polite">
+                    <div className="leg-counter-dial">
+                      <svg className="leg-counter-ring" viewBox="0 0 80 80" aria-hidden="true">
+                        <circle
+                          className="leg-counter-ring-bg"
+                          cx="40"
+                          cy="40"
+                          r={radius}
+                        />
+                        <circle
+                          className="leg-counter-ring-fg"
+                          cx="40"
+                          cy="40"
+                          r={radius}
+                          strokeDasharray={circumference.toFixed(2)}
+                          strokeDashoffset={dashOffset}
+                        />
+                      </svg>
+                      <span className="leg-counter-current">{currentNum}</span>
+                    </div>
+                    <span className="leg-counter-slash" aria-hidden="true" />
+                    <span className="leg-counter-total">
+                      <strong>{totalNum}</strong>
+                      <span>SLIDES</span>
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <span className="leg-hud-stem" aria-hidden="true" />
+
+              <button
+                type="button"
+                className="leg-scroll-down"
+                aria-label="Scroll down directly past Our Legacy to Meet the Crew"
+                onClick={scrollToNextSection}
+              >
+                <span className="leg-scroll-label">SCROLL DOWN</span>
+                <span className="leg-scroll-plane-wrap" aria-hidden="true">
+                  <PaperPlaneSvg className="leg-scroll-plane" accent="blue" />
+                </span>
+              </button>
+            </aside>
           </div>
         </div>
       </section>

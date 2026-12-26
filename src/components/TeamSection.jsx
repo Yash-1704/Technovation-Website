@@ -15,7 +15,7 @@ const GROUPS = [
   'Graphics',
 ];
 // Exact vertical Y offsets matching the quadratic curve M -20 14 Q 600 84 1220 14 across 4 columns
-const WIRE_ANCHOR_Y = [24, 37, 37, 24];
+const WIRE_ANCHOR_Y = [22, 34, 34, 22];
 
 export default function TeamSection() {
   const [activeGroup, setActiveGroup] = useState('ALL');
@@ -25,6 +25,10 @@ export default function TeamSection() {
   const backBtnRef = useRef(null);
   const openerRef = useRef(null);
   const detachTimerRef = useRef(0);
+  const dialWrapRef = useRef(null);
+  const dialViewportRef = useRef(null);
+  const dialItemRefs = useRef([]);
+  const dialCooldownRef = useRef(0);
 
   const filteredMembers = useMemo(() => {
     if (activeGroup === 'ALL') return TEAM_MEMBERS;
@@ -49,6 +53,48 @@ export default function TeamSection() {
     setDetachingId(null);
     setActiveMemberId(null);
   };
+
+  const stepGroup = (delta) => {
+    const curIdx = Math.max(0, GROUPS.indexOf(activeGroup));
+    const nextIdx = (curIdx + delta + GROUPS.length) % GROUPS.length;
+    handleGroupChange(GROUPS[nextIdx]);
+  };
+
+  // Center active group smoothly inside the horizontal scrolling dial
+  useEffect(() => {
+    const vp = dialViewportRef.current;
+    const idx = GROUPS.indexOf(activeGroup);
+    const btn = dialItemRefs.current[idx];
+    if (!vp || !btn) return;
+    const targetLeft = btn.offsetLeft + btn.offsetWidth / 2 - vp.clientWidth / 2;
+    vp.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeGroup]);
+
+  // Mouse-wheel detent scrubbing directly on the category dial (non-passive to prevent page scroll bleed)
+  useEffect(() => {
+    const dialEl = dialWrapRef.current;
+    if (!dialEl) return undefined;
+
+    const onWheel = (e) => {
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 4) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now < dialCooldownRef.current) return;
+      dialCooldownRef.current = now + 130;
+      setActiveGroup((prev) => {
+        const curIdx = Math.max(0, GROUPS.indexOf(prev));
+        const nextIdx = (curIdx + (delta > 0 ? 1 : -1) + GROUPS.length) % GROUPS.length;
+        return GROUPS[nextIdx];
+      });
+      setPageIdx(0);
+      setDetachingId(null);
+      setActiveMemberId(null);
+    };
+
+    dialEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => dialEl.removeEventListener('wheel', onWheel);
+  }, []);
 
   const handleDetachAndOpen = (memberId, triggerEl) => {
     if (detachTimerRef.current) clearTimeout(detachTimerRef.current);
@@ -130,26 +176,68 @@ export default function TeamSection() {
       <div className="team-shell">
         <header className="team-header-bar">
           <div className="team-header-left">
+            <p className="team-eyebrow">MEET THE CREW</p>
             <h2 className="team-headline">
-              <span>Meet the people</span>
-              <span>behind the work.</span>
+              People behind the work<span className="team-headline-dot">.</span>
             </h2>
           </div>
 
           <div className="team-header-right">
-            <div className="team-filter-pills" role="tablist" aria-label="Filter team group">
-              {GROUPS.map((group) => (
-                <button
-                  key={group}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeGroup === group}
-                  className={`team-filter-pill${activeGroup === group ? ' is-active' : ''}`}
-                  onClick={() => handleGroupChange(group)}
+            <div className="team-dial" ref={dialWrapRef} data-lenis-prevent>
+              <button
+                type="button"
+                className="team-dial-step"
+                aria-label="Previous team wing"
+                onClick={() => stepGroup(-1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+
+              <div className="team-dial-window">
+                <span className="team-dial-needle" aria-hidden="true" />
+                <div className="team-dial-ticks" aria-hidden="true" />
+                <div
+                  className="team-dial-viewport"
+                  ref={dialViewportRef}
+                  role="tablist"
+                  aria-label="Filter team group"
                 >
-                  {group === 'ALL' ? 'All' : group}
-                </button>
-              ))}
+                  <div className="team-dial-track">
+                    {GROUPS.map((group, idx) => {
+                      const isActive = activeGroup === group;
+                      return (
+                        <button
+                          key={group}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          ref={(el) => {
+                            dialItemRefs.current[idx] = el;
+                          }}
+                          className={`team-dial-item${isActive ? ' is-active' : ''}`}
+                          onClick={() => handleGroupChange(group)}
+                        >
+                          <span className="team-dial-num">{String(idx + 1).padStart(2, '0')}</span>
+                          <span className="team-dial-label">{group === 'ALL' ? 'All' : group}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="team-dial-step"
+                aria-label="Next team wing"
+                onClick={() => stepGroup(1)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
             </div>
           </div>
         </header>

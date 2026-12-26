@@ -284,24 +284,24 @@ export const LEGACY_MILESTONES = [
 
 const CARD_GRADES = [
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(232, 96, 46, 0.22) 0%, transparent 66%), linear-gradient(160deg, #1b1824 0%, #111017 100%)',
-    cardRim: 'rgba(232, 96, 46, 0.65)',
-    cardGlow: 'rgba(232, 96, 46, 0.22)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(160deg, #0f172a 0%, #090e1a 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.65)',
+    cardGlow: 'rgba(59, 130, 246, 0.24)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(255, 154, 69, 0.24) 0%, transparent 64%), linear-gradient(155deg, #5e220b 0%, #3d1506 55%, #260d04 100%)',
-    cardRim: 'rgba(255, 154, 69, 0.72)',
-    cardGlow: 'rgba(232, 96, 46, 0.30)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(96, 165, 250, 0.24) 0%, transparent 64%), linear-gradient(155deg, #0b1630 0%, #081022 55%, #050811 100%)',
+    cardRim: 'rgba(147, 197, 253, 0.72)',
+    cardGlow: 'rgba(59, 130, 246, 0.30)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(232, 96, 46, 0.22) 0%, transparent 66%), linear-gradient(155deg, #3c1218 0%, #240c10 56%, #16070a 100%)',
-    cardRim: 'rgba(244, 128, 82, 0.65)',
-    cardGlow: 'rgba(220, 68, 42, 0.26)',
+    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(155deg, #0c1428 0%, #080d1a 56%, #05070e 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.65)',
+    cardGlow: 'rgba(37, 99, 235, 0.26)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(255, 160, 72, 0.20) 0%, transparent 66%), linear-gradient(155deg, #151b26 0%, #0e121a 58%, #0a0c11 100%)',
-    cardRim: 'rgba(232, 120, 62, 0.62)',
-    cardGlow: 'rgba(232, 96, 46, 0.22)',
+    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(96, 165, 250, 0.20) 0%, transparent 66%), linear-gradient(155deg, #0f172a 0%, #0b1120 58%, #060911 100%)',
+    cardRim: 'rgba(96, 165, 250, 0.62)',
+    cardGlow: 'rgba(59, 130, 246, 0.24)',
   },
 ];
 
@@ -314,7 +314,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'FLAGSHIP QUEST · 01',
     wing: 'Events & Competitions',
     description:
-      'Two days of cryptic puzzles, lights, and rapid hardware-software challenges where teams raced the clock under live stage energy.',
+      'Pressure reveals how teams truly think. Across two electric days of cryptic ciphers and hardware trails, strangers turned quiet focus into collective momentum.',
     media: {
       id: 'vid-cyberquest-media',
       title: 'CyberQuest',
@@ -334,7 +334,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'SPEED SPRINT · 02',
     wing: 'Technical Arena',
     description:
-      'Where speed met precision and every keystroke counted on the auditorium big screen in head-to-head typing rounds.',
+      'Speed without precision is mere noise. Every keystroke echoed across the hall as competitors proved composure under a ticking clock.',
     media: {
       id: 'vid-typobuzz-sprint-media',
       title: 'Typobuzz 2.0',
@@ -354,7 +354,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'FEST TRAILER · 03',
     wing: 'Annual Showcase',
     description:
-      'Official teaser reel for our annual Vertigo technical festival—larger stages, multi-track competitions, and late-night production.',
+      'Every edition asks a bolder question than the last — wider stages, deeper tracks, and builders arriving ready to leave proof of their craft.',
     media: {
       id: 'vid-vertigo-fest-media',
       title: 'Vertigo Tech Fest',
@@ -374,7 +374,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'OPEN SOURCE · 04',
     wing: 'Community & Talks',
     description:
-      'Speaker deep dives, open-source roadshow demos, community giveaways, and live builder Q&A sessions inside a full seminar hall.',
+      'Knowledge compounds only when given away freely. Speakers, open repositories, and candid student questions turned a crowded seminar hall into shared ground.',
     media: {
       id: 'vid-web3-oss-media',
       title: 'Web3 & OSS Meetup',
@@ -394,7 +394,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'WORKSHOP · 05',
     wing: 'Career & Networking',
     description:
-      'One interactive workshop full of live profile makeovers, networking strategies, and real career takeaways for incoming builders.',
+      'Great work deserves to be found. One candid afternoon dismantling hesitation, sharpening personal narratives, and helping newcomers step into wider rooms.',
     media: {
       id: 'vid-linkedin-101-media',
       title: 'LinkedIn 101',
@@ -414,7 +414,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'CLUB CHRONICLES · 06',
     wing: 'Stage Rounds',
     description:
-      'Capturing the packed auditorium momentum—competitors rushing up stage, live cheering crowds, and every memory worth keeping.',
+      'When an auditorium rises together around a single screen, competition turns into camaraderie — capturing the live pulse no slide deck can imitate.',
     media: {
       id: 'vid-typobuzz-stage-media',
       title: 'Typobuzz Stage',
@@ -434,7 +434,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'AFTER HOURS · 07',
     wing: 'New Cohort',
     description:
-      'Welcoming the newest batch of builders—from daytime onboarding ideas to evening celebration and camaraderie across teams.',
+      'Every legacy starts on an ordinary first evening — welcoming incoming builders not merely to a roster of tasks, but to a house that feels like their own.',
     media: {
       id: 'vid-freshers-night-media',
       title: 'Freshers Night',
@@ -454,7 +454,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'BEHIND THE SCENES · 08',
     wing: 'Crew Memories',
     description:
-      'Behind-the-scenes setup nights, spontaneous hallway jokes, and the shared hustle that turns event prep into lifelong crew stories.',
+      'Empty corridors after closing bell, last-minute cable runs, and tired laughter — the unseen work that binds acquaintances into people you trust without hesitation.',
     media: {
       id: 'vid-team-hustle-media',
       title: 'Team Hustle',
@@ -474,7 +474,7 @@ export const LEGACY_CHAPTERS = [
     tag: 'HIGHLIGHTS · 09',
     wing: 'Technovation Collective',
     description:
-      'Music turned up, lights across the floor, and the entire Technovation crew celebrating together when another flagship season wraps.',
+      'After every cable is coiled and every deadline clears, what remains is the celebration — proof that building hard things together is meant to feel alive.',
     media: {
       id: 'vid-crew-vibes-media',
       title: 'Crew Vibes',
