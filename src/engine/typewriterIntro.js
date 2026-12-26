@@ -87,6 +87,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const rhAmbientPulse1 = document.getElementById('rhAmbientPulse1');
   const rhAmbientPulse2 = document.getElementById('rhAmbientPulse2');
   const rhCopyInner = rhStage ? rhStage.querySelector('.rh-copy-inner') : null;
+  const rhHoloStudio = document.getElementById('rhHoloStudio');
+  const rhStudioLight = document.getElementById('rhStudioLight');
+  const rhGantryPortal = document.getElementById('rhGantryPortal');
+  const rhPortalGlow = document.getElementById('rhPortalGlow');
   const rhHoloGuide = document.getElementById('rhHoloGuide');
   const rhStandbyMeta = document.getElementById('rhStandbyMeta');
   const rhPowerReadout = document.getElementById('rhPowerReadout');
@@ -111,7 +115,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       rhAmbientPulse2.setAttribute('cy', a.cy.toFixed(1));
     }
 
-    const coneT = easeOutCubic(clamp((p - 0.50) / 0.18, 0, 1));
+    const coneT = easeOutCubic(clamp((p - 0.52) / 0.17, 0, 1));
     const fanOp = coneT > 0.005 ? clamp(coneT * 0.96, 0, 1) : 0;
     const w = a.width || window.innerWidth;
     const h = a.height || window.innerHeight;
@@ -143,7 +147,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
       [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
         if (!el) return;
-        const wt = clamp((p - (0.48 + i * 0.036)) / 0.20, 0, 1);
+        const wt = clamp((p - (0.50 + i * 0.036)) / 0.20, 0, 1);
         const we = easeOutCubic(wt);
         const wy = a.cy + we * (h - a.cy + 20);
         const hw = 48 + we * (w * 0.58);
@@ -180,7 +184,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     // Thick aggressive sweeping curved seismic wavefront arcs riding inside the projection cone
     [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
       if (!el) return;
-      const wt = clamp((p - (0.48 + i * 0.036)) / 0.20, 0, 1);
+      const wt = clamp((p - (0.50 + i * 0.036)) / 0.20, 0, 1);
       const we = easeOutCubic(wt);
       const wx = a.cx + 32 + we * (w - a.cx);
       const hh = 82 + we * (h * 0.48);
@@ -514,17 +518,18 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     // Unified 3D Product-Launch Arc Reactor Hero (Ra.One x Iron Man inspired)
     if (rhStage) {
       lastReactorP = p;
-      const chargeT = clamp((p - 0.30) / 0.16, 0, 1);
-      const flashUp = smoothstep(0.46, 0.505, p);
-      const flashDown = 1 - smoothstep(0.505, 0.61, p);
+      const chargeT = clamp((p - 0.32) / 0.18, 0, 1);
+      const zoomStudioT = easeInOutCubic(clamp((p - 0.26) / 0.18, 0, 1));
+      const flashUp = smoothstep(0.49, 0.535, p);
+      const flashDown = 1 - smoothstep(0.535, 0.63, p);
       const flashPeak = flashUp * flashDown;
-      const blastT = clamp((p - 0.465) / 0.20, 0, 1);
+      const blastT = clamp((p - 0.495) / 0.19, 0, 1);
       const blastEase = easeOutCubic(blastT);
-      const washGlow = smoothstep(0.42, 0.505, p) * (1 - smoothstep(0.60, 0.76, p));
-      // STRICTLY gated AFTER ignition blast peaks (ZERO early Technovation overlap!)
-      const revealT = easeOutCubic(clamp((p - 0.555) / 0.15, 0, 1));
-      const copyOp = smoothstep(0.555, 0.605, p);
-      const standbyFade = 1 - smoothstep(0.36, 0.45, p);
+      const washGlow = smoothstep(0.45, 0.535, p) * (1 - smoothstep(0.62, 0.78, p));
+      // STRICTLY gated AFTER zoom + left repulsor aim + ignition blast peak!
+      const revealT = easeOutCubic(clamp((p - 0.575) / 0.145, 0, 1));
+      const copyOp = smoothstep(0.575, 0.62, p);
+      const standbyFade = 1 - smoothstep(0.32, 0.42, p);
       lastBeamReveal = revealT;
 
       if (reactor3D) {
@@ -553,6 +558,40 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhAmbientWash) {
         rhAmbientWash.style.opacity = clamp(washGlow * 0.96, 0, 1).toFixed(3);
       }
+      if (rhHoloStudio) {
+        // Rack-focus blur & fade down as camera zooms into the gauntlet, then vaporize on reactor blast band!
+        const blastClear = 1 - smoothstep(0.49, 0.60, p);
+        const studioOp = (1 - zoomStudioT * 0.56) * blastClear;
+        const studioBlur = lowEnd ? 0 : (zoomStudioT * 9 + flashPeak * 5);
+        const studioScale = 1 + zoomStudioT * 0.16 + flashPeak * 0.05;
+        rhHoloStudio.style.opacity = studioOp.toFixed(3);
+        rhHoloStudio.style.visibility = studioOp <= 0.005 ? 'hidden' : 'visible';
+        rhHoloStudio.style.transform = `scale(${studioScale.toFixed(3)})`;
+        rhHoloStudio.style.filter = studioBlur > 0.15 ? `blur(${studioBlur.toFixed(1)}px)` : 'none';
+
+        if (rhStudioLight) {
+          // Shift physical bounce light from cool blue gantry glow -> blazing orange core scatter!
+          const warmMix = smoothstep(0.36, 0.50, p);
+          const r = Math.round(96 + warmMix * (255 - 96));
+          const g = Math.round(165 + warmMix * (154 - 165));
+          const b = Math.round(250 + warmMix * (69 - 250));
+          const alpha = 0.14 + smoothstep(0.10, 0.34, p) * 0.24 + flashPeak * 0.42;
+          rhStudioLight.style.setProperty('--rh-light-rgb', `${r}, ${g}, ${b}`);
+          rhStudioLight.style.setProperty('--rh-light-a', alpha.toFixed(3));
+        }
+        // Keep foreground gantry portal lip synchronized with studio & dissolve early during camera zoom!
+        if (rhGantryPortal) {
+          const lipOp = (1 - smoothstep(0.24, 0.34, p)) * blastClear;
+          rhGantryPortal.style.opacity = lipOp.toFixed(3);
+          rhGantryPortal.style.visibility = lipOp <= 0.005 ? 'hidden' : 'visible';
+          rhGantryPortal.style.transform = `scale(${studioScale.toFixed(3)})`;
+        }
+        if (rhPortalGlow) {
+          const pGlow = smoothstep(0.03, 0.13, p) * (1 - smoothstep(0.22, 0.32, p));
+          rhPortalGlow.style.opacity = (0.14 + pGlow * 0.86).toFixed(3);
+          rhPortalGlow.style.transform = `translate(-50%, -50%) scale(${(0.88 + pGlow * 0.42).toFixed(3)})`;
+        }
+      }
       if (rhCopyInner) {
         rhCopyInner.style.setProperty('--rh-reveal', revealT.toFixed(4));
         rhCopyInner.style.setProperty('--rh-copy-op', copyOp.toFixed(3));
@@ -572,10 +611,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhPowerReadout) {
         rhPowerReadout.textContent = `${String(Math.round(chargeT * 400)).padStart(3, '0')}%`;
       }
-      const isSettled = p >= 0.68;
+      const isSettled = p >= 0.70;
       rhStage.classList.toggle('is-settled', isSettled);
       if (siteHeaderEl) {
-        const headerVisible = p >= 0.68;
+        const headerVisible = p >= 0.70;
         siteHeaderEl.classList.toggle('is-visible', headerVisible);
         document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
       }
@@ -1268,7 +1307,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhStage) {
         const sp = scrollState.p;
         renderFrame(sp);
-        applyHeroExit(clamp((sp - 0.74) / 0.26, 0, 1));
+        applyHeroExit(clamp((sp - 0.76) / 0.24, 0, 1));
         return;
       }
       if (userTypedText === null) manualPaperOffset = 0;
@@ -1410,7 +1449,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function scrollToHomepage(smooth = true) {
-    const restP = rhStage ? 0.68 : HERO_REST_P;
+    const restP = rhStage ? 0.71 : HERO_REST_P;
     scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * restP)), smooth);
   }
 

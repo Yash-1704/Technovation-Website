@@ -24,6 +24,380 @@
     linear-gradient(180deg, #050508 0%, #08080c 52%, #050507 100%);
 }
 
+/* ============================================================
+   HOLOGRAPHIC STUDIO LAB BACKDROP (TRANSLUCENT, CLEARS ON BLAST)
+   ============================================================ */
+.rh-holo-studio {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 50% 62%;
+  will-change: opacity, transform, filter;
+  transition: visibility 0s linear 0s;
+}
+
+.rh-studio-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  /* Lifted balanced studio exposure matched 1:1 with .rh-gantry-lip-img */
+  opacity: 0.78;
+  filter: contrast(1.08) saturate(1.10) brightness(1.06);
+  -webkit-mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, #000 58%, transparent 100%);
+}
+
+/* Real-physics volumetric light shafts: overhead gantry skylight + pedestal bounce + dynamic core scatter */
+.rh-studio-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    /* Overhead cool skylight shaft falling from circular gantry onto pedestal */
+    radial-gradient(ellipse 32% 58% at 50% 24%, rgba(130, 186, 255, 0.24) 0%, rgba(59, 130, 246, 0.08) 48%, transparent 78%),
+    /* Floor pedestal soft bounce upward onto studio lower bays */
+    radial-gradient(ellipse 36% 24% at 50% 78%, rgba(120, 180, 255, 0.22) 0%, rgba(232, 96, 46, 0.08) 48%, transparent 76%),
+    /* Live reactor bounce tracking core position */
+    radial-gradient(circle at var(--rh-cx, 50%) var(--rh-cy, 44%), rgba(var(--rh-light-rgb, 96, 165, 250), var(--rh-light-a, 0.14)) 0%, transparent 46%),
+    /* Subtle warm wall sconce pools flanking left & right bays */
+    radial-gradient(ellipse 20% 34% at 24% 48%, rgba(255, 150, 72, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 20% 34% at 76% 48%, rgba(255, 150, 72, 0.14) 0%, transparent 72%);
+}
+
+.rh-studio-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(96, 165, 250, 0.055) 0px,
+    rgba(96, 165, 250, 0.055) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.65;
+}
+
+.rh-studio-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  top: -20%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(96, 165, 250, 0.08) 45%,
+    rgba(255, 154, 69, 0.05) 55%,
+    transparent 100%
+  );
+  animation: rhStudioSweep 7.5s linear infinite;
+}
+
+@keyframes rhStudioSweep {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(720%); }
+}
+
+/* Ghostly Iron Man HUD Circular Vernier Radar Dials */
+.rh-hud-dial {
+  position: absolute;
+  opacity: 0.46;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rh-hud-dial--bl {
+  left: -46px;
+  bottom: -48px;
+  width: clamp(190px, 21vw, 310px);
+  height: clamp(190px, 21vw, 310px);
+  animation: rhDialSpin 32s linear infinite;
+}
+
+.rh-hud-dial--mr {
+  right: -54px;
+  top: 44%;
+  margin-top: -125px;
+  width: clamp(200px, 22vw, 320px);
+  height: clamp(200px, 22vw, 320px);
+  animation: rhDialSpin 24s linear infinite reverse;
+}
+
+@keyframes rhDialSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Translucent Floating AR Pictograph Panels (subtle & clean, never loud!) */
+.rh-holo-panel {
+  position: absolute;
+  width: clamp(210px, 19.5vw, 276px);
+  padding: 12px 14px 11px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(96, 165, 250, 0.04) 0px,
+      rgba(96, 165, 250, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    rgba(8, 12, 22, 0.46);
+  border: 1px solid rgba(120, 182, 255, 0.34);
+  box-shadow:
+    inset 0 0 20px rgba(59, 130, 246, 0.10),
+    0 10px 24px rgba(0, 0, 0, 0.46);
+  opacity: 0.72;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  font-family: 'Space Grotesk', var(--font-sans);
+}
+
+.rh-holo-panel--left {
+  left: clamp(18px, 3.6vw, 54px);
+  top: 32%;
+  transform: perspective(900px) rotateY(12deg);
+}
+
+.rh-holo-panel--right {
+  right: clamp(18px, 3.6vw, 54px);
+  top: 24%;
+  border-color: rgba(255, 164, 88, 0.34);
+  box-shadow:
+    inset 0 0 20px rgba(232, 96, 46, 0.09),
+    0 10px 24px rgba(0, 0, 0, 0.46);
+  transform: perspective(900px) rotateY(-12deg);
+}
+
+.rh-holo-panel-head {
+  display: flex;
+  align-items: center;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.20);
+  font-family: 'Space Grotesk', var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: rgba(234, 242, 255, 0.88);
+}
+
+.rh-holo-panel-head--split {
+  justify-content: space-between;
+  border-bottom-color: rgba(255, 164, 88, 0.20);
+}
+
+.rh-loading-badge {
+  font-family: 'IBM Plex Mono', var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffba78;
+  animation: rhSoftPulse 1.4s ease-in-out infinite;
+}
+
+.rh-pictograph-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rh-pkt-dash {
+  animation: rhPortalDash 3.6s linear infinite;
+}
+
+.rh-cloud-spinner {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rhDialSpin 1.4s linear infinite;
+}
+
+.rh-rack-slot {
+  animation: rhRackBlink 2.2s ease-in-out infinite;
+}
+
+.rh-rack-slot--1 { animation-delay: 0.35s; }
+.rh-rack-slot--2 { animation-delay: 0.7s; }
+
+@keyframes rhRackBlink {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes rhSoftPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.rh-loading-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+}
+
+.rh-loading-bar {
+  position: absolute;
+  left: -35%;
+  top: 0;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #ff9a45, #ffdcb5, transparent);
+  animation: rhLoadSweep 1.6s ease-in-out infinite;
+}
+
+@keyframes rhLoadSweep {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(310%); }
+}
+
+.rh-picto-meta {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', var(--font-mono);
+  font-size: 9.5px;
+  color: rgba(191, 219, 254, 0.68);
+  letter-spacing: 0.03em;
+}
+
+.rh-picto-meta--warm {
+  color: rgba(255, 210, 172, 0.70);
+}
+
+.rh-picto-pulse {
+  animation: rhSoftPulse 1.8s ease-in-out infinite;
+}
+
+.rh-stream-viewport {
+  position: relative;
+  height: 112px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.rh-stream-viewport--tall {
+  height: 152px;
+}
+
+.rh-stream-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  will-change: transform;
+}
+
+.rh-stream-track--up {
+  animation: rhStreamUp 18s linear infinite;
+}
+
+.rh-stream-track--down {
+  animation: rhStreamDown 20s linear infinite;
+}
+
+.rh-stream-track--slow {
+  animation: rhStreamUp 28s linear infinite;
+}
+
+.rh-stream-track--slow-rev {
+  animation: rhStreamDown 32s linear infinite;
+}
+
+@keyframes rhStreamUp {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, -50%, 0); }
+}
+
+@keyframes rhStreamDown {
+  0% { transform: translate3d(0, -50%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.rh-stream-line {
+  font-family: 'IBM Plex Mono', var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: rgba(226, 241, 255, 0.94);
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rh-stream-line--warm {
+  color: rgba(255, 226, 196, 0.94);
+  text-shadow: 0 0 10px rgba(255, 154, 69, 0.55);
+}
+
+/* Whisper-light Floating Code Ribbons Drifting Around Studio Edges (subtle backdrop ambiance) */
+.rh-code-ribbon {
+  position: absolute;
+  width: clamp(185px, 19vw, 260px);
+  height: 92px;
+  overflow: hidden;
+  font-family: 'IBM Plex Mono', var(--font-mono);
+  opacity: 0.34;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+}
+
+.rh-code-ribbon--ul {
+  left: clamp(22px, 5vw, 96px);
+  top: 12%;
+}
+
+.rh-code-ribbon--lr {
+  right: clamp(22px, 5vw, 96px);
+  bottom: 12%;
+}
+
+.rh-code-line {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 210, 174, 0.78);
+  white-space: nowrap;
+}
+
+.rh-code-line--blue {
+  color: rgba(186, 216, 255, 0.78);
+}
+
+@media (max-width: 1024px) {
+  .rh-code-ribbon { display: none; }
+  .rh-holo-panel { width: 175px; padding: 9px 11px; opacity: 0.42; }
+}
+
+@media (max-width: 780px) {
+  .rh-holo-panel { display: none; }
+  .rh-hud-dial { opacity: 0.30; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rh-studio-sweep,
+  .rh-hud-dial,
+  .rh-stream-track,
+  .rh-pkt-dash,
+  .rh-cloud-spinner,
+  .rh-rack-slot,
+  .rh-loading-bar,
+  .rh-loading-badge,
+  .rh-picto-pulse { animation: none; }
+}
+
 .rh-ambient-wash {
   position: absolute;
   inset: 0;
@@ -122,6 +496,62 @@ html.is-low-end .rh-grain {
   inset: 0;
   z-index: 2;
   pointer-events: none;
+}
+
+/* Foreground Photorealistic Gantry Portal Clone (exact pixel & opacity match to .rh-studio-img!) */
+.rh-gantry-portal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: 50% 62%;
+  will-change: opacity, transform;
+}
+
+/* Solid #060609 backing + exact cloned backdrop image = mathematically ΔRGB 0 seam & 0% reactor bleed! */
+.rh-gantry-occluder {
+  position: absolute;
+  inset: 0;
+  background: #060609;
+  -webkit-mask-image: radial-gradient(ellipse 26% 19% at 50% 1%, #000 72%, rgba(0, 0, 0, 0.90) 83%, transparent 99%);
+  mask-image: radial-gradient(ellipse 26% 19% at 50% 1%, #000 72%, rgba(0, 0, 0, 0.90) 83%, transparent 99%);
+}
+
+.rh-gantry-lip-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  /* IDENTICAL to .rh-studio-img so no opacity seam is ever visible! */
+  opacity: 0.78;
+  filter: contrast(1.08) saturate(1.10) brightness(1.06);
+  -webkit-mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, #000 58%, transparent 100%);
+}
+
+/* Subtle Electric Cobalt-Blue / Warm-Orange Portal Aperture Glow Right Under the Arch */
+.rh-portal-glow {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  z-index: 2;
+  width: clamp(220px, 30vw, 460px);
+  height: clamp(48px, 7.5vh, 96px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(214, 236, 255, 0.72) 0%,
+    rgba(96, 165, 250, 0.50) 40%,
+    rgba(232, 96, 46, 0.20) 72%,
+    transparent 100%
+  );
+  opacity: 0.14;
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  will-change: opacity, transform;
 }
 
 .rh-canvas {
@@ -505,9 +935,9 @@ html.is-low-end .rh-grain {
   pointer-events: auto;
 }
 
-/* Tighter Hero Scroll Track (480vh) + clean -100vh overlap with AboutSection */
+/* Extended Hero Scroll Track (520vh) for smooth pedestal -> gantry drop -> zoom -> blast -> reveal */
 .intro-track.is-reactor-hero {
-  height: 480vh;
+  height: 520vh;
 }
 
 .intro-track.is-reactor-hero + .about-track {

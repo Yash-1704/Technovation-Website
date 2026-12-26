@@ -177,11 +177,22 @@ function buildStudioEnvironment(renderer) {
   blueRim.scale.set(4.5, 4.5, 1);
   envScene.add(blueRim);
 
+  // Subtle cool-white fill softbox so dark armor undersides retain rich physical detail
+  const fillSoftbox = new THREE.Mesh(
+    panelGeo,
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 1.12, 1.45), side: THREE.DoubleSide })
+  );
+  fillSoftbox.position.set(-4.0, -1.8, 5.2);
+  fillSoftbox.lookAt(0, 0, 0);
+  fillSoftbox.scale.set(7.5, 4.5, 1);
+  envScene.add(fillSoftbox);
+
   const target = pmrem.fromScene(envScene, 0.035);
   panelGeo.dispose();
   topStrip.material.dispose();
   orangeKey.material.dispose();
   blueRim.material.dispose();
+  fillSoftbox.material.dispose();
   pmrem.dispose();
   return target;
 }
@@ -677,7 +688,7 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.26;
+  renderer.toneMappingExposure = 1.48;
   renderer.domElement.className = 'rh-canvas';
   container.appendChild(renderer.domElement);
 
@@ -689,19 +700,20 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   camera.position.set(0, 1.35, 7.2);
   camera.lookAt(0, -0.1, 0);
 
-  // Subtle ambient + dramatic rim lights so dark cyberpunk armor & knuckles read sharply!
-  scene.add(new THREE.AmbientLight(0x161b28, 0.52));
+  // Physically grounded studio lighting: cool gantry portal skylight + warm floor bounce + crisp rim lights
+  scene.add(new THREE.AmbientLight(0x202736, 0.78));
+  scene.add(new THREE.HemisphereLight(0x8bb8ff, 0x2c1d16, 0.95));
 
-  const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.05);
+  const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.65);
   keyLight.position.set(4.5, 6.2, 4.8);
   scene.add(keyLight);
 
-  const blueRimLight = new THREE.DirectionalLight(0x60a5fa, 2.75);
-  blueRimLight.position.set(-5.8, 3.2, -1.8);
+  const blueRimLight = new THREE.DirectionalLight(0x74b2ff, 3.25);
+  blueRimLight.position.set(-5.8, 3.4, -1.2);
   scene.add(blueRimLight);
 
-  const orangeRimLight = new THREE.DirectionalLight(0xff8438, 1.55);
-  orangeRimLight.position.set(4.6, -2.0, 3.2);
+  const orangeRimLight = new THREE.DirectionalLight(0xff8c42, 2.15);
+  orangeRimLight.position.set(4.8, -1.6, 3.6);
   scene.add(orangeRimLight);
 
   // Real dynamic reactor point lights illuminating BOTH the copper coils and robotic fingers!
@@ -720,53 +732,53 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   const orangeGlowTex = createGlowSpriteTexture('rgba(255,248,236,1)', 'rgba(255,154,69,0.58)', 'rgba(232,96,46,0.16)');
   const blueGlowTex = createGlowSpriteTexture('rgba(190,224,255,0.95)', 'rgba(72,138,255,0.48)', 'rgba(37,99,235,0.10)');
 
-  // Shared High-Detail PBR Materials
+  // Shared High-Detail PBR Materials (lifted values so zero shadows crush to flat black)
   const mats = {
     carbonArmor: new THREE.MeshPhysicalMaterial({
-      color: 0x161922,
+      color: 0x2a303d,
       map: carbonMap,
-      metalness: 0.72,
-      roughness: 0.42,
+      metalness: 0.74,
+      roughness: 0.36,
       bumpMap: brushedMap,
-      bumpScale: 0.008,
-      clearcoat: 0.24,
-      clearcoatRoughness: 0.36,
+      bumpScale: 0.01,
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.28,
     }),
     darkGunmetal: new THREE.MeshPhysicalMaterial({
-      color: 0x22262f,
+      color: 0x3b4250,
       metalness: 0.88,
-      roughness: 0.36,
+      roughness: 0.30,
       roughnessMap: brushedMap,
       bumpMap: brushedMap,
-      bumpScale: 0.012,
-      clearcoat: 0.25,
+      bumpScale: 0.014,
+      clearcoat: 0.36,
     }),
     gunmetal: new THREE.MeshPhysicalMaterial({
-      color: 0x353b46,
-      metalness: 0.9,
-      roughness: 0.3,
+      color: 0x525a6c,
+      metalness: 0.90,
+      roughness: 0.25,
       roughnessMap: brushedMap,
       bumpMap: brushedMap,
-      bumpScale: 0.012,
-      clearcoat: 0.32,
+      bumpScale: 0.014,
+      clearcoat: 0.42,
     }),
     darkMatte: new THREE.MeshStandardMaterial({
-      color: 0x12141a,
-      metalness: 0.7,
-      roughness: 0.56,
+      color: 0x232833,
+      metalness: 0.68,
+      roughness: 0.48,
     }),
     chrome: new THREE.MeshStandardMaterial({
-      color: 0xc8d0de,
+      color: 0xd4dceb,
       metalness: 0.97,
-      roughness: 0.16,
+      roughness: 0.14,
     }),
     copperWire: new THREE.MeshStandardMaterial({
-      color: 0xd4623a,
+      color: 0xe07044,
       map: copperMaps.map,
       bumpMap: copperMaps.bumpMap,
-      bumpScale: 0.032,
-      metalness: 0.82,
-      roughness: 0.34,
+      bumpScale: 0.036,
+      metalness: 0.85,
+      roughness: 0.28,
     }),
     blueGlassMat: new THREE.MeshPhysicalMaterial({
       color: 0x3b82f6,
@@ -931,51 +943,64 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
     smoothPY += (state.pointerY - smoothPY) * 0.08;
 
     // -------------------------------------------------------------
-    // STRICT SEQUENTIAL BEATS (ZERO early Technovation leak!):
-    //   0.00 - 0.14 : Cyberpunk robotic palm rises from bottom
-    //   0.12 - 0.28 : Mark I Arc Reactor descends & sinks DEEP into wider palm socket + clamps lock
-    //   0.26 - 0.42 : Docked gauntlet glides LEFT & rotates RIGHT (-84deg Z!) BEFORE firing
-    //   0.40 - 0.56 : AGGRESSIVE IGNITION BLAST (blue surge -> blinding white/orange flash + recoil + rays!)
-    //   0.55 - 0.70 : Blast shockwave sweeps RIGHT & ONLY NOW unmasks Technovation!
+    // 5-BEAT CINEMATIC SINGLE-TAKE SEQUENCE (Integrated in Holo Studio!):
+    //   0.00 - 0.14 : Wide establishing shot — small dark palm rests inside the background floor pedestal
+    //   0.10 - 0.28 : Mark I Arc Reactor drops straight out of the overhead ceiling gantry & locks into palm
+    //   0.26 - 0.44 : Camera PULL-IN / ZOOM — docked gauntlet surges forward toward main screen
+    //                 (while studio blurs & fades behind it!) + glides left & aims right (-84deg Z)
+    //   0.44 - 0.57 : AGGRESSIVE IGNITION BLAST (blue surge -> white/orange flash + recoil + shake!)
+    //   0.57 - 0.70 : Blast shockwave sweeps RIGHT & ONLY NOW unmasks Technovation!
     // -------------------------------------------------------------
     const handRiseT = easeOutCubic(clamp(p / 0.14, 0, 1));
-    const dropT = easeInOutCubic(clamp((p - 0.12) / 0.16, 0, 1));
-    const seatBounce = smoothstep(0.26, 0.30, p) * (1 - smoothstep(0.30, 0.36, p)) * 0.08;
-    const fingerLockT = smoothstep(0.24, 0.33, p);
-    const aimT = easeInOutCubic(clamp((p - 0.26) / 0.16, 0, 1));
-    const bluePreT = smoothstep(0.30, 0.42, p) * (1 - smoothstep(0.45, 0.54, p) * 0.35);
-    const coilChargeT = clamp((p - 0.32) / 0.14, 0, 1);
-    const igniteT = smoothstep(0.41, 0.49, p);
-    const flashUp = smoothstep(0.46, 0.505, p);
-    const flashDown = 1 - smoothstep(0.505, 0.61, p);
+    const dropT = easeInOutCubic(clamp((p - 0.01) / 0.27, 0, 1));
+    const seatBounce = smoothstep(0.26, 0.30, p) * (1 - smoothstep(0.30, 0.35, p)) * 0.08;
+    const fingerLockT = smoothstep(0.24, 0.32, p);
+    // Zoom forward from distant pedestal (0 -> 1) then swing into left repulsor stance
+    const zoomT = easeInOutCubic(clamp((p - 0.26) / 0.18, 0, 1));
+    const aimT = easeInOutCubic(clamp((p - 0.32) / 0.16, 0, 1));
+    const bluePreT = smoothstep(0.32, 0.44, p) * (1 - smoothstep(0.49, 0.58, p) * 0.35);
+    const coilChargeT = clamp((p - 0.35) / 0.14, 0, 1);
+    const igniteT = smoothstep(0.44, 0.52, p);
+    const flashUp = smoothstep(0.49, 0.535, p);
+    const flashDown = 1 - smoothstep(0.535, 0.63, p);
     const flashPeak = flashUp * flashDown;
     const breath = reducedMotion ? 0 : Math.sin(t * 2.2) * 0.06;
 
-    // Master gauntlet glide & REPULSOR AIM ROTATION! (Fully aimed left BEFORE blast fires!)
-    const stageX = isMobile ? 0 : -2.42 * aimT;
-    const stageY = isMobile ? 0.96 * aimT : -0.10 + 0.12 * aimT;
-    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.045;
+    // Position transitions seamlessly from background studio pedestal -> close-up hero left stance!
+    const pedY = isMobile ? -0.68 : -0.88;
+    const heroX = isMobile ? 0 : -2.42;
+    const heroY = isMobile ? 0.96 : 0.02;
+    const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * (0.018 + 0.03 * zoomT);
     const recoilX = isMobile ? 0 : -flashPeak * 0.38 * aimT;
     const recoilShakeY = reducedMotion ? 0 : Math.sin(t * 62) * flashPeak * 0.08;
-    stageGroup.position.set(stageX + recoilX, stageY + floatY + recoilShakeY, 0);
+
+    const stageX = THREE.MathUtils.lerp(0, heroX, aimT) + recoilX;
+    const stageY = THREE.MathUtils.lerp(pedY, heroY, zoomT) + floatY + recoilShakeY;
+    const stageZ = THREE.MathUtils.lerp(-1.15, 0.15, zoomT);
+    stageGroup.position.set(stageX, stageY, stageZ);
 
     // YXZ order: Z-roll (-84deg) aims the Mark I reactor STRAIGHT RIGHT (+X), then Y-yaw (-0.54) turns
     // the glowing copper-coil aperture ~30deg toward the camera so the beam blasts RIGHT across Technovation!
-    const aimYaw = isMobile ? 0 : -0.18 - aimT * 0.36;
-    const aimPitch = isMobile ? 0.12 + aimT * 1.04 : 0.08 - aimT * 0.04;
+    const aimYaw = isMobile ? 0 : THREE.MathUtils.lerp(-0.14, -0.54, aimT);
+    const aimPitch = isMobile
+      ? 0.08 + aimT * 1.04
+      : THREE.MathUtils.lerp(0.14, 0.04, aimT);
     const aimRoll = isMobile ? 0 : -aimT * 1.46; // -83.6deg Z -> points RIGHT at Technovation!
     stageGroup.rotation.order = 'YXZ';
     stageGroup.rotation.z = aimRoll;
-    stageGroup.rotation.y = aimYaw + smoothPX * 0.10;
-    stageGroup.rotation.x = aimPitch + smoothPY * 0.07;
+    stageGroup.rotation.y = aimYaw + smoothPX * (0.04 + zoomT * 0.06);
+    stageGroup.rotation.x = aimPitch + smoothPY * (0.03 + zoomT * 0.04);
 
-    const baseScale = isMobile ? 0.72 : (width < 1200 ? 0.80 : 0.94);
-    stageGroup.scale.setScalar(baseScale * (1 - aimT * (isMobile ? 0.12 : 0.06) + flashPeak * 0.07));
+    // Starts small inside the distant studio floor pedestal (0.38), zooms dramatically to hero close-up (0.90)!
+    const startScale = isMobile ? 0.34 : 0.40;
+    const endScale = isMobile ? 0.64 : (width < 1200 ? 0.78 : 0.90);
+    const curScale = THREE.MathUtils.lerp(startScale, endScale, zoomT) * (1 + flashPeak * 0.07);
+    stageGroup.scale.setScalar(curScale);
 
-    // Step 1: Robotic Hand rises up cleanly into view
-    const handLocalY = -0.64 - (1 - handRiseT) * 1.25 - seatBounce;
+    // Step 1: Robotic Hand rises subtly off the glowing floor pedestal collar & stabilizes
+    const handLocalY = -0.64 + handRiseT * 0.06 - seatBounce;
     handGroup.position.set(0, handLocalY, 0);
-    handGroup.rotation.x = 0.24 - handRiseT * 0.24;
+    handGroup.rotation.x = 0.08 * (1 - handRiseT);
 
     // 4 Hydraulic Locking Clamps open wide (+0.38) -> snap tightly INWARD (-0.26) gripping the reactor drum!
     for (let i = 0; i < clampPivots.length; i += 1) {
@@ -986,21 +1011,21 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
     for (let i = 0; i < fingerPivots.length; i += 1) {
       const f = fingerPivots[i];
       const idleWave = reducedMotion ? 0 : Math.sin(t * 1.2 + i * 0.45) * 0.02;
-      const openTilt = (1 - handRiseT) * -0.22 + fingerLockT * 0.24 + idleWave;
+      const openTilt = (1 - handRiseT) * -0.18 + fingerLockT * 0.24 + idleWave;
       f.segPivots[0].rotation.x = f.basePitch + openTilt;
       f.segPivots[1].rotation.x = 0.60 + fingerLockT * 0.28;
       f.segPivots[2].rotation.x = 0.42 + fingerLockT * 0.22;
     }
 
-    // Step 2: Mark I Arc Reactor descends & SINKS EVEN DEEPER into the wider palm socket!
+    // Step 2: Mark I Arc Reactor stays continuously visible & slides smoothly straight out from behind the SVG portal hood!
     const seatedReactorY = handLocalY + 0.56;
-    const reactorY = THREE.MathUtils.lerp(4.4, seatedReactorY, dropT);
+    const reactorY = THREE.MathUtils.lerp(9.6, seatedReactorY, dropT);
     reactor.position.set(0, reactorY, 0);
-    reactor.rotation.x = (1 - dropT) * 0.12;
-    reactor.visible = p > 0.06;
+    reactor.rotation.x = (1 - dropT) * 0.08;
+    reactor.visible = true;
 
     // Rotation: spins during descent & charge, decelerates cleanly to STATIONARY once ignited & aimed!
-    const spinSpeed = (1 - smoothstep(0.42, 0.58, p)) * (0.48 + coilChargeT * 2.8);
+    const spinSpeed = (1 - smoothstep(0.45, 0.60, p)) * (0.48 + coilChargeT * 2.8);
     if (!reducedMotion) {
       spinAngle += dt * spinSpeed;
       innerGearGroup.rotation.y = spinAngle * 0.72;
@@ -1009,28 +1034,28 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
 
     // Step 3: Electric blue glass ring -> explosive molten orange plasma surge!
     mats.blueGlassMat.emissive.copy(COLOR_BLUE_GLASS).lerp(COLOR_ORANGE_HOT, igniteT * 0.22).lerp(COLOR_WHITE_HOT, flashPeak * 0.35);
-    mats.blueGlassMat.emissiveIntensity = 0.34 + bluePreT * 2.2 + igniteT * (0.95 + breath) + flashPeak * 3.4;
+    mats.blueGlassMat.emissiveIntensity = 0.38 + bluePreT * 2.2 + igniteT * (0.95 + breath) + flashPeak * 3.4;
 
     mats.palmLedMat.emissive.copy(COLOR_BLUE).lerp(COLOR_ORANGE_HOT, igniteT);
-    mats.palmLedMat.emissiveIntensity = 0.16 + handRiseT * 0.5 + fingerLockT * 1.6 + igniteT * 1.6 + flashPeak * 3.0;
+    mats.palmLedMat.emissiveIntensity = 0.26 + handRiseT * 0.5 + fingerLockT * 1.6 + igniteT * 1.6 + flashPeak * 3.0;
 
     for (let i = 0; i < coilGlowMats.length; i += 1) {
       const localCharge = clamp(coilChargeT * COIL_COUNT - i, 0, 1);
-      const localIgnite = smoothstep(0.37 + i * 0.008, 0.44 + i * 0.008, p);
+      const localIgnite = smoothstep(0.40 + i * 0.008, 0.48 + i * 0.008, p);
       tmpColor.copy(COLOR_OFF).lerp(COLOR_BLUE_GLASS, localCharge).lerp(COLOR_ORANGE_HOT, localIgnite);
       coilGlowMats[i].emissive.copy(tmpColor);
       coilGlowMats[i].emissiveIntensity =
-        0.08 + localCharge * 1.3 + localIgnite * (2.1 + breath) + flashPeak * 4.8;
+        0.10 + localCharge * 1.3 + localIgnite * (2.1 + breath) + flashPeak * 4.8;
     }
 
     tmpColor.copy(COLOR_BLUE_GLASS).lerp(COLOR_ORANGE_HOT, igniteT).lerp(COLOR_WHITE_HOT, flashPeak * 0.85);
     mats.coreGlowMat.emissive.copy(tmpColor);
-    mats.coreGlowMat.emissiveIntensity = 0.22 + bluePreT * 2.4 + igniteT * (3.2 + breath) + flashPeak * 7.5;
+    mats.coreGlowMat.emissiveIntensity = 0.26 + bluePreT * 2.4 + igniteT * (3.2 + breath) + flashPeak * 7.5;
     mats.coreCenterMat.color.copy(tmpColor);
-    mats.coreCenterMat.opacity = clamp(0.45 + bluePreT * 0.45 + igniteT * 0.55, 0, 1);
+    mats.coreCenterMat.opacity = clamp(0.48 + bluePreT * 0.45 + igniteT * 0.55, 0, 1);
 
     // AGGRESSIVE glow halos & dynamic internal point lights!
-    blueAuraMat.opacity = clamp(0.08 + bluePreT * 0.65 + igniteT * 0.14 + flashPeak * 0.45, 0, 1);
+    blueAuraMat.opacity = clamp(0.10 + bluePreT * 0.65 + igniteT * 0.14 + flashPeak * 0.45, 0, 1);
     blueAura.scale.setScalar(2.4 + bluePreT * 1.1 + flashPeak * 2.4);
 
     orangeAuraMat.opacity = clamp(0.04 + igniteT * (0.72 + breath * 0.4) + flashPeak * 0.85, 0, 1);
@@ -1041,11 +1066,11 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
     reactor.localToWorld(coreWorld);
     coreLight.color.copy(COLOR_BLUE_GLASS).lerp(COLOR_ORANGE_HOT, igniteT).lerp(COLOR_WHITE_HOT, flashPeak * 0.65);
     coreLight.position.set(coreWorld.x + 0.35 * aimT, coreWorld.y + 0.35 * (1 - aimT), coreWorld.z + 0.65);
-    coreLight.intensity = 0.25 + bluePreT * 5.8 + igniteT * (12.0 + breath * 2.6) + flashPeak * 28.0;
+    coreLight.intensity = 0.32 + bluePreT * 5.8 + igniteT * (12.0 + breath * 2.6) + flashPeak * 28.0;
 
     palmGlowLight.color.copy(COLOR_BLUE).lerp(COLOR_ORANGE, igniteT);
-    palmGlowLight.position.set(stageX, stageY, 0.55);
-    palmGlowLight.intensity = 0.25 + fingerLockT * 3.0 + igniteT * 6.0 + flashPeak * 12.0;
+    palmGlowLight.position.set(stageX, stageY, stageZ + 0.55);
+    palmGlowLight.intensity = 0.35 + fingerLockT * 3.0 + igniteT * 6.0 + flashPeak * 12.0;
 
     moteMat.opacity = clamp(0.18 + bluePreT * 0.3 + igniteT * 0.52 + flashPeak * 0.45, 0, 1);
 

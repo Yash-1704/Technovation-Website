@@ -1,9 +1,26 @@
 import { memo } from 'react';
 
+const CODE_RIBBON_LEFT = [
+  'const ws = new WebSocket(labUrl);',
+  'if (ping > 80) reconnect();',
+  'lenis.on("scroll", syncBeam);',
+  'try { flashEsp32(); } catch {}',
+  'git commit -m "final final v3"',
+];
+
+const CODE_RIBBON_RIGHT = [
+  'baud = 115200  # esp32',
+  'temp = read_bme280()',
+  'if motor_stall: brake_both()',
+  'imu.calibrate(samples=200)',
+  'frame_ms = 16.4  # 60fps',
+];
+
 /**
  * Unified Technical Product-Launch Hero Stage.
- * Renders the sculpted 3D Ra.One x Iron Man Arc Reactor canvas, pixel-locked
- * diverging seismic projection cone, wavefront reveal, and crisp Technovation wordmark.
+ * Renders the translucent holographic Stark lab studio, continuously scrolling
+ * Networking/Cloud/Code streams, sculpted 3D Mark I Arc Reactor in cyberpunk palm,
+ * pixel-locked diverging seismic projection cone, and crisp Technovation wordmark.
  */
 function ReactorHeroStage() {
   return (
@@ -14,6 +31,128 @@ function ReactorHeroStage() {
     >
       {/* Minimal Obsidian Architectural Backdrop (80% orange / 20% cobalt blue) */}
       <div className="rh-backdrop" aria-hidden="true">
+        {/* Holographic Engineering Studio Layer (visible ONLY until reactor blast band sweeps it away!) */}
+        <div className="rh-holo-studio" id="rhHoloStudio">
+          <img
+            src="/assets/holo-studio-bg.jpg"
+            alt=""
+            className="rh-studio-img"
+            width="1344"
+            height="756"
+            decoding="async"
+            fetchpriority="high"
+          />
+          {/* Physically motivated overhead gantry cone + floor pedestal + live reactor bounce light */}
+          <div className="rh-studio-light" id="rhStudioLight" />
+          <div className="rh-studio-scanlines" />
+          <div className="rh-studio-sweep" />
+
+          {/* Ghostly Iron Man HUD Circular Vernier Radar Dials */}
+          <svg className="rh-hud-dial rh-hud-dial--bl" viewBox="0 0 220 220" fill="none">
+            <circle cx="110" cy="110" r="98" stroke="rgba(96,165,250,0.42)" strokeWidth="1" strokeDasharray="3 7" />
+            <circle cx="110" cy="110" r="82" stroke="rgba(147,197,253,0.34)" strokeWidth="1.5" strokeDasharray="46 18 14 20" />
+            <circle cx="110" cy="110" r="64" stroke="rgba(255,154,69,0.42)" strokeWidth="1" strokeDasharray="24 24" />
+            <circle cx="110" cy="110" r="46" stroke="rgba(96,165,250,0.28)" strokeWidth="0.9" />
+            <path d="M110 12 V32 M110 188 V208 M12 110 H32 M188 110 H208" stroke="rgba(147,197,253,0.48)" strokeWidth="1.2" />
+          </svg>
+
+          <svg className="rh-hud-dial rh-hud-dial--mr" viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="108" stroke="rgba(96,165,250,0.38)" strokeWidth="1" strokeDasharray="2 6" />
+            <circle cx="120" cy="120" r="90" stroke="rgba(147,197,253,0.32)" strokeWidth="2" strokeDasharray="60 32" />
+            <circle cx="120" cy="120" r="68" stroke="rgba(232,96,46,0.36)" strokeWidth="1.2" strokeDasharray="12 10" />
+            <path d="M120 120 L182 72" stroke="rgba(255,154,69,0.42)" strokeWidth="1" />
+            <circle cx="120" cy="120" r="5" stroke="rgba(147,197,253,0.65)" strokeWidth="1.2" />
+          </svg>
+
+          {/* Left Translucent Hologram Pictograph Panel: Networking Topology */}
+          <div className="rh-holo-panel rh-holo-panel--left">
+            <div className="rh-holo-panel-head">
+              <span>NETWORKING · LAB</span>
+            </div>
+            <svg className="rh-pictograph-svg" viewBox="0 0 220 128" fill="none">
+              {/* Subtle reference grid */}
+              <path d="M12 32 H208 M12 64 H208 M12 96 H208 M56 12 V116 M110 12 V116 M164 12 V116" stroke="rgba(147,197,253,0.10)" strokeWidth="0.7" />
+              {/* Links */}
+              <path d="M36 92 L78 44 L110 66 L154 32 L188 78 M78 44 L154 32 M110 66 L188 78 M36 92 L110 66" stroke="rgba(96,165,250,0.48)" strokeWidth="1.2" />
+              <path className="rh-pkt-dash" d="M36 92 L78 44 L110 66 L154 32" stroke="#ff9a45" strokeWidth="1.4" strokeDasharray="6 14" />
+              {/* Router Core Pictograph */}
+              <circle cx="110" cy="66" r="16" stroke="rgba(96,165,250,0.45)" strokeWidth="1" strokeDasharray="4 4" />
+              <rect x="99" y="57" width="22" height="18" rx="3" fill="rgba(16,28,50,0.85)" stroke="#60a5fa" strokeWidth="1.3" />
+              <path d="M104 66 H116 M110 61 V71" stroke="#dbeafe" strokeWidth="1.2" strokeLinecap="round" />
+              {/* Edge Nodes */}
+              {[[36,92,'#60a5fa'],[78,44,'#dbeafe'],[154,32,'#ff9a45'],[188,78,'#60a5fa']].map(([x,y,c], i) => (
+                <g key={i}>
+                  <circle cx={x} cy={y} r="7" fill="rgba(12,20,36,0.9)" stroke={c} strokeWidth="1.2" />
+                  <circle cx={x} cy={y} r="2.2" fill={c} />
+                </g>
+              ))}
+              {/* Mini signal bars bottom-right */}
+              <g fill="rgba(96,165,250,0.65)">
+                <rect x="178" y="109" width="4" height="6" rx="1" />
+                <rect x="185" y="104" width="4" height="11" rx="1" />
+                <rect x="192" y="99" width="4" height="16" rx="1" fill="#ff9a45" />
+                <rect x="199" y="94" width="4" height="21" rx="1" opacity="0.35" />
+              </g>
+            </svg>
+            <div className="rh-picto-meta">
+              <span>mesh ok · 1.2ms</span>
+              <span>0% loss</span>
+            </div>
+          </div>
+
+          {/* Right Translucent Hologram Pictograph Panel: Cloud — LOADING State */}
+          <div className="rh-holo-panel rh-holo-panel--right">
+            <div className="rh-holo-panel-head rh-holo-panel-head--split">
+              <span>DEPLOY · CLOUD</span>
+              <span className="rh-loading-badge">loading</span>
+            </div>
+            <svg className="rh-pictograph-svg" viewBox="0 0 220 120" fill="none">
+              {/* Cloud Silhouette Pictograph */}
+              <path
+                d="M72 72 H152 C166 72 176 62 176 49 C176 37 167 27 155 26 C150 15 138 8 124 8 C108 8 95 17 90 31 C74 31 60 42 60 56 C60 65 65 72 72 72 Z"
+                stroke="rgba(255,164,88,0.52)"
+                strokeWidth="1.4"
+                fill="rgba(32,18,12,0.42)"
+              />
+              {/* Spinning Loader Ring Inside Cloud */}
+              <circle cx="118" cy="44" r="14" stroke="rgba(255,255,255,0.14)" strokeWidth="2.2" />
+              <circle className="rh-cloud-spinner" cx="118" cy="44" r="14" stroke="#ff9a45" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="24 66" />
+              {/* Server Rack Slots Pulsing Sequentially */}
+              {[0, 1, 2].map((i) => (
+                <g key={i} className={`rh-rack-slot rh-rack-slot--${i}`}>
+                  <rect x={44 + i * 48} y="86" width="38" height="22" rx="3" fill="rgba(16,18,26,0.75)" stroke="rgba(147,197,253,0.34)" strokeWidth="1.1" />
+                  <line x1={51 + i * 48} y1="94" x2={75 + i * 48} y2="94" stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" strokeLinecap="round" />
+                  <line x1={51 + i * 48} y1="100" x2={68 + i * 48} y2="100" stroke="rgba(96,165,250,0.45)" strokeWidth="1.4" strokeLinecap="round" />
+                </g>
+              ))}
+            </svg>
+            <div className="rh-loading-track">
+              <span className="rh-loading-bar" />
+            </div>
+            <div className="rh-picto-meta rh-picto-meta--warm">
+              <span className="rh-picto-pulse">syncing containers…</span>
+              <span>2 / 3</span>
+            </div>
+          </div>
+
+          {/* Continuously Drifting Ambient Code Ribbons */}
+          <div className="rh-code-ribbon rh-code-ribbon--ul">
+            <div className="rh-stream-track rh-stream-track--slow">
+              {[...CODE_RIBBON_LEFT, ...CODE_RIBBON_LEFT].map((line, i) => (
+                <span key={i} className="rh-code-line">{line}</span>
+              ))}
+            </div>
+          </div>
+
+          <div className="rh-code-ribbon rh-code-ribbon--lr">
+            <div className="rh-stream-track rh-stream-track--slow-rev">
+              {[...CODE_RIBBON_RIGHT, ...CODE_RIBBON_RIGHT].map((line, i) => (
+                <span key={i} className="rh-code-line rh-code-line--blue">{line}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div className="rh-ambient-wash" id="rhAmbientWash" />
         <div className="rh-studio-floor" />
         <div className="rh-grain" />
@@ -81,6 +220,22 @@ function ReactorHeroStage() {
         </div>
       </div>
 
+      {/* Photorealistic Foreground Gantry Arch Clone (exact pixel/opacity parity with backdrop + solid #060609 backing = ZERO seam & ZERO reactor bleed!) */}
+      <div className="rh-gantry-portal" id="rhGantryPortal" aria-hidden="true">
+        <div className="rh-gantry-occluder">
+          <img
+            src="/assets/holo-studio-bg.jpg"
+            alt=""
+            className="rh-gantry-lip-img"
+            width="1344"
+            height="756"
+            decoding="async"
+          />
+          <div className="rh-studio-scanlines" />
+        </div>
+        <span className="rh-portal-glow" id="rhPortalGlow" />
+      </div>
+
       {/* Aggressive White-Hot Supernova Flash, Sunburst Rays & Expanding Blast Ring */}
       <div className="rh-blast-rays" id="rhBlastRays" aria-hidden="true" />
       <div className="rh-blast-ring" id="rhBlastRing" aria-hidden="true" />
@@ -105,23 +260,7 @@ function ReactorHeroStage() {
         </div>
       </div>
 
-      {/* Floating Holographic Top Guide (Positioned cleanly ABOVE the robotic hand + glitches on reactor drop!) */}
-      <div className="rh-holo-guide" id="rhHoloGuide">
-        <div className="rh-standby-meta" id="rhStandbyMeta" aria-hidden="true">
-          <span className="rh-standby-kicker">
-            <span className="rh-standby-dot" />
-            MARK I · ARC CORE
-          </span>
-          <span className="rh-standby-power" id="rhPowerReadout">000%</span>
-        </div>
-
-        <button type="button" className="rh-scroll-cue" id="scrollCue" aria-label="Scroll to dock Arc Reactor">
-          <span className="rh-scroll-cue-label">
-            <span className="rh-cue-italic">Scroll</span> to dock core
-          </span>
-          <span className="rh-scroll-cue-arrow" aria-hidden="true">↓</span>
-        </button>
-      </div>
+      {/* Minimal invisible scroll-cue trigger kept null-safe for keyboard/screen-reader accessibility */}
 
       {/* Settled Hero Scroll Down Prompt (Links to About) */}
       <div className="rh-hero-bottom" id="rhHeroBottom">
