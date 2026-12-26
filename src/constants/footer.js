@@ -7,9 +7,6 @@ export const FOOTER_BRAND = {
   club: 'The Networking Club',
   bio: 'Engineers, designers, writers, and organizers building real hardware, live software, and open student showcases.',
   taglines: ['Learn.', 'Build.', 'Innovate.', 'Lead.'],
-  shelfHeading: 'Where Curiosity Meets Community',
-  shelfCopy:
-    'Behind every workshop, buildathon, and packed room is a crew of students learning side by side.',
 };
 
 export const FOOTER_SOCIALS = [

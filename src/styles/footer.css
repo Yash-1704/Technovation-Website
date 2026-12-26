@@ -41,43 +41,7 @@
   position: relative;
   width: 100%;
   background: transparent;
-  padding-top: clamp(28px, 3.8vw, 48px);
-}
-
-.ft-shelf-intro {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: min(1400px, 92vw);
-  margin: 0 auto;
-  padding: 0 clamp(8px, 2vw, 24px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 18px clamp(24px, 4vw, 64px);
-  align-items: start;
-}
-
-.ft-shelf-heading {
-  margin: 0;
-  font-family: 'Space Grotesk', var(--font-sans);
-  font-size: clamp(26px, 3vw, 40px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  color: var(--ft-ink-primary);
-}
-
-.ft-shelf-heading-line {
-  display: block;
-}
-
-.ft-shelf-copy {
-  margin: 0;
-  max-width: 480px;
-  justify-self: end;
-  font-size: clamp(13px, 1.05vw, 15px);
-  line-height: 1.62;
-  color: var(--ft-ink-muted);
+  padding-top: clamp(12px, 1.6vw, 22px);
 }
 
 /* Clipping shelf: bottom edge forms the hard seam where cards tuck away */
@@ -876,16 +840,6 @@
 }
 
 @media (max-width: 1024px) {
-  .ft-shelf-intro {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .ft-shelf-copy {
-    justify-self: start;
-    max-width: 600px;
-  }
-
   .ft-shelf-clip {
     overflow-x: auto;
     overflow-y: hidden;

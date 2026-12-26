@@ -72,18 +72,6 @@ export default function FooterPhotoStrip({ items = FOOTER_SHELF_ITEMS }) {
         if (e.target === e.currentTarget) setActiveId(null);
       }}
     >
-      {/* Upper Editorial Intro Copy (cards pull up cleanly in front of this space) */}
-      <div className="ft-shelf-intro">
-        <h2 className="ft-shelf-heading">
-          {FOOTER_BRAND.shelfHeading.split('\n').map((line, i) => (
-            <span key={i} className="ft-shelf-heading-line">
-              {line}
-            </span>
-          ))}
-        </h2>
-        <p className="ft-shelf-copy">{FOOTER_BRAND.shelfCopy}</p>
-      </div>
-
       {/* Tucked Card Shelf — bottom edge clips cards behind the lower footer seam */}
       <div className="ft-shelf-clip">
         <div
