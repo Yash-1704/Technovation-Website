@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 
 const NAV_ITEMS = [
-  { href: '#mainSite', label: 'Home' },
+  { href: '#introTrack', label: 'Home' },
   { href: '#aboutSection', label: 'About' },
-  { href: '#departmentsSection', label: 'Departments' },
+  { href: '#departmentsSection', label: 'Domains' },
+  { href: '#legacySection', label: 'Events' },
   { href: '#projectsSection', label: 'Projects' },
-  { href: '#legacySection', label: 'Legacy' },
   { href: '#teamSection', label: 'Team' },
+  { href: '#siteFooter', label: 'Contact' },
 ];
 
 const TAB_ITEMS = [
