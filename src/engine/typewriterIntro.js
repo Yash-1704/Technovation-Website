@@ -71,150 +71,58 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
 
-  // Unified 3D Product-Launch Arc Reactor Hero refs
+  // 5-Scene Reactor Interior → Detach → Dock in TECHNOVATION Hero refs
   const rhStage = document.getElementById('reactorHeroStage');
   const rhCanvasWrap = document.getElementById('reactor3DCanvas');
-  const rhAmbientWash = document.getElementById('rhAmbientWash');
-  const rhBlastRays = document.getElementById('rhBlastRays');
-  const rhBlastRing = document.getElementById('rhBlastRing');
-  const rhFlash = document.getElementById('rhFlash');
-  const rhBeamFan = document.getElementById('rhBeamFan');
-  const rhBeamTop = document.getElementById('rhBeamTop');
-  const rhBeamBot = document.getElementById('rhBeamBot');
-  const rhWave1 = document.getElementById('rhWave1');
-  const rhWave2 = document.getElementById('rhWave2');
-  const rhWave3 = document.getElementById('rhWave3');
-  const rhAmbientPulse1 = document.getElementById('rhAmbientPulse1');
-  const rhAmbientPulse2 = document.getElementById('rhAmbientPulse2');
-  const rhCopyInner = rhStage ? rhStage.querySelector('.rh-copy-inner') : null;
-  const rhHoloStudio = document.getElementById('rhHoloStudio');
-  const rhStudioLight = document.getElementById('rhStudioLight');
-  const rhGantryPortal = document.getElementById('rhGantryPortal');
-  const rhPortalGlow = document.getElementById('rhPortalGlow');
-  const rhHoloGuide = document.getElementById('rhHoloGuide');
-  const rhStandbyMeta = document.getElementById('rhStandbyMeta');
-  const rhPowerReadout = document.getElementById('rhPowerReadout');
+  const rhActivatedBg = document.getElementById('rhActivatedBg');
+  const rhWordmarkLayer = document.getElementById('rhWordmarkLayer');
+  const rhOSocket = document.getElementById('rhOSocket');
+  const rhSocketFlash = document.getElementById('rhSocketFlash');
+  const rhActivationUi = document.getElementById('rhActivationUi');
+  const rhScrollPrompt = document.getElementById('rhScrollPrompt');
+  const rhSkipIntro = document.getElementById('rhSkipIntro');
+  const rhLoader = document.getElementById('rhLoader');
   if (rhStage) {
     document.body.classList.add('has-reactor-hero');
   }
   let reactor3D = null;
   let lastReactorP = 0;
-  let lastBeamReveal = 0;
-  let rhAnchors = { cx: window.innerWidth * 0.28, cy: window.innerHeight * 0.5, topX: window.innerWidth * 0.34, topY: window.innerHeight * 0.3, botX: window.innerWidth * 0.34, botY: window.innerHeight * 0.7, isMobile: window.innerWidth <= 900, width: window.innerWidth, height: window.innerHeight };
-
-  function updateSeismicBeamSvg(a, p) {
-    if (!rhStage) return;
-    rhStage.style.setProperty('--rh-cx', `${a.cx.toFixed(1)}px`);
-    rhStage.style.setProperty('--rh-cy', `${a.cy.toFixed(1)}px`);
-    if (rhAmbientPulse1) {
-      rhAmbientPulse1.setAttribute('cx', a.cx.toFixed(1));
-      rhAmbientPulse1.setAttribute('cy', a.cy.toFixed(1));
-    }
-    if (rhAmbientPulse2) {
-      rhAmbientPulse2.setAttribute('cx', a.cx.toFixed(1));
-      rhAmbientPulse2.setAttribute('cy', a.cy.toFixed(1));
-    }
-
-    const coneT = easeOutCubic(clamp((p - 0.52) / 0.17, 0, 1));
-    const fanOp = coneT > 0.005 ? clamp(coneT * 0.96, 0, 1) : 0;
-    const w = a.width || window.innerWidth;
-    const h = a.height || window.innerHeight;
-
-    if (a.isMobile) {
-      // Vertical top -> bottom projection cone for phones/tablets
-      const reachY = a.topY + (h - a.topY + 40) * coneT;
-      const spreadX = Math.max(w * 0.58, 220) * coneT;
-      const farLeft = a.cx - spreadX;
-      const farRight = a.cx + spreadX;
-      if (rhBeamFan) {
-        rhBeamFan.setAttribute('fill', 'url(#rhBeamFillMob)');
-        rhBeamFan.setAttribute('points', `${a.topX.toFixed(1)},${a.topY.toFixed(1)} ${a.botX.toFixed(1)},${a.botY.toFixed(1)} ${farRight.toFixed(1)},${reachY.toFixed(1)} ${farLeft.toFixed(1)},${reachY.toFixed(1)}`);
-        rhBeamFan.setAttribute('opacity', (fanOp * 0.85).toFixed(3));
-      }
-      if (rhBeamTop) {
-        rhBeamTop.setAttribute('x1', a.topX.toFixed(1));
-        rhBeamTop.setAttribute('y1', a.topY.toFixed(1));
-        rhBeamTop.setAttribute('x2', farLeft.toFixed(1));
-        rhBeamTop.setAttribute('y2', reachY.toFixed(1));
-        rhBeamTop.setAttribute('opacity', fanOp.toFixed(3));
-      }
-      if (rhBeamBot) {
-        rhBeamBot.setAttribute('x1', a.botX.toFixed(1));
-        rhBeamBot.setAttribute('y1', a.botY.toFixed(1));
-        rhBeamBot.setAttribute('x2', farRight.toFixed(1));
-        rhBeamBot.setAttribute('y2', reachY.toFixed(1));
-        rhBeamBot.setAttribute('opacity', fanOp.toFixed(3));
-      }
-      [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
-        if (!el) return;
-        const wt = clamp((p - (0.50 + i * 0.036)) / 0.20, 0, 1);
-        const we = easeOutCubic(wt);
-        const wy = a.cy + we * (h - a.cy + 20);
-        const hw = 48 + we * (w * 0.58);
-        el.setAttribute('d', `M ${(a.cx - hw).toFixed(1)} ${(wy - 14).toFixed(1)} Q ${a.cx.toFixed(1)} ${(wy + 28).toFixed(1)} ${(a.cx + hw).toFixed(1)} ${(wy - 14).toFixed(1)}`);
-        el.setAttribute('stroke-width', (5.0 - i * 1.1).toFixed(1));
-        el.setAttribute('opacity', (wt > 0 && wt < 1 ? (1 - we) * 1.0 : 0).toFixed(3));
-      });
-      return;
-    }
-
-    // Desktop left -> right diverging projection cone matching user sketch!
-    const reachX = a.topX + (w - a.topX + 80) * coneT;
-    const farTopY = a.topY - Math.max(h * 0.34, 210) * coneT;
-    const farBotY = a.botY + Math.max(h * 0.34, 210) * coneT;
-    if (rhBeamFan) {
-      rhBeamFan.setAttribute('fill', 'url(#rhBeamFill)');
-      rhBeamFan.setAttribute('points', `${a.topX.toFixed(1)},${a.topY.toFixed(1)} ${reachX.toFixed(1)},${farTopY.toFixed(1)} ${reachX.toFixed(1)},${farBotY.toFixed(1)} ${a.botX.toFixed(1)},${a.botY.toFixed(1)}`);
-      rhBeamFan.setAttribute('opacity', fanOp.toFixed(3));
-    }
-    if (rhBeamTop) {
-      rhBeamTop.setAttribute('x1', a.topX.toFixed(1));
-      rhBeamTop.setAttribute('y1', a.topY.toFixed(1));
-      rhBeamTop.setAttribute('x2', reachX.toFixed(1));
-      rhBeamTop.setAttribute('y2', farTopY.toFixed(1));
-      rhBeamTop.setAttribute('opacity', fanOp.toFixed(3));
-    }
-    if (rhBeamBot) {
-      rhBeamBot.setAttribute('x1', a.botX.toFixed(1));
-      rhBeamBot.setAttribute('y1', a.botY.toFixed(1));
-      rhBeamBot.setAttribute('x2', reachX.toFixed(1));
-      rhBeamBot.setAttribute('y2', farBotY.toFixed(1));
-      rhBeamBot.setAttribute('opacity', fanOp.toFixed(3));
-    }
-    // Thick aggressive sweeping curved seismic wavefront arcs riding inside the projection cone
-    [rhWave1, rhWave2, rhWave3].forEach((el, i) => {
-      if (!el) return;
-      const wt = clamp((p - (0.50 + i * 0.036)) / 0.20, 0, 1);
-      const we = easeOutCubic(wt);
-      const wx = a.cx + 32 + we * (w - a.cx);
-      const hh = 82 + we * (h * 0.48);
-      const bulge = 32 + we * 98;
-      el.setAttribute('d', `M ${(wx - bulge * 0.28).toFixed(1)} ${(a.cy - hh).toFixed(1)} Q ${(wx + bulge).toFixed(1)} ${a.cy.toFixed(1)} ${(wx - bulge * 0.28).toFixed(1)} ${(a.cy + hh).toFixed(1)}`);
-      el.setAttribute('stroke-width', (5.4 - i * 1.3).toFixed(1));
-      el.setAttribute('opacity', (wt > 0 && wt < 1 ? (1 - we) * 1.0 : 0).toFixed(3));
-    });
-  }
 
   if (rhStage && rhCanvasWrap) {
-    import('./arcReactor3D')
-      .then(({ initArcReactor3D }) => {
-        reactor3D = initArcReactor3D(rhCanvasWrap, {
-          onAnchors: (a) => {
-            rhAnchors = a;
-            updateSeismicBeamSvg(a, lastReactorP);
-          },
+    if (rhSkipIntro) {
+      rhSkipIntro.addEventListener('click', () => {
+        const targetY = cachedTrackTop + Math.round(cachedScrollable * 0.94);
+        if (lenis) {
+          lenis.scrollTo(targetY, { duration: 1.05 });
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      });
+    }
+
+    import('./suitHero3D')
+      .then(({ initSuitHero3D }) => {
+        reactor3D = initSuitHero3D(rhCanvasWrap, {
+          getSocketRect: () => (rhOSocket ? rhOSocket.getBoundingClientRect() : null),
           onReady: () => {
             rhStage.classList.add('has-webgl');
+            if (rhLoader) rhLoader.classList.add('is-done');
           },
         });
+        if (!reactor3D && rhLoader) {
+          rhLoader.classList.add('is-done');
+        }
         if (reactor3D) {
-          reactor3D.update({ p: lastReactorP, active: currentExitT < 0.92 });
+          reactor3D.update({ p: lastReactorP, active: currentExitT < 0.94 });
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Suit hero init error:', err);
+        if (rhLoader) rhLoader.classList.add('is-done');
+      });
 
     window.addEventListener('pointermove', (e) => {
-      if (!reactor3D || currentExitT >= 0.92) return;
+      if (!reactor3D || currentExitT >= 0.94) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
       reactor3D.update({ pointerX: nx, pointerY: ny });
@@ -515,108 +423,69 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const baseY = isPhone ? 6 : (isTablet ? 7 : 6);
     const endY = isPhone ? 12 : (isTablet ? 12 : 14);
 
-    // Unified 3D Product-Launch Arc Reactor Hero (Ra.One x Iron Man inspired)
+    // 5-Scene Mark 42 Armor Recede → Reactor Detach → Orange TECHN[O]VATION Ignition
     if (rhStage) {
       lastReactorP = p;
-      const chargeT = clamp((p - 0.32) / 0.18, 0, 1);
-      const zoomStudioT = easeInOutCubic(clamp((p - 0.26) / 0.18, 0, 1));
-      const flashUp = smoothstep(0.49, 0.535, p);
-      const flashDown = 1 - smoothstep(0.535, 0.63, p);
-      const flashPeak = flashUp * flashDown;
-      const blastT = clamp((p - 0.495) / 0.19, 0, 1);
-      const blastEase = easeOutCubic(blastT);
-      const washGlow = smoothstep(0.45, 0.535, p) * (1 - smoothstep(0.62, 0.78, p));
-      // STRICTLY gated AFTER zoom + left repulsor aim + ignition blast peak!
-      const revealT = easeOutCubic(clamp((p - 0.575) / 0.145, 0, 1));
-      const copyOp = smoothstep(0.575, 0.62, p);
-      const standbyFade = 1 - smoothstep(0.32, 0.42, p);
-      lastBeamReveal = revealT;
-
       if (reactor3D) {
         reactor3D.update({ p });
       }
-      updateSeismicBeamSvg(rhAnchors, p);
 
-      // Violent screen-shake punch strictly during aggressive blast!
-      const shakeX = Math.sin(p * 340) * flashPeak * 11;
-      const shakeY = Math.cos(p * 290) * flashPeak * 8;
-      rhStage.style.transform = flashPeak > 0.01
-        ? `translate3d(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px, 0)`
-        : '';
+      // Scene 1: minimal scroll line fades out right after user starts scrolling
+      if (rhScrollPrompt) {
+        const promptOp = 1 - smoothstep(0.02, 0.12, p);
+        rhScrollPrompt.style.opacity = promptOp.toFixed(3);
+      }
 
-      if (rhBlastRays) {
-        rhBlastRays.style.opacity = clamp(flashPeak * 1.15, 0, 1).toFixed(3);
-        rhBlastRays.style.transform = `scale(${(0.28 + blastEase * 1.35).toFixed(3)}) rotate(${(blastT * 18).toFixed(2)}deg)`;
-      }
-      if (rhBlastRing) {
-        rhBlastRing.style.opacity = (blastT > 0 && blastT < 1 ? (1 - blastEase) * 1.0 : 0).toFixed(3);
-        rhBlastRing.style.transform = `scale(${(0.25 + blastEase * 7.8).toFixed(3)})`;
-      }
-      if (rhFlash) {
-        rhFlash.style.opacity = clamp(flashPeak * 1.0, 0, 1).toFixed(3);
-      }
-      if (rhAmbientWash) {
-        rhAmbientWash.style.opacity = clamp(washGlow * 0.96, 0, 1).toFixed(3);
-      }
-      if (rhHoloStudio) {
-        // Rack-focus blur & fade down as camera zooms into the gauntlet, then vaporize on reactor blast band!
-        const blastClear = 1 - smoothstep(0.49, 0.60, p);
-        const studioOp = (1 - zoomStudioT * 0.56) * blastClear;
-        const studioBlur = lowEnd ? 0 : (zoomStudioT * 9 + flashPeak * 5);
-        const studioScale = 1 + zoomStudioT * 0.16 + flashPeak * 0.05;
-        rhHoloStudio.style.opacity = studioOp.toFixed(3);
-        rhHoloStudio.style.visibility = studioOp <= 0.005 ? 'hidden' : 'visible';
-        rhHoloStudio.style.transform = `scale(${studioScale.toFixed(3)})`;
-        rhHoloStudio.style.filter = studioBlur > 0.15 ? `blur(${studioBlur.toFixed(1)}px)` : 'none';
+      // Portal Reveal: TECHN[O]VATION ("the world ahead") becomes visible RIGHT AS the doors part open!
+      const wordLayerOp = smoothstep(0.14, 0.36, p);
+      const letterReveal = easeOutCubic(clamp((p - 0.16) / 0.32, 0, 1));
+      const socketOp = smoothstep(0.18, 0.38, p) * (1 - smoothstep(0.80, 0.85, p) * 0.35);
+      // Depth step-through scale as the portal doors swing open
+      const portalZoom = 0.92 + easeOutCubic(clamp((p - 0.12) / 0.56, 0, 1)) * 0.08;
+      // Scene 4: Rich burnt-orange ignition radiating cleanly from O-socket once locked!
+      const warmMix = smoothstep(0.76, 0.86, p);
+      const surgeT = easeOutCubic(clamp((p - 0.785) / 0.13, 0, 1));
+      const flashT = smoothstep(0.79, 0.822, p) * (1 - smoothstep(0.822, 0.885, p));
 
-        if (rhStudioLight) {
-          // Shift physical bounce light from cool blue gantry glow -> blazing orange core scatter!
-          const warmMix = smoothstep(0.36, 0.50, p);
-          const r = Math.round(96 + warmMix * (255 - 96));
-          const g = Math.round(165 + warmMix * (154 - 165));
-          const b = Math.round(250 + warmMix * (69 - 250));
-          const alpha = 0.14 + smoothstep(0.10, 0.34, p) * 0.24 + flashPeak * 0.42;
-          rhStudioLight.style.setProperty('--rh-light-rgb', `${r}, ${g}, ${b}`);
-          rhStudioLight.style.setProperty('--rh-light-a', alpha.toFixed(3));
-        }
-        // Keep foreground gantry portal lip synchronized with studio & dissolve early during camera zoom!
-        if (rhGantryPortal) {
-          const lipOp = (1 - smoothstep(0.24, 0.34, p)) * blastClear;
-          rhGantryPortal.style.opacity = lipOp.toFixed(3);
-          rhGantryPortal.style.visibility = lipOp <= 0.005 ? 'hidden' : 'visible';
-          rhGantryPortal.style.transform = `scale(${studioScale.toFixed(3)})`;
-        }
-        if (rhPortalGlow) {
-          const pGlow = smoothstep(0.03, 0.13, p) * (1 - smoothstep(0.22, 0.32, p));
-          rhPortalGlow.style.opacity = (0.14 + pGlow * 0.86).toFixed(3);
-          rhPortalGlow.style.transform = `translate(-50%, -50%) scale(${(0.88 + pGlow * 0.42).toFixed(3)})`;
-        }
+      if (rhWordmarkLayer) {
+        rhWordmarkLayer.style.opacity = wordLayerOp.toFixed(3);
+        rhWordmarkLayer.style.setProperty('--rh-text-op', smoothstep(0.18, 0.38, p).toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-text-reveal', letterReveal.toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-socket-op', socketOp.toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-surge', surgeT.toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-warm', warmMix.toFixed(4));
+        rhWordmarkLayer.style.transform = `scale(${portalZoom.toFixed(4)})`;
       }
-      if (rhCopyInner) {
-        rhCopyInner.style.setProperty('--rh-reveal', revealT.toFixed(4));
-        rhCopyInner.style.setProperty('--rh-copy-op', copyOp.toFixed(3));
+
+      if (rhSocketFlash) {
+        rhSocketFlash.style.opacity = (flashT * 0.98).toFixed(3);
+        rhSocketFlash.style.transform = `scale(${(0.82 + flashT * 1.65).toFixed(3)})`;
       }
-      if (rhStandbyMeta) {
-        rhStandbyMeta.style.opacity = standbyFade.toFixed(3);
+
+      // Scene 5: Animated orange PCB circuit backdrop, tagline & CTAs activate!
+      const actBgOp = smoothstep(0.80, 0.92, p);
+      if (rhActivatedBg) {
+        rhActivatedBg.style.opacity = actBgOp.toFixed(3);
       }
-      if (rhHoloGuide) {
-        // Hologram interference peaks while Mark I reactor drops through the top guide toward the hand!
-        const disturbT = smoothstep(0.08, 0.20, p) * (1 - smoothstep(0.26, 0.34, p));
-        const guideFade = 1 - smoothstep(0.26, 0.34, p);
-        rhHoloGuide.style.setProperty('--holo-disturb', disturbT.toFixed(3));
-        rhHoloGuide.classList.toggle('is-disturbed', disturbT > 0.06);
-        rhHoloGuide.style.opacity = guideFade.toFixed(3);
-        rhHoloGuide.style.pointerEvents = guideFade > 0.1 ? 'auto' : 'none';
+
+      // Scene 5 UI peeks through behind the parting portal doors & comes fully interactive on lock-in
+      const uiT = easeOutCubic(clamp((p - 0.50) / 0.36, 0, 1));
+      if (rhActivationUi) {
+        rhActivationUi.style.opacity = uiT.toFixed(3);
+        rhActivationUi.style.transform = `translate3d(0, ${((1 - uiT) * 14).toFixed(2)}px, 0)`;
       }
-      if (rhPowerReadout) {
-        rhPowerReadout.textContent = `${String(Math.round(chargeT * 400)).padStart(3, '0')}%`;
-      }
-      const isSettled = p >= 0.70;
-      rhStage.classList.toggle('is-settled', isSettled);
+
+      const isIgnited = p >= 0.78;
+      const isActivated = p >= 0.85;
+      rhStage.classList.toggle('is-ignited', isIgnited);
+      rhStage.classList.toggle('is-activated', isActivated);
+      rhStage.classList.toggle('is-settled', isActivated);
       if (siteHeaderEl) {
-        const headerVisible = p >= 0.70;
-        siteHeaderEl.classList.toggle('is-visible', headerVisible);
-        document.body.classList.toggle('is-header-active', headerVisible && !siteHeaderEl.classList.contains('is-hidden'));
+        siteHeaderEl.classList.toggle('is-visible', isActivated);
+        document.body.classList.toggle(
+          'is-header-active',
+          isActivated && !siteHeaderEl.classList.contains('is-hidden')
+        );
       }
       return;
     }
@@ -1307,7 +1176,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhStage) {
         const sp = scrollState.p;
         renderFrame(sp);
-        applyHeroExit(clamp((sp - 0.76) / 0.24, 0, 1));
+        applyHeroExit(0);
         return;
       }
       if (userTypedText === null) manualPaperOffset = 0;
