@@ -87,14 +87,14 @@ function createCopperWireMaps() {
   return { map, bumpMap };
 }
 
-/** Dark carbon weave texture for cyberpunk robotic palm armor plates. */
+/** Brushed titanium/carbon weave map kept balanced so dark armor stays sleek obsidian-gunmetal with visible weave detail. */
 function createCarbonMap() {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0d0f15';
+  ctx.fillStyle = '#485060';
   ctx.fillRect(0, 0, size, size);
   const step = 16;
   for (let y = 0; y < size; y += step) {
@@ -102,13 +102,13 @@ function createCarbonMap() {
       const even = ((x + y) / step) % 2 === 0;
       const g = ctx.createLinearGradient(x, y, x + step, y + step);
       if (even) {
-        g.addColorStop(0, '#13161e');
-        g.addColorStop(0.5, '#252a36');
-        g.addColorStop(1, '#0b0d12');
+        g.addColorStop(0, '#3a4150');
+        g.addColorStop(0.5, '#626c80');
+        g.addColorStop(1, '#313846');
       } else {
-        g.addColorStop(0, '#0b0d12');
-        g.addColorStop(0.5, '#1d212c');
-        g.addColorStop(1, '#11141c');
+        g.addColorStop(0, '#323947');
+        g.addColorStop(0.5, '#566074');
+        g.addColorStop(1, '#3d4554');
       }
       ctx.fillStyle = g;
       ctx.fillRect(x, y, step, step);
@@ -117,8 +117,70 @@ function createCarbonMap() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
+  tex.repeat.set(4, 4);
   return tex;
+}
+
+/** Soft radial pedestal contact shadow texture for grounding the hand above the chamber floor. */
+function createContactShadowTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.04, size / 2, size / 2, size * 0.48);
+  g.addColorStop(0, 'rgba(1, 3, 8, 0.94)');
+  g.addColorStop(0.32, 'rgba(2, 5, 12, 0.72)');
+  g.addColorStop(0.66, 'rgba(3, 8, 18, 0.28)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** Soft Fresnel volumetric haze shader so the gantry light column melts smoothly with ZERO hard cylinder edges. */
+function createVolumetricBeamMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    uniforms: {
+      uColor: { value: new THREE.Color(0x5fa8ff) },
+      uOpacity: { value: 0.28 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewPos);
+        // Smooth radial edge fade (1.0 at center facing camera -> 0.0 at silhouette edges!)
+        float fresnel = pow(max(dot(n, v), 0.0), 2.4);
+        // Gentle vertical fade near top gantry and soft kiss onto floor pedestal
+        float topFade = smoothstep(1.0, 0.62, vUv.y);
+        float botFade = smoothstep(0.0, 0.26, vUv.y);
+        float vGrad = mix(0.45, 1.0, smoothstep(0.85, 0.14, vUv.y));
+        float alpha = fresnel * topFade * botFade * vGrad * uOpacity;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
 }
 
 function createGlowSpriteTexture(inner, mid, outer) {
@@ -139,59 +201,70 @@ function createGlowSpriteTexture(inner, mid, outer) {
   return tex;
 }
 
-/** Procedural obsidian studio environment (80% orange / 20% cobalt blue reflections). */
+/** Procedural dark chamber environment matched to holo-studio-bg.jpg (overhead cobalt gantry + pedestal bounce + symmetric amber wall sconces). */
 function buildStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x05060a);
+  envScene.background = new THREE.Color(0x090d16);
 
   const panelGeo = new THREE.PlaneGeometry(1, 1);
 
+  // Cool cobalt overhead gantry skylight ring
   const topStrip = new THREE.Mesh(
     panelGeo,
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.5, 2.4), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.0, 3.1), side: THREE.DoubleSide })
   );
-  topStrip.position.set(0, 6.2, 2.2);
-  topStrip.rotation.x = Math.PI * 0.48;
-  topStrip.scale.set(10, 1.6, 1);
+  topStrip.position.set(0, 6.2, 1.4);
+  topStrip.rotation.x = Math.PI * 0.5;
+  topStrip.scale.set(9.5, 4.2, 1);
   envScene.add(topStrip);
 
-  // Dominant warm orange key bounce (80%)
-  const orangeKey = new THREE.Mesh(
+  // Upward cool-blue circular floor pedestal bounce directly beneath the hand
+  const floorPedestal = new THREE.Mesh(
     panelGeo,
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.8, 1.2, 0.45), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 1.45, 2.85), side: THREE.DoubleSide })
   );
-  orangeKey.position.set(6.5, 2.0, 4.0);
-  orangeKey.lookAt(0, 0, 0);
-  orangeKey.scale.set(5.5, 4.5, 1);
-  envScene.add(orangeKey);
+  floorPedestal.position.set(0, -5.2, 0.8);
+  floorPedestal.rotation.x = -Math.PI * 0.5;
+  floorPedestal.scale.set(8.5, 5.5, 1);
+  envScene.add(floorPedestal);
 
-  // Cool cobalt-blue rear-left rim softbox (20%)
-  const blueRim = new THREE.Mesh(
+  // Symmetric warm amber vertical wall sconces flanking left & right bays
+  const amberRight = new THREE.Mesh(
     panelGeo,
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.35, 2.8), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 1.25, 0.52), side: THREE.DoubleSide })
   );
-  blueRim.position.set(-6.5, 2.8, -2.5);
-  blueRim.lookAt(0, 0, 0);
-  blueRim.scale.set(4.5, 4.5, 1);
-  envScene.add(blueRim);
+  amberRight.position.set(6.8, 1.2, 2.2);
+  amberRight.lookAt(0, 0, 0);
+  amberRight.scale.set(2.8, 5.2, 1);
+  envScene.add(amberRight);
 
-  // Subtle cool-white fill softbox so dark armor undersides retain rich physical detail
+  const amberLeft = new THREE.Mesh(
+    panelGeo,
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.15, 0.50), side: THREE.DoubleSide })
+  );
+  amberLeft.position.set(-6.8, 1.2, 2.0);
+  amberLeft.lookAt(0, 0, 0);
+  amberLeft.scale.set(2.6, 5.0, 1);
+  envScene.add(amberLeft);
+
+  // Cool-slate front-fill softbox so carbon palm plates keep crisp specular bevels
   const fillSoftbox = new THREE.Mesh(
     panelGeo,
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 1.12, 1.45), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 1.25, 1.72), side: THREE.DoubleSide })
   );
-  fillSoftbox.position.set(-4.0, -1.8, 5.2);
+  fillSoftbox.position.set(0, 0.8, 6.2);
   fillSoftbox.lookAt(0, 0, 0);
-  fillSoftbox.scale.set(7.5, 4.5, 1);
+  fillSoftbox.scale.set(8.0, 4.5, 1);
   envScene.add(fillSoftbox);
 
-  const target = pmrem.fromScene(envScene, 0.035);
+  const target = pmrem.fromScene(envScene, 0.04);
   panelGeo.dispose();
   topStrip.material.dispose();
-  orangeKey.material.dispose();
-  blueRim.material.dispose();
+  floorPedestal.material.dispose();
+  amberRight.material.dispose();
+  amberLeft.material.dispose();
   fillSoftbox.material.dispose();
   pmrem.dispose();
   return target;
@@ -700,21 +773,31 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   camera.position.set(0, 1.35, 7.2);
   camera.lookAt(0, -0.1, 0);
 
-  // Physically grounded studio lighting: cool gantry portal skylight + warm floor bounce + crisp rim lights
-  scene.add(new THREE.AmbientLight(0x202736, 0.78));
-  scene.add(new THREE.HemisphereLight(0x8bb8ff, 0x2c1d16, 0.95));
+  // Physically grounded studio lighting matched to holo-studio-bg.jpg:
+  // cool cobalt gantry skylight + upward circular floor pedestal bounce + dual amber bay rims
+  scene.add(new THREE.AmbientLight(0x232d42, 0.85));
+  scene.add(new THREE.HemisphereLight(0x88bcff, 0x1d2d4a, 1.15));
 
-  const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.65);
-  keyLight.position.set(4.5, 6.2, 4.8);
+  const keyLight = new THREE.DirectionalLight(0xdcebff, 2.35);
+  keyLight.position.set(1.8, 7.2, 4.2);
   scene.add(keyLight);
 
-  const blueRimLight = new THREE.DirectionalLight(0x74b2ff, 3.25);
-  blueRimLight.position.set(-5.8, 3.4, -1.2);
+  const blueRimLight = new THREE.DirectionalLight(0x74b2ff, 2.45);
+  blueRimLight.position.set(-5.8, 2.6, -1.8);
   scene.add(blueRimLight);
 
-  const orangeRimLight = new THREE.DirectionalLight(0xff8c42, 2.15);
-  orangeRimLight.position.set(4.8, -1.6, 3.6);
-  scene.add(orangeRimLight);
+  const orangeRimRight = new THREE.DirectionalLight(0xff8e42, 2.05);
+  orangeRimRight.position.set(5.8, 1.1, 2.2);
+  scene.add(orangeRimRight);
+
+  const orangeRimLeft = new THREE.DirectionalLight(0xff8e42, 1.45);
+  orangeRimLeft.position.set(-5.8, 0.8, 2.6);
+  scene.add(orangeRimLeft);
+
+  // Upward cool-blue bounce light anchored at the glowing circular floor pedestal
+  const pedestalBounceLight = new THREE.PointLight(0x5fa4ff, 3.2, 5.4, 1.6);
+  pedestalBounceLight.position.set(0, -2.05, -0.85);
+  scene.add(pedestalBounceLight);
 
   // Real dynamic reactor point lights illuminating BOTH the copper coils and robotic fingers!
   const coreLight = new THREE.PointLight(0x60a5fa, 0.25, 9.5, 1.5);
@@ -729,43 +812,44 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   const brushedMap = createBrushedMetalMap();
   const copperMaps = createCopperWireMaps();
   const carbonMap = createCarbonMap();
+  const contactShadowTex = createContactShadowTexture();
   const orangeGlowTex = createGlowSpriteTexture('rgba(255,248,236,1)', 'rgba(255,154,69,0.58)', 'rgba(232,96,46,0.16)');
   const blueGlowTex = createGlowSpriteTexture('rgba(190,224,255,0.95)', 'rgba(72,138,255,0.48)', 'rgba(37,99,235,0.10)');
 
-  // Shared High-Detail PBR Materials (lifted values so zero shadows crush to flat black)
+  // Shared High-Detail PBR Materials (sleek obsidian-gunmetal with crisp metallic bevel highlights)
   const mats = {
     carbonArmor: new THREE.MeshPhysicalMaterial({
-      color: 0x2a303d,
+      color: 0x222733,
       map: carbonMap,
-      metalness: 0.74,
-      roughness: 0.36,
+      metalness: 0.86,
+      roughness: 0.30,
       bumpMap: brushedMap,
-      bumpScale: 0.01,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.28,
+      bumpScale: 0.012,
+      clearcoat: 0.54,
+      clearcoatRoughness: 0.24,
     }),
     darkGunmetal: new THREE.MeshPhysicalMaterial({
-      color: 0x3b4250,
-      metalness: 0.88,
-      roughness: 0.30,
+      color: 0x353d4d,
+      metalness: 0.90,
+      roughness: 0.26,
       roughnessMap: brushedMap,
       bumpMap: brushedMap,
       bumpScale: 0.014,
-      clearcoat: 0.36,
+      clearcoat: 0.44,
     }),
     gunmetal: new THREE.MeshPhysicalMaterial({
-      color: 0x525a6c,
-      metalness: 0.90,
-      roughness: 0.25,
+      color: 0x4f586b,
+      metalness: 0.92,
+      roughness: 0.22,
       roughnessMap: brushedMap,
       bumpMap: brushedMap,
       bumpScale: 0.014,
-      clearcoat: 0.42,
+      clearcoat: 0.48,
     }),
     darkMatte: new THREE.MeshStandardMaterial({
-      color: 0x232833,
-      metalness: 0.68,
-      roughness: 0.48,
+      color: 0x202632,
+      metalness: 0.72,
+      roughness: 0.42,
     }),
     chrome: new THREE.MeshStandardMaterial({
       color: 0xd4dceb,
@@ -822,6 +906,38 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   // Master Stage Group (slides left on hero reveal + tilts softly with pointer!)
   const stageGroup = new THREE.Group();
   scene.add(stageGroup);
+
+  // Pedestal Grounding & Volumetric Beam Group (anchors the hovering hand into the studio floor!)
+  const pedestalGroup = new THREE.Group();
+  scene.add(pedestalGroup);
+
+  const shadowMat = new THREE.MeshBasicMaterial({
+    map: contactShadowTex,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+  });
+  const contactShadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.0), shadowMat);
+  contactShadowMesh.rotation.x = -Math.PI / 2;
+  contactShadowMesh.position.set(0, -1.72, -1.12);
+  pedestalGroup.add(contactShadowMesh);
+
+  const beamColumnMat = createVolumetricBeamMaterial();
+  const beamColumn = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.72, 2.85, 48, 1, true), beamColumnMat);
+  beamColumn.position.set(0, -0.35, -1.15);
+  pedestalGroup.add(beamColumn);
+
+  const lowerAtmosphereMat = new THREE.SpriteMaterial({
+    map: blueGlowTex,
+    transparent: true,
+    opacity: 0.22,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const lowerAtmosphere = new THREE.Sprite(lowerAtmosphereMat);
+  lowerAtmosphere.position.set(0, -1.32, -0.62);
+  lowerAtmosphere.scale.set(3.4, 1.4, 1);
+  pedestalGroup.add(lowerAtmosphere);
 
   const { handGroup, fingerPivots, clampPivots } = buildCyberpunkHand(mats);
   stageGroup.add(handGroup);
@@ -967,7 +1083,7 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
     const breath = reducedMotion ? 0 : Math.sin(t * 2.2) * 0.06;
 
     // Position transitions seamlessly from background studio pedestal -> close-up hero left stance!
-    const pedY = isMobile ? -0.68 : -0.88;
+    const pedY = isMobile ? -0.78 : -0.96;
     const heroX = isMobile ? 0 : -2.42;
     const heroY = isMobile ? 0.96 : 0.02;
     const floatY = reducedMotion ? 0 : Math.sin(t * 1.15) * (0.018 + 0.03 * zoomT);
@@ -978,6 +1094,30 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
     const stageY = THREE.MathUtils.lerp(pedY, heroY, zoomT) + floatY + recoilShakeY;
     const stageZ = THREE.MathUtils.lerp(-1.15, 0.15, zoomT);
     stageGroup.position.set(stageX, stageY, stageZ);
+
+    // Keep pedestal shadow & upward light shaft synced while in the chamber, fade out cleanly during zoom
+    const chamberPresence = (1 - smoothstep(0.0, 0.65, zoomT)) * (1 - smoothstep(0.42, 0.56, p));
+    pedestalGroup.visible = chamberPresence > 0.01;
+    if (pedestalGroup.visible) {
+      shadowMat.opacity = 0.92 * chamberPresence;
+      beamColumnMat.uniforms.uOpacity.value = (0.26 + bluePreT * 0.18) * chamberPresence;
+      lowerAtmosphereMat.opacity = (0.20 + bluePreT * 0.16) * chamberPresence;
+      contactShadowMesh.position.set(stageX * 0.15, isMobile ? -1.32 : -1.72, -1.12);
+      beamColumn.position.set(stageX * 0.15, isMobile ? -0.18 : -0.35, -1.15);
+      lowerAtmosphere.position.set(stageX * 0.15, isMobile ? -0.96 : -1.32, -0.62);
+      const scaleBreath = 1 + (reducedMotion ? 0 : Math.sin(t * 1.15) * 0.03);
+      contactShadowMesh.scale.set(isMobile ? 0.78 * scaleBreath : scaleBreath, isMobile ? 0.78 * scaleBreath : scaleBreath, 1);
+      pedestalBounceLight.intensity = (3.2 + bluePreT * 1.8) * chamberPresence;
+      // Organic warm workshop flicker on flanking orange bay rim lights synced to chamber sconces
+      const flickR = 0.72 + Math.sin(t * 7.3) * 0.16 + Math.sin(t * 19.7) * 0.12 + (Math.sin(t * 3.1) > 0.92 ? -0.34 : 0);
+      const flickL = 0.74 + Math.cos(t * 6.4) * 0.15 + Math.sin(t * 17.2) * 0.11 + (Math.cos(t * 2.7) > 0.93 ? -0.32 : 0);
+      orangeRimRight.intensity = 2.05 * Math.max(0.28, flickR);
+      orangeRimLeft.intensity = 1.65 * Math.max(0.28, flickL);
+    } else {
+      pedestalBounceLight.intensity = 0;
+      orangeRimRight.intensity = 2.05;
+      orangeRimLeft.intensity = 1.45;
+    }
 
     // YXZ order: Z-roll (-84deg) aims the Mark I reactor STRAIGHT RIGHT (+X), then Y-yaw (-0.54) turns
     // the glowing copper-coil aperture ~30deg toward the camera so the beam blasts RIGHT across Technovation!
@@ -1121,6 +1261,8 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
       copperMaps.map.dispose();
       copperMaps.bumpMap.dispose();
       carbonMap.dispose();
+      contactShadowTex.dispose();
+      beamColumnMat.dispose();
       orangeGlowTex.dispose();
       blueGlowTex.dispose();
       renderer.dispose();
