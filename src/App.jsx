@@ -97,8 +97,10 @@ export default function App() {
           </div>
         </section>
 
-        <AboutSection />
-        <DepartmentsSection />
+        <div className="about-dept-combo" id="aboutDeptCombo">
+          <AboutSection />
+          <DepartmentsSection />
+        </div>
         <ProjectsSection />
         <LegacySection />
         <TeamSection />
