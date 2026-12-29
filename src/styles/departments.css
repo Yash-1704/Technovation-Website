@@ -3,11 +3,12 @@
        ============================================================ */
     .dept-track {
       position: relative;
-      z-index: 8;
-      margin-top: -45vh;
+      z-index: 10;
+      margin-top: -42vh;
       width: 100%;
       height: 460vh;
       background: transparent;
+      pointer-events: none;
     }
 
     .dept-section {
@@ -24,6 +25,27 @@
       overflow: hidden;
       box-sizing: border-box;
       will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .dept-section .dept-cassette-shelf,
+    .dept-section .dept-collage-board,
+    .dept-section .dept-header {
+      pointer-events: auto;
+    }
+
+    /* Desktop reserves empty transparent slot right behind the persistent About->Departments keyboard! */
+    .dept-drive-slot {
+      position: relative;
+      width: min(100%, 525px);
+      height: clamp(235px, 32vh, 285px);
+      margin-left: auto;
+      margin-right: clamp(8px, 1.2vw, 20px);
+      pointer-events: none;
+    }
+
+    .dept-drive-mobile-only {
+      display: none;
     }
 
     .dept-ambient-glow {
@@ -63,7 +85,7 @@
     .dept-header {
       margin: 0 0 clamp(14px, 2vh, 24px);
       padding-bottom: clamp(10px, 1.3vh, 14px);
-      border-bottom: 1px solid rgba(232, 96, 46, 0.24);
+      border-bottom: none;
     }
 
     .dept-eyebrow {
@@ -895,7 +917,7 @@
       position: relative;
       width: 100%;
       max-width: 680px;
-      height: clamp(460px, 68vh, 610px);
+      height: clamp(390px, calc(100dvh - 210px), 540px);
       isolation: isolate;
       user-select: none;
     }
@@ -964,11 +986,11 @@
     /* Secondary Definitive Dispatch Ticket Card */
     .dept-ticket-card {
       position: absolute;
-      left: 8%;
+      left: 3%;
       bottom: 8%;
       z-index: 3;
-      width: clamp(232px, 21vw, 276px);
-      padding: 18px 28px 14px 16px;
+      width: clamp(212px, min(19.5vw, 29.5vh), 258px);
+      padding: 15px 18px 12px 15px;
       border-radius: 12px;
       background: #0d1526;
       border: 2px solid #4d6fa6;
@@ -979,7 +1001,7 @@
         inset 0 1px 0 rgba(219, 234, 254, 0.28);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       transform: rotate(-1.6deg);
     }
 
@@ -1061,13 +1083,13 @@
       color: #93c5fd;
     }
 
-    /* Primary Tilted Ice-White Polaroid Frame */
+    /* Primary Tilted Ice-White Polaroid Frame (height-aware so caption & CTA never clip!) */
     .dept-polaroid-wrap {
       position: absolute;
-      right: 11%;
-      top: 4%;
+      right: 8%;
+      top: 2%;
       z-index: 4;
-      width: clamp(248px, 23.5vw, 312px);
+      width: clamp(216px, min(21.5vw, 35vh), 296px);
     }
 
     .dept-polaroid-btn {
@@ -1210,133 +1232,132 @@
       display: block;
     }
 
-    /* Soft Cohesive Per-Department Vinyl Sticker Patch */
+    /* Sleek Smoked-Obsidian Division Pass Card (zero crooked tape, zero corner overlap) */
     .dept-stamp-badge {
       position: absolute;
-      left: 22%;
-      top: 7.5%;
+      left: 11%;
+      top: 1%;
       z-index: 5;
-      width: 136px;
+      width: 148px;
       padding: 0 0 8px;
-      background: linear-gradient(162deg, #f2f6fc 0%, #e1e9f6 100%);
-      color: #1e293b;
-      border-radius: 8px;
-      border: 1.5px solid #64748b;
+      background: linear-gradient(158deg, rgba(22, 30, 48, 0.96) 0%, rgba(11, 15, 25, 0.97) 100%);
+      color: #f1f5f9;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
       box-shadow:
-        0 0 0 1px rgba(248, 250, 252, 0.36),
-        4px 5px 0 rgba(4, 6, 11, 0.78),
-        0 18px 34px -4px rgba(0, 0, 0, 0.86);
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 18px 34px -6px rgba(0, 0, 0, 0.88),
+        0 0 22px rgba(59, 130, 246, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 4px;
-      transform: rotate(-5.2deg);
+      gap: 5px;
+      transform: rotate(-3.2deg);
       pointer-events: none;
-    }
-
-    .dept-sticker-tape {
-      position: absolute;
-      left: 16px;
-      top: -9px;
-      width: 38px;
-      height: 14px;
-      background: rgba(191, 219, 254, 0.42);
-      border: 1px solid rgba(148, 163, 184, 0.48);
-      transform: rotate(-8deg);
-      box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.28);
-      z-index: 3;
-    }
-
-    .dept-sticker-round {
-      position: absolute;
-      right: -10px;
-      bottom: -10px;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #284975;
-      color: #eef4fc;
-      border: 1.5px solid #eef4fc;
-      box-shadow:
-        0 0 0 1px #1e293b,
-        2px 3px 0 rgba(4, 6, 11, 0.75);
-      font-family: 'Space Grotesk', var(--font-sans);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transform: rotate(10deg);
-      z-index: 4;
     }
 
     .dept-sticker-bar {
       width: 100%;
-      padding: 5px 8px;
-      background: #23385c;
-      border-bottom: 1.5px solid rgba(51, 65, 85, 0.45);
-      border-radius: 6px 6px 0 0;
+      padding: 6px 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px 10px 0 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
       box-sizing: border-box;
     }
 
     .dept-sticker-brand {
       font-family: var(--font-mono);
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      color: rgba(226, 236, 249, 0.92);
+      letter-spacing: 0.08em;
+      color: #93c5fd;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .dept-sticker-num {
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: rgba(200, 98, 52, 0.9);
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      background: #e8602e;
       color: #fff7f2;
       font-family: var(--font-mono);
-      font-size: 8px;
+      font-size: 7.5px;
       font-weight: 700;
+      letter-spacing: 0.04em;
       flex: 0 0 auto;
     }
 
-    .dept-sticker-emblem {
-      width: 58px;
-      height: 38px;
+    .dept-sticker-well {
+      width: 68px;
+      height: 44px;
       margin-top: 3px;
+      border-radius: 8px;
+      background: linear-gradient(160deg, #f8fbff 0%, #e2ebf7 100%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dept-sticker-emblem {
+      width: 54px;
+      height: 36px;
       display: block;
-      filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.14));
     }
 
     .dept-stamp-label {
       font-family: 'Space Grotesk', var(--font-sans);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
-      color: #162033;
-      line-height: 1.05;
-      padding: 0 8px;
+      color: #f8fafc;
+      line-height: 1.08;
+      padding: 0 10px;
+    }
+
+    .dept-sticker-foot {
+      width: calc(100% - 18px);
+      padding-top: 5px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .dept-sticker-sub {
-      width: calc(100% - 16px);
-      padding-top: 4px;
-      margin-top: 1px;
-      border-top: 1px dashed rgba(30, 58, 138, 0.24);
       font-family: var(--font-mono);
-      font-size: 7.5px;
+      font-size: 7px;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      color: #475569;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
       text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dept-sticker-year {
+      padding: 1.5px 4.5px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      font-family: var(--font-mono);
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #bfdbfe;
+      flex: 0 0 auto;
     }
 
     /* Foreground Floating Tactile 3D Chrome / Crystal / Halftone Prop */
@@ -1366,12 +1387,12 @@
         drop-shadow(0 20px 30px rgba(0, 0, 0, 0.92));
     }
 
-    .dept-prop-float.is-esc { width: clamp(112px, 10.5vw, 144px); right: -1%; bottom: 4%; }
-    .dept-prop-float.is-folder { width: clamp(140px, 12.8vw, 178px); right: -2%; bottom: 3%; }
-    .dept-prop-float.is-cursor { width: clamp(102px, 9.2vw, 130px); right: 0%; bottom: 5%; }
-    .dept-prop-float.is-star { width: clamp(128px, 11.4vw, 158px); right: -1%; bottom: 4%; }
-    .dept-prop-float.is-clapper { width: clamp(142px, 12.8vw, 176px); right: -2%; bottom: 3%; }
-    .dept-prop-float.is-handheld { width: clamp(122px, 10.8vw, 148px); right: -1%; bottom: 2%; }
+    .dept-prop-float.is-esc { width: clamp(92px, min(9vw, 13.5vh), 126px); right: -1%; bottom: 10%; }
+    .dept-prop-float.is-folder { width: clamp(112px, min(11vw, 16vh), 156px); right: -2%; bottom: 9%; }
+    .dept-prop-float.is-cursor { width: clamp(86px, min(8vw, 12vh), 116px); right: 0%; bottom: 11%; }
+    .dept-prop-float.is-star { width: clamp(104px, min(10vw, 14.5vh), 140px); right: -1%; bottom: 10%; }
+    .dept-prop-float.is-clapper { width: clamp(114px, min(11vw, 16vh), 154px); right: -2%; bottom: 9%; }
+    .dept-prop-float.is-handheld { width: clamp(98px, min(9.5vw, 14vh), 132px); right: -1%; bottom: 8%; }
 
     .dept-prop-svg-star {
       width: 100%;
@@ -2240,10 +2261,21 @@
     }
 
     @media (max-width: 768px) {
+      .dept-drive-slot {
+        height: auto;
+        width: 100%;
+        margin: 0;
+        pointer-events: auto;
+      }
+      .dept-drive-mobile-only {
+        display: block;
+      }
       .dept-track {
         margin-top: 0;
         height: auto;
         min-height: 0;
+        background: #070606;
+        pointer-events: auto;
       }
       .dept-section {
         position: relative;
