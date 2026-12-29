@@ -964,6 +964,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   let currentExitT = 0;
   let lastHeaderScrollY = window.scrollY;
+  let headerScrollAnchorY = window.scrollY;
+  let wasBelowHero = false;
   let suppressHeaderNav = false;
 
   const DETAIL_OVERLAY_SELECTOR = [
@@ -977,33 +979,54 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   function updateHeaderScrollState() {
     if (!siteHeaderEl) return;
-    const isBelowHero = currentExitT > 0.08 && currentProgress >= 0.96;
+    const pastHeroTrack = Boolean(rhStage && track && track.getBoundingClientRect().bottom <= window.innerHeight + 4);
+    const isBelowHero = rhStage
+      ? (currentExitT > 0.05 || pastHeroTrack)
+      : (currentExitT > 0.08 && currentProgress >= 0.96);
     const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
     const y = window.scrollY;
+    const dy = y - lastHeaderScrollY;
+    lastHeaderScrollY = y;
+
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
+      headerScrollAnchorY = y;
     } else if (isMobileViewport) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
+      headerScrollAnchorY = y;
     } else if (!isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
+      headerScrollAnchorY = y;
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (y - lastHeaderScrollY > 4) {
-      siteHeaderEl.classList.add('is-hidden');
-    } else if (lastHeaderScrollY - y > 24) {
-      siteHeaderEl.classList.remove('is-hidden');
+      if (headerScrollAnchorY - y > 28) {
+        suppressHeaderNav = false;
+        siteHeaderEl.classList.remove('is-hidden');
+        headerScrollAnchorY = y;
+      } else if (y > headerScrollAnchorY) {
+        headerScrollAnchorY = y;
+      }
+    } else {
+      // Entering below-hero while moving downward immediately tucks the header away
+      if (!wasBelowHero && dy >= 0) {
+        siteHeaderEl.classList.add('is-hidden');
+        headerScrollAnchorY = y;
+      } else if (dy > 0) {
+        // Track downward motion continuously so slow Lenis scrolls always hide the header
+        siteHeaderEl.classList.add('is-hidden');
+        headerScrollAnchorY = y;
+      } else if (headerScrollAnchorY - y > 24) {
+        // Reveal only after deliberate upward scrolling
+        siteHeaderEl.classList.remove('is-hidden');
+        headerScrollAnchorY = y;
+      }
     }
-    if (!hasOpenOverlay && !suppressHeaderNav) {
-      lastHeaderScrollY = y;
-    } else if (suppressHeaderNav && lastHeaderScrollY - y > 28) {
-      suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
-      lastHeaderScrollY = y;
-    }
+
+    wasBelowHero = isBelowHero;
     const isHeaderActive =
       siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden');
     document.body.classList.toggle('is-header-active', isHeaderActive);
@@ -1162,7 +1185,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   const scrollState = { p: 0 };
-  gsap.to(scrollState, {
+  const heroTrigger = gsap.to(scrollState, {
     p: 1,
     ease: 'none',
     scrollTrigger: {
@@ -1171,10 +1194,25 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       end: 'bottom bottom',
       scrub: scrubMode,
       invalidateOnRefresh: true,
+      onLeave: () => {
+        scrollState.p = 1;
+        if (rhStage) {
+          renderFrame(1);
+          applyHeroExit(1);
+        }
+      },
+      onRefresh: (self) => {
+        if (rhStage && self.progress >= 0.99) {
+          scrollState.p = 1;
+          renderFrame(1);
+          applyHeroExit(1);
+        }
+      },
     },
     onUpdate: () => {
       if (rhStage) {
-        const sp = scrollState.p;
+        const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
+        const sp = pastEnd ? 1 : scrollState.p;
         renderFrame(sp);
         applyHeroExit(0);
         return;
@@ -1194,6 +1232,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       applyHeroExit(diveT);
     },
   });
+
+  // Safety guard: if a jump/fling bypasses Lenis or Scrub lag past #introTrack's end,
+  // immediately hide the sticky Hero stage so it never overlaps AboutSection.
+  if (rhStage && track) {
+    const syncPastHero = () => {
+      const r = track.getBoundingClientRect();
+      if (r.bottom <= window.innerHeight + 2 && currentExitT < 1) {
+        heroTrigger.scrollTrigger?.update();
+        scrollState.p = 1;
+        renderFrame(1);
+        applyHeroExit(1);
+      }
+    };
+    window.addEventListener('scroll', syncPastHero, { passive: true });
+    syncPastHero();
+  }
 
   // Capture-phase wheel gate so Lenis inertia and tiny touchpad bounce/zero-delta
   // events cannot stall or kill the auto-unzip before Hero lands cleanly.
@@ -1341,11 +1395,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function getAboutTargetY() {
     const aboutTrack = document.getElementById('aboutTrack');
     const aboutEl = document.getElementById('aboutSection');
-    if (window.innerWidth <= 768 && aboutEl) {
-      return Math.max(0, Math.round(aboutEl.getBoundingClientRect().top + window.scrollY - 62));
-    }
     if (aboutTrack) {
-      return Math.round(aboutTrack.offsetTop + window.innerHeight * 0.14);
+      const vh = Math.max(1, window.innerHeight);
+      const isMobile = window.innerWidth <= 768;
+      const endPx = Math.max(vh, aboutTrack.offsetHeight - vh);
+      return Math.max(0, Math.round(aboutTrack.offsetTop + endPx * 0.40));
     }
     return aboutEl || 0;
   }
@@ -1365,7 +1419,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       return Math.max(0, Math.round(deptEl.getBoundingClientRect().top + window.scrollY - 62));
     }
     if (deptTrack) {
-      return Math.round(deptTrack.offsetTop + 4);
+      // Land cleanly where Our Departments locks in and the tray automatically opens & plays 01 Technical!
+      return Math.round(deptTrack.offsetTop + 16);
     }
     return deptEl || 0;
   }
@@ -1460,9 +1515,6 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
   if (useDesktopStickyScroll) {
-    const aboutShell = aboutObserverEl ? aboutObserverEl.querySelector('.about-shell') : null;
-    const aboutCrest = aboutObserverEl ? aboutObserverEl.querySelector('.about-crest-stage') : null;
-    const aboutCopy = aboutObserverEl ? aboutObserverEl.querySelector('.about-copy-stage') : null;
     const deptShell = deptObserverEl ? deptObserverEl.querySelector('.dept-shell') : null;
     const projCabinet = projObserverEl ? projObserverEl.querySelector('.proj-cabinet') : null;
     const legShell = legacyObserverEl ? legacyObserverEl.querySelector('.leg-shell') : null;
@@ -1474,88 +1526,26 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const teamWireStage = teamObserverEl ? teamObserverEl.querySelector('.team-wire-stage') : null;
     const teamChromeEls = teamObserverEl ? teamObserverEl.querySelectorAll('.team-header-bar, .team-footer-bar') : [];
 
-    // Hero -> About Technovation seamless handoff + kinetic text animations
-    if (aboutTrackEl && aboutObserverEl && aboutShell) {
-      const aboutHeadWords = aboutObserverEl.querySelectorAll('.about-head-word');
-      const aboutLeadWords = aboutObserverEl.querySelectorAll('.about-kword');
-      const aboutActs = aboutObserverEl.querySelectorAll('.about-act');
-      const aboutGhostWord = aboutObserverEl.querySelector('.about-ghost-word');
-
-      const aboutInTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: aboutTrackEl,
-          start: 'top bottom',
-          end: 'top top',
-          scrub: scrubMode,
-          invalidateOnRefresh: true,
-        },
-      });
-      aboutInTl.fromTo(
-        aboutShell,
-        { y: 64, scale: 0.95, autoAlpha: 0 },
-        { y: 0, scale: 1, autoAlpha: 1, duration: 0.56, ease: 'power3.out' },
-        0.16
+    // Hero -> About Technovation seamless 3D canvas entrance (8-shot sequence drives itself inside AboutSection)
+    if (aboutTrackEl && aboutObserverEl) {
+      gsap.fromTo(
+        aboutObserverEl,
+        { autoAlpha: 0.01, scale: 1.02 },
+        {
+          autoAlpha: 1,
+          scale: 1,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: aboutTrackEl,
+            start: 'top bottom',
+            end: 'top top',
+            scrub: scrubMode,
+            invalidateOnRefresh: true,
+          },
+        }
       );
-      if (aboutCrest) {
-        aboutInTl.fromTo(
-          aboutCrest,
-          { y: 34, opacity: 0.45 },
-          { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' },
-          0.18
-        );
-      }
-      if (aboutCopy) {
-        aboutInTl.fromTo(
-          aboutCopy,
-          { y: 32, opacity: 0.55 },
-          { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' },
-          0.20
-        );
-      }
-      if (aboutHeadWords.length) {
-        aboutInTl.fromTo(
-          aboutHeadWords,
-          { yPercent: 112, opacity: 0 },
-          { yPercent: 0, opacity: 1, stagger: 0.08, duration: 0.45, ease: 'power3.out' },
-          0.24
-        );
-      }
-      if (aboutLeadWords.length) {
-        aboutInTl.fromTo(
-          aboutLeadWords,
-          { opacity: 0.22, y: 6 },
-          { opacity: 1, y: 0, stagger: 0.012, duration: 0.28, ease: 'power2.out' },
-          0.32
-        );
-      }
-      if (aboutActs.length) {
-        aboutInTl.fromTo(
-          aboutActs,
-          { y: 20, opacity: 0.35 },
-          { y: 0, opacity: 1, stagger: 0.08, duration: 0.40, ease: 'power2.out' },
-          0.48
-        );
-      }
 
-      if (aboutGhostWord) {
-        gsap.fromTo(
-          aboutGhostWord,
-          { xPercent: 4 },
-          {
-            xPercent: -6,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: aboutTrackEl,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: scrubMode,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      // Gradually eliminate global studio film grain as About settles into view and below
+      // Gradually eliminate global studio film grain as About enters
       const studioBackdropEl = document.getElementById('studioBackdrop');
       if (studioBackdropEl) {
         gsap.fromTo(
@@ -1577,11 +1567,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
 
     if (deptTrackEl && deptObserverEl) {
-      const deptHeading = deptObserverEl.querySelector('.dept-heading');
-      const deptHardwareDeck = deptObserverEl.querySelector('.dept-hardware-deck');
+      const deptHeader = deptObserverEl.querySelector('.dept-header');
+      const deptCassettes = deptObserverEl.querySelector('.dept-cassette-shelf');
       const deptCollage = deptObserverEl.querySelector('.dept-collage-board');
 
-      // About -> Departments seamless spatial crossfade on the shared studio canvas
+      // TRUE SHARED SINGLE-KEYBOARD STAGE:
+      // The zoomed About laptop keyboard + optical disc bay STAYS PINNED at top: 0 across Departments,
+      // while Our Departments' heading, 6-cassette shelf, and right collage rise UP from the bottom!
       const deptHandoffTl = gsap.timeline({
         scrollTrigger: {
           trigger: deptTrackEl,
@@ -1592,50 +1584,42 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         },
       });
 
-      if (aboutObserverEl) {
-        deptHandoffTl.fromTo(
-          aboutObserverEl,
-          { y: 0, scale: 1, autoAlpha: 1 },
-          { y: -62, scale: 0.94, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
-          0
-        );
-      }
-
       if (deptShell) {
         deptHandoffTl.fromTo(
           deptShell,
-          { y: 58, scale: 0.95, autoAlpha: 0 },
-          { y: 0, scale: 1, autoAlpha: 1, duration: 0.68, ease: 'power3.out' },
-          0.26
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.14, ease: 'power1.out' },
+          0
         );
       }
-      if (deptHeading) {
+      if (deptHeader) {
+        // Reveal header cleanly ABOVE the pinned keyboard (zero overlap across keys!)
         deptHandoffTl.fromTo(
-          deptHeading,
-          { y: 22, opacity: 0.35 },
-          { y: 0, opacity: 1, duration: 0.54, ease: 'power3.out' },
-          0.30
+          deptHeader,
+          { y: -18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.16, ease: 'power2.out' },
+          0.84
         );
       }
-      if (deptHardwareDeck) {
+      if (deptCassettes) {
         deptHandoffTl.fromTo(
-          deptHardwareDeck,
-          { x: -18, opacity: 0.3 },
-          { x: 0, opacity: 1, duration: 0.52, ease: 'power3.out' },
-          0.34
+          deptCassettes,
+          { y: 54, opacity: 0.2 },
+          { y: 0, opacity: 1, duration: 0.56, ease: 'power3.out' },
+          0
         );
       }
       if (deptCollage) {
         deptHandoffTl.fromTo(
           deptCollage,
-          { y: 36, scale: 0.93, opacity: 0.35 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.62, ease: 'power3.out' },
-          0.34
+          { y: 48, scale: 0.97, opacity: 0.2 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.56, ease: 'power3.out' },
+          0
         );
       }
     }
 
-    // Continuous handoff: Departments dissolves upward while Projects rises seamlessly on the same canvas
+    // Continuous handoff: Unified About+Departments stage dissolves upward while Projects rises seamlessly
     if (projTrackEl && projObserverEl) {
       const projFolders = projObserverEl.querySelectorAll('.proj-folder');
 
@@ -1649,7 +1633,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         },
       });
 
-      projTl.fromTo(deptObserverEl,
+      projTl.fromTo([aboutObserverEl, deptObserverEl].filter(Boolean),
         { y: 0, scale: 1, autoAlpha: 1 },
         { y: -62, scale: 0.94, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
         0

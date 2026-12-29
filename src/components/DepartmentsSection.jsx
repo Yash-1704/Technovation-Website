@@ -29,6 +29,7 @@ export default function DepartmentsSection() {
     const safeIdx = ((idx % DEPARTMENTS.length) + DEPARTMENTS.length) % DEPARTMENTS.length;
     if (isManual) {
       manualLockUntilRef.current = Date.now() + 2600;
+      lastScrollStepRef.current = safeIdx;
     }
     setSelectedIdx(safeIdx);
   }, []);
@@ -55,6 +56,31 @@ export default function DepartmentsSection() {
     setActiveIndex(null);
   }, []);
 
+  // Broadcast active department to the shared About->Departments optical bay keyboard
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('technovation:dept-active', { detail: { dept: selectedDept, idx: selectedIdx } }));
+  }, [selectedDept, selectedIdx]);
+
+  useEffect(() => {
+    const onNext = () => selectDivision(selectedIdx + 1, true);
+    const onPrev = () => selectDivision(selectedIdx - 1, true);
+    const onHome = () => selectDivision(0, true);
+    const onEnd = () => selectDivision(DEPARTMENTS.length - 1, true);
+    const onInspect = () => openDepartment(selectedIdx, discTriggerRef.current);
+    window.addEventListener('technovation:dept-next', onNext);
+    window.addEventListener('technovation:dept-prev', onPrev);
+    window.addEventListener('technovation:dept-home', onHome);
+    window.addEventListener('technovation:dept-end', onEnd);
+    window.addEventListener('technovation:dept-inspect', onInspect);
+    return () => {
+      window.removeEventListener('technovation:dept-next', onNext);
+      window.removeEventListener('technovation:dept-prev', onPrev);
+      window.removeEventListener('technovation:dept-home', onHome);
+      window.removeEventListener('technovation:dept-end', onEnd);
+      window.removeEventListener('technovation:dept-inspect', onInspect);
+    };
+  }, [selectedIdx, selectDivision, openDepartment]);
+
   // Hybrid scroll-step advance across #deptTrack's solo dwell (reaches 06 Events cleanly before #projectsTrack enters)
   useEffect(() => {
     const trackEl = trackRef.current;
@@ -63,18 +89,27 @@ export default function DepartmentsSection() {
     let rafId = 0;
     const syncFromScroll = () => {
       rafId = 0;
-      if (Date.now() < manualLockUntilRef.current) return;
       const rect = trackEl.getBoundingClientRect();
       const vh = Math.max(1, window.innerHeight);
+      // Always reset back to 01 Technical when scrolled back above Our Departments
+      if (rect.top > vh * 0.20) {
+        if (lastScrollStepRef.current !== 0) {
+          lastScrollStepRef.current = 0;
+          setSelectedIdx(0);
+        }
+        return;
+      }
+      if (Date.now() < manualLockUntilRef.current) return;
       // #projectsTrack has margin-top: -100vh, so its handoff starts when scrolledPx hits (trackHeight - 2*vh)
       const soloEndPx = Math.max(vh, trackEl.offsetHeight - 2 * vh);
       if (rect.top > 0 || -rect.top > soloEndPx) return;
 
-      const startPx = vh * 0.10;
-      const endPx = Math.max(startPx + vh * 0.5, soloEndPx - vh * 0.28);
+      // Brief initial dwell so 01 Technical tray opens, inserts & plays before stepping 02..06
+      const startPx = vh * 0.42;
+      const endPx = Math.max(startPx + vh * 0.6, soloEndPx - vh * 0.24);
       const scrolledPx = Math.max(0, -rect.top);
       const norm = Math.max(0, Math.min(0.9999, (scrolledPx - startPx) / Math.max(1, endPx - startPx)));
-      const step = Math.min(DEPARTMENTS.length - 1, Math.floor(norm * DEPARTMENTS.length));
+      const step = scrolledPx < startPx ? 0 : Math.min(DEPARTMENTS.length - 1, Math.floor(norm * DEPARTMENTS.length));
       if (step !== lastScrollStepRef.current) {
         lastScrollStepRef.current = step;
         setSelectedIdx(step);
@@ -113,8 +148,15 @@ export default function DepartmentsSection() {
       const trackEl = trackRef.current;
       if (!trackEl) return;
       const rect = trackEl.getBoundingClientRect();
-      if (rect.bottom < 80 || rect.top > window.innerHeight - 80) return;
-      setSelectedIdx((prev) => (prev + 1) % DEPARTMENTS.length);
+      const vh = Math.max(1, window.innerHeight);
+      // Only auto-advance once settled inside Our Departments with tray open & Technical playing
+      const waitDesktop = window.innerWidth > 768 ? vh * 0.14 : 0;
+      if (-rect.top < waitDesktop || rect.top > 40 || rect.bottom < vh * 0.8) return;
+      setSelectedIdx((prev) => {
+        const next = (prev + 1) % DEPARTMENTS.length;
+        lastScrollStepRef.current = next;
+        return next;
+      });
     }, 5200);
 
     return () => window.clearInterval(timer);
@@ -187,15 +229,19 @@ export default function DepartmentsSection() {
           </header>
 
           <div className="dept-split-grid">
-            {/* Left Column: Laptop Optical Disc Bay + 6 Cassette Cartridges */}
+            {/* Left Column: Spacer matching shared persistent keyboard on desktop (mobile renders inline drive) */}
             <div className="dept-left-col">
               <div className="dept-hardware-deck">
-                <DeptDiscDrive
-                  dept={selectedDept}
-                  onStepNext={() => selectDivision(selectedIdx + 1, true)}
-                  onInspect={() => openDepartment(selectedIdx, discTriggerRef.current)}
-                  discTriggerRef={discTriggerRef}
-                />
+                <div className="dept-drive-slot" id="deptDriveSlot" aria-hidden="true">
+                  <div className="dept-drive-mobile-only">
+                    <DeptDiscDrive
+                      dept={selectedDept}
+                      onStepNext={() => selectDivision(selectedIdx + 1, true)}
+                      onInspect={() => openDepartment(selectedIdx, discTriggerRef.current)}
+                      discTriggerRef={discTriggerRef}
+                    />
+                  </div>
+                </div>
 
                 <DeptCassetteList
                   departments={DEPARTMENTS}

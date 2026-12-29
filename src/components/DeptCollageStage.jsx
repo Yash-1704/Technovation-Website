@@ -295,20 +295,23 @@ function DeptCollageStage({ dept, onOpenSpread }) {
         </g>
       </svg>
 
-      {/* Tactile Department-Specific Vinyl Sticker Patch + Soft Corner Seal */}
+      {/* Sleek Smoked-Obsidian Division Pass Card (Clean Inline Year Tag, Zero Overlap) */}
       <div className="dept-stamp-badge" ref={stampRef} aria-hidden="true">
-        <span className="dept-sticker-tape" />
-        <span className="dept-sticker-round">'26</span>
-
         <div className="dept-sticker-bar">
           <span className="dept-sticker-brand">{dept.code}</span>
           <span className="dept-sticker-num">{dept.num}</span>
         </div>
 
-        <DeptStickerEmblem deptId={dept.id} />
+        <div className="dept-sticker-well">
+          <DeptStickerEmblem deptId={dept.id} />
+        </div>
 
         <span className="dept-stamp-label">{dept.name}</span>
-        <span className="dept-sticker-sub">{dept.polaroidCaption}</span>
+
+        <div className="dept-sticker-foot">
+          <span className="dept-sticker-sub">{dept.polaroidCaption}</span>
+          <span className="dept-sticker-year">'26</span>
+        </div>
       </div>
 
       {/* Foreground Tactile 3D Chrome / Crystal / Halftone Prop */}
