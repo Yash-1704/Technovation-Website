@@ -90,4 +90,26 @@ export const PROJECTS = [
       'Connected seniors, core leads, and second-year members across every department with playful mystery pairings, custom winter visuals, and warm year-end camaraderie.',
     stack: ['React', 'Recipient Matching', 'Wishlists', 'Memory Wall'],
   },
+  {
+    id: 'coderlands',
+    num: '3',
+    shortTitle: 'CODERLANDS',
+    tabLabel: 'CODERLANDS',
+    title: 'CoderLands',
+    tagline: 'A chess-themed competitive quiz platform built for a flagship Technovation event with 150+ live participants.',
+    year: '2026',
+    builders: 'Technical & Events Wing · Club Event',
+    color: '#5c141c',
+    rimColor: '#e05862',
+    tabSide: 'left',
+    peekSide: 'left',
+    peekTag: '150+ PARTICIPANTS',
+    image: '/assets/proj-coderlands.jpg',
+    url: 'https://coder-lands.vercel.app/',
+    summary:
+      'Built specifically for our club event — featuring four themed quiz stages, sixty curated questions, participant sign-in, structured track selection, and a rules portal framed around an atmospheric dark-crimson chess aesthetic ("Every piece on the board").',
+    impact:
+      'Hosted 150+ participants smoothly during the live club competition, turning a multi-stage technical quiz into an engaging, high-energy arena experience.',
+    stack: ['React', '4 Stages', '60 Questions', '150+ Players', 'Live Event'],
+  },
 ];

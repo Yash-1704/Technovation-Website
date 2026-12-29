@@ -55,46 +55,106 @@ html.is-low-end .rh-studio-grain {
 }
 
 /* ============================================================
-   SCENE 5 — SUBTLE ARCHITECTURAL GRID & CIRCUIT HAIRLINES
+   ACTIVATED FUTURISTIC STUDIO BACKGROUND
+   Volumetric orange/blue beams, perspective deck grid,
+   concentric orbital rings & subtle ambient depth motes.
    ============================================================ */
 .rh-activated-bg {
   position: absolute;
   inset: 0;
   z-index: 1;
+  overflow: hidden;
   pointer-events: none;
   opacity: 0;
   will-change: opacity;
 }
 
-.rh-tech-grid {
+.rh-vol-beam {
   position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(ellipse 82% 74% at 50% 50%, #000 32%, transparent 94%);
-  mask-image: radial-gradient(ellipse 82% 74% at 50% 50%, #000 32%, transparent 94%);
+  width: 62vw;
+  height: 44vh;
+  top: 50%;
+  border-radius: 50%;
+  filter: blur(72px);
+  pointer-events: none;
 }
 
-.rh-bg-circuits {
+.rh-vol-beam--orange {
+  left: -14vw;
+  transform: translateY(-54%) rotate(-6deg);
+  background: radial-gradient(ellipse at center, rgba(232, 96, 46, 0.24) 0%, rgba(160, 52, 16, 0.08) 46%, transparent 74%);
+}
+
+.rh-vol-beam--blue {
+  right: -14vw;
+  transform: translateY(-48%) rotate(6deg);
+  background: radial-gradient(ellipse at center, rgba(32, 148, 255, 0.22) 0%, rgba(14, 72, 178, 0.08) 46%, transparent 74%);
+}
+
+/* Perspective lab deck grid receding smoothly below the 3D wordmark */
+.rh-deck-grid {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -14%;
+  height: 58%;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 64px 56px;
+  transform: perspective(560px) rotateX(68deg);
+  transform-origin: center top;
+  -webkit-mask-image: radial-gradient(ellipse 64% 88% at 50% 35%, #000 18%, transparent 82%);
+  mask-image: radial-gradient(ellipse 64% 88% at 50% 35%, #000 18%, transparent 82%);
+  opacity: 0.72;
+}
+
+.rh-orbital-hud {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.34;
+  opacity: 0.86;
 }
 
-.rh-bg-trace-group path {
-  stroke: rgba(232, 96, 46, 0.65);
-  stroke-width: 1.1;
-  stroke-dasharray: 32 22;
-  animation: rhBgTraceFlow 18s linear infinite;
+.rh-ambient-motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
-@keyframes rhBgTraceFlow {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -216; }
+.rh-mote {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 168, 92, 0.65);
+  box-shadow: 0 0 8px rgba(232, 96, 46, 0.55);
+  animation: rhMoteDrift 14s linear infinite;
+}
+
+.rh-mote.is-blue {
+  width: 2.5px;
+  height: 2.5px;
+  background: rgba(128, 214, 255, 0.68);
+  box-shadow: 0 0 8px rgba(56, 168, 255, 0.55);
+}
+
+@keyframes rhMoteDrift {
+  0% {
+    transform: translate3d(0, 24px, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  82% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(14px, -78px, 0) scale(1.1);
+    opacity: 0;
+  }
 }
 
 /* ============================================================
@@ -161,35 +221,9 @@ html.is-low-end .rh-studio-grain {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  max-width: 1320px;
-}
-
-/* Subtle crisp hairline traces radiating from O-socket (strictly clear of tagline!) */
-.rh-word-circuits {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(100%, 1160px);
-  height: auto;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  overflow: visible;
-}
-
-.rh-ctrace {
-  stroke: var(--sh-accent, #e8602e);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 640;
-  stroke-dashoffset: calc((1 - var(--rh-surge, 0)) * 640);
-  opacity: calc(var(--rh-surge, 0) * 0.88);
-}
-
-.rh-cnode {
-  fill: var(--sh-accent-hot, #ff9a45);
-  opacity: var(--rh-surge, 0);
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
 }
 
 .rh-tech-wordmark {
@@ -202,10 +236,11 @@ html.is-low-end .rh-studio-grain {
   white-space: nowrap;
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: clamp(34px, 8.6vw, 146px);
-  line-height: 0.94;
-  letter-spacing: -0.028em;
+  font-size: clamp(32px, 9.4vw, 158px);
+  line-height: 0.90;
+  letter-spacing: -0.014em;
   text-transform: uppercase;
+  transform: perspective(1000px) rotateX(6deg);
 }
 
 .rh-wgroup {
@@ -219,34 +254,82 @@ html.is-low-end .rh-studio-grain {
   opacity: var(--rh-text-op, 0);
   transform: translate3d(
     0,
-    calc((1 - var(--rh-text-reveal, 0)) * (16px + var(--ch-i, 0) * 5px)),
+    calc((1 - var(--rh-text-reveal, 0)) * (18px + var(--ch-i, 0) * 5px)),
     0
   );
   will-change: transform, opacity;
 }
 
-/* Solid crisp bone-white typography with real physical ledge shadow (zero AI gradient!) */
-.rh-ch--bone {
+/* Solid 3D Extruded Metal Side Wall Stack + Deep Cast Shadow behind every letter! */
+.rh-ch--depth {
+  position: absolute;
+  inset: 0;
   display: inline-block;
-  color: #f4f1ea;
+  color: #361205;
   text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.72),
-    0 12px 28px rgba(0, 0, 0, 0.82);
+    0 1px 0 color-mix(in srgb, #141820 calc((1 - var(--rh-warm, 0)) * 100%), #8c300c),
+    0 2px 0 color-mix(in srgb, #12151c calc((1 - var(--rh-warm, 0)) * 100%), #7b2809),
+    0 3px 0 color-mix(in srgb, #101319 calc((1 - var(--rh-warm, 0)) * 100%), #6a2107),
+    0 4px 0 color-mix(in srgb, #0e1015 calc((1 - var(--rh-warm, 0)) * 100%), #591a05),
+    0 5px 0 color-mix(in srgb, #0c0e12 calc((1 - var(--rh-warm, 0)) * 100%), #471404),
+    0 6px 0 color-mix(in srgb, #0a0b0f calc((1 - var(--rh-warm, 0)) * 100%), #370e02),
+    0 7px 0 color-mix(in srgb, #08090c calc((1 - var(--rh-warm, 0)) * 100%), #280a01),
+    0 8px 0 color-mix(in srgb, #050608 calc((1 - var(--rh-warm, 0)) * 100%), #1a0601),
+    0 9px 1px rgba(0, 0, 0, 0.85),
+    0 18px 26px rgba(0, 0, 0, 0.88),
+    0 34px 54px rgba(0, 0, 0, 0.72),
+    0 0 22px color-mix(in srgb, transparent calc((1 - var(--rh-warm, 0)) * 100%), rgba(232, 96, 46, 0.28));
+  pointer-events: none;
+  user-select: none;
 }
 
-/* Solid crisp warm copper-orange ignition layer (matches --sh-accent!) */
+/* Machined Brushed Silver-White Front Face (Scenes 3–4 before orange ignition) */
+.rh-ch--bone {
+  position: relative;
+  display: inline-block;
+  color: #f4f1ea;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #e9edf2 28%,
+    #c6ced8 52%,
+    #eef1f5 55%,
+    #b6bfc9 82%,
+    #88929e 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Detailed 3D Anodized Burnt-Orange Titanium Front Face with Brushed Micro-Scanlines! */
 .rh-ch--orange {
   position: absolute;
   inset: 0;
   display: inline-block;
   color: #e66a32;
   opacity: var(--rh-warm, 0);
-  text-shadow:
-    0 2px 0 #381204,
-    0 14px 32px rgba(0, 0, 0, 0.92),
-    0 0 22px rgba(232, 96, 46, 0.24);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 232, 206, 0.10) 0px,
+      rgba(255, 232, 206, 0.10) 1px,
+      rgba(20, 6, 0, 0.08) 1px,
+      rgba(20, 6, 0, 0.08) 3px
+    ),
+    linear-gradient(
+      180deg,
+      #ffcca0 0%,
+      #ff9a4e 22%,
+      #ec6422 50%,
+      #ff8d40 53%,
+      #c94210 78%,
+      #8e2806 100%
+    );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   pointer-events: none;
-  will-change: opacity;
 }
 
 /* Hyper-Detailed Recessed CNC-Machined Mechanical O-Socket */
@@ -325,14 +408,7 @@ html.is-low-end .rh-studio-grain {
 }
 
 .rh-socket-flash {
-  position: absolute;
-  inset: -20%;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 240, 214, 0.90) 0%, rgba(232, 96, 46, 0.56) 42%, transparent 74%);
-  opacity: 0;
-  transform: scale(0.8);
-  will-change: opacity, transform;
+  display: none;
 }
 
 /* ============================================================
@@ -608,44 +684,147 @@ html.is-low-end .rh-studio-grain {
 }
 
 /* ============================================================
-   ACTIVATED NAVBAR (COHESIVE SITE KEYCAP DESIGN)
+   CLEAN ARCHITECTURAL NAVBAR — REAL DEPTH & EDITORIAL TYPE
+   Zero hexagon clip-paths, zero gradient borders, zero AI pips.
    ============================================================ */
 body.has-reactor-hero .site-header {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  padding: 16px clamp(16px, 3.6vw, 48px);
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    visibility 0s linear 0.36s;
 }
 
-body.has-reactor-hero .tv-nav-capsule {
-  background: rgba(18, 16, 22, 0.86);
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 4px 0 #09080c,
-    0 12px 26px rgba(0, 0, 0, 0.65);
+body.has-reactor-hero .site-header.is-visible:not(.is-hidden) {
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.30s ease,
+    visibility 0s linear 0s;
 }
 
-body.has-reactor-hero .tv-nav-link {
-  color: rgba(244, 241, 234, 0.88);
+body.has-reactor-hero .site-header.is-visible.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -118%, 0);
 }
 
-body.has-reactor-hero .tv-nav-link:hover,
-body.has-reactor-hero .tv-nav-link:focus-visible {
-  color: #ffffff;
-  border-color: rgba(232, 96, 46, 0.65);
-  background: rgba(232, 96, 46, 0.16);
-}
+@media (min-width: 769px) {
+  body.has-reactor-hero .tv-nav-capsule-wrap {
+    padding: 0;
+    border-radius: 12px;
+    clip-path: none;
+    background: transparent;
+    box-shadow:
+      0 4px 0 #070709,
+      0 18px 36px -6px rgba(0, 0, 0, 0.85),
+      0 6px 14px rgba(0, 0, 0, 0.65);
+  }
 
-body.has-reactor-hero .tv-btn-reactor {
-  background: var(--sh-accent, #e8602e);
-  border: 1.5px solid #ff9a45;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 204, 0.45),
-    0 3px 0 #7c2408;
-}
+  body.has-reactor-hero .tv-nav-capsule {
+    position: relative;
+    gap: 2px;
+    padding: 5px 6px;
+    border-radius: 12px;
+    clip-path: none;
+    background: rgba(20, 20, 24, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(18px) saturate(120%);
+    -webkit-backdrop-filter: blur(18px) saturate(120%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+  }
 
-body.has-reactor-hero .tv-btn-reactor:hover {
-  background: #f06e32;
+  body.has-reactor-hero .tv-nav-link {
+    padding: 8px 15px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: rgba(244, 241, 234, 0.78);
+    text-shadow: none;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  body.has-reactor-hero .tv-nav-link::after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 4px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: #e8602e;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.has-reactor-hero .tv-nav-link:hover,
+  body.has-reactor-hero .tv-nav-link:focus-visible {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transform: none;
+  }
+
+  body.has-reactor-hero .tv-nav-link.is-active {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+
+  body.has-reactor-hero .tv-nav-link.is-active::after {
+    transform: scaleX(1);
+  }
+
+  body.has-reactor-hero .tv-cta-rim {
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow:
+      0 4px 0 #7c2608,
+      0 14px 28px -4px rgba(0, 0, 0, 0.78);
+  }
+
+  body.has-reactor-hero .tv-btn-reactor {
+    height: 40px;
+    padding: 0 20px;
+    border: 1px solid #ff8c52;
+    border-radius: 10px;
+    clip-path: none;
+    background: #e8602e;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 232, 212, 0.38),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+    transition: background-color 0.16s ease, transform 0.12s ease;
+  }
+
+  body.has-reactor-hero .tv-btn-reactor:hover {
+    background: #f06c38;
+    transform: translateY(-1px);
+  }
+
+  body.has-reactor-hero .tv-btn-reactor:active {
+    transform: translateY(2px);
+  }
 }
 
 /* ============================================================
@@ -656,9 +835,23 @@ body.has-reactor-hero .tv-btn-reactor:hover {
     height: 400vh;
   }
 
+  .rh-wordmark-frame {
+    padding: 0;
+  }
+
   .rh-tech-wordmark {
-    font-size: clamp(28px, 9.0vw, 56px);
-    letter-spacing: -0.024em;
+    font-size: clamp(24px, 8.2vw, 52px);
+    letter-spacing: -0.02em;
+    transform: none;
+  }
+
+  .rh-ch--depth {
+    text-shadow:
+      0 1px 0 color-mix(in srgb, #141820 calc((1 - var(--rh-warm, 0)) * 100%), #8c300c),
+      0 2px 0 color-mix(in srgb, #12151c calc((1 - var(--rh-warm, 0)) * 100%), #6a2107),
+      0 3px 0 color-mix(in srgb, #0e1015 calc((1 - var(--rh-warm, 0)) * 100%), #471404),
+      0 4px 0 color-mix(in srgb, #08090c calc((1 - var(--rh-warm, 0)) * 100%), #280a01),
+      0 10px 18px rgba(0, 0, 0, 0.88);
   }
 
   .rh-word-circuits {
@@ -682,7 +875,7 @@ body.has-reactor-hero .tv-btn-reactor:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rh-bg-trace-group path,
+  .rh-mote,
   .rh-scroll-prompt-dot,
   .rh-loader-arc {
     animation: none;

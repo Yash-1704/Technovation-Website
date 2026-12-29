@@ -442,10 +442,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       const socketOp = smoothstep(0.18, 0.38, p) * (1 - smoothstep(0.80, 0.85, p) * 0.35);
       // Depth step-through scale as the portal doors swing open
       const portalZoom = 0.92 + easeOutCubic(clamp((p - 0.12) / 0.56, 0, 1)) * 0.08;
-      // Scene 4: Rich burnt-orange ignition radiating cleanly from O-socket once locked!
+      // Scene 4: Rich burnt-orange ignition radiating cleanly from O-socket once locked (zero shockwave!)
       const warmMix = smoothstep(0.76, 0.86, p);
       const surgeT = easeOutCubic(clamp((p - 0.785) / 0.13, 0, 1));
-      const flashT = smoothstep(0.79, 0.822, p) * (1 - smoothstep(0.822, 0.885, p));
 
       if (rhWordmarkLayer) {
         rhWordmarkLayer.style.opacity = wordLayerOp.toFixed(3);
@@ -458,12 +457,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
 
       if (rhSocketFlash) {
-        rhSocketFlash.style.opacity = (flashT * 0.98).toFixed(3);
-        rhSocketFlash.style.transform = `scale(${(0.82 + flashT * 1.65).toFixed(3)})`;
+        rhSocketFlash.style.opacity = '0';
       }
 
-      // Scene 5: Animated orange PCB circuit backdrop, tagline & CTAs activate!
-      const actBgOp = smoothstep(0.80, 0.92, p);
+      // Scene 5: Futuristic studio beams, perspective deck grid & orbital rings activate!
+      const actBgOp = smoothstep(0.48, 0.86, p);
       if (rhActivatedBg) {
         rhActivatedBg.style.opacity = actBgOp.toFixed(3);
       }
@@ -964,6 +962,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   let currentExitT = 0;
   let lastHeaderScrollY = window.scrollY;
+  let headerScrollAnchorY = window.scrollY;
+  let headerScrollDir = 0;
   let suppressHeaderNav = false;
 
   const DETAIL_OVERLAY_SELECTOR = [
@@ -973,15 +973,36 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     '#eventTicketModal',
     '#teamCandidatePage',
     '.proj-add-modal',
+    '.tv-mobile-drawer.is-open',
+    '.is-modal-open',
   ].join(', ');
 
   function updateHeaderScrollState() {
     if (!siteHeaderEl) return;
-    const isBelowHero = currentExitT > 0.08 && currentProgress >= 0.96;
+    const y = window.scrollY;
+    const heroEndY = track
+      ? track.offsetTop + Math.max(0, track.offsetHeight - window.innerHeight)
+      : 0;
+    const isBelowHero = (y > heroEndY + 16) || (currentExitT > 0.06 && currentProgress >= 0.94);
     const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
-    const y = window.scrollY;
+    const step = y - lastHeaderScrollY;
+
+    // Accumulate directional travel so smooth scrolling (Lenis / trackpad 1-3px frames)
+    // ALWAYS triggers hide-on-scroll-down reliably!
+    if (Math.abs(step) > 0.5) {
+      const dir = step > 0 ? 1 : -1;
+      if (dir !== headerScrollDir) {
+        headerScrollDir = dir;
+        headerScrollAnchorY = lastHeaderScrollY;
+      }
+      lastHeaderScrollY = y;
+    }
+
+    const traveledDown = headerScrollDir === 1 ? y - headerScrollAnchorY : 0;
+    const traveledUp = headerScrollDir === -1 ? headerScrollAnchorY - y : 0;
+
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
     } else if (isMobileViewport) {
@@ -992,18 +1013,16 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       siteHeaderEl.classList.remove('is-hidden');
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (y - lastHeaderScrollY > 4) {
+      if (traveledUp > 48) {
+        suppressHeaderNav = false;
+        siteHeaderEl.classList.remove('is-hidden');
+      }
+    } else if (traveledDown > 14) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (lastHeaderScrollY - y > 24) {
+    } else if (traveledUp > 48) {
       siteHeaderEl.classList.remove('is-hidden');
     }
-    if (!hasOpenOverlay && !suppressHeaderNav) {
-      lastHeaderScrollY = y;
-    } else if (suppressHeaderNav && lastHeaderScrollY - y > 28) {
-      suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
-      lastHeaderScrollY = y;
-    }
+
     const isHeaderActive =
       siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden');
     document.body.classList.toggle('is-header-active', isHeaderActive);
