@@ -4,10 +4,30 @@ const rootEl = document.getElementById('root');
 const rawPath = typeof window !== 'undefined' ? window.location.pathname : '/';
 const isAdminRoute = rawPath === '/admin' || rawPath.startsWith('/admin/');
 
+const navEntry =
+  typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+    ? performance.getEntriesByType('navigation')[0]
+    : null;
+const isReload =
+  navEntry?.type === 'reload' ||
+  (typeof performance !== 'undefined' && performance.navigation?.type === 1);
+
+if (typeof window !== 'undefined' && !isAdminRoute) {
+  if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+  if (isReload) {
+    if (typeof window.history?.replaceState === 'function') {
+      window.history.replaceState(null, '', '/');
+    }
+    window.scrollTo(0, 0);
+  }
+}
+
 if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
   if (rawPath !== '/admin' && isAdminRoute) {
     window.history.replaceState(null, '', `/admin${window.location.hash || ''}`);
-  } else if (rawPath !== '/' && !isAdminRoute) {
+  } else if (rawPath !== '/' && !isAdminRoute && !isReload) {
     window.history.replaceState(null, '', `/${window.location.hash || ''}`);
   }
 }
