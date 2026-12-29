@@ -17,24 +17,19 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #070606;
+  background: #0a0a0c;
   color: #f4f1ea;
   font-family: var(--font-sans);
   user-select: none;
   isolation: isolate;
 }
 
-/* ============================================================
-   CLEAN MONOCHROMATIC SITE STUDIO BACKDROP (--studio-bg)
-   Deep obsidian-charcoal + subtle film grain (no white-grey haze!)
-   ============================================================ */
+/* Charcoal-black smoky void backdrop before circuit plug-in (warm glow activates ONLY in .rh-activated-bg!) */
 .rh-studio-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 68% 54% at 50% 48%, rgba(232, 96, 46, 0.16) 0%, rgba(120, 42, 16, 0.06) 44%, rgba(7, 6, 6, 0) 76%),
-    #070606;
+  background: #0a0a0c;
   pointer-events: none;
 }
 
