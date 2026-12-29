@@ -78,7 +78,11 @@ function onFirstEvent(e) {
 
 if (isAdminRoute) {
   mountAdminApp();
-} else if (window.scrollY > 4 || window.location.hash) {
+} else if (
+  window.scrollY > 4 ||
+  window.location.hash ||
+  document.getElementById('reactorHeroStage')
+) {
   mountApp();
 } else {
   bootEvents.forEach((ev) =>

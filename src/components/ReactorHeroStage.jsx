@@ -17,15 +17,88 @@ function ReactorHeroStage() {
         <div className="rh-studio-grain" />
       </div>
 
-      {/* Scenes 3–5 Centered Large Production Wordmark: TECHN [PORTAL SOCKET] VATION */}
+      {/* Futuristic Activated Lab Backdrop (smoothly reveals behind parting portal doors!) */}
+      <div className="rh-activated-bg" id="rhActivatedBg" aria-hidden="true">
+        <div className="rh-vol-beam rh-vol-beam--orange" />
+        <div className="rh-vol-beam rh-vol-beam--blue" />
+        <div className="rh-deck-grid" />
+        <svg className="rh-orbital-hud" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+          <defs>
+            <linearGradient id="rhHudLine" x1="0%" y1="50%" x2="100%" y2="50%">
+              <stop offset="0%" stopColor="rgba(232,96,46,0)" />
+              <stop offset="28%" stopColor="rgba(232,96,46,0.28)" />
+              <stop offset="50%" stopColor="rgba(56,168,255,0.34)" />
+              <stop offset="72%" stopColor="rgba(232,96,46,0.28)" />
+              <stop offset="100%" stopColor="rgba(232,96,46,0)" />
+            </linearGradient>
+            <radialGradient id="rhArcFade" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
+              <stop offset="68%" stopColor="#fff" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+            </radialGradient>
+            <mask id="rhOrbMask">
+              <rect width="1440" height="900" fill="url(#rhArcFade)" />
+            </mask>
+          </defs>
+          <g mask="url(#rhOrbMask)">
+            {/* Subtle concentric machined orbital rings behind the docked arc reactor */}
+            <circle cx="720" cy="450" r="210" stroke="rgba(56,168,255,0.22)" strokeWidth="1" />
+            <circle cx="720" cy="450" r="315" stroke="rgba(255,255,255,0.09)" strokeWidth="1" />
+            <circle cx="720" cy="450" r="440" stroke="rgba(232,96,46,0.14)" strokeWidth="1" />
+            <circle cx="720" cy="450" r="590" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+            {/* Precision horizontal & diagonal aerospace datum lines */}
+            <line x1="0" y1="450" x2="1440" y2="450" stroke="url(#rhHudLine)" strokeWidth="1" />
+            <line x1="720" y1="120" x2="720" y2="780" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+            <line x1="360" y1="90" x2="1080" y2="810" stroke="rgba(56,168,255,0.06)" strokeWidth="1" />
+            <line x1="1080" y1="90" x2="360" y2="810" stroke="rgba(232,96,46,0.06)" strokeWidth="1" />
+            {/* Subtle degree ticks along r = 315 */}
+            {Array.from({ length: 24 }).map((_, i) => {
+              const a = (i * Math.PI * 2) / 24;
+              const inner = i % 6 === 0 ? 302 : 309;
+              const x1 = Number((720 + Math.cos(a) * inner).toFixed(1));
+              const y1 = Number((450 + Math.sin(a) * inner).toFixed(1));
+              const x2 = Number((720 + Math.cos(a) * 321).toFixed(1));
+              const y2 = Number((450 + Math.sin(a) * 321).toFixed(1));
+              return (
+                <line
+                  key={`tk-${i}`}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke={i % 6 === 0 ? 'rgba(255,154,69,0.34)' : 'rgba(138,216,255,0.18)'}
+                  strokeWidth={i % 6 === 0 ? '1.5' : '1'}
+                />
+              );
+            })}
+          </g>
+        </svg>
+        <div className="rh-ambient-motes">
+          {Array.from({ length: 14 }).map((_, i) => (
+            <span
+              key={`m-${i}`}
+              className={`rh-mote${i % 3 === 0 ? ' is-blue' : ''}`}
+              style={{
+                left: `${(i * 7.3 + 4) % 96}%`,
+                top: `${(i * 19 + 12) % 88}%`,
+                animationDelay: `${-(i * 1.1).toFixed(1)}s`,
+                animationDuration: `${(11 + (i % 5) * 2.2).toFixed(1)}s`,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Scenes 3–5 Centered Large 3D Aerospace Wordmark: TECHN [PORTAL SOCKET] VATION */}
       <div className="rh-wordmark-layer" id="rhWordmarkLayer">
         <div className="rh-wordmark-frame">
           <h1 className="rh-tech-wordmark" id="rhWordmark" aria-label="TECHNOVATION">
             <span className="rh-wgroup rh-wgroup--left" id="rhLeftLetters">
               {['T', 'E', 'C', 'H', 'N'].map((ch, idx) => (
                 <span key={ch} className="rh-ch-wrap" style={{ '--ch-i': 4 - idx }}>
+                  <span className="rh-ch rh-ch--depth" aria-hidden="true">{ch}</span>
                   <span className="rh-ch rh-ch--bone">{ch}</span>
-                  <span className="rh-ch rh-ch--orange" aria-hidden="true">{ch}</span>
+                  <span className="rh-ch rh-ch--orange" data-ch={ch} aria-hidden="true">{ch}</span>
                 </span>
               ))}
             </span>
@@ -144,8 +217,9 @@ function ReactorHeroStage() {
             <span className="rh-wgroup rh-wgroup--right" id="rhRightLetters">
               {['V', 'A', 'T', 'I', 'O', 'N'].map((ch, idx) => (
                 <span key={`${ch}-${idx}`} className="rh-ch-wrap" style={{ '--ch-i': idx }}>
+                  <span className="rh-ch rh-ch--depth" aria-hidden="true">{ch}</span>
                   <span className="rh-ch rh-ch--bone">{ch}</span>
-                  <span className="rh-ch rh-ch--orange" aria-hidden="true">{ch}</span>
+                  <span className="rh-ch rh-ch--orange" data-ch={ch} aria-hidden="true">{ch}</span>
                 </span>
               ))}
             </span>

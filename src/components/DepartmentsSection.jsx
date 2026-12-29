@@ -222,7 +222,7 @@ export default function DepartmentsSection() {
 
         <div className="dept-shell">
           <header className="dept-header">
-            <p className="dept-eyebrow">CORE DIVISIONS</p>
+            <p className="dept-eyebrow">Departments</p>
             <h2 className="dept-heading">
               Our Departments<span className="dept-heading-dot">.</span>
             </h2>
@@ -265,40 +265,46 @@ export default function DepartmentsSection() {
 
       {activeDept && typeof document !== 'undefined' && createPortal(
         <div
-          className="dept-page"
+          className="dept-page dept-dm-overlay"
           id="deptPage"
           role="dialog"
           aria-modal="true"
           aria-labelledby="deptPageTitle"
           data-lenis-prevent
         >
-          <div className="dept-page-spread">
-            <header className="dept-page-topbar">
-              <div className="dept-page-bar-left">
-                <button
-                  ref={backBtnRef}
-                  type="button"
-                  className="tv-pill tv-pill--dark tv-pill--icon"
-                  aria-label="Back to departments"
-                  onClick={closeDepartment}
-                >
-                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M11 18l-6-6 6-6" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach"
-                  onClick={closeDepartment}
-                >
-                  Departments
-                </button>
+          <div className="dept-dm-wrap">
+            <header className="dept-dm-topbar">
+              <button
+                ref={backBtnRef}
+                type="button"
+                className="tv-pill tv-pill--dark"
+                onClick={closeDepartment}
+              >
+                ← Departments
+              </button>
+
+              <div className="dept-dm-tabs" role="tablist" aria-label="Switch department">
+                {DEPARTMENTS.map((dept, idx) => (
+                  <button
+                    key={dept.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeIndex}
+                    className={`dept-dm-tab${idx === activeIndex ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setSelectedIdx(idx);
+                      setActiveIndex(idx);
+                    }}
+                  >
+                    {dept.name.replace(/\.$/, '')}
+                  </button>
+                ))}
               </div>
 
-              <div className="dept-page-nav">
+              <div className="dept-dm-step-group">
                 <button
                   type="button"
-                  className="tv-pill tv-pill--peach tv-pill--icon"
+                  className="tv-pill tv-pill--dark tv-pill--icon"
                   aria-label="Previous department"
                   onClick={() => stepDepartment(-1)}
                 >
@@ -306,7 +312,7 @@ export default function DepartmentsSection() {
                     <path d="M19 12H5M11 18l-6-6 6-6" />
                   </svg>
                 </button>
-                <span className="dept-page-index">{activeDept.index}</span>
+                <span className="dept-dm-index">{activeDept.index}</span>
                 <button
                   type="button"
                   className="tv-pill tv-pill--peach tv-pill--icon"
@@ -320,137 +326,77 @@ export default function DepartmentsSection() {
               </div>
             </header>
 
-            <article
-              className="dept-cf-stage"
-              key={activeDept.id}
-              style={{ '--dept-accent': activeDept.accent }}
-            >
-              <p className="dept-pop-sidestamp" aria-hidden="true">{activeDept.sideStamp}</p>
+            <div className="dept-dm-board">
+              <article
+                className="dept-dm-sheet"
+                key={activeDept.id}
+                style={{ '--dept-accent': activeDept.accent }}
+              >
+                <div className="dept-dm-grid">
+                  {/* Left Column: Clean Un-Watermarked Department Photo + Focus Areas */}
+                  <div className="dept-dm-left">
+                    <figure className="dept-dm-photo-box">
+                      <img
+                        src={activeDept.image}
+                        alt={activeDept.imageAlt}
+                        width="540"
+                        height="960"
+                        className="dept-dm-photo"
+                      />
+                    </figure>
 
-              {/* Cobalt-Blue Archival Back-Folder Liner Peeking Behind Top Notch */}
-              <div className="dept-cf-back-liner" aria-hidden="true" />
-
-              {/* Left Rim Metallic Paperclip */}
-              <PaperclipSvg className="dept-cf-paperclip" />
-
-              {/* Die-Cut Dark 3D Dossier */}
-              <div className="dept-cf-folder">
-                {/* Clean Top Wing Header */}
-                <div className="dept-cf-top-row">
-                  <span className="dept-cf-wing-tag">DIVISION // {activeDept.num}</span>
-
-                  <div className="dept-cf-class-box">
-                    <div className="dept-cf-class-copy">
-                      <span className="dept-cf-class-id">CASE FILE · TNV-{activeDept.num}</span>
-                      <span className="dept-cf-class-dept">{activeDept.code}</span>
-                    </div>
-                    <div className="dept-cf-class-emblem" aria-hidden="true">
-                      <DeptStickerEmblem deptId={activeDept.id} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Primary 3-Part Case-File Showcase: Taped Polaroid | Center Plate | Wing Profile */}
-                <div className="dept-cf-hero-row">
-                  {/* Left: Taped-On Real Department Polaroid */}
-                  <div className="dept-cf-polaroid-col">
-                    <div className="dept-cf-polaroid" style={{ '--polaroid-tilt': activeDept.polaroidTilt }}>
-                      <span className="dept-cf-tape dept-cf-tape--tl" aria-hidden="true" />
-                      <span className="dept-cf-tape dept-cf-tape--br" aria-hidden="true" />
-                      <div className="dept-cf-photo-frame">
-                        <img
-                          src={activeDept.image}
-                          alt={activeDept.imageAlt}
-                          width="540"
-                          height="960"
-                          className="dept-cf-photo-img"
-                        />
-                      </div>
-                      <div className="dept-cf-photo-cap">
-                        <span>{activeDept.num}</span>
-                        <span>{activeDept.polaroidCaption}</span>
-                      </div>
-                    </div>
-
-                    <div className="dept-cf-prop-mini" aria-hidden="true">
-                      {activeDept.prop.kind === 'chrome-star' ? (
-                        <ChromeStarSvg className="dept-pop-prop-star" />
-                      ) : (
-                        <img src={activeDept.prop.src} alt="" className="dept-pop-prop-img" />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Center: 3D Machined Case File Header Card */}
-                  <div className="dept-cf-center-col">
-                    <span className="dept-cf-tape dept-cf-tape--scrap" aria-hidden="true" />
-                    <div className="dept-cf-center-scrap">
-                      <span className="dept-cf-scrap-kicker">CASE FILE</span>
-                      <h2 className="dept-cf-title" id="deptPageTitle">{activeDept.name}</h2>
-                      <div className="dept-cf-double-rule" aria-hidden="true" />
-                      <p className="dept-cf-tagline">{activeDept.tagline}</p>
-                    </div>
-                  </div>
-
-                  {/* Right: Taped Wing Profile Card */}
-                  <aside className="dept-cf-note-col" aria-label="Wing focus areas">
-                    <span className="dept-cf-tape dept-cf-tape--note" aria-hidden="true" />
-                    <div className="dept-cf-sticky">
-                      <h3 className="dept-cf-sticky-title">Wing Profile</h3>
-                      <ul className="dept-cf-sticky-list">
+                    <div className="dept-dm-focus-card" aria-label="Focus areas">
+                      <span className="dept-dm-meta-label">What we focus on</span>
+                      <div className="dept-dm-focus-list">
                         {activeDept.focusLine
                           .split('·')
                           .map((item) => item.trim())
                           .filter(Boolean)
                           .map((item) => (
-                            <li key={item}>
-                              <span className="dept-cf-check" aria-hidden="true">✓</span>
-                              <span>{item}</span>
-                            </li>
+                            <span key={item} className="dept-dm-focus-chip">{item}</span>
                           ))}
-                      </ul>
-                      <div className="dept-cf-sticky-foot">
-                        <span className="dept-cf-sticky-oval">{activeDept.code}</span>
                       </div>
                     </div>
-                  </aside>
-                </div>
+                  </div>
 
-                {/* Concise 4 Department Pillar Cards */}
-                <div className="dept-cf-evidence-grid">
-                  {activeDept.comicPanels.map((panel, idx) => (
-                    <section key={panel.tag} className="dept-cf-pillar">
-                      <div className="dept-cf-pillar-head">
-                        <span className="dept-cf-pillar-tag">0{idx + 1} · {panel.tag}</span>
+                  {/* Right Column: Editorial Header, 2x2 Cards & Actions */}
+                  <div className="dept-dm-right">
+                    <div className="dept-dm-head">
+                      <h2 className="dept-dm-title" id="deptPageTitle">
+                        {activeDept.name.replace(/\.$/, '')}
+                        <span className="dept-dm-title-dot">.</span>
+                      </h2>
+                      <p className="dept-dm-tagline">{activeDept.tagline}</p>
+                    </div>
+
+                    <div className="dept-dm-pillars">
+                      {activeDept.comicPanels.map((panel) => (
+                        <section key={panel.tag} className="dept-dm-pillar">
+                          <h3 className="dept-dm-pillar-title">{panel.title}</h3>
+                          <p className="dept-dm-pillar-body">{panel.body}</p>
+                        </section>
+                      ))}
+                    </div>
+
+                    <footer className="dept-dm-footer">
+                      <span className="dept-dm-serial">Department {activeDept.index}</span>
+                      <div className="dept-dm-actions">
+                        <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
+                          Meet the Team
+                        </a>
+                        <button
+                          type="button"
+                          className="tv-pill tv-pill--peach"
+                          onClick={() => stepDepartment(1)}
+                        >
+                          Next Department →
+                        </button>
                       </div>
-                      <h3 className="dept-cf-pillar-title">{panel.title}</h3>
-                      <p className="dept-cf-pillar-body">{panel.body}</p>
-                    </section>
-                  ))}
-                </div>
-              </div>
-
-              <footer className="dept-pop-footer">
-                <div className="dept-pop-actions-row">
-                  <div className="dept-cf-foot-serial" aria-hidden="true">
-                    <BarcodeSvg className="dept-cf-foot-barcode" />
-                    <span>TV-2026-{activeDept.num}</span>
-                  </div>
-                  <div className="dept-page-actions">
-                    <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
-                      Meet the Team
-                    </a>
-                    <button
-                      type="button"
-                      className="tv-pill tv-pill--peach"
-                      onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
-                    >
-                      Next Department
-                    </button>
+                    </footer>
                   </div>
                 </div>
-              </footer>
-            </article>
+              </article>
+            </div>
           </div>
         </div>,
         document.body
