@@ -1609,13 +1609,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           0
         );
       }
+      // Keep right projector wall free of bottom-up slide so it materializes directly from the arm's beam!
       if (deptCollage) {
-        deptHandoffTl.fromTo(
-          deptCollage,
-          { y: 48, scale: 0.97, opacity: 0.2 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.56, ease: 'power3.out' },
-          0
-        );
+        gsap.set(deptCollage, { clearProps: 'transform,opacity' });
       }
     }
 

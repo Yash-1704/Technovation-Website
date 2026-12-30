@@ -608,44 +608,50 @@ html.is-low-end .rh-studio-grain {
 }
 
 /* ============================================================
-   ACTIVATED NAVBAR (COHESIVE SITE KEYCAP DESIGN)
+   ACTIVATED NAVBAR (DYNAMIC ISLAND FLOATING PILL)
    ============================================================ */
 body.has-reactor-hero .site-header {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
 }
 
 body.has-reactor-hero .tv-nav-capsule {
-  background: rgba(18, 16, 22, 0.86);
-  border: 1.5px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-radius: 999px;
+  background: rgba(8, 9, 12, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 4px 0 #09080c,
-    0 12px 26px rgba(0, 0, 0, 0.65);
+    0 18px 44px -8px rgba(0, 0, 0, 0.86),
+    0 2px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
 body.has-reactor-hero .tv-nav-link {
-  color: rgba(244, 241, 234, 0.88);
+  color: rgba(244, 241, 234, 0.78);
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 body.has-reactor-hero .tv-nav-link:hover,
 body.has-reactor-hero .tv-nav-link:focus-visible {
   color: #ffffff;
-  border-color: rgba(232, 96, 46, 0.65);
-  background: rgba(232, 96, 46, 0.16);
+  border: none;
+  background: rgba(255, 255, 255, 0.11);
 }
 
 body.has-reactor-hero .tv-btn-reactor {
-  background: var(--sh-accent, #e8602e);
-  border: 1.5px solid #ff9a45;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f06e32 0%, #c84a1b 100%);
+  border: 1px solid rgba(255, 196, 150, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 204, 0.45),
-    0 3px 0 #7c2408;
+    inset 0 1px 0 rgba(255, 238, 218, 0.36),
+    0 4px 12px rgba(232, 96, 46, 0.28);
 }
 
 body.has-reactor-hero .tv-btn-reactor:hover {
-  background: #f06e32;
+  background: linear-gradient(180deg, #ff7a3d 0%, #d45221 100%);
 }
 
 /* ============================================================

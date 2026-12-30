@@ -127,6 +127,7 @@ function AboutSection() {
   const sectionRef = useRef(null);
   const laptopStageRef = useRef(null);
   const laptopLidRef = useRef(null);
+  const lidDeptTitleRef = useRef(null);
   const laptopBaseRef = useRef(null);
   const opticTrayRef = useRef(null);
   const trayDiscRef = useRef(null);
@@ -320,6 +321,7 @@ function AboutSection() {
             section,
             laptopStage,
             laptopLid: laptopLidRef.current,
+            lidDeptTitle: lidDeptTitleRef.current,
             laptopBase: laptopBaseRef.current,
             opticTray: opticTrayRef.current,
             trayDisc: trayDiscRef.current,
@@ -525,6 +527,12 @@ function AboutSection() {
                     </div>
                   </article>
                 </div>
+              </div>
+              <div className="about-lid-dept-title" ref={lidDeptTitleRef} aria-hidden="true">
+                <span className="about-lid-dept-eyebrow">CORE DIVISIONS</span>
+                <span className="about-lid-dept-heading">
+                  Our Departments<span className="dept-heading-dot">.</span>
+                </span>
               </div>
               <div className="about-lid-chin" aria-hidden="true">TECHNOVATION</div>
             </div>
