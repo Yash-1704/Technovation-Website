@@ -425,14 +425,88 @@ export default function LegacySection() {
       <section className="leg-section" id="legacySection" ref={sectionRef} aria-label="Our Legacy Video Archive">
         <div className="leg-ambient-glow" aria-hidden="true" />
         <div className="leg-shell">
-          <header className="leg-head">
-            <div className="leg-head-vertical">
-              <p className="leg-eyebrow">CLUB ARCHIVE</p>
-              <h2 className="leg-heading">
-                Our Legacy
-              </h2>
-            </div>
+          {/* Top-Left Header */}
+          <header className="leg-head-left">
+            <p className="leg-eyebrow">CLUB ARCHIVE</p>
+            <h2 className="leg-heading">OUR LEGACY</h2>
           </header>
+
+          {/* Bottom-Left Corner-Anchored Rotary Metallic Index Dial */}
+          <aside className="leg-dial-corner" aria-label="Our Legacy rotary index dial">
+            {(() => {
+              const stepDeg = 18; // spacing between radial labels along the visible upper-right arc
+              const pointerAngle = -42; // ~42 deg up-right where the glowing square indicator sits
+              const dialRotation = pointerAngle - activeDotIndex * stepDeg;
+              const tickCount = 60;
+
+              return (
+                <div className="leg-rotary-dial">
+                  {/* Brushed metallic outer bezel */}
+                  <div className="leg-dial-bezel" aria-hidden="true" />
+
+                  {/* Rotating dial plate: radial ticks + radial event names */}
+                  <div
+                    className="leg-dial-rotor"
+                    style={{ transform: `rotate(${dialRotation}deg)` }}
+                  >
+                    <svg className="leg-dial-ticks" viewBox="0 0 460 460" aria-hidden="true">
+                      {Array.from({ length: tickCount }).map((_, i) => {
+                        const a = (i / tickCount) * 360;
+                        const rad = (a * Math.PI) / 180;
+                        const isMajor = i % 5 === 0;
+                        const r1 = isMajor ? 186 : 194;
+                        const r2 = 205;
+                        return (
+                          <line
+                            key={i}
+                            x1={(230 + Math.cos(rad) * r1).toFixed(1)}
+                            y1={(230 + Math.sin(rad) * r1).toFixed(1)}
+                            x2={(230 + Math.cos(rad) * r2).toFixed(1)}
+                            y2={(230 + Math.sin(rad) * r2).toFixed(1)}
+                            stroke={isMajor ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.16)'}
+                            strokeWidth={isMajor ? '1.5' : '1'}
+                          />
+                        );
+                      })}
+                    </svg>
+
+                    {chapters.map((ch, idx) => {
+                      const isActive = idx === activeDotIndex;
+                      const itemAngle = idx * stepDeg;
+                      return (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          className={`leg-dial-spoke${isActive ? ' is-active' : ''}`}
+                          style={{ transform: `rotate(${itemAngle}deg)` }}
+                          aria-current={isActive ? 'true' : undefined}
+                          onClick={() => jumpToPage(idx)}
+                        >
+                          <span className="leg-dial-label">{ch.title.toUpperCase()}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Fixed glowing square indicator notch at top-right arc */}
+                  <div className="leg-dial-pointer" aria-hidden="true">
+                    <span className="leg-dial-pointer-line" />
+                    <span className="leg-dial-pointer-gem" />
+                  </div>
+
+                  {/* Fixed Center Hub: INDEX + 01 / 09 */}
+                  <div className="leg-dial-hub" aria-live="polite">
+                    <span className="leg-dial-hub-eyebrow">INDEX</span>
+                    <div className="leg-dial-hub-count">
+                      <span className="leg-dial-hub-cur">{String(activeDotIndex + 1).padStart(2, '0')}</span>
+                      <span className="leg-dial-hub-sep">/</span>
+                      <span className="leg-dial-hub-tot">{String(chapterCount).padStart(2, '0')}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </aside>
 
           <div className="leg-deck-wrap">
             <button
@@ -522,61 +596,6 @@ export default function LegacySection() {
                 })}
               </div>
             </div>
-
-            <aside
-              className="leg-rail leg-slide-hud"
-              aria-label="Legacy slide progress and scroll control"
-            >
-              {(() => {
-                const currentNum = String(activeDotIndex + 1).padStart(2, '0');
-                const totalNum = String(chapterCount).padStart(2, '0');
-                const ratio = chapterCount > 1 ? (activeDotIndex + 1) / chapterCount : 1;
-                const radius = 34;
-                const circumference = 2 * Math.PI * radius;
-                const dashOffset = (circumference * (1 - ratio)).toFixed(2);
-                return (
-                  <div className="leg-counter-box" aria-live="polite">
-                    <div className="leg-counter-dial">
-                      <svg className="leg-counter-ring" viewBox="0 0 80 80" aria-hidden="true">
-                        <circle
-                          className="leg-counter-ring-bg"
-                          cx="40"
-                          cy="40"
-                          r={radius}
-                        />
-                        <circle
-                          className="leg-counter-ring-fg"
-                          cx="40"
-                          cy="40"
-                          r={radius}
-                          strokeDasharray={circumference.toFixed(2)}
-                          strokeDashoffset={dashOffset}
-                        />
-                      </svg>
-                      <span className="leg-counter-current">{currentNum}</span>
-                    </div>
-                    <span className="leg-counter-slash" aria-hidden="true" />
-                    <span className="leg-counter-total">
-                      <strong>{totalNum}</strong>
-                    </span>
-                  </div>
-                );
-              })()}
-
-              <span className="leg-hud-stem" aria-hidden="true" />
-
-              <button
-                type="button"
-                className="leg-scroll-down"
-                aria-label="Scroll down directly past Our Legacy to Meet the Crew"
-                onClick={scrollToNextSection}
-              >
-                <span className="leg-scroll-label">SCROLL DOWN</span>
-                <span className="leg-scroll-plane-wrap" aria-hidden="true">
-                  <PaperPlaneSvg className="leg-scroll-plane" accent="blue" />
-                </span>
-              </button>
-            </aside>
           </div>
         </div>
       </section>
