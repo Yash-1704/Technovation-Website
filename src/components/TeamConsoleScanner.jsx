@@ -186,19 +186,21 @@ export default function TeamConsoleScanner({
         height: 340,
       };
 
-      const startScaleX = startRect.width / Math.max(1, g.w);
-      const startScaleY = startRect.height / Math.max(1, g.h);
+      const uniformScale = Math.min(
+        startRect.width / Math.max(1, g.w),
+        startRect.height / Math.max(1, g.h)
+      );
       const startLeft = startRect.left + (startRect.width - g.w) / 2;
       const startTop = startRect.top + (startRect.height - g.h) / 2;
 
-      // Position elements cleanly at exact Frame 0 coordinates
+      // Position elements cleanly at exact Frame 0 coordinates (uniform scale — zero stretching!)
       gsap.set(flying, {
         width: g.w,
         height: g.h,
         x: startLeft,
         y: startTop,
-        scaleX: startScaleX,
-        scaleY: startScaleY,
+        scaleX: uniformScale,
+        scaleY: uniformScale,
         rotateY: 0,
         rotateZ: 0,
         opacity: 1,
@@ -236,8 +238,8 @@ export default function TeamConsoleScanner({
           flying,
           {
             y: startTop - (g.isMobile ? 18 : 26),
-            scaleX: startScaleX * 1.08,
-            scaleY: startScaleY * 1.08,
+            scaleX: uniformScale * 1.04,
+            scaleY: uniformScale * 1.04,
             rotateY: g.isMobile ? 0 : 10,
             rotateZ: g.isMobile ? 0 : -2,
             duration: 0.32,

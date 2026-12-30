@@ -88,8 +88,8 @@
 }
 
 .tc-console {
-  --tc-w: clamp(560px, 60vw, 760px);
-  --tc-h: calc(var(--tc-w) * 0.695);
+  --tc-w: clamp(480px, 46vw, 560px);
+  --tc-h: calc(var(--tc-w) * 0.82);
   position: relative;
   width: var(--tc-w);
   height: var(--tc-h);
@@ -178,7 +178,7 @@
   height: 100%;
   z-index: 2;
   display: grid;
-  grid-template-columns: 35.5% 64.5%;
+  grid-template-columns: 41% 59%;
   border-radius: 22px;
   background:
     linear-gradient(148deg, #323845 0%, #1c2028 28%, #111319 68%, #0a0b0f 100%);
@@ -724,12 +724,12 @@
   justify-content: center;
 }
 
-/* Seated / sliding physical card inside the console slot (pixel-identical to flying card!) */
+/* Seated / sliding physical card inside the console slot (matches carousel card 1:1) */
 .tc-bay-card {
   position: relative;
-  width: 68%;
+  width: 252px;
+  max-width: calc(100% - 8px);
   height: 90%;
-  max-width: 286px;
   opacity: 0;
   transform-origin: center center;
   will-change: transform, opacity;

@@ -138,39 +138,22 @@ export const FOOTER_COLUMNS = [
   },
   {
     id: 'ft-builds',
-    title: 'Projects & Series',
+    title: 'Projects & Platforms',
     links: [
       { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
       { label: 'Secret Santa', href: 'https://technovation-secretsanta.vercel.app/#home', external: true },
       { label: 'Legacy Archive Reels', href: '#legacySection' },
     ],
   },
-  {
-    id: 'ft-connect',
-    title: 'Connect',
-    links: [
-      {
-        label: 'Instagram',
-        href: 'https://www.instagram.com/abes_technovation?knvt=cDdqNm9yNzhyMHF0',
-        external: true,
-      },
-      {
-        label: 'LinkedIn',
-        href: 'https://www.linkedin.com/company/the-networking-club-abesec/',
-        external: true,
-      },
-      { label: 'Send an Email', href: 'mailto:technovation@abes.ac.in' },
-    ],
-  },
 ];
 
 export const FOOTER_CONTACT = {
-  campusBaseLabel: 'Base',
+  campusBaseLabel: 'Location',
   campusBase: '19th KM Stone, NH-09, Ghaziabad (UP), 201009',
-  socialsLabel: 'Channels',
   collabLabel: 'Email',
   collabDisplay: 'technovation@abes.ac.in',
   collabHref: 'mailto:technovation@abes.ac.in',
+  actionLabel: 'Send an email',
 };
 
 export const FOOTER_COPYRIGHT = {
