@@ -78,17 +78,24 @@ export default function DepartmentsSection() {
     const onPrev = () => selectDivision(selectedIdx - 1, true);
     const onHome = () => selectDivision(0, true);
     const onEnd = () => selectDivision(DEPARTMENTS.length - 1, true);
+    const onSelect = (e) => {
+      if (e.detail && typeof e.detail.idx === 'number') {
+        selectDivision(e.detail.idx, true);
+      }
+    };
     const onInspect = () => openDepartment(selectedIdx, discTriggerRef.current);
     window.addEventListener('technovation:dept-next', onNext);
     window.addEventListener('technovation:dept-prev', onPrev);
     window.addEventListener('technovation:dept-home', onHome);
     window.addEventListener('technovation:dept-end', onEnd);
+    window.addEventListener('technovation:dept-select', onSelect);
     window.addEventListener('technovation:dept-inspect', onInspect);
     return () => {
       window.removeEventListener('technovation:dept-next', onNext);
       window.removeEventListener('technovation:dept-prev', onPrev);
       window.removeEventListener('technovation:dept-home', onHome);
       window.removeEventListener('technovation:dept-end', onEnd);
+      window.removeEventListener('technovation:dept-select', onSelect);
       window.removeEventListener('technovation:dept-inspect', onInspect);
     };
   }, [selectedIdx, selectDivision, openDepartment]);
@@ -286,7 +293,7 @@ export default function DepartmentsSection() {
         const armW = arm.offsetWidth || Math.min(382, Math.max(300, vw * 0.265));
         const armH = arm.offsetHeight || armW * 0.5035;
         const lensX = ceilingW - armW * (1 - 0.0648);
-        const lensY = armH * 0.839;
+        const lensY = arm.offsetTop + armH * 0.839;
 
         const board = sectionRef.current?.querySelector('.dept-wall-board');
         const bRect = board ? board.getBoundingClientRect() : null;
