@@ -785,6 +785,8 @@ body.has-reactor-hero .site-header.is-visible.is-hidden {
   body.has-reactor-hero .tv-nav-link.is-active::after {
     transform: scaleX(1);
   }
+}
+
 body.has-reactor-hero .tv-nav-capsule {
   border-radius: 999px;
   background: rgba(8, 9, 12, 0.88);
