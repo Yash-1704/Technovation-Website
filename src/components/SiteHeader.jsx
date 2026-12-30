@@ -128,12 +128,12 @@ export default function SiteHeader() {
                 <img
                   src="/assets/technovation-crest.png"
                   alt=""
-                  width="22"
-                  height="22"
+                  width="28"
+                  height="28"
                   className="tv-island-logo"
                   decoding="async"
                 />
-                <span className="tv-island-dot" aria-hidden="true" />
+                <span className="tv-island-name">Technovation</span>
               </a>
 
               <span className="tv-island-sep" aria-hidden="true" />

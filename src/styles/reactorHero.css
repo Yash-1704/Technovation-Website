@@ -828,6 +828,288 @@ body.has-reactor-hero .tv-btn-reactor:hover {
   background: linear-gradient(180deg, #ff7a3d 0%, #d45221 100%);
 }
 
+@media (min-width: 769px) {
+  body.has-reactor-hero .site-header {
+    padding-top: 12px;
+  }
+
+  body.has-reactor-hero .tv-nav-capsule-wrap {
+    width: min(780px, calc(100vw - 64px));
+    padding: 5px;
+    border-radius: 999px;
+    transform-origin: 50% 0%;
+    animation: tv-dynamic-island-arrive 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition:
+      width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.has-reactor-hero .tv-nav-capsule {
+    width: 100%;
+    height: 50px;
+    padding: 5px 6px;
+    gap: 3px;
+    border-radius: 999px;
+    background:
+      linear-gradient(110deg, rgba(255, 255, 255, 0.065), transparent 22%, transparent 78%, rgba(239, 100, 47, 0.035)),
+      rgba(8, 8, 13, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      0 18px 38px rgba(0, 0, 0, 0.58),
+      0 5px 12px rgba(0, 0, 0, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    transition:
+      height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+      border-radius 0.28s ease,
+      background 0.28s ease,
+      box-shadow 0.28s ease;
+  }
+
+  body.has-reactor-hero .tv-nav-capsule::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(105deg, transparent 25%, rgba(255, 255, 255, 0.055) 50%, transparent 75%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  body.has-reactor-hero .tv-nav-capsule-wrap:hover .tv-nav-capsule::before {
+    animation: tv-island-shimmer 0.72s ease-out;
+  }
+
+  body.has-reactor-hero .site-header.is-below-hero .tv-nav-capsule-wrap {
+    width: min(720px, calc(100vw - 64px));
+  }
+
+  body.has-reactor-hero .site-header.is-below-hero .tv-nav-capsule {
+    height: 46px;
+  }
+
+  body.has-reactor-hero .tv-island-brand {
+    width: auto;
+    height: 40px;
+    padding: 0 8px 0 5px;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    animation: tv-island-content-in 0.48s 0.30s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  body.has-reactor-hero .tv-island-brand:hover {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.055);
+    transform: translateY(-1px);
+  }
+
+  body.has-reactor-hero .tv-island-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle at 35% 30%, #2d3440 0, #171921 54%, #0b0c10 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 5px 12px rgba(0, 0, 0, 0.48);
+  }
+
+  body.has-reactor-hero .tv-island-name {
+    display: block;
+    max-width: 104px;
+    color: #f8f5ef;
+    font-family: 'Space Grotesk', var(--font-sans);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+  }
+
+  body.has-reactor-hero .tv-island-dot,
+  body.has-reactor-hero .tv-island-sep {
+    display: none;
+  }
+
+  body.has-reactor-hero .tv-island-links {
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 2px;
+    height: 40px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.018);
+  }
+
+  body.has-reactor-hero .tv-nav-link {
+    opacity: 0;
+    animation: tv-island-content-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  body.has-reactor-hero .tv-nav-link:nth-child(1) { animation-delay: 0.34s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(2) { animation-delay: 0.38s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(3) { animation-delay: 0.42s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(4) { animation-delay: 0.46s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(5) { animation-delay: 0.50s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(6) { animation-delay: 0.54s; }
+  body.has-reactor-hero .tv-nav-link:nth-child(7) { animation-delay: 0.58s; }
+
+  body.has-reactor-hero .tv-nav-link {
+    height: 34px;
+    min-width: 62px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 650;
+    transition:
+      transform 0.16s ease,
+      background 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+
+  body.has-reactor-hero .tv-nav-link:hover {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  body.has-reactor-hero .tv-nav-link::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 2px;
+    height: 1.5px;
+    border-radius: 999px;
+    background: #ef642f;
+    box-shadow: 0 0 10px rgba(239, 100, 47, 0.5);
+    transform: scaleX(0);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body.has-reactor-hero .tv-nav-link.is-active {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.115), rgba(255, 255, 255, 0.065));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.13),
+      0 3px 8px rgba(0, 0, 0, 0.24);
+  }
+
+  body.has-reactor-hero .tv-nav-link.is-active::after {
+    transform: scaleX(1);
+  }
+
+  body.has-reactor-hero .tv-island-cta {
+    height: 40px;
+    min-width: 98px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    transition:
+      transform 0.16s ease,
+      filter 0.16s ease,
+      box-shadow 0.16s ease;
+    animation: tv-island-cta-in 0.48s 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  body.has-reactor-hero .tv-island-cta:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1050px) {
+  body.has-reactor-hero .tv-nav-capsule-wrap {
+    width: calc(100vw - 32px);
+  }
+
+  body.has-reactor-hero .tv-island-name {
+    display: none;
+  }
+
+  body.has-reactor-hero .tv-island-brand {
+    padding-right: 7px;
+  }
+
+  body.has-reactor-hero .tv-nav-link {
+    min-width: 66px;
+    padding-inline: 8px;
+    font-size: 12.5px;
+  }
+
+  body.has-reactor-hero .tv-island-cta {
+    min-width: 112px;
+  }
+}
+
+@keyframes tv-dynamic-island-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scaleX(0.12) scaleY(0.72);
+    filter: blur(7px);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(-1px) scaleX(1.025) scaleY(1.04);
+    filter: blur(0);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(0) scaleX(0.985) scaleY(0.98);
+    filter: blur(0);
+  }
+  84% {
+    transform: translateY(0) scaleX(1.008) scaleY(1.008);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes tv-island-shimmer {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes tv-island-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.88);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes tv-island-cta-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-2px) scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 /* ============================================================
    MOBILE & REDUCED MOTION
    ============================================================ */
@@ -878,7 +1160,27 @@ body.has-reactor-hero .tv-btn-reactor:hover {
 @media (prefers-reduced-motion: reduce) {
   .rh-mote,
   .rh-scroll-prompt-dot,
-  .rh-loader-arc {
+  .rh-loader-arc,
+  body.has-reactor-hero .tv-nav-capsule-wrap,
+  body.has-reactor-hero .tv-island-brand,
+  body.has-reactor-hero .tv-nav-link,
+  body.has-reactor-hero .tv-island-cta,
+  body.has-reactor-hero .tv-nav-capsule-wrap:hover .tv-nav-capsule::before {
     animation: none;
+  }
+
+  body.has-reactor-hero .tv-island-brand,
+  body.has-reactor-hero .tv-nav-link,
+  body.has-reactor-hero .tv-island-cta {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  body.has-reactor-hero .tv-island-brand,
+  body.has-reactor-hero .tv-nav-link,
+  body.has-reactor-hero .tv-island-cta,
+  body.has-reactor-hero .tv-nav-link::after {
+    transition-duration: 0.01ms;
   }
 }
