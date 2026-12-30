@@ -121,34 +121,50 @@ export default function SiteHeader() {
             <span className="tv-mobile-brand-name">Technovation</span>
           </a>
 
-          {/* Centered Architectural Dark Glass Navigation */}
+          {/* Centered Apple-style Dynamic Island Floating Pill (Brand + Links + CTA in ONE capsule!) */}
           <div className="tv-nav-capsule-wrap">
             <nav className="tv-nav-capsule" aria-label="Sections">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className={`tv-nav-link${activeHref === item.href ? ' is-active' : ''}`}
-                  onClick={() => setActiveHref(item.href)}
-                >
-                  <RollText>{item.label}</RollText>
-                </a>
-              ))}
-            </nav>
-          </div>
+              <a href="#mainSite" className="tv-island-brand" aria-label="Technovation home">
+                <img
+                  src="/assets/technovation-crest.png"
+                  alt=""
+                  width="22"
+                  height="22"
+                  className="tv-island-logo"
+                  decoding="async"
+                />
+                <span className="tv-island-dot" aria-hidden="true" />
+              </a>
 
-          <div className="tv-nav-right">
-            <div className="tv-cta-rim">
-              <a href="#departmentsSection" className="tv-btn-reactor">
+              <span className="tv-island-sep" aria-hidden="true" />
+
+              <div className="tv-island-links">
+                {NAV_ITEMS.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className={`tv-nav-link${activeHref === item.href ? ' is-active' : ''}`}
+                    onClick={() => setActiveHref(item.href)}
+                  >
+                    <RollText>{item.label}</RollText>
+                  </a>
+                ))}
+              </div>
+
+              <span className="tv-island-sep" aria-hidden="true" />
+
+              <a href="#departmentsSection" className="tv-btn-reactor tv-island-cta">
                 <RollText>
                   Join Us
-                  <svg className="tv-btn-arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg className="tv-btn-arrow" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" />
                   </svg>
                 </RollText>
               </a>
-            </div>
+            </nav>
+          </div>
 
+          <div className="tv-nav-right">
             <button
               type="button"
               className={`tv-hamburger${mobileOpen ? ' is-open' : ''}`}

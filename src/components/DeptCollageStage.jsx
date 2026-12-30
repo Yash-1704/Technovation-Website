@@ -1,5 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
-import gsap from 'gsap';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Watermark-free liquid-chrome sculpted star inspired by 3D silver blob ornaments.
@@ -146,189 +145,560 @@ export function DeptStickerEmblem({ deptId }) {
   }
 }
 
-function DeptCollageStage({ dept, onOpenSpread }) {
+const WALL_MOSAICS = {
+  technical: [
+    { src: '/assets/proj-dsavation.jpg', label: 'DSA Engine' },
+    { src: '/assets/legacy/keystroke-sprint.jpg', label: 'Keystroke Sprint' },
+    { src: '/assets/legacy/after-hours.jpg', label: 'After Hours' },
+  ],
+  content: [
+    { src: '/assets/legacy/club-chronicles.jpg', label: 'Chronicles' },
+    { src: '/assets/footer/linkedin-101-poster.webp', label: 'LinkedIn 101' },
+    { src: '/assets/footer/stage-session.jpg', label: 'Stage Talks' },
+  ],
+  'pr-outreach': [
+    { src: '/assets/footer/linkedin-stage.jpg', label: 'Keynote Stage' },
+    { src: '/assets/footer/auditorium-qa.jpg', label: 'Campus Q&A' },
+    { src: '/assets/footer/campus-steps.jpg', label: 'Community' },
+  ],
+  graphics: [
+    { src: '/assets/proj-secret-santa.jpg', label: 'Identity' },
+    { src: '/assets/legacy/vertigo-2019.jpg', label: 'Vertigo' },
+    { src: '/assets/legacy/web3-oss-meetup.jpg', label: 'OSS Visuals' },
+  ],
+  production: [
+    { src: '/assets/legacy/lights-crew.jpg', label: 'Lighting Rig' },
+    { src: '/assets/legacy/team-hustle.jpg', label: 'Backstage' },
+    { src: '/assets/footer/stage-session.jpg', label: 'Live Feed' },
+  ],
+  events: [
+    { src: '/assets/legacy/cyberquest.jpg', label: 'CyberQuest' },
+    { src: '/assets/footer/coderlands-team.jpg', label: 'Coderlands' },
+    { src: '/assets/footer/team-techno-tee.jpg', label: 'Crew Ops' },
+  ],
+};
+
+const HERO_OBJECT_POS = {
+  technical: 'center 42%',
+  content: 'center 24%',
+  'pr-outreach': 'center 6%',
+  graphics: 'center 10%',
+  production: 'center 32%',
+  events: 'center 28%',
+};
+
+function wrapDelta(raw, total) {
+  let d = raw % total;
+  if (d > total / 2) d -= total;
+  if (d < -total / 2) d += total;
+  return d;
+}
+
+function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDept, onOpenSpread }) {
+  const viewportRef = useRef(null);
   const boardRef = useRef(null);
-  const bgLayerRef = useRef(null);
-  const ticketRef = useRef(null);
-  const polaroidRef = useRef(null);
-  const propRef = useRef(null);
-  const stampRef = useRef(null);
+  const rotorRef = useRef(null);
+  const panelRefs = useRef([]);
+  const rafRef = useRef(0);
+  const wakeTimerRef = useRef(0);
+  const justRotatedTimerRef = useRef(0);
+  const justRotatedRef = useRef(false);
+  const lastNowRef = useRef(0);
+  const prevIdxRef = useRef(selectedIdx);
 
-  // Layered spring entrance whenever the active department changes
+  const [wakingId, setWakingId] = useState(null);
+  const [isDraggingUI, setIsDraggingUI] = useState(false);
+
+  const list = departments.length > 0 ? departments : [dept];
+  const total = list.length;
+  const totalLabel = String(total).padStart(2, '0');
+  const safeIdx = ((selectedIdx % total) + total) % total;
+  const safeIdxRef = useRef(safeIdx);
+  safeIdxRef.current = safeIdx;
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const geomRef = useRef({
+    panelW: 380,
+    radius: 720,
+    stepDeg: 31,
+  });
+
+  const simRef = useRef({
+    currentPos: safeIdx,
+    targetPos: safeIdx,
+    vel: 0,
+    tiltX: 0,
+    tiltY: 0,
+    targetTiltX: 0,
+    targetTiltY: 0,
+    glareX: 34,
+    glareY: 26,
+    targetGlareX: 34,
+    targetGlareY: 26,
+    dragging: false,
+    moved: false,
+    downPanelIdx: -1,
+    startX: 0,
+    dragStartPos: safeIdx,
+    lastMoveX: 0,
+    lastMoveT: 0,
+    dragVel: 0,
+  });
+
+  // Pure DOM 3D cylindrical layout & glare painter (zero per-frame React re-renders!)
+  const paintWall = useCallback(() => {
+    const viewport = viewportRef.current;
+    const rotor = rotorRef.current;
+    if (!viewport || !rotor) return;
+
+    const { radius, stepDeg } = geomRef.current;
+    const s = simRef.current;
+
+    rotor.style.transform = `translateZ(${radius}px) rotateX(${s.tiltX.toFixed(2)}deg) rotateY(${s.tiltY.toFixed(2)}deg)`;
+    viewport.style.setProperty('--glare-x', `${s.glareX.toFixed(1)}%`);
+    viewport.style.setProperty('--glare-y', `${s.glareY.toFixed(1)}%`);
+
+    for (let i = 0; i < total; i += 1) {
+      const el = panelRefs.current[i];
+      if (!el) continue;
+
+      const delta = wrapDelta(i - s.currentPos, total);
+      const absD = Math.abs(delta);
+      const angle = -delta * stepDeg;
+
+      el.style.transform = `translateY(-50%) rotateY(${angle.toFixed(2)}deg) translateZ(${-radius}px)`;
+
+      // Realistic depth dimming across the concave arc + clean fade before back-wrap
+      let opacity = 1;
+      let brightness = 1;
+      if (absD <= 1) {
+        opacity = 1 - absD * 0.08;
+        brightness = 1 - absD * 0.19;
+      } else if (absD <= 1.95) {
+        const t = (absD - 1) / 0.95;
+        opacity = 0.92 * (1 - t * 0.72);
+        brightness = 0.81 * (1 - t * 0.42);
+      } else {
+        opacity = 0;
+        brightness = 0.4;
+      }
+
+      el.style.opacity = opacity.toFixed(3);
+      el.style.visibility = opacity < 0.03 ? 'hidden' : 'visible';
+      el.style.zIndex = String(Math.round(50 - absD * 12));
+
+      if (!el.classList.contains('is-waking')) {
+        el.style.filter = absD < 0.05 ? 'none' : `brightness(${brightness.toFixed(2)}) saturate(${(1 - absD * 0.16).toFixed(2)})`;
+      } else {
+        el.style.filter = '';
+      }
+    }
+  }, [total]);
+
+  const startLoop = useCallback(() => {
+    if (rafRef.current) return;
+    lastNowRef.current = performance.now();
+
+    const tick = (now) => {
+      rafRef.current = 0;
+      const dt = Math.min(0.05, Math.max(0.008, (now - lastNowRef.current) / 1000));
+      lastNowRef.current = now;
+      const s = simRef.current;
+
+      let moving = false;
+
+      if (!s.dragging) {
+        if (!Number.isFinite(s.currentPos)) s.currentPos = safeIdxRef.current;
+        if (!Number.isFinite(s.targetPos)) s.targetPos = safeIdxRef.current;
+        if (!Number.isFinite(s.vel)) s.vel = 0;
+
+        if (reducedMotion) {
+          s.currentPos = s.targetPos;
+          s.vel = 0;
+        } else {
+          // Critically tuned exhibition turntable spring (smooth weight, crisp settle!)
+          const diff = s.targetPos - s.currentPos;
+          const acc = diff * 130 - s.vel * 19;
+          s.vel += acc * dt;
+          s.currentPos += s.vel * dt;
+
+          if (Math.abs(diff) < 0.0012 && Math.abs(s.vel) < 0.0012) {
+            s.currentPos = s.targetPos;
+            s.vel = 0;
+          } else {
+            moving = true;
+          }
+        }
+      } else {
+        moving = true;
+      }
+
+      // Smooth pointer-parallax camera head-turn & glass glare glide
+      const lerp = reducedMotion ? 1 : Math.min(1, dt * 8.5);
+      const tdx = s.targetTiltX - s.tiltX;
+      const tdy = s.targetTiltY - s.tiltY;
+      const gdx = s.targetGlareX - s.glareX;
+      const gdy = s.targetGlareY - s.glareY;
+
+      s.tiltX += tdx * lerp;
+      s.tiltY += tdy * lerp;
+      s.glareX += gdx * lerp;
+      s.glareY += gdy * lerp;
+
+      if (Math.abs(tdx) > 0.01 || Math.abs(tdy) > 0.01 || Math.abs(gdx) > 0.08 || Math.abs(gdy) > 0.08) {
+        moving = true;
+      }
+
+      paintWall();
+
+      if (moving) {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }, [paintWall, reducedMotion]);
+
+  // Dynamically measure viewport to maintain exact concave bezel seams on desktop & mobile
   useEffect(() => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return undefined;
+    const viewport = viewportRef.current;
+    if (!viewport) return undefined;
 
-    const ctx = gsap.context(() => {
-      if (ticketRef.current) {
-        gsap.fromTo(
-          ticketRef.current,
-          { x: -24, y: 14, opacity: 0, rotate: -6 },
-          { x: 0, y: 0, opacity: 1, rotate: -2.2, duration: 0.44, ease: 'power3.out' }
-        );
-      }
-      if (polaroidRef.current) {
-        gsap.fromTo(
-          polaroidRef.current,
-          { y: 28, scale: 0.94, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.48, ease: 'power3.out', delay: 0.04 }
-        );
-      }
-      if (propRef.current) {
-        gsap.fromTo(
-          propRef.current,
-          { y: 24, scale: 0.82, opacity: 0, rotate: -10 },
-          { y: 0, scale: 1, opacity: 1, rotate: 0, duration: 0.56, ease: 'back.out(1.45)', delay: 0.1 }
-        );
-      }
-      if (stampRef.current) {
-        gsap.fromTo(
-          stampRef.current,
-          { y: -14, scale: 0.86, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.46, ease: 'back.out(1.35)', delay: 0.14 }
-        );
-      }
-    }, boardRef);
+    const measure = () => {
+      const vw = Math.max(280, viewport.clientWidth || 640);
+      const isCompact = vw < 480;
+      const panelW = Math.round(vw * (isCompact ? 0.80 : 0.68));
+      const radius = Math.round(vw * (isCompact ? 1.42 : 1.16));
+      const seam = isCompact ? 8 : 6;
+      const sinArg = Math.min(0.95, (panelW + seam) / (2 * radius));
+      const stepDeg = 2 * Math.asin(sinArg) * (180 / Math.PI);
 
-    return () => ctx.revert();
-  }, [dept.id]);
+      geomRef.current = { panelW, radius, stepDeg };
+      viewport.style.setProperty('--panel-w', `${panelW}px`);
+      viewport.style.perspective = `${Math.round(radius * 1.42)}px`;
+      paintWall();
+    };
+
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(viewport);
+
+    return () => {
+      ro?.disconnect();
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+      if (wakeTimerRef.current) {
+        clearTimeout(wakeTimerRef.current);
+        wakeTimerRef.current = 0;
+      }
+      if (justRotatedTimerRef.current) {
+        clearTimeout(justRotatedTimerRef.current);
+        justRotatedTimerRef.current = 0;
+      }
+    };
+  }, [paintWall]);
+
+  // Sync curved wall rotation smoothly via shortest cylindrical path when selectedIdx changes
+  useEffect(() => {
+    const s = simRef.current;
+    if (!s.dragging) {
+      const delta = wrapDelta(safeIdx - s.currentPos, total);
+      s.targetPos = s.currentPos + delta;
+      startLoop();
+    }
+
+    if (prevIdxRef.current !== safeIdx) {
+      prevIdxRef.current = safeIdx;
+      if (!reducedMotion) {
+        setWakingId(list[safeIdx]?.id || null);
+        if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
+        wakeTimerRef.current = window.setTimeout(() => {
+          setWakingId(null);
+        }, 480);
+      }
+    }
+  }, [safeIdx, total, list, reducedMotion, startLoop]);
+
+  // Drag / swipe handler on curved OLED viewport (deferred pointer capture so clicks hit buttons cleanly!)
+  const handlePointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target && e.target.closest('.dept-wall-dock')) return;
+
+    const panelEl = e.target && e.target.closest('.dept-wall-panel');
+    const s = simRef.current;
+    justRotatedRef.current = false;
+    if (justRotatedTimerRef.current) {
+      clearTimeout(justRotatedTimerRef.current);
+      justRotatedTimerRef.current = 0;
+    }
+    s.dragging = true;
+    s.moved = false;
+    s.downPanelIdx = panelEl ? Number(panelEl.getAttribute('data-idx')) : -1;
+    s.startX = e.clientX;
+    s.lastMoveX = e.clientX;
+    s.lastMoveT = performance.now();
+    s.dragVel = 0;
+    s.dragStartPos = s.currentPos;
+  };
+
+  const handlePointerMove = (e) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const s = simRef.current;
+    const r = viewport.getBoundingClientRect();
+
+    // Update subtle glass glare & camera yaw/pitch parallax on hover or drag
+    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+    s.targetGlareX = 16 + nx * 68;
+    s.targetGlareY = 12 + ny * 60;
+    if (!reducedMotion) {
+      s.targetTiltY = (nx - 0.5) * -5.2;
+      s.targetTiltX = (ny - 0.5) * 3.0;
+    }
+
+    if (s.dragging) {
+      const dx = e.clientX - s.startX;
+      if (Math.abs(dx) >= 8 && !s.moved) {
+        s.moved = true;
+        setIsDraggingUI(true);
+        if (e.currentTarget.setPointerCapture) {
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore synthetic pointer capture failure
+          }
+        }
+      }
+      if (s.moved) {
+        const now = performance.now();
+        const dtMs = Math.max(8, now - s.lastMoveT);
+        s.dragVel = (e.clientX - s.lastMoveX) / dtMs;
+        s.lastMoveX = e.clientX;
+        s.lastMoveT = now;
+
+        const pxPerBay = Math.max(180, geomRef.current.panelW * 0.92);
+        s.currentPos = s.dragStartPos - dx / pxPerBay;
+        s.targetPos = s.currentPos;
+      }
+    }
+
+    startLoop();
+  };
+
+  const finishDrag = (e) => {
+    const s = simRef.current;
+    if (!s.dragging) return;
+    const wasMoved = s.moved;
+    const clickedIdx = s.downPanelIdx;
+    s.dragging = false;
+    s.moved = false;
+    s.downPanelIdx = -1;
+    setIsDraggingUI(false);
+
+    if (wasMoved && e?.currentTarget?.releasePointerCapture) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (wasMoved) {
+      const flick = Math.abs(s.dragVel) > 0.35 ? (s.dragVel > 0 ? -0.55 : 0.55) : 0;
+      const snappedFloat = Math.round(s.currentPos + flick);
+      s.targetPos = snappedFloat;
+      const nextIdx = ((snappedFloat % total) + total) % total;
+      startLoop();
+      if (nextIdx !== safeIdx && onSelectDept) {
+        onSelectDept(nextIdx);
+      }
+    } else if (Number.isInteger(clickedIdx) && clickedIdx >= 0 && clickedIdx !== safeIdx) {
+      // Suppress the synthetic click event fired after React promotes the clicked wing to isActive
+      justRotatedRef.current = true;
+      if (justRotatedTimerRef.current) clearTimeout(justRotatedTimerRef.current);
+      justRotatedTimerRef.current = window.setTimeout(() => {
+        justRotatedRef.current = false;
+      }, 120);
+      onSelectDept?.(clickedIdx);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    const s = simRef.current;
+    if (!s.dragging) {
+      s.targetTiltX = 0;
+      s.targetTiltY = 0;
+      s.targetGlareX = 34;
+      s.targetGlareY = 26;
+      startLoop();
+    }
+  };
+
+  const handlePanelClick = (panelIdx) => {
+    if (simRef.current.moved || justRotatedRef.current) return;
+    if (panelIdx !== safeIdx) {
+      onSelectDept?.(panelIdx);
+    }
+  };
+
+  const handleTileClick = (e, isActive) => {
+    if (justRotatedRef.current) {
+      justRotatedRef.current = false;
+      if (justRotatedTimerRef.current) {
+        clearTimeout(justRotatedTimerRef.current);
+        justRotatedTimerRef.current = 0;
+      }
+      e.stopPropagation();
+      return;
+    }
+    if (!isActive) return;
+    e.stopPropagation();
+    onOpenSpread?.();
+  };
 
   return (
-    <div className="dept-collage-board" ref={boardRef}>
-      {/* Layered Secondary Translucent Ticket / Editorial Dispatch Card */}
-      <aside className="dept-ticket-card" ref={ticketRef} aria-label={`${dept.name} division summary`}>
-        <span className="dept-tape dept-tape--sm" aria-hidden="true" />
-        <div className="dept-ticket-top">
-          <span className="dept-ticket-code">{dept.code}</span>
-          <span className="dept-ticket-num">{dept.num}</span>
-        </div>
-        <p className="dept-ticket-quote">{dept.tagline}</p>
-        <div className="dept-ticket-tags">
-          {dept.focusLine.split('·').map((tag) => (
-            <span key={tag.trim()} className="dept-ticket-pill">
-              {tag.trim()}
-            </span>
-          ))}
-        </div>
-        <div className="dept-ticket-foot">
-          <BarcodeSvg />
-          <span className="dept-ticket-stamp">{dept.polaroidCaption}</span>
-        </div>
-      </aside>
-
-      {/* Primary Interactive Tilted Off-White Polaroid Frame */}
+    <div
+      ref={boardRef}
+      className={`dept-collage-board dept-wall-board${wakingId ? ' is-proj-flash' : ''}`}
+    >
+      {/* Frameless Concave 3D Rotating OLED Wall spanning the centered right area */}
       <div
-        className="dept-polaroid-wrap"
-        ref={polaroidRef}
-        style={{ '--polaroid-tilt': dept.polaroidTilt }}
+        className={`dept-wall-viewport${isDraggingUI ? ' is-dragging' : ''}`}
+        ref={viewportRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onPointerLeave={handlePointerLeave}
+        role="region"
+        aria-label="Interactive 3D curved department video wall"
       >
-        <button
-          type="button"
-          className="dept-polaroid-btn"
-          aria-label={`Open full ${dept.name} dossier`}
-          onClick={onOpenSpread}
-        >
-          <span className="dept-tape dept-tape--top" aria-hidden="true" />
-          <PaperclipSvg />
-          <div className="dept-polaroid-photo">
-            <img
-              src={dept.image}
-              alt={dept.imageAlt}
-              width="540"
-              height="960"
-              loading="eager"
-              decoding="async"
-              className="dept-polaroid-img"
-            />
-            <span className="dept-polaroid-sheen" aria-hidden="true" />
+        <div className="dept-wall-stage">
+          <div className="dept-wall-rotor" ref={rotorRef}>
+            {list.map((item, idx) => {
+              const isActive = idx === safeIdx;
+              const isWaking = wakingId === item.id;
+              const mosaic = WALL_MOSAICS[item.id] || WALL_MOSAICS.technical;
+
+              return (
+                <article
+                  key={item.id}
+                  data-idx={idx}
+                  ref={(el) => {
+                    panelRefs.current[idx] = el;
+                  }}
+                  className={`dept-wall-panel${isActive ? ' is-active' : ''}${isWaking ? ' is-waking' : ''}`}
+                  onClick={() => handlePanelClick(idx)}
+                  aria-current={isActive ? 'true' : undefined}
+                  aria-label={isActive ? `${item.name} active display bay` : `Rotate to ${item.name}`}
+                >
+                  {/* Clean Architectural Header Zone */}
+                  <header className="dept-wall-phead">
+                    <div className="dept-wall-phead-left">
+                      <span className="dept-wall-ch">
+                        <span className="dept-wall-live-dot" aria-hidden="true" />
+                        CH {item.num} / {totalLabel} &middot; {item.code}
+                      </span>
+                      <h3 className="dept-wall-title">{item.name}</h3>
+                      <p className="dept-wall-sub">{item.focusLine}</p>
+                    </div>
+                    <span className="dept-wall-eq" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </header>
+                  <span className="dept-wall-rule" aria-hidden="true" />
+
+                  {/* Asymmetrical Holographic Video-Wall Mosaic */}
+                  <div className="dept-wall-mosaic">
+                    <button
+                      type="button"
+                      className="dept-wall-tile dept-wall-tile--hero"
+                      onClick={(e) => handleTileClick(e, isActive)}
+                      tabIndex={isActive ? 0 : -1}
+                      aria-label={isActive ? `Inspect ${item.name} showcase` : `Select ${item.name}`}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.imageAlt || item.name}
+                        style={{ objectPosition: HERO_OBJECT_POS[item.id] || 'center 16%' }}
+                        loading={isActive ? 'eager' : 'lazy'}
+                        decoding="async"
+                        draggable="false"
+                      />
+                      <span className="dept-wall-tile-scrim" aria-hidden="true" />
+                      <span className="dept-wall-tile--open-pill" aria-hidden="true">
+                        <span>Open</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M7 17L17 7M9 7h8v8" />
+                        </svg>
+                      </span>
+                      <span className="dept-wall-tile-tag">{item.polaroidCaption || item.name}</span>
+                    </button>
+
+                    {/* Elevated Frosted Glass Brief Panel */}
+                    <button
+                      type="button"
+                      className="dept-wall-tile dept-wall-tile--glass"
+                      onClick={(e) => handleTileClick(e, isActive)}
+                      tabIndex={isActive ? 0 : -1}
+                      aria-label={isActive ? `Read ${item.name} overview` : `Select ${item.name}`}
+                    >
+                      <div className="dept-wall-glass-top">
+                        <span className="dept-wall-glass-kicker">Brief</span>
+                        <p className="dept-wall-glass-copy">{item.tagline}</p>
+                      </div>
+                      <span className="dept-wall-glass-foot">
+                        <span>Read <span className="dept-wall-dossier-word">Dossier</span></span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M5 12h14M13 6l6 6-6 6" />
+                        </svg>
+                      </span>
+                    </button>
+
+                    {/* 3 Authentic Photographic Sub-Tiles along the bottom OLED row */}
+                    {mosaic.map((tile) => (
+                      <button
+                        key={`${item.id}-${tile.label}`}
+                        type="button"
+                        className="dept-wall-tile"
+                        onClick={(e) => handleTileClick(e, isActive)}
+                        tabIndex={isActive ? 0 : -1}
+                        aria-label={isActive ? `Open ${item.name}: ${tile.label}` : `Select ${item.name}`}
+                      >
+                        <img
+                          src={tile.src}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          draggable="false"
+                        />
+                        <span className="dept-wall-tile-scrim" aria-hidden="true" />
+                        <span className="dept-wall-tile-tag">{tile.label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Holographic Glass Sheen, Chamfered Optical Brackets & Projection Wash */}
+                  <span className="dept-wall-proj-wash" aria-hidden="true" />
+                  <span className="dept-wall-corners" aria-hidden="true" />
+                  <span className="dept-wall-glass" aria-hidden="true" />
+                  <span className="dept-wall-scan" aria-hidden="true" />
+                </article>
+              );
+            })}
           </div>
-          <div className="dept-polaroid-caption-row">
-            <div className="dept-polaroid-titles">
-              <span className="dept-polaroid-sub">{dept.polaroidCaption}</span>
-              <span className="dept-polaroid-name">{dept.name}</span>
-            </div>
-            <span className="dept-polaroid-open" aria-hidden="true">
-              Open Spread
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 17L17 7M9 7h8v8" />
-              </svg>
-            </span>
-          </div>
-        </button>
-      </div>
-
-      {/* Minimal Light-Orange Curved Thread & Sparkle */}
-      <svg className="dept-thread-svg" viewBox="0 0 680 560" fill="none" aria-hidden="true">
-        <defs>
-          <filter id="deptThreadShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="2" stdDeviation="1.4" floodColor="#000000" floodOpacity="0.48" />
-            <feDropShadow dx="0" dy="5" stdDeviation="3.5" floodColor="#fb923c" floodOpacity="0.22" />
-          </filter>
-        </defs>
-        <g filter="url(#deptThreadShadow)">
-          {/* Smooth outer arc connecting ticket -> stamp -> polaroid */}
-          <path
-            d="M148 302 C142 204, 178 134, 246 98 C292 74, 338 78, 368 88"
-            stroke="#fdba74"
-            strokeWidth="1.5"
-            strokeOpacity="0.82"
-            strokeLinecap="round"
-          />
-          {/* Subtle dashed inner echo */}
-          <path
-            d="M168 296 C168 214, 198 148, 254 114"
-            stroke="#fed7aa"
-            strokeWidth="1"
-            strokeOpacity="0.38"
-            strokeDasharray="4 6"
-            strokeLinecap="round"
-          />
-          {/* Minimal 4-point sparkle next to the small white card */}
-          <path
-            d="M150 118 Q152 130 164 132 Q152 134 150 146 Q148 134 136 132 Q148 130 150 118 Z"
-            fill="#fed7aa"
-            fillOpacity="0.78"
-          />
-        </g>
-      </svg>
-
-      {/* Sleek Smoked-Obsidian Division Pass Card (Clean Inline Year Tag, Zero Overlap) */}
-      <div className="dept-stamp-badge" ref={stampRef} aria-hidden="true">
-        <div className="dept-sticker-bar">
-          <span className="dept-sticker-brand">{dept.code}</span>
-          <span className="dept-sticker-num">{dept.num}</span>
         </div>
 
-        <div className="dept-sticker-well">
-          <DeptStickerEmblem deptId={dept.id} />
-        </div>
-
-        <span className="dept-stamp-label">{dept.name}</span>
-
-        <div className="dept-sticker-foot">
-          <span className="dept-sticker-sub">{dept.polaroidCaption}</span>
-          <span className="dept-sticker-year">'26</span>
-        </div>
-      </div>
-
-      {/* Foreground Tactile 3D Chrome / Crystal / Halftone Prop */}
-      <div className={`dept-prop-float ${dept.prop.className || ''}`} ref={propRef} aria-hidden="true">
-        <div className="dept-prop-bob">
-          {dept.prop.kind === 'chrome-star' ? (
-            <ChromeStarSvg className="dept-prop-svg-star" />
-          ) : (
-            <img
-              src={dept.prop.src}
-              alt=""
-              className="dept-prop-sprite"
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-        </div>
+        <span className="dept-wall-floor" aria-hidden="true" />
       </div>
     </div>
   );
