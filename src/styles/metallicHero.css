@@ -1,11 +1,13 @@
 /* ============================================================
-   TECHNOVATION — DARK METALLIC EDITORIAL HERO (PHASE 1)
-   Brushed monochrome steel · crisp white halo ring · zero bg bolts
-   Inspired by gallery chiaroscuro + machined aluminum Mk-I reactor.
+   TECHNOVATION — DARK METALLIC DEPTH HERO (PHASE 2)
+   POLY/MER-style hard industrial Z-depth typography behind the
+   photoreal 3D Mk-I Arc Reactor, persistent left-side dot rail,
+   and top-left frosted dark-metallic glassmorphism navbar.
+   Zero slogans · Zero background bolts/screws.
    ============================================================ */
 
 .intro-track.is-metallic-hero {
-  height: 138vh;
+  height: 500vh;
   background: transparent;
 }
 
@@ -33,7 +35,7 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 76% 62% at 52% 46%, #14171c 0%, #090a0d 52%, #030304 100%);
+    radial-gradient(ellipse 76% 62% at 50% 46%, #14171c 0%, #090a0d 52%, #030304 100%);
 }
 
 .mr-metal-sheen {
@@ -91,55 +93,151 @@ html.is-low-end .mr-metal-grain {
   border-right: none;
 }
 
-/* Rear diffuse chamber light wash (opacity driven 1:1 by JS flicker curve) */
-.mr-ring-halo {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  width: clamp(480px, 94vmin, 1020px);
-  height: clamp(480px, 94vmin, 1020px);
-  transform: translate3d(-50%, -50%, 0);
-  border-radius: 50%;
-  z-index: 2;
-  opacity: 0;
-  pointer-events: none;
-  will-change: opacity;
-  background: radial-gradient(
-    circle,
-    rgba(246, 249, 255, 0.20) 0%,
-    rgba(220, 228, 242, 0.14) 36%,
-    rgba(195, 206, 226, 0.06) 54%,
-    rgba(5, 5, 7, 0) 72%
+/* Subtle architectural vertical grid hairlines (3D halo ring renders inside WebGL scene) */
+
+/* ============================================================
+   EXACT 3-ACT VIDEO CHOREOGRAPHY TYPOGRAPHY
+   Matches 20261230-2042-17.5918559.mp4:
+   - Act 1: "Technovation" over lower-center reactor -> glides up & fades
+   - Act 2: "The / Networking / Club" L->R feathered wipe -> scrolls straight UP
+   - Act 3: Returning ring + closing L->R feathered wipe
+   ============================================================ */
+.mr-wipe-line {
+  --wipe: 0;
+  padding: 18px 28px 22px 0;
+  margin-top: -18px;
+  margin-bottom: -22px;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(var(--wipe) * 126% - 26%),
+    transparent calc(var(--wipe) * 126%)
   );
+  mask-image: linear-gradient(
+    90deg,
+    #000 calc(var(--wipe) * 126% - 26%),
+    transparent calc(var(--wipe) * 126%)
+  );
+  will-change: mask-image, -webkit-mask-image;
 }
 
-/* Signature pure-white circular halo ring behind the 3D machined reactor */
-.mr-ring-light {
+.mr-act1-lockup {
+  --mr-act1-y: 0px;
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: clamp(290px, 60vmin, 560px);
-  height: clamp(290px, 60vmin, 560px);
-  transform: translate3d(-50%, -50%, 0) scale(0.985);
-  border-radius: 50%;
-  z-index: 3;
+  top: 63%;
+  transform: translate3d(-50%, calc(-50% + var(--mr-act1-y)), 0);
+  z-index: 7;
   opacity: 0;
   pointer-events: none;
+  text-align: center;
   will-change: opacity, transform;
-  border: clamp(9px, 1.35vmin, 16px) solid #f8faff;
-  box-shadow:
-    0 0 18px rgba(255, 255, 255, 0.92),
-    0 0 48px rgba(238, 244, 255, 0.52),
-    0 0 110px rgba(210, 222, 244, 0.26),
-    inset 0 0 20px rgba(255, 255, 255, 0.78),
-    inset 0 0 56px rgba(226, 234, 250, 0.26);
+}
+
+.mr-act1-title {
+  margin: 0;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(64px, 9.6vw, 146px);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  color: #f8fafd;
+  text-shadow:
+    0 14px 48px rgba(0, 0, 0, 0.94),
+    0 2px 18px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+}
+
+.mr-act2-lockup {
+  --mr-act2-y: 0vh;
+  position: absolute;
+  left: 20%;
+  top: 50%;
+  transform: translate3d(0, calc(-50% + var(--mr-act2-y)), 0);
+  max-width: min(44vw, 560px);
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  text-align: left;
+  will-change: opacity, transform;
+}
+
+.mr-act2-row {
+  margin: -18px 0 calc(clamp(14px, 2.2vh, 26px) - 22px);
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(54px, 6.2vw, 92px);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  color: #f6f8fb;
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+}
+
+.mr-act2-row--lead {
+  font-size: clamp(38px, 4.2vw, 60px);
+  color: rgba(236, 240, 248, 0.86);
+  margin-bottom: calc(clamp(10px, 1.4vh, 18px) - 22px);
+}
+
+.mr-act2-row:last-child {
+  margin-bottom: -22px;
+}
+
+.mr-act3-lockup {
+  position: absolute;
+  left: 15%;
+  top: 58%;
+  transform: translate3d(0, -50%, 0);
+  max-width: min(44vw, 560px);
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  text-align: left;
+  will-change: opacity;
+}
+
+.mr-act3-title {
+  margin: -18px 0 -22px;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(48px, 5.5vw, 82px);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: #f8fafd;
+  text-shadow: 0 10px 32px rgba(0, 0, 0, 0.78);
+  white-space: nowrap;
+}
+
+.mr-act3-rule {
+  display: block;
+  width: 48px;
+  height: 1.5px;
+  margin: 22px 0 18px;
+  background: var(--editorial-cobalt, #2563eb);
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.58);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.mr-act3-sub {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(13px, 1.15vw, 17px);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(232, 236, 244, 0.84);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
 }
 
 /* 3D Procedural Mk-I Arc Reactor + Pedestal Frame Canvas */
 .mr-canvas-wrap {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -147,104 +245,6 @@ html.is-low-end .mr-metal-grain {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-/* Left-edge minimal vertical step rail with surgical cobalt active tick */
-.mr-left-rail {
-  position: absolute;
-  left: clamp(18px, 3.2vw, 44px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-
-.mr-rail-item {
-  display: flex;
-  align-items: center;
-  padding: 4px 8px 4px 0;
-  text-decoration: none;
-}
-
-.mr-rail-mark {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.34);
-  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, height 0.22s ease;
-}
-
-.mr-rail-item.is-active .mr-rail-mark {
-  width: 24px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--editorial-cobalt, #2563eb);
-}
-
-.mr-rail-item:hover .mr-rail-mark {
-  background: #f4f6f9;
-}
-
-/* Editorial Upright Instrument Serif Overlay (lower-left foreground + right micro-copy) */
-.mr-editorial {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  opacity: 0;
-  will-change: opacity, transform;
-}
-
-.mr-title-block {
-  position: absolute;
-  left: clamp(28px, 10vw, 168px);
-  bottom: clamp(54px, 9.5vh, 112px);
-  max-width: min(56vw, 680px);
-}
-
-.mr-display-title {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-weight: 400;
-  font-style: normal;
-  font-size: clamp(50px, 7.6vw, 116px);
-  line-height: 0.9;
-  letter-spacing: -0.025em;
-  color: #f6f8fb;
-  text-shadow: 0 10px 42px rgba(0, 0, 0, 0.85);
-}
-
-.mr-title-line {
-  display: block;
-}
-
-.mr-title-line--indent {
-  padding-left: clamp(18px, 3.6vw, 62px);
-}
-
-.mr-title-line--club {
-  padding-left: clamp(62px, 13.5vw, 224px);
-}
-
-.mr-micro-copy {
-  position: absolute;
-  right: clamp(28px, 6.2vw, 108px);
-  bottom: clamp(60px, 10.5vh, 120px);
-  width: min(280px, 28vw);
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.6;
-  letter-spacing: 0.01em;
-  color: rgba(214, 219, 228, 0.72);
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
 }
 
 /* Whisper-minimal bottom scroll hairline */
@@ -282,6 +282,119 @@ html.is-low-end .mr-metal-grain {
   text-transform: uppercase;
 }
 
+/* ============================================================
+   PERSISTENT LEFT-SIDE SECTION DOT RAIL (GLOBAL — EVERY PAGE)
+   ============================================================ */
+.tv-persist-rail {
+  position: fixed;
+  left: clamp(14px, 2.1vw, 32px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.is-rail-ready .tv-persist-rail:not(.is-suppressed) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tv-persist-rail.is-suppressed {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.tv-persist-dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tv-persist-mark {
+  display: block;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s ease,
+    border-radius 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.tv-persist-dot.is-active .tv-persist-mark {
+  width: 26px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--editorial-cobalt, #2563eb);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.58);
+}
+
+.tv-persist-dot:hover .tv-persist-mark,
+.tv-persist-dot:focus-visible .tv-persist-mark {
+  background: #f4f6f9;
+}
+
+.tv-persist-dot.is-active:hover .tv-persist-mark {
+  background: #3b82f6;
+}
+
+/* Automatic dark-ink contrast when scrolling over light off-white sections */
+.tv-persist-rail.is-on-light .tv-persist-mark {
+  background: rgba(15, 18, 24, 0.34);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+}
+
+.tv-persist-rail.is-on-light .tv-persist-dot:hover .tv-persist-mark,
+.tv-persist-rail.is-on-light .tv-persist-dot:focus-visible .tv-persist-mark {
+  background: #0f1218;
+}
+
+.tv-persist-rail.is-on-light .tv-persist-dot.is-active .tv-persist-mark {
+  background: var(--editorial-cobalt, #2563eb);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.42);
+}
+
+.tv-persist-tip {
+  position: absolute;
+  left: 34px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 12, 16, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 246, 249, 0.92);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tv-persist-dot:hover .tv-persist-tip,
+.tv-persist-dot:focus-visible .tv-persist-tip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 /* Global defaults: hidden unless body.has-metallic-hero is active */
 .tv-nav-minimal-brand,
 .tv-dots-trigger {
@@ -293,9 +406,9 @@ body.has-metallic-hero .tv-hamburger {
 }
 
 /* ============================================================
-   MINIMAL EDITORIAL TOP HEADER (Scoped to body.has-metallic-hero)
-   Matches Reference #1: wordmark left, tracked uppercase links
-   with crisp cobalt underline active bar, 3x3 dot trigger right.
+   TOP-LEFT FROSTED GLASSMORPHISM NAVBAR
+   Anchored from top-left spanning smoothly across the upper band
+   with generous breathing room above TECHNO & the 3D reactor.
    ============================================================ */
 body.has-metallic-hero .site-header {
   position: fixed;
@@ -303,11 +416,11 @@ body.has-metallic-hero .site-header {
   left: 0;
   right: 0;
   z-index: 60;
-  padding: 22px clamp(20px, 3.6vw, 48px) 14px;
+  padding: 18px clamp(18px, 3vw, 44px) 10px;
   opacity: 0;
   pointer-events: none;
   transform: translate3d(0, -10px, 0);
-  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   background: transparent;
 }
 
@@ -318,39 +431,38 @@ body.has-metallic-hero .site-header.is-visible:not(.is-hidden) {
 
 body.has-metallic-hero .site-header.is-visible.is-hidden {
   opacity: 0;
-  transform: translate3d(0, -14px, 0);
+  pointer-events: none;
+  transform: translate3d(0, -18px, 0);
+}
+
+body.has-metallic-hero .site-header.is-visible.is-hidden .tv-nav-capsule-wrap,
+body.has-metallic-hero .site-header.is-visible.is-hidden .tv-nav-right,
+body.has-metallic-hero .site-header.is-visible.is-hidden .tv-mobile-brand {
+  pointer-events: none;
 }
 
 body.has-metallic-hero .tv-nav-inner {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
   max-width: none;
   margin: 0;
   padding: 0;
 }
 
-body.has-metallic-hero .tv-nav-minimal-brand {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-sans);
-  font-size: clamp(19px, 1.55vw, 23px);
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #f4f6f9;
-  text-decoration: none;
-  pointer-events: auto;
-  white-space: nowrap;
+/* Hide legacy extra brand node — brand lives cleanly inside the top-left glass bar */
+body.has-metallic-hero .tv-nav-minimal-brand,
+body.has-metallic-hero .tv-mobile-brand {
+  display: none;
 }
 
 body.has-metallic-hero .tv-nav-capsule-wrap {
   width: auto;
-  max-width: none;
+  max-width: calc(100vw - 96px);
   padding: 0;
-  margin: 0 auto;
+  margin: 0;
   background: none;
   border: none;
   box-shadow: none;
@@ -359,36 +471,109 @@ body.has-metallic-hero .tv-nav-capsule-wrap {
 }
 
 body.has-metallic-hero .tv-nav-capsule {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: clamp(14px, 2.2vw, 34px);
+  gap: clamp(12px, 1.8vw, 24px);
   width: auto;
-  height: auto;
-  padding: 0;
-  border-radius: 0;
-  border: none;
-  background: none;
-  box-shadow: none;
+  height: 46px;
+  padding: 0 clamp(14px, 1.7vw, 22px);
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    rgba(28, 32, 42, 0.56) 0%,
+    rgba(12, 14, 19, 0.42) 55%,
+    rgba(20, 24, 32, 0.48) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+}
+
+html.is-low-end body.has-metallic-hero .tv-nav-capsule {
+  background: rgba(14, 16, 22, 0.90);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 body.has-metallic-hero .tv-nav-capsule::before,
-body.has-metallic-hero .tv-island-brand,
-body.has-metallic-hero .tv-island-sep,
 body.has-metallic-hero .tv-island-cta {
+  display: none;
+}
+
+body.has-metallic-hero .tv-island-brand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  gap: 9px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+body.has-metallic-hero .tv-island-brand:hover {
+  background: transparent;
+  transform: none;
+}
+
+body.has-metallic-hero .tv-island-logo {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border-radius: 0;
+  filter: grayscale(1) brightness(1.35);
+}
+
+body.has-metallic-hero .tv-island-name {
+  display: inline-block;
+  flex: 0 0 auto;
+  max-width: none;
+  font-family: 'Orbitron', var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4f6f9;
+  white-space: nowrap;
+}
+
+body.has-metallic-hero .tv-island-sep {
+  display: block;
+  flex: 0 0 auto;
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.18);
+  margin: 0 2px;
+}
+
+/* Hide trailing separator before hidden Join Us CTA */
+body.has-metallic-hero .tv-island-links + .tv-island-sep {
   display: none;
 }
 
 body.has-metallic-hero .tv-island-links {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 2.2vw, 34px);
+  gap: clamp(12px, 1.8vw, 24px);
 }
 
 body.has-metallic-hero .tv-nav-link {
   position: relative;
-  padding: 6px 0 8px;
+  padding: 6px 0 7px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -396,9 +581,9 @@ body.has-metallic-hero .tv-nav-link {
   font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.17em;
   text-transform: uppercase;
-  color: rgba(244, 246, 249, 0.58);
+  color: rgba(244, 246, 249, 0.62);
   transition: color 0.22s ease;
 }
 
@@ -427,7 +612,7 @@ body.has-metallic-hero .tv-nav-link.is-active::after {
   transform: scaleX(1);
 }
 
-/* Crisp 3x3 dot-grid menu button echoing Reference #1 top-right corner */
+/* Crisp frosted 3x3 dot-grid menu trigger anchored at top-right */
 body.has-metallic-hero .tv-nav-right {
   display: flex;
   align-items: center;
@@ -440,13 +625,17 @@ body.has-metallic-hero .tv-dots-trigger {
   grid-template-columns: repeat(3, 3.5px);
   grid-template-rows: repeat(3, 3.5px);
   gap: 3.5px;
-  padding: 8px;
-  margin-right: -8px;
-  border: none;
-  background: transparent;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  background: linear-gradient(135deg, rgba(28, 32, 42, 0.52) 0%, rgba(12, 14, 19, 0.38) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  color: rgba(244, 246, 249, 0.85);
-  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  color: rgba(244, 246, 249, 0.88);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
 
 body.has-metallic-hero .tv-dots-trigger span {
@@ -458,18 +647,21 @@ body.has-metallic-hero .tv-dots-trigger span {
 }
 
 body.has-metallic-hero .tv-dots-trigger:hover {
-  opacity: 1;
-  transform: scale(1.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: scale(1.05);
 }
 
-/* Subtle glass veil once scrolled past Hero so white uppercase nav stays legible */
+/* Subtle high-contrast glassmorphism adaptation when scrolling over light sections */
+body.has-metallic-hero.is-rail-on-light .tv-nav-capsule,
+body.has-metallic-hero.is-rail-on-light .tv-dots-trigger {
+  background: rgba(12, 14, 19, 0.72);
+  border-color: rgba(15, 18, 24, 0.22);
+}
+
+/* Keep below-hero header purely floating glass (no harsh full-width bar) */
 body.has-metallic-hero .site-header.is-below-hero {
-  background: linear-gradient(180deg, rgba(5, 5, 7, 0.82) 0%, rgba(5, 5, 7, 0) 100%);
-  padding-top: 16px;
-}
-
-body.has-metallic-hero .tv-mobile-brand {
-  display: none;
+  background: transparent;
+  padding-top: 14px;
 }
 
 /* Hide legacy orange sound pill clutter on top of the minimal metallic hero */
@@ -483,105 +675,132 @@ body.has-metallic-hero .hud-sound {
 /* ============================================================
    RESPONSIVE BREAKPOINTS
    ============================================================ */
-@media (max-width: 1024px) {
-  .mr-title-block {
-    left: clamp(24px, 6vw, 72px);
-    bottom: clamp(82px, 12vh, 130px);
+@media (max-width: 1180px) {
+  .mr-act2-lockup,
+  .mr-act3-lockup {
+    left: 10%;
+    max-width: 48vw;
   }
 
-  .mr-micro-copy {
-    right: clamp(24px, 4.5vw, 56px);
-    width: min(240px, 34vw);
+  body.has-metallic-hero .tv-island-name {
+    display: none;
+  }
+
+  body.has-metallic-hero .tv-island-sep {
+    display: none;
   }
 }
 
 @media (max-width: 768px) {
   .intro-track.is-metallic-hero {
-    height: 112vh;
+    height: 380vh;
   }
 
-  body.has-metallic-hero .site-header {
-    padding: 14px 18px;
-  }
-
-  body.has-metallic-hero .tv-nav-minimal-brand,
-  body.has-metallic-hero .tv-nav-capsule-wrap {
+  .tv-persist-rail {
     display: none;
   }
 
-  body.has-metallic-hero .tv-nav-inner {
-    grid-template-columns: 1fr auto;
+  body.has-metallic-hero .site-header {
+    padding: 12px 14px;
+  }
+
+  body.has-metallic-hero .tv-nav-capsule-wrap {
+    display: none;
   }
 
   body.has-metallic-hero .tv-mobile-brand {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top-color: rgba(255, 255, 255, 0.24);
+    background: linear-gradient(135deg, rgba(28, 32, 42, 0.56) 0%, rgba(12, 14, 19, 0.42) 100%);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     pointer-events: auto;
+    text-decoration: none;
   }
 
   body.has-metallic-hero .tv-mobile-brand-logo {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     object-fit: contain;
-    filter: grayscale(1) brightness(1.3);
+    filter: grayscale(1) brightness(1.35);
   }
 
   body.has-metallic-hero .tv-mobile-brand-name {
-    font-family: var(--font-sans);
-    font-size: 19px;
-    letter-spacing: 0.12em;
+    font-family: 'Orbitron', var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #f4f6f9;
   }
 
   body.has-metallic-hero .tv-dots-trigger {
     display: inline-grid;
+    padding: 10px;
   }
 
-  .mr-left-rail {
-    display: none;
+  .mr-act1-lockup {
+    top: 72%;
   }
 
-  .mr-ring-light {
-    top: 37%;
-    width: min(76vw, 330px);
-    height: min(76vw, 330px);
-    border-width: 9px;
+  .mr-act1-title {
+    font-size: clamp(46px, 13.5vw, 72px);
   }
 
-  .mr-ring-halo {
-    top: 37%;
-    width: min(132vw, 580px);
-    height: min(132vw, 580px);
-  }
-
-  .mr-title-block {
-    left: 20px;
-    right: 20px;
-    bottom: 146px;
+  .mr-act2-lockup,
+  .mr-act3-lockup {
+    left: 22px;
+    right: 22px;
+    top: auto;
+    bottom: clamp(92px, 13.5vh, 130px);
+    transform: translate3d(0, var(--mr-act2-y, 0vh), 0);
     max-width: none;
+    text-align: center;
   }
 
-  .mr-display-title {
-    font-size: clamp(42px, 11.4vw, 58px);
-    line-height: 0.92;
+  .mr-act3-lockup {
+    transform: none;
   }
 
-  .mr-title-line--indent {
-    padding-left: 22px;
+  .mr-wipe-line {
+    padding: 10px 0 12px 0;
+    margin-top: -10px;
+    margin-bottom: -12px;
   }
 
-  .mr-title-line--club {
-    padding-left: 66px;
+  .mr-act2-row {
+    font-size: clamp(40px, 11.2vw, 58px);
+    margin: -10px 0 -4px;
   }
 
-  .mr-micro-copy {
-    left: 20px;
-    right: 20px;
-    bottom: 84px;
-    width: auto;
-    font-size: 12px;
+  .mr-act2-row--lead {
+    font-size: clamp(28px, 7.6vw, 40px);
+    margin-bottom: -8px;
+  }
+
+  .mr-act2-row:last-child {
+    margin-bottom: -12px;
+  }
+
+  .mr-act3-title {
+    font-size: clamp(44px, 12.2vw, 64px);
+    white-space: normal;
+  }
+
+  .mr-act3-rule {
+    width: 36px;
+    margin: 14px auto 12px;
+  }
+
+  .mr-act3-sub {
+    font-size: 11.5px;
+    letter-spacing: 0.2em;
   }
 
   .mr-scroll-cue {
@@ -590,28 +809,27 @@ body.has-metallic-hero .hud-sound {
 }
 
 @media (max-height: 540px) and (orientation: landscape) {
-  .mr-title-block {
-    bottom: 34px;
-    left: 56px;
+  .mr-act2-lockup,
+  .mr-act3-lockup {
+    left: 12%;
   }
 
-  .mr-display-title {
-    font-size: clamp(36px, 8.2vh, 56px);
+  .mr-act1-title,
+  .mr-act3-title {
+    font-size: clamp(40px, 10vh, 64px);
   }
 
-  .mr-micro-copy {
-    bottom: 36px;
-    width: 240px;
-    font-size: 11px;
+  .mr-act2-row {
+    font-size: clamp(32px, 8vh, 52px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mr-ring-light,
-  .mr-ring-halo,
-  .mr-editorial,
-  .mr-left-rail,
+  .mr-act1-lockup,
+  .mr-act2-lockup,
+  .mr-act3-lockup,
   .mr-scroll-cue,
+  .tv-persist-rail,
   body.has-metallic-hero .site-header {
     transition-duration: 0.01ms !important;
   }

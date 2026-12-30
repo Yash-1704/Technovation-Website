@@ -2,15 +2,6 @@ import { memo, useEffect, useRef } from 'react';
 import { signalHeroReady } from '../engine/appLoader';
 import { clamp, easeOutCubic, smoothstep } from '../utils/device';
 
-const RAIL_ITEMS = [
-  { href: '#introTrack', label: 'Hero' },
-  { href: '#aboutSection', label: 'About' },
-  { href: '#departmentsSection', label: 'Domains' },
-  { href: '#projectsSection', label: 'Projects' },
-  { href: '#legacySection', label: 'Events' },
-  { href: '#teamSection', label: 'Team' },
-];
-
 /**
  * Cold-cathode / studio-tube ballast ignition curve for the rear white ring light.
  * Returns intensity in [0, 1]. Completely hidden until t = 1.95s, then flickers
@@ -49,7 +40,7 @@ function evalRingFlicker(t) {
 }
 
 /**
- * Symmetric paired ignition across the 10 white emitter slots around the reactor face.
+ * Symmetric paired ignition across the 10 white quartz lighting slots around the reactor face.
  */
 function evalSlotLevel(idx, t) {
   const pairOrder = [0, 1, 2, 3, 4, 4, 3, 2, 1, 0];
@@ -60,25 +51,32 @@ function evalSlotLevel(idx, t) {
   if (t >= end) return 1;
   const u = (t - start) / (end - start);
   const eased = easeOutCubic(u);
-  // Subtle authentic power-supply ripple while charging up
   const ripple = Math.sin(u * Math.PI * 5.0) * 0.08 * (1 - u);
   return clamp(eased + ripple, 0, 1.08);
 }
 
 /**
- * Dark Metallic Editorial Hero Stage:
- * - Zero background bolts/screws (pure dark brushed steel + 4 architectural hairlines).
- * - Ultra-realistic procedural 3D Mk-I Arc Reactor mounted inside its machined pedestal frame.
- * - Rear pure-white halo ring starts invisible (opacity: 0), then flickers on right after
- *   the reactor's 10 recessed white lighting slots slowly illuminate.
+ * Exact 3-Act Scroll Hero Choreography (matched 1:1 to 20261230-2042-17.5918559.mp4):
+ * - Act 1 (p=0.00..0.22): Centered bluish Mk-I reactor with 3D white halo ring behind/right;
+ *   first text "Technovation" fades in over lower-center, then glides up & fades as ring exits right.
+ * - Act 2 (p=0.24..0.64): Calm left-facing side profile anchored right on pure dark obsidian;
+ *   "The / Networking / Club" reveals via feathered left-to-right mask wipe on column 2, holds,
+ *   then scrolls straight UP off the top of the frame.
+ * - Act 3 (p=0.64..0.96): Reactor pitches forward/closer into monumental 3/4 view while the 3D
+ *   white halo ring returns from the right edge behind it; closing left-aligned lockup wipes L->R.
  */
 function MetallicReactorHero() {
   const stageRef = useRef(null);
   const canvasHostRef = useRef(null);
-  const ringRef = useRef(null);
-  const haloRef = useRef(null);
-  const editorialRef = useRef(null);
-  const railRef = useRef(null);
+  const act1Ref = useRef(null);
+  const act2Ref = useRef(null);
+  const act2Line1Ref = useRef(null);
+  const act2Line2Ref = useRef(null);
+  const act2Line3Ref = useRef(null);
+  const act3Ref = useRef(null);
+  const act3Line1Ref = useRef(null);
+  const act3RuleRef = useRef(null);
+  const act3Line2Ref = useRef(null);
   const scrollCueRef = useRef(null);
   const engineRef = useRef(null);
 
@@ -95,40 +93,86 @@ function MetallicReactorHero() {
     let bootRaf = 0;
     let breathRaf = 0;
     let bootStarted = false;
-    let bootOrigin = 0;
     let isVisible = true;
+    let curRingPower = 0;
+    let curUiPower = 0;
+    let curScrollP = 0;
     const slotLevels = new Array(10).fill(0);
 
-    const applyUiLevels = (ringLevel, uiLevel, settled) => {
-      if (ringRef.current) {
-        ringRef.current.style.opacity = ringLevel.toFixed(3);
-        ringRef.current.style.transform = `translate3d(-50%, -50%, 0) scale(${(0.985 + ringLevel * 0.015).toFixed(4)})`;
-      }
-      if (haloRef.current) {
-        haloRef.current.style.opacity = (ringLevel * 0.96).toFixed(3);
-      }
-      if (editorialRef.current) {
-        editorialRef.current.style.opacity = uiLevel.toFixed(3);
-        editorialRef.current.style.transform = `translate3d(0, ${((1 - uiLevel) * 18).toFixed(2)}px, 0)`;
-      }
-      if (railRef.current) {
-        railRef.current.style.opacity = uiLevel.toFixed(3);
-      }
-      if (scrollCueRef.current) {
-        scrollCueRef.current.style.opacity = (uiLevel * 0.78).toFixed(3);
-      }
-      stageEl.classList.toggle('is-lit', ringLevel >= 0.95);
-      stageEl.classList.toggle('is-settled', settled);
+    const readScrollProgress = () => {
+      const trackEl = document.getElementById('introTrack') || stageEl;
+      const rect = trackEl.getBoundingClientRect();
+      const span = Math.max(1, rect.height - window.innerHeight);
+      return clamp(-rect.top / span, 0, 1);
+    };
 
+    const applyVisualState = () => {
+      const sp = curScrollP;
+      const isMobile = window.innerWidth <= 768;
+
+      // ACT 1: "Technovation" over lower-center reactor inside halo ring -> rises UP & fades (0.06..0.21)
+      const act1Exit = smoothstep(0.06, 0.21, sp);
+      const act1Op = curUiPower * (1 - act1Exit);
+      const act1Y = (1 - curUiPower) * 18 - act1Exit * (isMobile ? 90 : 145);
+      if (act1Ref.current) {
+        act1Ref.current.style.opacity = act1Op.toFixed(3);
+        act1Ref.current.style.setProperty('--mr-act1-y', `${act1Y.toFixed(2)}px`);
+      }
+
+      // ACT 2: "The / Networking / Club" wipes L->R on column 2 (0.25..0.42), holds (0.42..0.52),
+      // then scrolls STRAIGHT UP off top of viewport (0.52..0.65)
+      const act2ScrollOut = smoothstep(0.52, 0.65, sp);
+      const act2UpVh = act2ScrollOut * (isMobile ? 28 : 54);
+      const act2Op = (1 - smoothstep(0.59, 0.65, sp));
+      if (act2Ref.current) {
+        act2Ref.current.style.opacity = sp >= 0.22 && sp <= 0.68 ? act2Op.toFixed(3) : '0';
+        act2Ref.current.style.setProperty('--mr-act2-y', `${(-act2UpVh).toFixed(2)}vh`);
+      }
+      if (act2Line1Ref.current) {
+        act2Line1Ref.current.style.setProperty('--wipe', smoothstep(0.25, 0.33, sp).toFixed(4));
+      }
+      if (act2Line2Ref.current) {
+        act2Line2Ref.current.style.setProperty('--wipe', smoothstep(0.28, 0.38, sp).toFixed(4));
+      }
+      if (act2Line3Ref.current) {
+        act2Line3Ref.current.style.setProperty('--wipe', smoothstep(0.32, 0.42, sp).toFixed(4));
+      }
+
+      // ACT 3: Returning white ring behind forward-pitched monumental 3/4 reactor + closing L->R wipe
+      const act3Out = 1 - smoothstep(0.92, 0.99, sp);
+      if (act3Ref.current) {
+        act3Ref.current.style.opacity = sp >= 0.64 ? act3Out.toFixed(3) : '0';
+      }
+      if (act3Line1Ref.current) {
+        act3Line1Ref.current.style.setProperty('--wipe', smoothstep(0.67, 0.77, sp).toFixed(4));
+      }
+      if (act3RuleRef.current) {
+        const ruleT = smoothstep(0.72, 0.80, sp);
+        act3RuleRef.current.style.transform = `scaleX(${ruleT.toFixed(4)})`;
+        act3RuleRef.current.style.opacity = ruleT.toFixed(3);
+      }
+      if (act3Line2Ref.current) {
+        act3Line2Ref.current.style.setProperty('--wipe', smoothstep(0.72, 0.83, sp).toFixed(4));
+      }
+
+      // Bottom scroll cue only visible on initial Frame 1 arrival
+      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.08, sp)) * 0.78;
+      if (scrollCueRef.current) {
+        scrollCueRef.current.style.opacity = cueOp.toFixed(3);
+        scrollCueRef.current.style.pointerEvents = cueOp > 0.12 ? 'auto' : 'none';
+      }
+
+      // Keep chrome eligible once booted or scrolled (auto-hide on scroll down / show on scroll up handled by .is-hidden)
+      const showChrome = curUiPower >= 0.35 || sp > 0.02 || window.scrollY > 40;
       const header = document.getElementById('siteHeader');
       if (header) {
-        const showHeader = uiLevel >= 0.35;
-        header.classList.toggle('is-visible', showHeader);
+        header.classList.toggle('is-visible', showChrome);
         document.body.classList.toggle(
           'is-header-active',
-          showHeader && !header.classList.contains('is-hidden')
+          showChrome && !header.classList.contains('is-hidden')
         );
       }
+      document.body.classList.toggle('is-rail-ready', showChrome);
     };
 
     const startBreathLoop = () => {
@@ -146,6 +190,9 @@ function MetallicReactorHero() {
     };
 
     const applySettledState = () => {
+      curRingPower = 1;
+      curUiPower = 1;
+      curScrollP = readScrollProgress();
       for (let i = 0; i < 10; i += 1) slotLevels[i] = 1;
       engineRef.current?.setPowerState({
         slotLevels,
@@ -154,7 +201,9 @@ function MetallicReactorHero() {
         ringRimP: 1,
         breath: 0.3,
       });
-      applyUiLevels(1, 1, true);
+      engineRef.current?.setScrollProgress(curScrollP, true);
+      stageEl.classList.add('is-lit', 'is-settled');
+      applyVisualState();
       startBreathLoop();
     };
 
@@ -162,18 +211,16 @@ function MetallicReactorHero() {
       if (bootStarted || disposed) return;
       bootStarted = true;
 
-      if (reducedMotion) {
+      if (reducedMotion || readScrollProgress() > 0.04) {
         applySettledState();
         return;
       }
 
       let bootClock = 0;
       let lastTs = performance.now();
-      bootOrigin = lastTs;
       const step = (now) => {
         bootRaf = 0;
         if (disposed) return;
-        // Clamp per-frame delta so slow shader compiles can never skip ignition/flicker beats!
         const dt = Math.min(0.05, Math.max(0.008, (now - lastTs) * 0.001));
         lastTs = now;
         bootClock += dt;
@@ -184,18 +231,22 @@ function MetallicReactorHero() {
         for (let i = 0; i < 10; i += 1) {
           slotLevels[i] = evalSlotLevel(i, t);
         }
-        const ringRimP = evalRingFlicker(t);
-        const uiP = smoothstep(2.96, 3.85, t);
-        const done = t >= 3.92;
+        curRingPower = evalRingFlicker(t);
+        curUiPower = smoothstep(2.90, 3.82, t);
+        curScrollP = readScrollProgress();
+        const done = t >= 3.90;
 
         engineRef.current?.setPowerState({
           slotLevels,
           coreP,
           statorP,
-          ringRimP,
+          ringRimP: curRingPower,
           breath: done ? 0.25 : 0,
         });
-        applyUiLevels(ringRimP, uiP, done);
+        engineRef.current?.setScrollProgress(curScrollP);
+        stageEl.classList.toggle('is-lit', curRingPower >= 0.95);
+        stageEl.classList.toggle('is-settled', done);
+        applyVisualState();
 
         if (!done) {
           bootRaf = requestAnimationFrame(step);
@@ -206,10 +257,8 @@ function MetallicReactorHero() {
       bootRaf = requestAnimationFrame(step);
     };
 
-    // Start in cold dark standby — ring light completely invisible!
-    applyUiLevels(0, 0, false);
+    applyVisualState();
 
-    // Lazy-import the dedicated Three.js Mk-I pedestal reactor engine
     import('../engine/mk1PedestalReactor3D')
       .then(({ initMk1PedestalReactor3D }) => {
         if (disposed) return;
@@ -222,13 +271,7 @@ function MetallicReactorHero() {
         engineRef.current = api;
         if (api) {
           window.__tvMk1Metrics = () => api.getMetrics();
-          if (bootStarted && !reducedMotion) {
-            // Catch up immediately if boot event beat dynamic import
-            const elapsed = (performance.now() - bootOrigin) * 0.001;
-            if (elapsed >= 3.92) {
-              applySettledState();
-            }
-          } else if (reducedMotion || window.__tvHeroBooted) {
+          if (reducedMotion || window.__tvHeroBooted) {
             runBootSequence();
           }
         } else {
@@ -249,7 +292,6 @@ function MetallicReactorHero() {
       window.addEventListener('technovation:hero-boot', onBoot, { once: true });
     }
 
-    // Subtle pointer parallax (desktop fine pointer only)
     const onPointerMove = (e) => {
       if (!isVisible || !engineRef.current) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
@@ -258,7 +300,21 @@ function MetallicReactorHero() {
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // Pause WebGL rAF & breathing hum when scrolled past the hero
+    const onScroll = () => {
+      curScrollP = readScrollProgress();
+      // If user scrolls before cold-boot completes, reveal chrome/lighting cleanly
+      if (curScrollP > 0.04 && !stageEl.classList.contains('is-settled')) {
+        curRingPower = 1;
+        curUiPower = 1;
+        for (let i = 0; i < 10; i += 1) slotLevels[i] = 1;
+        engineRef.current?.setPowerState({ slotLevels, coreP: 1, statorP: 1, ringRimP: 1 });
+      }
+      engineRef.current?.setScrollProgress(curScrollP);
+      applyVisualState();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
     const trackEl = document.getElementById('introTrack') || stageEl;
     const io = typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(
@@ -273,20 +329,10 @@ function MetallicReactorHero() {
               breathRaf = 0;
             }
           },
-          { threshold: 0.02 }
+          { threshold: 0.01 }
         )
       : null;
     io?.observe(trackEl);
-
-    // Lightweight scroll-exit sink into AboutSection
-    const onScroll = () => {
-      if (!engineRef.current) return;
-      const rect = trackEl.getBoundingClientRect();
-      const span = Math.max(1, rect.height - window.innerHeight);
-      const t = clamp(-rect.top / span, 0, 1);
-      engineRef.current.setScrollExit(t);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
       disposed = true;
@@ -294,6 +340,7 @@ function MetallicReactorHero() {
       window.removeEventListener('technovation:hero-boot', onBoot);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       io?.disconnect();
       if (bootRaf) cancelAnimationFrame(bootRaf);
       if (breathRaf) cancelAnimationFrame(breathRaf);
@@ -325,51 +372,34 @@ function MetallicReactorHero() {
         <span />
       </div>
 
-      {/* Rear diffuse chamber wash illuminated strictly as the white ring flickers on */}
-      <div className="mr-ring-halo" id="mrRingHalo" ref={haloRef} aria-hidden="true" />
-
-      {/* Crisp circular pure-white studio halo ring light (starts completely invisible) */}
-      <div className="mr-ring-light" id="mrRingLight" ref={ringRef} aria-hidden="true" />
-
-      {/* Real-time procedural PBR 3D Mk-I Arc Reactor in its machined pedestal frame */}
+      {/* Real-time photoreal 3D Mk-I Arc Reactor + true 3D rotating white halo ring */}
       <div className="mr-canvas-wrap" ref={canvasHostRef} aria-hidden="true" />
 
-      {/* Left-edge minimal vertical step rail (cobalt active tick echoing Reference #1) */}
-      <nav className="mr-left-rail" ref={railRef} aria-label="Section index">
-        {RAIL_ITEMS.map((item, idx) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className={`mr-rail-item${idx === 0 ? ' is-active' : ''}`}
-            aria-label={item.label}
-          >
-            <span className="mr-rail-mark" aria-hidden="true" />
-          </a>
-        ))}
-      </nav>
-
-      {/* Editorial serif lockup overlapping lower-left + quiet micro-copy bottom-right */}
-      <div className="mr-editorial" ref={editorialRef}>
-        <div className="mr-title-block">
-          <h1 className="mr-display-title">
-            <span className="mr-title-line">Technovation</span>
-            <span className="mr-title-line mr-title-line--indent">The Networking</span>
-            <span className="mr-title-line mr-title-line--club">Club</span>
-          </h1>
-        </div>
-
-        <p className="mr-micro-copy">
-          Student engineers, designers, and organizers building autonomous hardware,
-          live software, and systems built to run under real crowds.
-        </p>
+      {/* ACT 1 (00:00.6 -> 00:01.6): "Technovation" over lower-center reactor inside halo ring */}
+      <div className="mr-act1-lockup" id="mrAct1Lockup" ref={act1Ref}>
+        <h1 className="mr-act1-title">Technovation</h1>
       </div>
 
-      {/* Whisper-minimal bottom hairline scroll cue */}
+      {/* ACT 2 (00:02.1 -> 00:06.3): Left-to-right feathered wipe, then straight scroll-up exit */}
+      <div className="mr-act2-lockup" id="mrAct2Lockup" ref={act2Ref}>
+        <p className="mr-act2-row mr-act2-row--lead mr-wipe-line" ref={act2Line1Ref}>The</p>
+        <p className="mr-act2-row mr-wipe-line" ref={act2Line2Ref}>Networking</p>
+        <p className="mr-act2-row mr-wipe-line" ref={act2Line3Ref}>Club</p>
+      </div>
+
+      {/* ACT 3 (00:06.5 -> 00:08.5): Returning white halo ring + closing left-aligned L->R wipe */}
+      <div className="mr-act3-lockup" id="mrAct3Lockup" ref={act3Ref}>
+        <p className="mr-act3-title mr-wipe-line" ref={act3Line1Ref}>Technovation</p>
+        <span className="mr-act3-rule" ref={act3RuleRef} aria-hidden="true" />
+        <p className="mr-act3-sub mr-wipe-line" ref={act3Line2Ref}>The Networking Club</p>
+      </div>
+
+      {/* Whisper-minimal bottom hairline scroll cue (Frame 1 only) */}
       <a
         href="#aboutSection"
         className="mr-scroll-cue"
         ref={scrollCueRef}
-        aria-label="Scroll down to About Technovation"
+        aria-label="Scroll down"
       >
         <span className="mr-scroll-line" aria-hidden="true" />
         <span className="mr-scroll-label">Scroll</span>

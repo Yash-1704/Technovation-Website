@@ -1050,24 +1050,27 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (isMobileViewport) {
+    } else if (isMobileViewport && !mrStage) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
-    } else if (!isBelowHero) {
+    } else if (y <= 48) {
+      suppressHeaderNav = false;
+      siteHeaderEl.classList.remove('is-hidden');
+    } else if (!mrStage && !isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-      if (traveledUp > 48) {
+      if (traveledUp > 24) {
         suppressHeaderNav = false;
         siteHeaderEl.classList.remove('is-hidden');
       }
-    } else if (!wasBelowHero && step >= 0) {
+    } else if (!mrStage && !wasBelowHero && step >= 0) {
       // Entering below-hero while scrolling down immediately tucks the header away
       siteHeaderEl.classList.add('is-hidden');
     } else if (traveledDown > 14) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (traveledUp > 48) {
+    } else if (traveledUp > 24) {
       siteHeaderEl.classList.remove('is-hidden');
     }
 
@@ -1257,7 +1260,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     onUpdate: () => {
       if (mrStage) {
         const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
-        applyHeroExit(pastEnd ? 1 : scrollState.p * 0.85);
+        const exitT = pastEnd ? 1 : smoothstep(0.92, 1.0, scrollState.p);
+        applyHeroExit(exitT);
         return;
       }
       if (rhStage) {

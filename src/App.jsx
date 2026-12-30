@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
+import PersistentSectionRail from './components/PersistentSectionRail.jsx';
 import MetallicReactorHero from './components/MetallicReactorHero.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
@@ -89,6 +90,7 @@ export default function App() {
       <div className="studio-backdrop" id="studioBackdrop" aria-hidden="true" />
       <SoundHud />
       <SiteHeader />
+      <PersistentSectionRail />
 
       <main>
         <section className="intro-track is-metallic-hero" id="introTrack" aria-label="Technovation — The Networking Club">

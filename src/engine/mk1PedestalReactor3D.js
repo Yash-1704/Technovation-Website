@@ -275,6 +275,34 @@ function createKnurlBump(size = 256) {
   return tex;
 }
 
+function createBraidedWireBump(size = 256) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1d2026';
+  ctx.fillRect(0, 0, size, size);
+
+  const step = 16;
+  ctx.lineWidth = 5.5;
+  for (let i = -size; i < size * 2; i += step) {
+    ctx.strokeStyle = '#d4dae4';
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + size, size);
+    ctx.stroke();
+    ctx.strokeStyle = '#8b93a0';
+    ctx.beginPath();
+    ctx.moveTo(i + step * 0.5, size);
+    ctx.lineTo(i + size + step * 0.5, 0);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 2.2);
+  return tex;
+}
+
 function createProceduralFallbackFace(size = 512) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -385,16 +413,18 @@ function createMark1PlasmaShaderMaterial(glowTex) {
         float holeZone = smoothstep(0.28, 0.36, rNorm) * (1.0 - smoothstep(0.58, 0.68, rNorm));
         float slotZone = smoothstep(0.58, 0.68, rNorm);
 
-        float power = coreZone * uCoreP * 1.45
-                    + holeZone * uStatorP * 1.15
-                    + slotZone * slotLevel * 1.18;
-        power *= (1.0 + uBreath * 0.06);
+        float power = coreZone * uCoreP * 1.62
+                    + holeZone * uStatorP * 1.32
+                    + slotZone * slotLevel * 1.36;
+        power *= (1.0 + uBreath * 0.08);
 
         float intensity = mask * power;
-        // Restrained palette: crisp pure white core with only a whisper of cold ice-sapphire edge
-        vec3 iceTint = vec3(0.54, 0.72, 0.94);
-        vec3 pureWhite = vec3(0.96, 0.98, 1.0);
-        vec3 col = mix(iceTint, pureWhite, smoothstep(0.22, 0.85, mask));
+        // Authentic Stark Arc Reactor crisp cyan-ice blue outer glow fading to white-hot filament core
+        vec3 outerBlue = vec3(0.14, 0.58, 1.00);
+        vec3 midIce = vec3(0.38, 0.80, 1.00);
+        vec3 coreWhite = vec3(0.90, 0.96, 1.00);
+        vec3 col = mix(outerBlue, midIce, smoothstep(0.08, 0.52, mask));
+        col = mix(col, coreWhite, smoothstep(0.60, 0.96, mask) * (0.48 + coreZone * 0.52));
 
         gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
       }
@@ -609,11 +639,11 @@ function buildMark1PhotorealHead(mats, lowEnd) {
   glassCap.position.y = -1.55;
   head.add(glassCap);
 
-  // Broad soft central optical halo sprite (no fullscreen blur pass cost)
+  // Soft bluish-white central optical halo sprite (no fullscreen blur pass cost)
   const coreGlowSprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: mats.coreGlowTex,
-      color: 0xeef5ff,
+      color: 0x6ac8ff,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -621,7 +651,7 @@ function buildMark1PhotorealHead(mats, lowEnd) {
     })
   );
   coreGlowSprite.position.set(0, 0.64, 0);
-  coreGlowSprite.scale.set(1.48, 1.48, 1);
+  coreGlowSprite.scale.set(1.75, 1.75, 1);
   head.add(coreGlowSprite);
 
   // 7) Fluted Vertical Barrel Cooling Ribs (InstancedMesh)
@@ -688,9 +718,9 @@ function buildMark1PhotorealHead(mats, lowEnd) {
     head.add(boss);
   });
 
-  // Dynamic internal white PointLight kissing the 3D copper coils, C-yoke & knobs
-  const faceLight = new THREE.PointLight(0xf2f7ff, 0, 8.5, 1.7);
-  faceLight.position.set(0, 0.90, 0.16);
+  // Dynamic internal cool arc-blue PointLight spilling across coils, C-yoke, bolts & wires
+  const faceLight = new THREE.PointLight(0x64c2ff, 0, 10.0, 1.65);
+  faceLight.position.set(0, 0.94, 0.14);
   head.add(faceLight);
 
   return {
@@ -929,13 +959,381 @@ function buildPedestalFrame(mats, lowEnd) {
   bLugMesh.instanceMatrix.needsUpdate = true;
   frame.add(bLugMesh);
 
-  const shadowGeo = new THREE.PlaneGeometry(4.6, 4.6);
+  const shadowGeo = new THREE.PlaneGeometry(4.8, 4.8);
   const shadowPlane = new THREE.Mesh(shadowGeo, mats.contactAO);
   shadowPlane.rotation.x = -Math.PI / 2;
   shadowPlane.position.y = -1.785;
   frame.add(shadowPlane);
 
+  // ============================================================
+  // TECHNICAL STAND HARDWARE (wires, conduits, manifold, pistons,
+  // heatsink fins, degree gauges, grounding arcs & hex fasteners)
+  // ============================================================
+  const addCables = (points, radius, mat, radialSegs = lowEnd ? 6 : 10, tubularSegs = lowEnd ? 18 : 28) => {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSegs, radius, radialSegs, false), mat);
+    frame.add(tube);
+    return curve;
+  };
+
+  // 1) Rear machined power junction manifold block + cooling fins + bulkhead plugs
+  const junctionBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.30), mats.gunmetalDark);
+  junctionBox.position.set(0, -1.04, -0.44);
+  frame.add(junctionBox);
+
+  const junctionTrim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.34), mats.chromeEdge);
+  junctionTrim.position.set(0, -0.82, -0.44);
+  frame.add(junctionTrim);
+
+  const jFinGeo = new THREE.BoxGeometry(0.036, 0.36, 0.09);
+  for (let i = -2; i <= 2; i += 1) {
+    const jFin = new THREE.Mesh(jFinGeo, mats.machinedSilver);
+    jFin.position.set(i * 0.125, -1.05, -0.61);
+    frame.add(jFin);
+  }
+
+  // Subtle recessed cool-blue telemetry status slit on rear manifold
+  const ledStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.022, 0.02),
+    mats.blueLedStrip
+  );
+  ledStrip.position.set(0, -0.89, -0.60);
+  frame.add(ledStrip);
+
+  // Bulkhead aviation plugs flanking the manifold
+  [-0.22, 0.22].forEach((px) => {
+    const plug = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.072, 0.072, 0.14, lowEnd ? 10 : 16),
+      mats.chromeEdge
+    );
+    plug.position.set(px, -0.78, -0.44);
+    frame.add(plug);
+    const grommet = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056, 0.056, 0.08, lowEnd ? 10 : 14),
+      mats.matteRubber
+    );
+    grommet.position.set(px, -0.70, -0.44);
+    frame.add(grommet);
+  });
+
+  // 2) Axial heatsink fins wrapping lower central shaft + split clamp collars
+  const hFinGeo = new THREE.BoxGeometry(0.032, 0.56, 0.095);
+  const hFinCount = 12;
+  const hFins = new THREE.InstancedMesh(hFinGeo, mats.gunmetalDark, hFinCount);
+  for (let i = 0; i < hFinCount; i += 1) {
+    const a = (i * Math.PI * 2) / hFinCount;
+    dummy.position.set(Math.cos(a) * 0.34, -1.08, Math.sin(a) * 0.34);
+    dummy.rotation.set(0, -a + Math.PI / 2, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    hFins.setMatrixAt(i, dummy.matrix);
+  }
+  hFins.instanceMatrix.needsUpdate = true;
+  frame.add(hFins);
+
+  [-0.86, -1.28].forEach((cy) => {
+    const clampRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.39, 0.028, 8, segs),
+      mats.chromeEdge
+    );
+    clampRing.rotation.x = Math.PI / 2;
+    clampRing.position.y = cy;
+    frame.add(clampRing);
+  });
+
+  // 3) Dual Heavy Braided Armored Power Conduits (lower turbine collar -> C-yoke -> rear manifold)
+  const clampBandGeo = new THREE.TorusGeometry(0.056, 0.014, 6, 12);
+  [-1, 1].forEach((dir) => {
+    const conduitPts = [
+      [dir * 0.56, 0.34, -0.18],
+      [dir * 0.88, 0.14, -0.24],
+      [dir * 0.96, -0.16, -0.32],
+      [dir * 0.68, -0.46, -0.44],
+      [dir * 0.38, -0.58, -0.48],
+      [dir * 0.22, -0.72, -0.44],
+    ];
+    addCables(conduitPts, 0.044, mats.braidedCable);
+
+    // Steel P-clamp retaining collars along each thick braided conduit
+    [
+      [dir * 0.88, 0.14, -0.24, 0.65],
+      [dir * 0.68, -0.46, -0.44, -0.55],
+    ].forEach(([cx, cy, cz, rz]) => {
+      const band = new THREE.Mesh(clampBandGeo, mats.chromeEdge);
+      band.position.set(cx, cy, cz);
+      band.rotation.set(0.3, 0, rz * dir);
+      frame.add(band);
+    });
+
+    // Secondary muted antique-copper braided sensor jumper tucked snugly along outer yoke cheek
+    addCables([
+      [dir * 1.18, 0.78, -0.10],
+      [dir * 1.38, 0.56, -0.14],
+      [dir * 1.36, 0.22, -0.15],
+      [dir * 1.12, -0.02, -0.17],
+      [dir * 0.74, -0.16, -0.20],
+      [dir * 0.44, -0.30, -0.22],
+    ], 0.019, mats.copperWire);
+
+    // Tertiary dark slate-blue shielded telemetry lead routed tightly along front yoke edge
+    addCables([
+      [dir * 1.18, 0.76, 0.10],
+      [dir * 1.34, 0.52, 0.13],
+      [dir * 1.30, 0.20, 0.14],
+      [dir * 1.00, 0.00, 0.16],
+      [dir * 0.62, -0.14, 0.19],
+      [dir * 0.36, -0.30, 0.22],
+    ], 0.015, mats.blueAccentWire);
+
+    // Mini chrome cable-tie clamps pinning jumper leads cleanly to C-yoke cheek
+    [
+      [dir * 1.33, 0.36, 0.135],
+      [dir * 1.37, 0.36, -0.145],
+      [dir * 0.96, -0.02, 0.16],
+      [dir * 1.06, -0.05, -0.175],
+    ].forEach(([mx, my, mz]) => {
+      const miniClamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.052, 0.036, 0.048),
+        mats.chromeEdge
+      );
+      miniClamp.position.set(mx, my, mz);
+      frame.add(miniClamp);
+    });
+
+    // Chrome crimp ferrules at trunnion sensor sockets
+    [-0.12, 0.12].forEach((fz) => {
+      const ferrule = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.08, 10),
+        mats.chromeEdge
+      );
+      ferrule.rotation.z = Math.PI / 2;
+      ferrule.position.set(dir * 1.24, 0.79, fz);
+      frame.add(ferrule);
+    });
+
+    // 4) Twin Telescoping Hydraulic Pitch Struts / Damper Pistons
+    const pStart = new THREE.Vector3(dir * 0.54, -1.32, -0.16);
+    const pEnd = new THREE.Vector3(dir * 0.80, -0.16, -0.16);
+    const pDir = new THREE.Vector3().subVectors(pEnd, pStart);
+    const pLen = pDir.length();
+    const pMid = new THREE.Vector3().addVectors(pStart, pEnd).multiplyScalar(0.5);
+    const pQuat = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      pDir.clone().normalize()
+    );
+
+    const barrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056, 0.056, pLen * 0.54, lowEnd ? 10 : 16),
+      mats.gunmetalDark
+    );
+    barrel.position.copy(pStart).addScaledVector(pDir, 0.27);
+    barrel.quaternion.copy(pQuat);
+    frame.add(barrel);
+
+    const glandNut = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.070, 0.070, 0.07, 6),
+      mats.chromeEdge
+    );
+    glandNut.position.copy(pMid);
+    glandNut.quaternion.copy(pQuat);
+    frame.add(glandNut);
+
+    const rod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, pLen * 0.50, lowEnd ? 8 : 12),
+      mats.chromeEdge
+    );
+    rod.position.copy(pStart).addScaledVector(pDir, 0.75);
+    rod.quaternion.copy(pQuat);
+    frame.add(rod);
+
+    [pStart, pEnd].forEach((endPt) => {
+      const joint = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.068, 0.068, 0.14, 12),
+        mats.machinedSilver
+      );
+      joint.rotation.x = Math.PI / 2;
+      joint.position.copy(endPt);
+      frame.add(joint);
+    });
+
+    // Side C-yoke cheek stiffening plates with pivot retaining caps
+    const cheek = new THREE.Mesh(
+      new THREE.BoxGeometry(0.045, 0.56, 0.30),
+      mats.gunmetalDark
+    );
+    cheek.position.set(dir * 1.40, 0.64, 0);
+    frame.add(cheek);
+  });
+
+  // 5) Rear Baseplate Umbilical Feed sweeping into bolted anchor flange
+  addCables([
+    [0.0, -1.28, -0.46],
+    [0.0, -1.50, -0.62],
+    [0.0, -1.60, -0.94],
+    [0.14, -1.62, -1.24],
+    [0.24, -1.66, -1.36],
+  ], 0.052, mats.braidedCable);
+
+  const anchorBlock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.22), mats.machinedSilver);
+  anchorBlock.position.set(0.24, -1.64, -1.32);
+  frame.add(anchorBlock);
+
+  // 6) Muted Copper Grounding Bus-Bar Arcs nestled in concentric baseplate slots
+  for (let i = 0; i < 3; i += 1) {
+    const aStart = i * ((Math.PI * 2) / 3) + 0.36;
+    const busArc = new THREE.Mesh(
+      new THREE.TorusGeometry(0.82, 0.016, 6, lowEnd ? 10 : 18, Math.PI * 0.42),
+      mats.copperWire
+    );
+    busArc.rotation.x = Math.PI / 2;
+    busArc.rotation.z = aStart;
+    busArc.position.y = -1.665;
+    frame.add(busArc);
+  }
+
+  // 7) Machined Knurled Leveling Feet underneath the 4 baseplate lugs
+  const footGeo = new THREE.CylinderGeometry(0.11, 0.135, 0.09, lowEnd ? 12 : 18);
+  const footMesh = new THREE.InstancedMesh(footGeo, mats.knurledSilver, 4);
+  for (let i = 0; i < 4; i += 1) {
+    const a = i * (Math.PI / 2) + Math.PI / 4;
+    dummy.position.set(Math.cos(a) * 1.40, -1.78, Math.sin(a) * 1.40);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    footMesh.setMatrixAt(i, dummy.matrix);
+  }
+  footMesh.instanceMatrix.needsUpdate = true;
+  frame.add(footMesh);
+
+  // 8) Instanced Socket-Head Hex Fasteners across entire stand (1 draw call!)
+  const standBoltPositions = [
+    // Junction block corners
+    [-0.28, -0.86, -0.59, Math.PI / 2, 0],
+    [0.28, -0.86, -0.59, Math.PI / 2, 0],
+    [-0.28, -1.22, -0.59, Math.PI / 2, 0],
+    [0.28, -1.22, -0.59, Math.PI / 2, 0],
+    // C-yoke cheek plates
+    [-1.425, 0.84, 0.10, 0, Math.PI / 2],
+    [-1.425, 0.84, -0.10, 0, Math.PI / 2],
+    [-1.425, 0.44, 0.10, 0, Math.PI / 2],
+    [-1.425, 0.44, -0.10, 0, Math.PI / 2],
+    [1.425, 0.84, 0.10, 0, Math.PI / 2],
+    [1.425, 0.84, -0.10, 0, Math.PI / 2],
+    [1.425, 0.44, 0.10, 0, Math.PI / 2],
+    [1.425, 0.44, -0.10, 0, Math.PI / 2],
+    // Column collar ring fasteners (front/side/back)
+    [0.42, -0.86, 0.12, 0, Math.PI / 2],
+    [-0.42, -0.86, 0.12, 0, Math.PI / 2],
+    [0.42, -1.28, 0.12, 0, Math.PI / 2],
+    [-0.42, -1.28, 0.12, 0, Math.PI / 2],
+    [0.0, -0.12, 0.56, Math.PI / 2, 0],
+    [0.26, -0.12, 0.49, Math.PI / 2, 0],
+    [-0.26, -0.12, 0.49, Math.PI / 2, 0],
+    [0.0, -0.12, -0.56, Math.PI / 2, 0],
+    // Outer baseplate flange lugs (2 bolts per lug + perimeter rivets)
+    ...Array.from({ length: 12 }, (_, idx) => {
+      const a = (idx * Math.PI * 2) / 12;
+      return [Math.cos(a) * 1.28, -1.64, Math.sin(a) * 1.28, 0, 0];
+    }),
+    // Front loop bracket pins
+    [-0.36, -0.44, 0.45, Math.PI / 2, 0],
+    [0.36, -0.44, 0.45, Math.PI / 2, 0],
+  ];
+  const sBoltGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.032, 6);
+  const sBolts = new THREE.InstancedMesh(sBoltGeo, mats.chromeEdge, standBoltPositions.length);
+  standBoltPositions.forEach(([bx, by, bz, rx, rz], idx) => {
+    dummy.position.set(bx, by, bz);
+    dummy.rotation.set(rx, 0, rz);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    sBolts.setMatrixAt(idx, dummy.matrix);
+  });
+  sBolts.instanceMatrix.needsUpdate = true;
+  frame.add(sBolts);
+
   return frame;
+}
+
+/**
+ * True 3D studio white halo ring light placed inside the Three.js scene so it
+ * foreshortens, tilts, and rotates seamlessly along with the multi-axis camera orbit!
+ * Uses a single custom GLSL Gaussian-falloff halo plane behind the crisp white core
+ * tube — silky zero-band museum neon glow in just 2 draw calls.
+ */
+function buildStudioRing3D(lowEnd) {
+  const ringGroup = new THREE.Group();
+  const tubSegs = lowEnd ? 10 : 18;
+  const radSegs = lowEnd ? 64 : 112;
+  const R = 2.48;
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+
+  const haloMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    uniforms: {
+      uOpacity: { value: 0 },
+      uRingR: { value: 0.52 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform float uRingR;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float dist = length(p);
+        float d = abs(dist - uRingR);
+
+        // Smooth continuous exponential neon falloff (zero hard banding!)
+        float tightGlow = exp(-d * 24.0) * 0.88;
+        float midHalo = exp(-d * 8.2) * 0.40;
+        float broadBloom = exp(-d * 3.4) * 0.14;
+        float chamberFill = (1.0 - smoothstep(0.0, uRingR * 1.48, dist)) * 0.085;
+
+        // Clean edge feather so glow never clips the quad boundary
+        float edgeMask = 1.0 - smoothstep(0.76, 1.0, dist);
+        float glow = (tightGlow + midHalo + broadBloom + chamberFill) * edgeMask * uOpacity;
+        if (glow < 0.002) discard;
+
+        vec3 tint = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 1.0, 1.0), clamp(tightGlow * 1.35, 0.0, 1.0));
+        gl_FragColor = vec4(tint * glow, clamp(glow, 0.0, 1.0));
+      }
+    `,
+  });
+
+  const planeHalf = R / 0.52;
+  const haloPlane = new THREE.Mesh(new THREE.PlaneGeometry(planeHalf * 2, planeHalf * 2), haloMat);
+  haloPlane.position.z = -0.02;
+
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(R, 0.062, tubSegs, radSegs), coreMat);
+
+  ringGroup.add(haloPlane, coreRing);
+
+  return {
+    ringGroup,
+    setOpacity(op) {
+      const a = clamp(op, 0, 1);
+      coreMat.opacity = a;
+      haloMat.uniforms.uOpacity.value = a;
+      ringGroup.visible = a > 0.004;
+    },
+  };
 }
 
 /**
@@ -986,6 +1384,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   const texSize = lowEnd ? 256 : 512;
   const linear = createLinearBrushedMaps(texSize);
   const knurlBump = createKnurlBump(256);
+  const braidBump = createBraidedWireBump(256);
   const coreGlowTex = createGlowSpriteTexture(256, 0.92);
   const contactAOTex = createContactShadowTexture(256);
   const fallbackFace = createProceduralFallbackFace(256);
@@ -994,6 +1393,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     linear.map,
     linear.bumpMap,
     knurlBump,
+    braidBump,
     coreGlowTex,
     contactAOTex,
     fallbackFace.baseTex,
@@ -1003,44 +1403,70 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
 
   const mats = {
     machinedSilver: new THREE.MeshStandardMaterial({
-      color: 0x7c8490,
-      map: linear.map,
-      roughnessMap: linear.roughnessMap,
-      bumpMap: linear.bumpMap,
-      bumpScale: 0.022,
-      metalness: 0.91,
-      roughness: 0.35,
-      envMapIntensity: 0.56,
-    }),
-    gunmetalDark: new THREE.MeshStandardMaterial({
-      color: 0x454c57,
+      color: 0x9aa4b2,
       map: linear.map,
       roughnessMap: linear.roughnessMap,
       bumpMap: linear.bumpMap,
       bumpScale: 0.024,
-      metalness: 0.88,
-      roughness: 0.40,
-      envMapIntensity: 0.48,
-    }),
-    chromeEdge: new THREE.MeshStandardMaterial({
-      color: 0xb2bac6,
-      metalness: 0.96,
-      roughness: 0.22,
-      envMapIntensity: 0.68,
-    }),
-    knurledSilver: new THREE.MeshStandardMaterial({
-      color: 0x7e8692,
-      bumpMap: knurlBump,
-      bumpScale: 0.082,
       metalness: 0.90,
-      roughness: 0.36,
+      roughness: 0.33,
+      envMapIntensity: 0.72,
+    }),
+    gunmetalDark: new THREE.MeshStandardMaterial({
+      color: 0x5c6675,
+      map: linear.map,
+      roughnessMap: linear.roughnessMap,
+      bumpMap: linear.bumpMap,
+      bumpScale: 0.026,
+      metalness: 0.86,
+      roughness: 0.37,
       envMapIntensity: 0.62,
     }),
+    chromeEdge: new THREE.MeshStandardMaterial({
+      color: 0xcad3e0,
+      metalness: 0.96,
+      roughness: 0.20,
+      envMapIntensity: 0.86,
+    }),
+    knurledSilver: new THREE.MeshStandardMaterial({
+      color: 0x8d97a6,
+      bumpMap: knurlBump,
+      bumpScale: 0.088,
+      metalness: 0.90,
+      roughness: 0.34,
+      envMapIntensity: 0.70,
+    }),
+    braidedCable: new THREE.MeshStandardMaterial({
+      color: 0x2a2f38,
+      bumpMap: braidBump,
+      bumpScale: 0.068,
+      metalness: 0.56,
+      roughness: 0.50,
+      envMapIntensity: 0.46,
+    }),
+    copperWire: new THREE.MeshStandardMaterial({
+      color: 0xa4734d,
+      bumpMap: braidBump,
+      bumpScale: 0.028,
+      metalness: 0.86,
+      roughness: 0.30,
+      envMapIntensity: 0.64,
+    }),
+    blueAccentWire: new THREE.MeshStandardMaterial({
+      color: 0x2a5f96,
+      metalness: 0.26,
+      roughness: 0.46,
+      envMapIntensity: 0.44,
+    }),
+    blueLedStrip: new THREE.MeshBasicMaterial({
+      color: 0x4fb4ff,
+      toneMapped: false,
+    }),
     matteRubber: new THREE.MeshStandardMaterial({
-      color: 0x0e0f12,
-      metalness: 0.05,
-      roughness: 0.86,
-      envMapIntensity: 0.18,
+      color: 0x101216,
+      metalness: 0.06,
+      roughness: 0.84,
+      envMapIntensity: 0.20,
     }),
     mark1Base: new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -1048,24 +1474,24 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       bumpMap: fallbackFace.bumpTex,
       bumpScale: 0.032,
       metalness: 0.82,
-      roughness: 0.38,
-      envMapIntensity: 0.54,
+      roughness: 0.36,
+      envMapIntensity: 0.62,
     }),
     copperCoil3D: new THREE.MeshStandardMaterial({
       color: 0x9b6e52,
       metalness: 0.84,
       roughness: 0.34,
       bumpScale: 0.045,
-      envMapIntensity: 0.52,
+      envMapIntensity: 0.58,
     }),
     sapphireLens: new THREE.MeshStandardMaterial({
-      color: 0xdde6f2,
+      color: 0xcfe8ff,
       metalness: 0.12,
       roughness: 0.08,
       transparent: true,
-      opacity: 0.09,
+      opacity: 0.10,
       depthWrite: false,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.18,
     }),
     mark1Plasma,
     contactAO: new THREE.MeshBasicMaterial({
@@ -1077,43 +1503,56 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     coreGlowTex,
   };
 
-  // Museum chiaroscuro lighting rig
-  const ambient = new THREE.AmbientLight(0x181c24, 0.42);
+  // Museum chiaroscuro + cool readable technical metal lighting rig
+  const ambient = new THREE.AmbientLight(0x202736, 0.56);
   scene.add(ambient);
 
-  const overheadKey = new THREE.DirectionalLight(0xeef2f8, 0.68);
-  overheadKey.position.set(-1.8, 6.4, 3.2);
+  const overheadKey = new THREE.DirectionalLight(0xeef4ff, 0.88);
+  overheadKey.position.set(-1.6, 6.6, 3.6);
   scene.add(overheadKey);
 
-  const sideFill = new THREE.DirectionalLight(0xc8d2e2, 0.46);
-  sideFill.position.set(4.8, 1.8, 4.8);
+  const sideFill = new THREE.DirectionalLight(0xcbd9ec, 0.72);
+  sideFill.position.set(5.4, 2.0, 4.4);
   scene.add(sideFill);
 
-  const lowFill = new THREE.DirectionalLight(0x9ca8bc, 0.36);
-  lowFill.position.set(-2.2, -3.8, 5.4);
+  const sideFillLeft = new THREE.DirectionalLight(0xb2c8e6, 0.68);
+  sideFillLeft.position.set(-5.6, 2.2, 3.8);
+  scene.add(sideFillLeft);
+
+  const lowFill = new THREE.DirectionalLight(0x9fb0c8, 0.54);
+  lowFill.position.set(-1.8, -3.4, 5.6);
   scene.add(lowFill);
 
-  const backRimTop = new THREE.DirectionalLight(0xf8faff, 0);
+  const backRimTop = new THREE.DirectionalLight(0xf6f9ff, 0);
   backRimTop.position.set(0.2, 2.8, -5.2);
   scene.add(backRimTop);
 
-  const backRimLow = new THREE.PointLight(0xf2f6ff, 0, 14, 1.5);
+  const backRimLow = new THREE.PointLight(0xe4efff, 0, 14, 1.45);
   backRimLow.position.set(0, 0.35, -3.4);
   scene.add(backRimLow);
 
   const rootGroup = new THREE.Group();
-  const baseYaw = -0.34;
-  const basePitch = 0.05;
-  rootGroup.position.set(0.24, -0.16, 0);
+  const baseYaw = -0.18;
+  const basePitch = 0.03;
+  rootGroup.position.set(0.0, -0.10, 0);
   rootGroup.rotation.set(basePitch, baseYaw, 0);
   scene.add(rootGroup);
+
+  const studioRing = buildStudioRing3D(lowEnd);
+  studioRing.ringGroup.position.set(0, 0.12, -1.75);
+  scene.add(studioRing.ringGroup);
+
+  // Secondary blue glow tucked underneath the reactor casting icy reflections onto wires & pistons
+  const underGlowLight = new THREE.PointLight(0x3ba8ff, 0, 7.6, 1.7);
+  underGlowLight.position.set(0, -0.02, 0.52);
+  rootGroup.add(underGlowLight);
 
   const frameGroup = buildPedestalFrame(mats, lowEnd);
   rootGroup.add(frameGroup);
 
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 0.90, 0);
-  headPivot.rotation.x = 0.72;
+  headPivot.rotation.x = 0.68;
   rootGroup.add(headPivot);
 
   const {
@@ -1134,7 +1573,8 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   let targetPy = 0;
   let curPx = 0;
   let curPy = 0;
-  let scrollExitT = 0;
+  let targetScrollP = 0;
+  let curScrollP = 0;
 
   const powerState = {
     slotLevels: new Array(COIL_COUNT).fill(0),
@@ -1144,36 +1584,89 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     breath: 0,
   };
 
+  // Exact 3-act scroll choreography matched 1:1 to 20261230-2042-17.5918559.mp4:
+  // ACT 1 (p=0.00): Centered front reactor, white halo ring crowns slightly behind/right, "Technovation" over lower-center.
+  //   -> p=0.14..0.24: Text slides up & fades, ring glides smoothly RIGHT off frame, reactor turns left-facing profile on right.
+  // ACT 2 (p=0.34..0.52): Calm left-facing side profile anchored RIGHT on pure dark obsidian; "The Networking Club" wipes L->R left side, then scrolls straight UP off top!
+  // ACT 3 (p=0.64..0.90): Reactor pitches forward/closer into monumental 3/4 view, white halo ring glides BACK IN from right edge framing behind reactor!
+  const KF_DESKTOP = [
+    { p: 0.00, cx:  0.00, cy: 0.56, cz: 9.80, lx: 0.00, ly: -0.02, gx: 0.00, gy: -0.08, gyaw: -0.22, gpitch:  0.04, htilt: 0.66, scale: 1.02, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 0.38, ry: 0.24, rz: -1.70, rYaw: 0.00, rPitch:  0.00, rOp: 1.00 },
+    { p: 0.14, cx: -0.35, cy: 0.48, cz: 9.15, lx: 0.08, ly: -0.02, gx: 0.72, gy: -0.05, gyaw: -0.52, gpitch:  0.02, htilt: 0.52, scale: 1.05, rimX: 3.0, rimY: 2.6, rimZ: -4.6, rx: 3.10, ry: 0.36, rz: -1.72, rYaw: 0.14, rPitch:  0.00, rOp: 1.00 },
+    { p: 0.24, cx: -0.68, cy: 0.40, cz: 8.55, lx: 0.16, ly: -0.05, gx: 1.55, gy: -0.06, gyaw: -0.82, gpitch:  0.00, htilt: 0.44, scale: 1.06, rimX: 5.2, rimY: 2.2, rimZ: -3.6, rx: 6.10, ry: 0.42, rz: -1.75, rYaw: 0.26, rPitch:  0.00, rOp: 0.85 },
+    { p: 0.34, cx: -0.82, cy: 0.42, cz: 8.80, lx: 0.20, ly: -0.08, gx: 2.22, gy: -0.10, gyaw: -1.10, gpitch: -0.01, htilt: 0.34, scale: 1.00, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.80, ry: 0.50, rz: -1.80, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
+    { p: 0.52, cx: -0.82, cy: 0.44, cz: 8.80, lx: 0.20, ly: -0.08, gx: 2.22, gy: -0.10, gyaw: -1.06, gpitch: -0.01, htilt: 0.36, scale: 1.00, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.80, ry: 0.50, rz: -1.80, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
+    { p: 0.64, cx: -0.35, cy: 1.48, cz: 7.45, lx: 0.22, ly:  0.08, gx: 1.32, gy:  0.02, gyaw: -0.58, gpitch:  0.08, htilt: 0.56, scale: 1.08, rimX: 3.4, rimY: 3.4, rimZ: -4.2, rx: 5.20, ry: 0.62, rz: -1.85, rYaw: 0.16, rPitch: -0.06, rOp: 0.90 },
+    { p: 0.78, cx: -0.22, cy: 0.88, cz: 7.95, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.00, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.05, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.54, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
+    { p: 0.92, cx: -0.22, cy: 0.88, cz: 7.95, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.00, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.05, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.54, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
+    { p: 1.00, cx: -0.22, cy: 0.88, cz: 8.15, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.22, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.02, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.76, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 0.85 },
+  ];
+
+  // Portrait mobile matching the same 3-act beat cadence vertically
+  const KF_MOBILE = [
+    { p: 0.00, cx:  0.00, cy: 0.56, cz: 12.6, lx: 0.00, ly: -0.02, gx: 0.00, gy: 0.08, gyaw: -0.22, gpitch:  0.04, htilt: 0.66, scale: 0.92, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 0.28, ry: 0.30, rz: -1.95, rYaw: 0.00, rPitch:  0.00, rOp: 1.00 },
+    { p: 0.14, cx: -0.18, cy: 0.48, cz: 11.8, lx: 0.02, ly:  0.08, gx: 0.12, gy: 0.32, gyaw: -0.52, gpitch:  0.02, htilt: 0.52, scale: 0.94, rimX: 3.0, rimY: 2.6, rimZ: -4.6, rx: 2.90, ry: 0.52, rz: -2.00, rYaw: 0.14, rPitch:  0.00, rOp: 1.00 },
+    { p: 0.24, cx: -0.34, cy: 0.40, cz: 11.2, lx: 0.04, ly:  0.16, gx: 0.20, gy: 0.62, gyaw: -0.82, gpitch:  0.00, htilt: 0.44, scale: 0.94, rimX: 5.2, rimY: 2.2, rimZ: -3.6, rx: 5.80, ry: 0.72, rz: -2.05, rYaw: 0.26, rPitch:  0.00, rOp: 0.85 },
+    { p: 0.34, cx: -0.40, cy: 0.42, cz: 11.4, lx: 0.00, ly:  0.22, gx: 0.00, gy: 0.86, gyaw: -1.08, gpitch: -0.01, htilt: 0.34, scale: 0.88, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.60, ry: 0.95, rz: -2.10, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
+    { p: 0.52, cx: -0.40, cy: 0.44, cz: 11.4, lx: 0.00, ly:  0.22, gx: 0.00, gy: 0.86, gyaw: -1.04, gpitch: -0.01, htilt: 0.36, scale: 0.88, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.60, ry: 0.95, rz: -2.10, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
+    { p: 0.64, cx: -0.18, cy: 1.48, cz: 10.2, lx: 0.00, ly:  0.24, gx: 0.00, gy: 0.82, gyaw: -0.58, gpitch:  0.08, htilt: 0.56, scale: 0.94, rimX: 3.4, rimY: 3.4, rimZ: -4.2, rx: 4.80, ry: 1.05, rz: -2.15, rYaw: 0.16, rPitch: -0.06, rOp: 0.90 },
+    { p: 0.78, cx: -0.12, cy: 0.88, cz: 10.6, lx: 0.00, ly:  0.22, gx: 0.00, gy: 0.82, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 0.92, rimX: 1.8, rimY: 3.0, rimZ: -4.8, rx: 0.42, ry: 1.02, rz: -2.15, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
+    { p: 0.92, cx: -0.12, cy: 0.88, cz: 10.6, lx: 0.00, ly:  0.22, gx: 0.00, gy: 0.82, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 0.92, rimX: 1.8, rimY: 3.0, rimZ: -4.8, rx: 0.42, ry: 1.02, rz: -2.15, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
+    { p: 1.00, cx: -0.12, cy: 0.88, cz: 10.8, lx: 0.00, ly:  0.22, gx: 0.00, gy: 1.02, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 0.88, rimX: 1.8, rimY: 3.0, rimZ: -4.8, rx: 0.42, ry: 1.24, rz: -2.15, rYaw: 0.06, rPitch: -0.04, rOp: 0.85 },
+  ];
+
+  const smoothstep01 = (x) => {
+    const t = clamp(x, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  const sampleKeyframes = (kfs, p) => {
+    const cp = clamp(p, 0, 1);
+    for (let i = 0; i < kfs.length - 1; i += 1) {
+      const a = kfs[i];
+      const b = kfs[i + 1];
+      if (cp >= a.p && cp <= b.p) {
+        const u = smoothstep01((cp - a.p) / Math.max(0.0001, b.p - a.p));
+        const res = {};
+        Object.keys(a).forEach((k) => {
+          if (k !== 'p') res[k] = a[k] + (b[k] - a[k]) * u;
+        });
+        return res;
+      }
+    }
+    return kfs[kfs.length - 1];
+  };
+
   const resize = () => {
     const rect = container.getBoundingClientRect();
     width = Math.max(1, Math.round(rect.width));
     height = Math.max(1, Math.round(rect.height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-
-    const aspect = width / height;
-    if (aspect < 0.72) {
-      camera.position.z = 13.4;
-      rootGroup.position.set(0, 0.46, 0);
-      rootGroup.scale.setScalar(0.92);
-    } else if (aspect < 1.05) {
-      camera.position.z = 11.4;
-      rootGroup.position.set(0, -0.06, 0);
-      rootGroup.scale.setScalar(0.95);
-    } else if (height <= 740) {
-      camera.position.z = 11.2;
-      rootGroup.position.set(0.22, -0.14, 0);
-      rootGroup.scale.setScalar(0.96);
-    } else {
-      camera.position.z = 10.6;
-      rootGroup.position.set(0.24, -0.16, 0);
-      rootGroup.scale.setScalar(1.0);
-    }
     camera.updateProjectionMatrix();
     needsRender = true;
   };
 
-  const applyPowerToScene = () => {
+  const applyCameraAndPower = () => {
+    const aspect = width / Math.max(1, height);
+    const isPortrait = aspect < 0.72;
+    const isCompactLaptop = !isPortrait && height <= 740;
+    const isTablet = !isPortrait && aspect < 1.05;
+
+    const kf = sampleKeyframes(isPortrait ? KF_MOBILE : KF_DESKTOP, curScrollP);
+    const zScale = isTablet ? 1.12 : isCompactLaptop ? 1.06 : 1.0;
+    const gxScale = isTablet ? 0.72 : isCompactLaptop ? 0.90 : 1.0;
+
+    camera.position.set(kf.cx, kf.cy, kf.cz * zScale);
+    camera.lookAt(kf.lx, kf.ly, 0);
+
+    rootGroup.position.set(kf.gx * gxScale, kf.gy, 0);
+    rootGroup.scale.setScalar(kf.scale * (isTablet ? 0.92 : isCompactLaptop ? 0.95 : 1.0));
+    rootGroup.rotation.y = kf.gyaw + curPx * 0.12;
+    rootGroup.rotation.x = kf.gpitch + curPy * 0.05;
+    headPivot.rotation.x = kf.htilt + curPy * 0.04;
+
+    backRimTop.position.set(kf.rimX, kf.rimY, kf.rimZ);
+
     let avgSlot = 0;
     const uSlots = plasmaMat.uniforms.uSlots.value;
     for (let i = 0; i < COIL_COUNT; i += 1) {
@@ -1188,29 +1681,36 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     const ringRimP = clamp(powerState.ringRimP, 0, 1.35);
     const breath = powerState.breath;
 
+    // Position and rotate the true 3D white halo ring seamlessly with the camera orbit!
+    studioRing.ringGroup.position.set(kf.rx * gxScale, kf.ry, kf.rz);
+    studioRing.ringGroup.rotation.set(kf.rPitch + curPy * 0.03, kf.rYaw + curPx * 0.05, 0);
+    studioRing.ringGroup.scale.setScalar(isPortrait ? 0.80 : (isTablet ? 0.88 : 1.0));
+    studioRing.setOpacity(ringRimP * kf.rOp);
+
     plasmaMat.uniforms.uCoreP.value = coreP;
     plasmaMat.uniforms.uStatorP.value = statorP;
     plasmaMat.uniforms.uBreath.value = breath;
 
-    coreGlowSprite.material.opacity = clamp(coreP * 0.34 * (1 + breath * 0.06), 0, 0.45);
-    coreGlowSprite.scale.setScalar(1.0 + coreP * 0.44 + breath * 0.04);
+    coreGlowSprite.material.opacity = clamp(coreP * 0.50 * (1 + breath * 0.08), 0, 0.58);
+    coreGlowSprite.scale.setScalar(1.20 + coreP * 0.56 + breath * 0.05);
 
     const internalPower = avgSlot * 0.65 + coreP * 0.35;
-    faceLight.intensity = internalPower * 5.6 * (1 + breath * 0.05);
+    faceLight.intensity = internalPower * 7.8 * (1 + breath * 0.06);
+    underGlowLight.intensity = internalPower * 4.2 * (1 + breath * 0.05);
 
-    backRimTop.intensity = ringRimP * 2.5;
-    backRimLow.intensity = ringRimP * 8.2;
-    overheadKey.intensity = 0.62 + ringRimP * 0.52 + internalPower * 0.16;
-    sideFill.intensity = 0.40 + ringRimP * 0.34 + internalPower * 0.24;
-    ambient.intensity = 0.38 + ringRimP * 0.20 + internalPower * 0.12;
-    mats.chromeEdge.envMapIntensity = 0.56 + ringRimP * 0.54;
-    mats.machinedSilver.envMapIntensity = 0.46 + ringRimP * 0.38 + internalPower * 0.16;
-    mats.gunmetalDark.envMapIntensity = 0.38 + ringRimP * 0.34;
-    mats.mark1Base.envMapIntensity = 0.48 + ringRimP * 0.36 + internalPower * 0.22;
-
-    const exit = clamp(scrollExitT, 0, 1);
-    const baseY = height <= 740 ? -0.14 : width / Math.max(1, height) < 0.72 ? 0.46 : -0.16;
-    rootGroup.position.y = baseY + exit * 0.48;
+    // Keep sculpted rim highlight crisp across top/side technical stand angles during Frames 2–4
+    const profileRimBoost = smoothstep01((curScrollP - 0.14) / 0.42) * 0.62;
+    const activeRim = Math.max(ringRimP, profileRimBoost);
+    backRimTop.intensity = activeRim * 3.4;
+    backRimLow.intensity = ringRimP * 7.6 + profileRimBoost * 5.0;
+    overheadKey.intensity = 0.82 + activeRim * 0.52 + internalPower * 0.18;
+    sideFill.intensity = 0.64 + activeRim * 0.34 + internalPower * 0.24;
+    sideFillLeft.intensity = 0.62 + activeRim * 0.30 + internalPower * 0.18;
+    ambient.intensity = 0.52 + activeRim * 0.18 + internalPower * 0.14;
+    mats.chromeEdge.envMapIntensity = 0.72 + activeRim * 0.56;
+    mats.machinedSilver.envMapIntensity = 0.60 + activeRim * 0.44 + internalPower * 0.18;
+    mats.gunmetalDark.envMapIntensity = 0.52 + activeRim * 0.36;
+    mats.mark1Base.envMapIntensity = 0.56 + activeRim * 0.38 + internalPower * 0.22;
   };
 
   const renderLoop = () => {
@@ -1219,22 +1719,31 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
 
     const dx = targetPx - curPx;
     const dy = targetPy - curPy;
+    const dp = targetScrollP - curScrollP;
+    let moving = false;
+
     if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005) {
       curPx += dx * 0.085;
       curPy += dy * 0.085;
-      rootGroup.rotation.y = baseYaw + curPx * 0.16;
-      rootGroup.rotation.x = basePitch + curPy * 0.065;
-      headPivot.rotation.x = 0.72 + curPy * 0.045;
+      needsRender = true;
+      moving = true;
+    }
+    if (Math.abs(dp) > 0.0003) {
+      curScrollP += dp * 0.17;
+      needsRender = true;
+      moving = true;
+    } else if (curScrollP !== targetScrollP) {
+      curScrollP = targetScrollP;
       needsRender = true;
     }
 
     if (needsRender) {
-      applyPowerToScene();
+      applyCameraAndPower();
       renderer.render(scene, camera);
       needsRender = false;
     }
 
-    if (Math.abs(targetPx - curPx) > 0.0008 || Math.abs(targetPy - curPy) > 0.0008) {
+    if (moving) {
       schedule();
     }
   };
@@ -1245,7 +1754,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   };
 
   resize();
-  applyPowerToScene();
+  applyCameraAndPower();
   renderer.render(scene, camera);
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
@@ -1280,7 +1789,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     }
 
     needsRender = true;
-    applyPowerToScene();
+    applyCameraAndPower();
     renderer.render(scene, camera);
     try {
       renderer.compile(scene, camera);
@@ -1310,13 +1819,11 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       targetPy = clamp(ny, -1, 1);
       schedule();
     },
-    setScrollExit(t) {
-      const val = clamp(t, 0, 1);
-      if (Math.abs(val - scrollExitT) > 0.001) {
-        scrollExitT = val;
-        needsRender = true;
-        schedule();
-      }
+    setScrollProgress(p, immediate = false) {
+      targetScrollP = clamp(p, 0, 1);
+      if (immediate) curScrollP = targetScrollP;
+      needsRender = true;
+      schedule();
     },
     setActive(active) {
       const next = Boolean(active);
@@ -1336,6 +1843,8 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
         calls: renderer.info.render.calls,
         textures: renderer.info.memory.textures,
         geometries: renderer.info.memory.geometries,
+        scrollP: Number(curScrollP.toFixed(4)),
+        targetScrollP: Number(targetScrollP.toFixed(4)),
         lowEnd,
       };
     },
