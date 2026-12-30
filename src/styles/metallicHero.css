@@ -406,9 +406,11 @@ body.has-metallic-hero .tv-hamburger {
 }
 
 /* ============================================================
-   TOP-LEFT FROSTED GLASSMORPHISM NAVBAR
-   Anchored from top-left spanning smoothly across the upper band
-   with generous breathing room above TECHNO & the 3D reactor.
+   PREMIUM FROSTED GLASS SPOTLIGHT PILL NAVBAR
+   Zero inner tab background/bubble — the ONLY highlight is the
+   top glowing lamp bar + downward volumetric spotlight cone.
+   Spacious 58px height, masked gradient glass rim, duotone icons.
+   Auto-hides on scroll down / reveals on scroll up across hero & page.
    ============================================================ */
 body.has-metallic-hero .site-header {
   position: fixed;
@@ -416,12 +418,14 @@ body.has-metallic-hero .site-header {
   left: 0;
   right: 0;
   z-index: 60;
-  padding: 18px clamp(18px, 3vw, 44px) 10px;
+  padding: 20px clamp(20px, 3.6vw, 48px) 12px;
   opacity: 0;
   pointer-events: none;
   transform: translate3d(0, -10px, 0);
   transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
 }
 
 body.has-metallic-hero .site-header.is-visible:not(.is-hidden) {
@@ -441,24 +445,48 @@ body.has-metallic-hero .site-header.is-visible.is-hidden .tv-mobile-brand {
   pointer-events: none;
 }
 
+body.has-metallic-hero .site-header.is-below-hero {
+  background: transparent;
+  padding-top: 16px;
+}
+
 body.has-metallic-hero .tv-nav-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   width: 100%;
   max-width: none;
   margin: 0;
   padding: 0;
 }
 
-/* Hide legacy extra brand node — brand lives cleanly inside the top-left glass bar */
-body.has-metallic-hero .tv-nav-minimal-brand,
-body.has-metallic-hero .tv-mobile-brand {
-  display: none;
+body.has-metallic-hero .tv-nav-minimal-brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: clamp(17px, 1.35vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4f6f9;
+  text-decoration: none;
+  pointer-events: auto;
+  white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+body.has-metallic-hero .site-header.is-on-light .tv-nav-minimal-brand,
+body.has-metallic-hero .site-header.is-on-light .tv-dots-trigger,
+body.has-metallic-hero .site-header.is-on-light .tv-mobile-brand-name {
+  color: #14171d;
+  text-shadow: none;
 }
 
 body.has-metallic-hero .tv-nav-capsule-wrap {
+  justify-self: center;
   width: auto;
   max-width: calc(100vw - 96px);
   padding: 0;
@@ -470,29 +498,38 @@ body.has-metallic-hero .tv-nav-capsule-wrap {
   pointer-events: auto;
 }
 
-body.has-metallic-hero .tv-nav-capsule {
+body.has-metallic-hero .tv-nav-capsule,
+body.has-metallic-hero .site-header.is-below-hero .tv-nav-capsule {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: clamp(12px, 1.8vw, 24px);
+  justify-content: center;
+  height: 58px;
+  padding: 0 34px;
+  gap: 0;
   width: auto;
-  height: 46px;
-  padding: 0 clamp(14px, 1.7vw, 22px);
-  border-radius: 14px;
+  border-radius: 9999px;
+  overflow: visible;
+  border: none;
+  /* Pure airy frosted liquid glass with subtle prismatic edge whisper */
   background: linear-gradient(
     135deg,
-    rgba(28, 32, 42, 0.56) 0%,
-    rgba(12, 14, 19, 0.42) 55%,
-    rgba(20, 24, 32, 0.48) 100%
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(222, 235, 252, 0.04) 44%,
+    rgba(238, 230, 252, 0.03) 72%,
+    rgba(255, 255, 255, 0.08) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top-color: rgba(255, 255, 255, 0.26);
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(30px) saturate(140%) brightness(1.10);
+  -webkit-backdrop-filter: blur(30px) saturate(140%) brightness(1.10);
   box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+    0 24px 52px -12px rgba(0, 0, 0, 0.72),
+    0 10px 24px -6px rgba(0, 0, 0, 0.52),
+    0 3px 8px -2px rgba(0, 0, 0, 0.38),
+    0 0 32px -4px rgba(235, 242, 255, 0.09),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.30),
+    inset 0 10px 22px rgba(255, 255, 255, 0.08),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.16);
+  transition: box-shadow 0.3s ease, background 0.3s ease;
 }
 
 html.is-low-end body.has-metallic-hero .tv-nav-capsule {
@@ -501,119 +538,374 @@ html.is-low-end body.has-metallic-hero .tv-nav-capsule {
   -webkit-backdrop-filter: none;
 }
 
+/* Seamless variable-luminance 1px glass edge ring (masked around pill corners) */
 body.has-metallic-hero .tv-nav-capsule::before,
-body.has-metallic-hero .tv-island-cta {
-  display: none;
-}
-
-body.has-metallic-hero .tv-island-brand {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex: 0 0 auto;
-  width: auto;
-  height: auto;
-  min-width: 0;
-  gap: 9px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  text-decoration: none;
-  pointer-events: auto;
-}
-
-body.has-metallic-hero .tv-island-brand:hover {
-  background: transparent;
-  transform: none;
-}
-
-body.has-metallic-hero .tv-island-logo {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  object-fit: contain;
-  border-radius: 0;
-  filter: grayscale(1) brightness(1.35);
-}
-
-body.has-metallic-hero .tv-island-name {
-  display: inline-block;
-  flex: 0 0 auto;
-  max-width: none;
-  font-family: 'Orbitron', var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #f4f6f9;
-  white-space: nowrap;
-}
-
-body.has-metallic-hero .tv-island-sep {
+.tv-mobile-tabbar::before {
+  content: '';
   display: block;
-  flex: 0 0 auto;
-  width: 1px;
-  height: 18px;
-  background: rgba(255, 255, 255, 0.18);
-  margin: 0 2px;
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.14) 46%,
+    rgba(255, 255, 255, 0.08) 76%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
-/* Hide trailing separator before hidden Join Us CTA */
-body.has-metallic-hero .tv-island-links + .tv-island-sep {
+/* Slightly richer frost cushion below hero over varied artwork */
+body.has-metallic-hero .site-header.is-below-hero .tv-nav-capsule {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(218, 230, 248, 0.045) 45%,
+    rgba(18, 22, 32, 0.24) 100%
+  );
+  box-shadow:
+    0 26px 56px -12px rgba(0, 0, 0, 0.78),
+    0 12px 26px -6px rgba(0, 0, 0, 0.58),
+    0 3px 9px -2px rgba(0, 0, 0, 0.42),
+    0 0 32px -4px rgba(235, 242, 255, 0.09),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.32),
+    inset 0 10px 22px rgba(255, 255, 255, 0.09),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.20);
+}
+
+/* Adaptive milky smoked glass over light sections (About, Projects, Team, Footer) */
+body.has-metallic-hero .site-header.is-on-light .tv-nav-capsule,
+.tv-mobile-tabbar.is-on-light {
+  background: linear-gradient(
+    135deg,
+    rgba(24, 29, 40, 0.40) 0%,
+    rgba(18, 22, 32, 0.32) 52%,
+    rgba(14, 18, 26, 0.42) 100%
+  ) !important;
+  backdrop-filter: blur(30px) saturate(140%) brightness(1.04) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(140%) brightness(1.04) !important;
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.26),
+    0 8px 18px -5px rgba(0, 0, 0, 0.16),
+    0 2px 6px -1px rgba(0, 0, 0, 0.12),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.48),
+    inset 0 8px 18px rgba(255, 255, 255, 0.10),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.14) !important;
+}
+
+/* Clipped inner glass stage: soft translucent sheen + prismatic caustic + volumetric spotlight cone */
+.tv-nav-glass-stage {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tv-nav-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 72% 110% at 50% -42%,
+      rgba(255, 255, 255, 0.20) 0%,
+      rgba(225, 238, 255, 0.05) 54%,
+      rgba(255, 255, 255, 0) 78%
+    ),
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0) 12%,
+      rgba(215, 240, 255, 0.07) 20%,
+      rgba(255, 255, 255, 0.10) 26%,
+      rgba(240, 224, 255, 0.04) 32%,
+      rgba(255, 255, 255, 0) 44%,
+      rgba(255, 255, 255, 0.05) 72%,
+      rgba(255, 255, 255, 0) 84%
+    );
+}
+
+.tv-nav-glass-caustic {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    140px 82px at var(--glass-mx, 50%) 8%,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(215, 232, 255, 0.06) 48%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  opacity: 0.72;
+  transition: opacity 0.28s ease;
+}
+
+.tv-nav-glass-grain {
   display: none;
+}
+
+.tv-nav-beam-track,
+.tv-nav-lamp-track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition: opacity 0.24s ease;
+}
+
+.tv-nav-beam-track {
+  bottom: 0;
+  z-index: 1;
+}
+
+/* PURE overhead volumetric spotlight cone — sole highlight behind active/hovered item */
+.tv-nav-beam-cone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10%;
+  width: 120%;
+  clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(238, 246, 255, 0.30) 26%,
+    rgba(216, 230, 250, 0.12) 64%,
+    rgba(210, 226, 246, 0.02) 92%,
+    rgba(210, 226, 246, 0) 100%
+  );
+  filter: blur(2.2px);
+}
+
+.tv-nav-beam-pool {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 108%;
+  height: 44px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 58% 72% at 50% 62%,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(222, 236, 255, 0.08) 54%,
+    rgba(255, 255, 255, 0) 82%
+  );
+}
+
+.tv-nav-beam-rim {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.56) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Crisp glowing top-edge lamp filament */
+.tv-nav-lamp-track {
+  height: 10px;
+  z-index: 4;
+}
+
+.tv-nav-lamp-bar {
+  position: absolute;
+  left: 50%;
+  top: -1.75px;
+  width: 58%;
+  height: 3.5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff 0%, #eff5ff 100%);
+  box-shadow:
+    0 0 6px rgba(255, 255, 255, 0.98),
+    0 0 18px rgba(232, 242, 255, 0.84),
+    0 2px 14px rgba(255, 255, 255, 0.52);
+}
+
+.tv-nav-lamp-halo {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 82%;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse 55% 62% at 50% 25%,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(225, 236, 255, 0.14) 56%,
+    rgba(255, 255, 255, 0) 82%
+  );
 }
 
 body.has-metallic-hero .tv-island-links {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: clamp(12px, 1.8vw, 24px);
+  gap: clamp(14px, 1.5vw, 22px);
 }
 
 body.has-metallic-hero .tv-nav-link {
   position: relative;
-  padding: 6px 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  min-width: 44px;
+  width: auto;
+  padding: 0 11px;
   border: none;
-  border-radius: 0;
+  border-radius: 999px;
   background: transparent;
   box-shadow: none;
-  font-family: var(--font-sans);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  color: rgba(244, 246, 249, 0.62);
-  transition: color 0.22s ease;
+  text-decoration: none;
+  color: rgba(235, 240, 248, 0.62);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.has-metallic-hero .tv-nav-link::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--editorial-cobalt, #2563eb);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+/* Gentle non-bouncy pullback on unhovered siblings while hovered item enlarges smoothly */
+body.has-metallic-hero .tv-nav-capsule:hover .tv-nav-link:not(.is-lit) {
+  opacity: 0.64;
+  transform: scale(0.93);
 }
 
-body.has-metallic-hero .tv-nav-link:hover,
-body.has-metallic-hero .tv-nav-link:focus-visible,
-body.has-metallic-hero .tv-nav-link.is-active {
+/* Zero background, zero border, zero bubble — pure overhead spotlight illumination only */
+body.has-metallic-hero .tv-nav-link.is-lit {
+  padding: 0 18px;
   color: #ffffff;
   background: transparent;
   border: none;
+  box-shadow: none;
+  transform: scale(1.04);
+  opacity: 1;
 }
 
-body.has-metallic-hero .tv-nav-link.is-active::after {
-  transform: scaleX(1);
+body.has-metallic-hero .tv-nav-link::after {
+  display: none;
+}
+
+body.has-metallic-hero .tv-nav-link:hover,
+body.has-metallic-hero .tv-nav-link:focus-visible {
+  color: #ffffff;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+body.has-metallic-hero .tv-nav-link:focus-visible {
+  box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.65);
+}
+
+body.has-metallic-hero .tv-nav-link:active .tv-spot-content {
+  scale: 0.96;
+}
+
+body.has-metallic-hero .tv-nav-link.is-active {
+  color: #ffffff;
+}
+
+/* Horizontal icon + smoothly unfolding label (zero bounce keyframes) */
+.tv-spot-content {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  transform-origin: center center;
+  transition: scale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Crisp duotone geometric SVG icons — tight restrained glow so strokes stay razor sharp */
+.tv-spot-icon,
+.tv-tab-icon {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.38));
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tv-icon-fill {
+  opacity: 0.10;
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tv-nav-link.is-lit .tv-icon-fill,
+.tv-tab-btn.is-lit .tv-icon-fill {
+  opacity: 0.26;
+}
+
+.tv-nav-link.is-lit .tv-spot-icon,
+.tv-tab-btn.is-lit .tv-tab-icon {
+  transform: scale(1.16);
+  filter:
+    drop-shadow(0 0 5px rgba(255, 255, 255, 0.36))
+    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.42));
+}
+
+/* Unified silky 0.42s horizontal label expansion synced to the rAF spotlight glide */
+.tv-spot-label-clip {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  margin-left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tv-nav-link.is-lit .tv-spot-label-clip,
+.tv-tab-btn.is-lit .tv-spot-label-clip {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  margin-left: 10px;
+}
+
+.tv-spot-label,
+.tv-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  text-shadow:
+    0 0 6px rgba(255, 255, 255, 0.26),
+    0 1px 2px rgba(0, 0, 0, 0.56);
 }
 
 /* Crisp frosted 3x3 dot-grid menu trigger anchored at top-right */
 body.has-metallic-hero .tv-nav-right {
+  justify-self: end;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -635,7 +927,7 @@ body.has-metallic-hero .tv-dots-trigger {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   color: rgba(244, 246, 249, 0.88);
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+  transition: opacity 0.2s ease, color 0.3s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
 
 body.has-metallic-hero .tv-dots-trigger span {
@@ -651,17 +943,14 @@ body.has-metallic-hero .tv-dots-trigger:hover {
   transform: scale(1.05);
 }
 
+body.has-metallic-hero .tv-mobile-brand {
+  display: none;
+}
+
 /* Subtle high-contrast glassmorphism adaptation when scrolling over light sections */
-body.has-metallic-hero.is-rail-on-light .tv-nav-capsule,
 body.has-metallic-hero.is-rail-on-light .tv-dots-trigger {
   background: rgba(12, 14, 19, 0.72);
   border-color: rgba(15, 18, 24, 0.22);
-}
-
-/* Keep below-hero header purely floating glass (no harsh full-width bar) */
-body.has-metallic-hero .site-header.is-below-hero {
-  background: transparent;
-  padding-top: 14px;
 }
 
 /* Hide legacy orange sound pill clutter on top of the minimal metallic hero */
@@ -688,6 +977,32 @@ body.has-metallic-hero .hud-sound {
 
   body.has-metallic-hero .tv-island-sep {
     display: none;
+  }
+}
+
+@media (max-width: 860px) and (min-width: 769px) {
+  body.has-metallic-hero .tv-nav-minimal-brand {
+    font-size: 15px;
+    letter-spacing: 0.1em;
+  }
+  body.has-metallic-hero .tv-nav-capsule,
+  body.has-metallic-hero .site-header.is-below-hero .tv-nav-capsule {
+    height: 50px;
+    padding: 0 18px;
+  }
+  body.has-metallic-hero .tv-island-links {
+    gap: 4px;
+  }
+  body.has-metallic-hero .tv-nav-link {
+    min-width: 38px;
+    height: 40px;
+    padding: 0 8px;
+  }
+  body.has-metallic-hero .tv-nav-link.is-lit {
+    padding: 0 12px;
+  }
+  .tv-spot-label {
+    font-size: 12px;
   }
 }
 
@@ -830,7 +1145,15 @@ body.has-metallic-hero .hud-sound {
   .mr-act3-lockup,
   .mr-scroll-cue,
   .tv-persist-rail,
-  body.has-metallic-hero .site-header {
+  body.has-metallic-hero .site-header,
+  .tv-nav-beam-track,
+  .tv-nav-lamp-track,
+  .tv-spot-content,
+  .tv-spot-icon,
+  .tv-spot-label,
+  .tv-tab-icon,
+  .tv-tab-label {
     transition-duration: 0.01ms !important;
+    animation: none !important;
   }
 }
