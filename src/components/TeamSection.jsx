@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { TEAM_MEMBERS } from '../constants/team';
 import TeamAvatar from './TeamAvatar';
+import TeamConsoleScanner from './TeamConsoleScanner';
 
 const DEPARTMENTS = [
   { id: 'ALL', label: 'ALL' },
@@ -18,24 +18,6 @@ const DEPARTMENTS = [
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-function getSocialEntries(member) {
-  if (!member) return [];
-  const entries = [];
-  if (member.socials && typeof member.socials === 'object') {
-    Object.entries(member.socials).forEach(([key, url]) => {
-      if (typeof url === 'string' && url.trim()) {
-        entries.push({ label: key.toUpperCase(), url });
-      }
-    });
-  }
-  if (member.linkedin) entries.push({ label: 'LINKEDIN', url: member.linkedin });
-  if (member.github) entries.push({ label: 'GITHUB', url: member.github });
-  if (member.instagram) entries.push({ label: 'INSTAGRAM', url: member.instagram });
-  if (member.twitter || member.x) entries.push({ label: 'X', url: member.twitter || member.x });
-  if (member.email) entries.push({ label: 'EMAIL', url: `mailto:${member.email}` });
-  return entries;
-}
-
 export default function TeamSection() {
   const [activeGroup, setActiveGroup] = useState('ALL');
   const [centeredIndex, setCenteredIndex] = useState(0);
@@ -43,21 +25,22 @@ export default function TeamSection() {
   const [isZoneActive, setIsZoneActive] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
 
-  // Activation & Dossier state: 'idle' | 'scanning' | 'open'
+  // Full console-reader state machine managed by TeamConsoleScanner:
+  // 'idle' | 'card-selected' | 'console-entering' | 'card-inserting' | 'scanning' | 'profile-revealed' | 'ejecting'
   const [dossierPhase, setDossierPhase] = useState('idle');
   const [selectedMemberId, setSelectedMemberId] = useState(null);
+  const [sourceRect, setSourceRect] = useState(null);
+  const [scanSessionId, setScanSessionId] = useState(0);
 
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const cardRefs = useRef([]);
   const navScrollRef = useRef(null);
-  const backBtnRef = useRef(null);
   const openerRef = useRef(null);
   const rafRef = useRef(0);
   const transitionTimerRef = useRef(0);
-  const centerDelayTimerRef = useRef(0);
-  const scanTimerRef = useRef(0);
   const centeredIndexRef = useRef(0);
+  const lockRef = useRef(false);
 
   const departmentCounts = useMemo(() => {
     const counts = { ALL: TEAM_MEMBERS.length };
@@ -83,7 +66,6 @@ export default function TeamSection() {
   );
 
   const activeMember = activeIndex >= 0 ? filteredMembers[activeIndex] : null;
-  const activeSocials = useMemo(() => getSocialEntries(activeMember), [activeMember]);
 
   // Semi-circular exhibition curve + continuous spotlight math
   const syncArcTransforms = useCallback(() => {
@@ -265,11 +247,11 @@ export default function TeamSection() {
   const handleGroupChange = (groupId, btnEl) => {
     if (groupId === activeGroup) return;
     if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
-    if (centerDelayTimerRef.current) clearTimeout(centerDelayTimerRef.current);
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
 
+    lockRef.current = false;
     setDossierPhase('idle');
     setSelectedMemberId(null);
+    setSourceRect(null);
     setIsTransitioning(true);
 
     if (btnEl && navScrollRef.current) {
@@ -282,48 +264,49 @@ export default function TeamSection() {
     }, 140);
   };
 
-  const launchConsoleScan = useCallback((memberId, triggerEl) => {
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
-    openerRef.current = triggerEl || document.activeElement;
-    setSelectedMemberId(memberId);
-
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reducedMotion) {
-      setDossierPhase('open');
-      return;
-    }
-
-    setDossierPhase('scanning');
-    scanTimerRef.current = window.setTimeout(() => {
-      setDossierPhase('open');
-    }, 680);
-  }, []);
-
-  // Clicking ANY visible member card centres it smoothly, then launches the console scan & dossier
+  // Capture exact clicked card rect immediately (left, center, OR right!) and launch the console reader
   const handleCardClick = (memberId, idx, triggerEl) => {
+    if (lockRef.current || dossierPhase !== 'idle') return;
+    lockRef.current = true;
     setHasInteracted(true);
-    if (centerDelayTimerRef.current) clearTimeout(centerDelayTimerRef.current);
+    openerRef.current = triggerEl || document.activeElement;
 
+    const r = triggerEl?.getBoundingClientRect();
+    setSourceRect(
+      r
+        ? { left: r.left, top: r.top, width: r.width, height: r.height }
+        : null
+    );
+    setSelectedMemberId(memberId);
+    setScanSessionId((prev) => prev + 1);
+    setDossierPhase('card-selected');
+
+    // Smoothly scroll carousel behind backdrop so eject always returns to a clean centered slot
     if (idx !== centeredIndexRef.current) {
       scrollToIndex(idx, 'smooth');
-      centerDelayTimerRef.current = window.setTimeout(() => {
-        launchConsoleScan(memberId, triggerEl);
-      }, 260);
-    } else {
-      launchConsoleScan(memberId, triggerEl);
     }
   };
 
-  const handleCloseDossier = useCallback(() => {
-    if (centerDelayTimerRef.current) clearTimeout(centerDelayTimerRef.current);
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+  const handlePhaseChange = useCallback((nextPhase) => {
+    setDossierPhase(nextPhase);
+  }, []);
+
+  const handleCompleteClose = useCallback(() => {
+    lockRef.current = false;
     setDossierPhase('idle');
     setSelectedMemberId(null);
+    setSourceRect(null);
   }, []);
+
+  const getReturnRect = useCallback(() => {
+    const idx = selectedMemberId
+      ? filteredMembers.findIndex((m) => m.id === selectedMemberId)
+      : centeredIndexRef.current;
+    const el = cardRefs.current[idx >= 0 ? idx : centeredIndexRef.current];
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }, [filteredMembers, selectedMemberId]);
 
   const stepDossierMember = useCallback((delta) => {
     if (activeIndex < 0 || !filteredMembers.length) return;
@@ -334,13 +317,12 @@ export default function TeamSection() {
 
   useEffect(() => () => {
     if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
-    if (centerDelayTimerRef.current) clearTimeout(centerDelayTimerRef.current);
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
   }, []);
 
   useEffect(() => {
     if (dossierPhase === 'idle') {
       document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
       if (openerRef.current && typeof openerRef.current.focus === 'function') {
         openerRef.current.focus({ preventScroll: true });
         openerRef.current = null;
@@ -349,28 +331,12 @@ export default function TeamSection() {
     }
 
     document.body.style.overflow = 'hidden';
-    if (dossierPhase === 'open' && backBtnRef.current) {
-      backBtnRef.current.focus();
-    }
-
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        handleCloseDossier();
-      } else if (e.key === 'ArrowRight' && dossierPhase === 'open') {
-        stepDossierMember(1);
-      } else if (e.key === 'ArrowLeft' && dossierPhase === 'open') {
-        stepDossierMember(-1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
+    document.documentElement.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKeyDown);
+      document.documentElement.style.overflow = '';
     };
-  }, [dossierPhase, handleCloseDossier, stepDossierMember]);
-
-  const cardNumber = (member, idx) =>
-    `TV-26-${member.num || String(idx + 1).padStart(2, '0')}`;
+  }, [dossierPhase]);
 
   const focusedMember = filteredMembers[centeredIndex] || filteredMembers[0] || null;
 
@@ -426,7 +392,7 @@ export default function TeamSection() {
 
         {/* Expanded Interactive Semi-Circular Exhibition Zone */}
         <div
-          className={`team-inner-zone${isZoneActive ? ' is-active-zone' : ''}${isTransitioning ? ' is-switching' : ''}${dossierPhase === 'scanning' ? ' is-isolating' : ''}`}
+          className={`team-inner-zone${isZoneActive ? ' is-active-zone' : ''}${isTransitioning ? ' is-switching' : ''}${dossierPhase !== 'idle' ? ' is-isolating' : ''}`}
           data-lenis-prevent-wheel
           onPointerEnter={() => setIsZoneActive(true)}
           onPointerLeave={() => setIsZoneActive(false)}
@@ -493,7 +459,7 @@ export default function TeamSection() {
             <div ref={trackRef} className="team-carousel-track" key={activeGroup}>
               {filteredMembers.map((member, idx) => {
                 const isCentered = idx === centeredIndex;
-                const isSelected = selectedMemberId === member.id && dossierPhase === 'scanning';
+                const isSelected = selectedMemberId === member.id && dossierPhase !== 'idle';
                 return (
                   <button
                     key={member.id}
@@ -502,6 +468,7 @@ export default function TeamSection() {
                     }}
                     type="button"
                     className={`team-spot-card${isSelected ? ' is-selected-card' : ''}`}
+                    style={isSelected ? { visibility: 'hidden' } : undefined}
                     aria-current={isCentered ? 'true' : undefined}
                     aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
                     onClick={(e) => handleCardClick(member.id, idx, e.currentTarget)}
@@ -563,202 +530,19 @@ export default function TeamSection() {
         </div>
       </div>
 
-      {/* Gaming-Console Card Scanning & Expanded Member Dossier */}
-      {activeMember && dossierPhase !== 'idle' && typeof document !== 'undefined' && createPortal(
-        <div
-          className={`team-dossier-backdrop${dossierPhase === 'scanning' ? ' is-scanning' : ' is-open'}`}
-          id="teamCandidatePage"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="candidateProfileName"
-          data-lenis-prevent
-          onClick={(e) => {
-            if (e.target === e.currentTarget && dossierPhase === 'open') {
-              handleCloseDossier();
-            }
-          }}
-        >
-          {/* Futuristic Handheld Console Card-Reader Animation */}
-          {dossierPhase === 'scanning' && (
-            <div className="team-console-stage" aria-hidden="true">
-              {/* Selected Card Gliding Into Reader Slot */}
-              <div className="team-console-card-in">
-                <div className="team-console-card-well">
-                  {activeMember.photo ? (
-                    <img src={activeMember.photo} alt="" className="team-console-photo" />
-                  ) : (
-                    <TeamAvatar member={activeMember} />
-                  )}
-                  <div className="team-console-scan-beam" />
-                </div>
-                <span className="team-console-card-name">{activeMember.name}</span>
-              </div>
-
-              {/* Futuristic Dark Metallic Handheld Console Reader */}
-              <div className="team-console-device">
-                <div className="team-console-slot" />
-                <div className="team-console-screen">
-                  <span className="team-console-led" />
-                  <span className="team-console-status">READING {cardNumber(activeMember, activeIndex)}</span>
-                  <span className="team-console-bar">
-                    <span className="team-console-bar-fill" />
-                  </span>
-                </div>
-                <div className="team-console-controls">
-                  <span className="team-console-dpad" />
-                  <span className="team-console-btns">
-                    <span /><span />
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Unlocked Large Landscape Member Dossier */}
-          {dossierPhase === 'open' && (
-            <div className="team-dossier-shell">
-              <header className="team-dossier-topbar">
-                <button
-                  ref={backBtnRef}
-                  type="button"
-                  className="team-dossier-back"
-                  aria-label="Close dossier and return to exhibition"
-                  onClick={handleCloseDossier}
-                >
-                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M11 18l-6-6 6-6" />
-                  </svg>
-                  <span>Back to Exhibition</span>
-                </button>
-
-                <div className="team-dossier-nav">
-                  <button
-                    type="button"
-                    className="team-dossier-step"
-                    aria-label="Previous team member"
-                    onClick={() => stepDossierMember(-1)}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <span className="team-dossier-counter">
-                    {String(activeIndex + 1).padStart(2, '0')} / {String(filteredMembers.length).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
-                    className="team-dossier-step"
-                    aria-label="Next team member"
-                    onClick={() => stepDossierMember(1)}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M9 18l6-6-6-6" />
-                    </svg>
-                  </button>
-                </div>
-              </header>
-
-              <article className="team-dossier-card" key={activeMember.id}>
-                <div className="team-dossier-portrait-col">
-                  <div className="team-dossier-portrait-frame">
-                    <div className="team-dossier-portrait-meta">
-                      <span>{cardNumber(activeMember, activeIndex)}</span>
-                      <span>BATCH {activeMember.year || '2026'}</span>
-                    </div>
-                    <div className="team-dossier-portrait-well">
-                      {activeMember.photo ? (
-                        <img
-                          src={activeMember.photo}
-                          alt={activeMember.name}
-                          className="team-dossier-photo"
-                          decoding="async"
-                          width="560"
-                          height="680"
-                        />
-                      ) : (
-                        <TeamAvatar member={activeMember} />
-                      )}
-                    </div>
-                    <div className="team-dossier-portrait-foot">
-                      <span>{activeMember.department || activeMember.group}</span>
-                      <span>VERIFIED</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="team-dossier-info-col">
-                  <div className="team-dossier-badge-row">
-                    <span className="team-dossier-dept-pill">
-                      {activeMember.department || activeMember.group}
-                    </span>
-                    {activeMember.group && activeMember.group !== activeMember.department && (
-                      <span className="team-dossier-group-pill">
-                        {activeMember.group}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="team-dossier-name" id="candidateProfileName">
-                    {activeMember.name}
-                  </h2>
-                  <p className="team-dossier-role">{activeMember.role}</p>
-
-                  <div className="team-dossier-divider" aria-hidden="true" />
-
-                  <p className="team-dossier-bio">{activeMember.bio}</p>
-
-                  <dl className="team-dossier-specs">
-                    <div className="team-dossier-spec">
-                      <dt>ID NUMBER</dt>
-                      <dd>{cardNumber(activeMember, activeIndex)}</dd>
-                    </div>
-                    <div className="team-dossier-spec">
-                      <dt>DEPARTMENT</dt>
-                      <dd>{activeMember.department || activeMember.group}</dd>
-                    </div>
-                    <div className="team-dossier-spec">
-                      <dt>DESIGNATION</dt>
-                      <dd>{activeMember.role}</dd>
-                    </div>
-                    <div className="team-dossier-spec">
-                      <dt>BATCH</dt>
-                      <dd>{activeMember.year || '2026'}</dd>
-                    </div>
-                  </dl>
-
-                  {activeSocials.length > 0 && (
-                    <div className="team-dossier-socials" aria-label="Member social links">
-                      {activeSocials.map((s) => (
-                        <a
-                          key={s.label}
-                          href={s.url}
-                          target={s.url.startsWith('mailto:') ? undefined : '_blank'}
-                          rel={s.url.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-                          className="team-dossier-social-link"
-                        >
-                          {s.label} ↗
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="team-dossier-footer">
-                    <svg className="team-dossier-barcode" viewBox="0 0 140 22" aria-hidden="true">
-                      <path
-                        d="M2 0h3v22H2zm5 0h1v22H7zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h1v22h-1zm3 0h5v22h-5zm7 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h2v22h-2zm4 0h5v22h-5zm7 0h2v22h-2zm4 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h2v22h-2zm4 0h4v22h-4zm6 0h1v22h-1zm3 0h3v22h-3zm5 0h2v22h-2z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    <span className="team-dossier-footer-label">
-                      THE NETWORKING CLUB · ARCHIVE
-                    </span>
-                  </div>
-                </div>
-              </article>
-            </div>
-          )}
-        </div>,
-        document.body
+      {/* TV-26 ARC-DECK Mechanical Card Scanner & Unlocked Member Dossier */}
+      {activeMember && dossierPhase !== 'idle' && (
+        <TeamConsoleScanner
+          key={scanSessionId}
+          member={activeMember}
+          memberIndex={activeIndex}
+          totalCount={filteredMembers.length}
+          sourceRect={sourceRect}
+          getReturnRect={getReturnRect}
+          onStepMember={stepDossierMember}
+          onPhaseChange={handlePhaseChange}
+          onCompleteClose={handleCompleteClose}
+        />
       )}
     </section>
   );
