@@ -199,7 +199,7 @@ export default function ProjectsSection() {
 
             <div className="proj-col-divider" aria-hidden="true" />
 
-            {/* Right Column: Clean Project Image, Project Name, "About Project ->" Button & Separate Paper Aeroplane Dock */}
+            {/* Right Column: Clean Project Image Card with Name & About Project Inside */}
             {previewProject && (
               <div className="proj-right-col">
                 <div className="proj-preview-card">
@@ -218,23 +218,16 @@ export default function ProjectsSection() {
                           loading="lazy"
                           decoding="async"
                         />
+                        <div className="proj-preview-card-overlay">
+                          <h3 className="proj-preview-title">{previewProject.title}</h3>
+                          <span className="proj-preview-cta">
+                            <span className="proj-cta-text">About Project</span>
+                            <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M5 12h14M13 6l6 6-6 6" />
+                            </svg>
+                          </span>
+                        </div>
                       </figure>
-                    </button>
-
-                    <h3 className="proj-preview-title">{previewProject.title}</h3>
-                  </div>
-
-                  <div className="proj-preview-bottom">
-                    <button
-                      type="button"
-                      className="proj-preview-cta"
-                      aria-label={`About ${previewProject.title}`}
-                      onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
-                    >
-                      <span className="proj-cta-text">About Project</span>
-                      <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
                     </button>
                   </div>
                 </div>
