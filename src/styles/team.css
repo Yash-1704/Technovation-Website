@@ -624,19 +624,23 @@
 }
 
 .team-console-stage {
+  --card-slot-w: min(232px, 68vw);
   margin: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3vw, 36px);
-  flex-wrap: wrap;
+  gap: 0;
 }
 
 .team-console-card-in {
-  width: min(210px, 60vw);
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--card-slot-w);
   padding: 10px;
-  border-radius: 18px;
-  border: 1px solid rgba(207, 213, 223, 0.48);
+  border-radius: 18px 18px 10px 10px;
+  border: 1px solid rgba(207, 213, 223, 0.52);
   background: linear-gradient(160deg, #1b1f2a, #0b0c10);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.9),
@@ -644,20 +648,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: cardGlideIntoConsole 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  margin-bottom: -18px;
+  animation: cardSlideIntoSlot 660ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes cardGlideIntoConsole {
-  0% { transform: translateX(-36px) scale(0.92); opacity: 0.7; }
-  45% { transform: translateX(0) scale(1.02); opacity: 1; }
-  100% { transform: translateX(18px) scale(0.96); opacity: 0.95; }
+@keyframes cardSlideIntoSlot {
+  0% { transform: translateY(-28px) scale(1); opacity: 0.85; }
+  45% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(20px) scale(1); opacity: 1; }
 }
 
 .team-console-card-well {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 3.5;
-  border-radius: 12px;
+  aspect-ratio: 3 / 3.35;
+  border-radius: 11px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
@@ -676,7 +681,7 @@
   height: 3px;
   background: linear-gradient(90deg, transparent, #f7f9fc, transparent);
   box-shadow: 0 0 22px 4px rgba(132, 146, 169, 0.92);
-  animation: consoleScanSweep 600ms ease-in-out forwards;
+  animation: consoleScanSweep 620ms ease-in-out forwards;
 }
 
 @keyframes consoleScanSweep {
@@ -699,36 +704,44 @@
 
 /* Futuristic Dark Metallic Handheld Console Reader */
 .team-console-device {
-  width: min(300px, 82vw);
-  padding: 18px 18px 20px;
+  position: relative;
+  z-index: 4;
+  box-sizing: border-box;
+  width: calc(var(--card-slot-w) + 46px);
+  max-width: 92vw;
+  padding: 16px 20px 20px;
   border-radius: 26px;
-  border: 1px solid rgba(207, 213, 223, 0.34);
+  border: 1px solid rgba(207, 213, 223, 0.36);
   background: linear-gradient(155deg, #212530 0%, #0e1016 55%, #090a0e 100%);
   box-shadow:
+    0 -6px 24px rgba(0, 0, 0, 0.65),
     0 34px 86px rgba(0, 0, 0, 0.94),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
     inset 0 -8px 20px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  animation: consoleEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: consoleEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes consoleEnter {
-  from { transform: translateX(48px) scale(0.94); opacity: 0; }
-  to { transform: translateX(0) scale(1); opacity: 1; }
+  from { transform: translateY(24px) scale(1); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
+/* Inner slot opening equals EXACTLY var(--card-slot-w) */
 .team-console-slot {
-  height: 6px;
-  width: 64%;
+  box-sizing: border-box;
+  height: 7px;
+  width: calc(var(--card-slot-w) + 2px);
+  max-width: 100%;
   margin: 0 auto;
   border-radius: 999px;
-  background: #050507;
+  background: #040406;
   box-shadow:
-    0 0 14px rgba(132, 146, 169, 0.65),
-    inset 0 1px 2px rgba(0, 0, 0, 0.9);
-  border: 1px solid rgba(207, 213, 223, 0.25);
+    0 0 16px rgba(132, 146, 169, 0.72),
+    inset 0 2px 3px rgba(0, 0, 0, 0.95);
+  border: 1px solid rgba(207, 213, 223, 0.34);
 }
 
 .team-console-screen {

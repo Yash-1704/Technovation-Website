@@ -337,31 +337,20 @@ export default function Footer() {
                 >
                   <address className="ft-address">
                     <div className="ft-contact-block">
+                      <span className="ft-contact-label">{FOOTER_CONTACT.collabLabel}</span>
+                      <a href={FOOTER_CONTACT.collabHref} className="ft-link ft-contact-link">
+                        <span className="ft-link-text">{FOOTER_CONTACT.collabDisplay}</span>
+                      </a>
+                    </div>
+
+                    <div className="ft-contact-block">
                       <span className="ft-contact-label">{FOOTER_CONTACT.campusBaseLabel}</span>
                       <p className="ft-contact-value">{FOOTER_CONTACT.campusBase}</p>
                     </div>
 
                     <div className="ft-contact-block">
-                      <span className="ft-contact-label">{FOOTER_CONTACT.socialsLabel}</span>
-                      <div className="ft-contact-socials">
-                        {FOOTER_SOCIALS.map((social) => (
-                          <a
-                            key={social.id}
-                            href={social.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ft-link ft-contact-link"
-                          >
-                            <span className="ft-link-text">{social.name} ({social.label})</span>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="ft-contact-block">
-                      <span className="ft-contact-label">{FOOTER_CONTACT.collabLabel}</span>
-                      <a href={FOOTER_CONTACT.collabHref} className="ft-link ft-contact-link">
-                        <span className="ft-link-text">{FOOTER_CONTACT.collabDisplay}</span>
+                      <a href={FOOTER_CONTACT.collabHref} className="ft-link ft-contact-link ft-contact-action">
+                        <span className="ft-link-text">{FOOTER_CONTACT.actionLabel} ↗</span>
                       </a>
                     </div>
                   </address>
@@ -504,9 +493,26 @@ export default function Footer() {
               <span>{FOOTER_COPYRIGHT.statement}</span>
             </p>
 
-            <a href="#mainSite" className="ft-back-top">
-              <span>Back to top</span>
-              <span aria-hidden="true">↑</span>
+            <a
+              href="#mainSite"
+              className="ft-back-top"
+              aria-label="Back to top"
+              title="Back to top"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 19V5" />
+                <path d="m5 12 7-7 7 7" />
+              </svg>
             </a>
           </div>
         </div>
