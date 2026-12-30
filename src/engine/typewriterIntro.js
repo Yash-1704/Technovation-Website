@@ -1050,10 +1050,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (isMobileViewport) {
-      suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
-    } else if (!isBelowHero) {
+    } else if (document.body.classList.contains('has-metallic-hero') || isMobileViewport || !isBelowHero) {
+      // Keep the slim floating glass pill visible across sections so the spotlight tracks scroll live
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
     } else if (suppressHeaderNav) {
