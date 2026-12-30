@@ -3,7 +3,7 @@
        ============================================================ */
     .dept-track {
       position: relative;
-      z-index: 10;
+      z-index: 14;
       margin-top: -42vh;
       width: 100%;
       height: 460vh;
@@ -961,9 +961,9 @@
 
     .dept-proj-arm-shell {
       position: absolute;
-      top: 0;
+      top: -10px;
       right: 0;
-      width: clamp(300px, 26.5vw, 382px);
+      width: clamp(232px, 20.5vw, 296px);
       aspect-ratio: 864 / 435;
       transform: translate3d(38px, -112%, 0);
       opacity: 0;
@@ -3310,6 +3310,14 @@
   color: #f3f3f1;
 }
 
+/* Keep #departmentsSection transparent on desktop so the shared About->Departments
+   laptop keyboard in #aboutSection renders cleanly unclipped inside #deptDriveSlot! */
+@media (min-width: 769px) {
+  #departmentsSection {
+    background: transparent;
+  }
+}
+
 #departmentsSection .dept-ambient-glow {
   background:
     radial-gradient(ellipse 48% 52% at 69% 48%, rgba(255, 255, 255, 0.075), transparent 76%),
@@ -3328,6 +3336,30 @@
   padding: 0 0 14px;
   border-bottom: 1px solid rgba(243, 243, 241, 0.2);
   pointer-events: auto;
+}
+
+/* Desktop displays "Our Departments." strictly inside the attached laptop screen;
+   keep a compact top reserve so the laptop, disc bay AND full cassette shelf fit on screen! */
+@media (min-width: 769px) {
+  #departmentsSection {
+    padding-top: clamp(12px, 1.8vh, 22px);
+    padding-bottom: clamp(14px, 2vh, 22px);
+  }
+  #departmentsSection .dept-header {
+    visibility: hidden;
+    height: clamp(74px, 10.5vh, 104px);
+    margin: 0 0 clamp(8px, 1.2vh, 14px);
+    padding: 0;
+    border-bottom: none;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #departmentsSection .dept-hardware-deck {
+    gap: clamp(22px, 3vh, 36px);
+  }
+  #departmentsSection .dept-cassette-shelf {
+    height: clamp(188px, 24vh, 224px);
+  }
 }
 
 #departmentsSection .dept-heading {

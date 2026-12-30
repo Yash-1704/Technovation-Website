@@ -5,83 +5,204 @@ const SLIDE_PROGRESS_STOPS = [0.16, 0.40, 0.88];
 
 const KEYBOARD_ROWS = [
   [
-    { w: 1.38, z: 'accent', code: 'Escape', label: 'Esc' },
-    { w: 1, z: 'alpha', code: 'F1', label: 'F1' }, { w: 1, z: 'alpha', code: 'F2', label: 'F2' },
-    { w: 1, z: 'alpha', code: 'F3', label: 'F3' }, { w: 1, z: 'alpha', code: 'F4', label: 'F4' },
-    { w: 1, z: 'mod', code: 'F5', label: 'F5' }, { w: 1, z: 'mod', code: 'F6', label: 'F6' },
-    { w: 1, z: 'mod', code: 'F7', label: 'F7' }, { w: 1, z: 'mod', code: 'F8', label: 'F8' },
-    { w: 1, z: 'alpha', code: 'F9', label: 'F9' }, { w: 1, z: 'alpha', code: 'F10', label: 'F10' },
-    { w: 1, z: 'alpha', code: 'F11', label: 'F11' }, { w: 1, z: 'alpha', code: 'F12', label: 'F12' },
-    { w: 1.18, z: 'mod', code: 'Delete', label: 'del' },
-    { w: 1.12, t: 'knob', code: 'Knob', label: 'knob' },
+    { w: 1.48, code: 'Escape', label: 'esc', align: 'bl' },
+    { w: 1, code: 'F1', icon: 'dim', label: 'F1' },
+    { w: 1, code: 'F2', icon: 'bright', label: 'F2' },
+    { w: 1, code: 'F3', icon: 'mission', label: 'F3' },
+    { w: 1, code: 'F4', icon: 'apps', label: 'F4' },
+    { w: 1, code: 'F5', icon: 'kbdDim', label: 'F5' },
+    { w: 1, code: 'F6', icon: 'kbdBright', label: 'F6' },
+    { w: 1, code: 'F7', icon: 'prev', label: 'F7' },
+    { w: 1, code: 'F8', icon: 'play', label: 'F8' },
+    { w: 1, code: 'F9', icon: 'next', label: 'F9' },
+    { w: 1, code: 'F10', icon: 'mute', label: 'F10' },
+    { w: 1, code: 'F11', icon: 'volDown', label: 'F11' },
+    { w: 1, code: 'F12', icon: 'volUp', label: 'F12' },
+    { w: 1.15, t: 'power', code: 'Knob', icon: 'power', label: '' },
   ],
   [
-    { w: 1, z: 'alpha', code: 'Backquote', sub: '~', label: '`' },
-    { w: 1, z: 'alpha', code: 'Digit1', sub: '!', label: '1' },
-    { w: 1, z: 'alpha', code: 'Digit2', sub: '@', label: '2' },
-    { w: 1, z: 'alpha', code: 'Digit3', sub: '#', label: '3' },
-    { w: 1, z: 'alpha', code: 'Digit4', sub: '$', label: '4' },
-    { w: 1, z: 'alpha', code: 'Digit5', sub: '%', label: '5' },
-    { w: 1, z: 'alpha', code: 'Digit6', sub: '^', label: '6' },
-    { w: 1, z: 'alpha', code: 'Digit7', sub: '&', label: '7' },
-    { w: 1, z: 'alpha', code: 'Digit8', sub: '*', label: '8' },
-    { w: 1, z: 'alpha', code: 'Digit9', sub: '(', label: '9' },
-    { w: 1, z: 'alpha', code: 'Digit0', sub: ')', label: '0' },
-    { w: 1, z: 'alpha', code: 'Minus', sub: '_', label: '-' },
-    { w: 1, z: 'alpha', code: 'Equal', sub: '+', label: '=' },
-    { w: 1.72, z: 'mod', code: 'Backspace', label: '← bksp' },
-    { w: 1.08, z: 'mod', t: 'nav', code: 'Home', label: 'home' },
+    { w: 1, code: 'Backquote', sub: '~', label: '`' },
+    { w: 1, code: 'Digit1', sub: '!', label: '1' },
+    { w: 1, code: 'Digit2', sub: '@', label: '2' },
+    { w: 1, code: 'Digit3', sub: '#', label: '3' },
+    { w: 1, code: 'Digit4', sub: '$', label: '4' },
+    { w: 1, code: 'Digit5', sub: '%', label: '5' },
+    { w: 1, code: 'Digit6', sub: '^', label: '6' },
+    { w: 1, code: 'Digit7', sub: '&', label: '7' },
+    { w: 1, code: 'Digit8', sub: '*', label: '8' },
+    { w: 1, code: 'Digit9', sub: '(', label: '9' },
+    { w: 1, code: 'Digit0', sub: ')', label: '0' },
+    { w: 1, code: 'Minus', sub: '_', label: '-' },
+    { w: 1, code: 'Equal', sub: '+', label: '=' },
+    { w: 1.62, code: 'Backspace', label: 'delete', align: 'br' },
   ],
   [
-    { w: 1.52, z: 'mod', code: 'Tab', label: 'tab ⇥' },
-    { w: 1, z: 'alpha', code: 'KeyQ', label: 'Q' }, { w: 1, z: 'alpha', code: 'KeyW', label: 'W' },
-    { w: 1, z: 'alpha', code: 'KeyE', label: 'E' }, { w: 1, z: 'alpha', code: 'KeyR', label: 'R' },
-    { w: 1, z: 'alpha', code: 'KeyT', label: 'T' }, { w: 1, z: 'alpha', code: 'KeyY', label: 'Y' },
-    { w: 1, z: 'alpha', code: 'KeyU', label: 'U' }, { w: 1, z: 'alpha', code: 'KeyI', label: 'I' },
-    { w: 1, z: 'alpha', code: 'KeyO', label: 'O' }, { w: 1, z: 'alpha', code: 'KeyP', label: 'P' },
-    { w: 1, z: 'alpha', code: 'BracketLeft', sub: '{', label: '[' },
-    { w: 1, z: 'alpha', code: 'BracketRight', sub: '}', label: ']' },
-    { w: 1.2, z: 'alpha', code: 'Backslash', sub: '|', label: '\\' },
-    { w: 1.08, z: 'mod', t: 'nav', code: 'PageUp', label: 'pg up' },
+    { w: 1.56, code: 'Tab', label: 'tab', align: 'bl' },
+    { w: 1, code: 'KeyQ', label: 'Q' }, { w: 1, code: 'KeyW', label: 'W' },
+    { w: 1, code: 'KeyE', label: 'E' }, { w: 1, code: 'KeyR', label: 'R' },
+    { w: 1, code: 'KeyT', label: 'T' }, { w: 1, code: 'KeyY', label: 'Y' },
+    { w: 1, code: 'KeyU', label: 'U' }, { w: 1, code: 'KeyI', label: 'I' },
+    { w: 1, code: 'KeyO', label: 'O' }, { w: 1, code: 'KeyP', label: 'P' },
+    { w: 1, code: 'BracketLeft', sub: '{', label: '[' },
+    { w: 1, code: 'BracketRight', sub: '}', label: ']' },
+    { w: 1.06, code: 'Backslash', sub: '|', label: '\\' },
   ],
   [
-    { w: 1.82, z: 'mod', code: 'CapsLock', label: 'caps' },
-    { w: 1, z: 'alpha', code: 'KeyA', label: 'A' }, { w: 1, z: 'alpha', code: 'KeyS', label: 'S' },
-    { w: 1, z: 'alpha', code: 'KeyD', label: 'D' }, { w: 1, z: 'alpha', code: 'KeyF', label: 'F', home: true },
-    { w: 1, z: 'alpha', code: 'KeyG', label: 'G' }, { w: 1, z: 'alpha', code: 'KeyH', label: 'H' },
-    { w: 1, z: 'alpha', code: 'KeyJ', label: 'J', home: true }, { w: 1, z: 'alpha', code: 'KeyK', label: 'K' },
-    { w: 1, z: 'alpha', code: 'KeyL', label: 'L' },
-    { w: 1, z: 'alpha', code: 'Semicolon', sub: ':', label: ';' },
-    { w: 1, z: 'alpha', code: 'Quote', sub: '"', label: "'" },
-    { w: 1.9, z: 'accent', t: 'enter', code: 'Enter', label: '↵ enter' },
-    { w: 1.08, z: 'mod', t: 'nav', code: 'PageDown', label: 'pg dn' },
+    { w: 1.84, code: 'CapsLock', label: 'caps lock', align: 'bl', capsDot: true },
+    { w: 1, code: 'KeyA', label: 'A' }, { w: 1, code: 'KeyS', label: 'S' },
+    { w: 1, code: 'KeyD', label: 'D' }, { w: 1, code: 'KeyF', label: 'F', home: true },
+    { w: 1, code: 'KeyG', label: 'G' }, { w: 1, code: 'KeyH', label: 'H' },
+    { w: 1, code: 'KeyJ', label: 'J', home: true }, { w: 1, code: 'KeyK', label: 'K' },
+    { w: 1, code: 'KeyL', label: 'L' },
+    { w: 1, code: 'Semicolon', sub: ':', label: ';' },
+    { w: 1, code: 'Quote', sub: '"', label: "'" },
+    { w: 1.78, code: 'Enter', label: 'return', align: 'br', enterGlyph: true },
   ],
   [
-    { w: 2.08, z: 'mod', code: 'ShiftLeft', label: '⇧ shift' },
-    { w: 1, z: 'alpha', code: 'KeyZ', label: 'Z' }, { w: 1, z: 'alpha', code: 'KeyX', label: 'X' },
-    { w: 1, z: 'alpha', code: 'KeyC', label: 'C' }, { w: 1, z: 'alpha', code: 'KeyV', label: 'V' },
-    { w: 1, z: 'alpha', code: 'KeyB', label: 'B' }, { w: 1, z: 'alpha', code: 'KeyN', label: 'N' },
-    { w: 1, z: 'alpha', code: 'KeyM', label: 'M' },
-    { w: 1, z: 'alpha', code: 'Comma', sub: '<', label: ',' },
-    { w: 1, z: 'alpha', code: 'Period', sub: '>', label: '.' },
-    { w: 1, z: 'alpha', code: 'Slash', sub: '?', label: '/' },
-    { w: 1.54, z: 'mod', code: 'ShiftRight', label: 'shift' },
-    { w: 1.1, z: 'accent', t: 'arrow', code: 'ArrowUp', label: '▲', aria: 'Previous department' },
-    { w: 1.08, z: 'mod', t: 'nav', code: 'End', label: 'end' },
+    { w: 2.34, code: 'ShiftLeft', label: 'shift', align: 'bl' },
+    { w: 1, code: 'KeyZ', label: 'Z' }, { w: 1, code: 'KeyX', label: 'X' },
+    { w: 1, code: 'KeyC', label: 'C' }, { w: 1, code: 'KeyV', label: 'V' },
+    { w: 1, code: 'KeyB', label: 'B' }, { w: 1, code: 'KeyN', label: 'N' },
+    { w: 1, code: 'KeyM', label: 'M' },
+    { w: 1, code: 'Comma', sub: '<', label: ',' },
+    { w: 1, code: 'Period', sub: '>', label: '.' },
+    { w: 1, code: 'Slash', sub: '?', label: '/' },
+    { w: 2.28, code: 'ShiftRight', label: 'shift', align: 'br' },
   ],
   [
-    { w: 1.15, z: 'mod', code: 'ControlLeft', label: 'ctrl' },
-    { w: 1.05, z: 'mod', code: 'AltLeft', label: 'opt' },
-    { w: 1.15, z: 'mod', code: 'MetaLeft', label: 'cmd' },
-    { w: 5.15, z: 'accent', t: 'space', code: 'Space', label: 'TECHNOVATION' },
-    { w: 1.02, z: 'mod', code: 'AltRight', label: 'alt' },
-    { w: 0.98, z: 'mod', code: 'Fn', label: 'fn' },
-    { w: 1.02, z: 'mod', code: 'ControlRight', label: 'ctrl' },
-    { w: 1.1, z: 'accent', t: 'arrow', code: 'ArrowLeft', label: '◄', aria: 'Previous department' },
-    { w: 1.1, z: 'accent', t: 'arrow', code: 'ArrowDown', label: '▼', aria: 'Next department' },
-    { w: 1.08, z: 'accent', t: 'arrow', code: 'ArrowRight', label: '►', aria: 'Next department' },
+    { w: 1.05, code: 'Fn', label: 'fn', align: 'bl' },
+    { w: 1.05, code: 'ControlLeft', label: 'control', align: 'bc', sym: 'ctrl' },
+    { w: 1.05, code: 'AltLeft', label: 'option', align: 'bc', sym: 'opt' },
+    { w: 1.3, code: 'MetaLeft', label: 'command', align: 'bc', sym: 'cmd' },
+    { w: 5.15, t: 'space', code: 'Space', label: '' },
+    { w: 1.3, code: 'MetaRight', label: 'command', align: 'bc', sym: 'cmd' },
+    { w: 1.05, code: 'AltRight', label: 'option', align: 'bc', sym: 'opt' },
+    { w: 3.12, t: 'arrows-t', code: 'Arrows', label: '' },
   ],
 ];
+
+function MacKeyGlyph({ name }) {
+  switch (name) {
+    case 'ctrl':
+      return (
+        <svg viewBox="0 0 12 12" className="about-sym-svg" aria-hidden="true">
+          <path d="M2.5 7.6L6 4.1l3.5 3.5" />
+        </svg>
+      );
+    case 'opt':
+      return (
+        <svg viewBox="0 0 14 12" className="about-sym-svg" aria-hidden="true">
+          <path d="M1.5 3.2h3.1l4.8 5.6h3.1M8.8 3.2h3.7" />
+        </svg>
+      );
+    case 'cmd':
+      return (
+        <svg viewBox="0 0 14 14" className="about-sym-svg" aria-hidden="true">
+          <path d="M4.6 4.6V3.1a1.5 1.5 0 1 0-1.5 1.5h7.8a1.5 1.5 0 1 0-1.5-1.5v7.8a1.5 1.5 0 1 0 1.5-1.5H3.1a1.5 1.5 0 1 0 1.5 1.5V4.6z" />
+        </svg>
+      );
+    case 'ret':
+      return (
+        <svg viewBox="0 0 16 12" className="about-sym-svg about-ret-svg" aria-hidden="true">
+          <path d="M13 2.5v4.2a1.3 1.3 0 0 1-1.3 1.3H3.2M5.7 5.2L2.8 8l2.9 2.8" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+function MacFnIcon({ name }) {
+  switch (name) {
+    case 'dim':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.3" />
+          <path d="M8 3.1v1.2M8 11.7v1.2M3.1 8h1.2M11.7 8h1.2M4.5 4.5l.9.9M10.6 10.6l.9.9M11.5 4.5l-.9.9M5.4 10.6l-.9.9" />
+        </svg>
+      );
+    case 'bright':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.7" />
+          <path d="M8 1.6v1.9M8 12.5v1.9M1.6 8h1.9M12.5 8h1.9M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M12.5 3.5l-1.3 1.3M4.8 11.2l-1.3 1.3" />
+        </svg>
+      );
+    case 'mission':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="4.5" height="3.5" rx="0.6" />
+          <rect x="8.8" y="3.5" width="4.7" height="3.5" rx="0.6" />
+          <rect x="4" y="9" width="8" height="3.5" rx="0.6" />
+        </svg>
+      );
+    case 'apps':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <rect x="3" y="3" width="4" height="4" rx="0.6" />
+          <rect x="9" y="3" width="4" height="4" rx="0.6" />
+          <rect x="3" y="9" width="4" height="4" rx="0.6" />
+          <rect x="9" y="9" width="4" height="4" rx="0.6" />
+        </svg>
+      );
+    case 'kbdDim':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M3.5 11.5h9M8 4.8v1.2M4.3 6.5l.8.8M11.7 6.5l-.8.8M2.5 10h1.1M12.4 10h1.1" />
+        </svg>
+      );
+    case 'kbdBright':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M3.5 11.5h9M8 3.2v2.2M3.6 5.6l1.4 1.4M12.4 5.6l-1.4 1.4M2 10h1.8M12.2 10H14" />
+        </svg>
+      );
+    case 'prev':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg is-fill" aria-hidden="true">
+          <path d="M8 4.8L3.4 8 8 11.2V4.8zm4.8 0L8.2 8l4.6 3.2V4.8z" />
+        </svg>
+      );
+    case 'play':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg is-fill" aria-hidden="true">
+          <path d="M3.2 4.6L8.2 8l-5 3.4V4.6zm6.5 0h1.4v6.8H9.7V4.6zm2.6 0h1.4v6.8h-1.4V4.6z" />
+        </svg>
+      );
+    case 'next':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg is-fill" aria-hidden="true">
+          <path d="M3.2 4.8L7.8 8l-4.6 3.2V4.8zm4.8 0L12.6 8 8 11.2V4.8z" />
+        </svg>
+      );
+    case 'mute':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M5.5 6.4H7.6L10.4 4v8L7.6 9.6H5.5z" />
+        </svg>
+      );
+    case 'volDown':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M4.2 6.4h2L9 4v8L6.2 9.6h-2zM11.1 6.3a2.4 2.4 0 0 1 0 3.4" />
+        </svg>
+      );
+    case 'volUp':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M3.5 6.4h2L8.2 4v8L5.5 9.6h-2zM10.2 6.2a2.5 2.5 0 0 1 0 3.6M11.9 4.5a4.8 4.8 0 0 1 0 7" />
+        </svg>
+      );
+    case 'power':
+      return (
+        <svg viewBox="0 0 16 16" className="about-fn-svg" aria-hidden="true">
+          <path d="M8 2.8v4.5M5.3 4.6a4.4 4.4 0 1 0 5.4 0" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 function renderMoltenWords(text, lineIdx, isAccent, charCounter, moltenCharRefs) {
   const words = text.split(' ');
@@ -161,10 +282,75 @@ function AboutSection() {
 
   const [reduced, setReduced] = useState(false);
   const [loadedDept, setLoadedDept] = useState(DEPARTMENTS[0]);
+  const [loadedIdx, setLoadedIdx] = useState(0);
+  const [sliderDragging, setSliderDragging] = useState(false);
+  const sliderTrackRef = useRef(null);
+  const sliderDragRef = useRef({ active: false, moved: false, startY: 0, lastIdx: 0 });
   const [pressedCodes, setPressedCodes] = useState({});
-  const [knobAngle, setKnobAngle] = useState(0);
   const pressTimersRef = useRef({});
   const kbdAudioRef = useRef(null);
+
+  const selectDeptByIdx = (nextIdx) => {
+    const clamped = Math.max(0, Math.min(DEPARTMENTS.length - 1, nextIdx));
+    if (clamped === sliderDragRef.current.lastIdx && sliderDragRef.current.moved) return;
+    sliderDragRef.current.lastIdx = clamped;
+    window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: clamped } }));
+  };
+
+  const idxFromSliderClientY = (clientY) => {
+    const el = sliderTrackRef.current;
+    if (!el) return loadedIdx;
+    const r = el.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientY - r.top) / Math.max(1, r.height)));
+    return Math.round(frac * (DEPARTMENTS.length - 1));
+  };
+
+  const handleSliderPointerDown = (e) => {
+    e.stopPropagation();
+    sliderDragRef.current = {
+      active: true,
+      moved: false,
+      startY: e.clientY,
+      lastIdx: loadedIdx,
+    };
+    setSliderDragging(true);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    const nextIdx = idxFromSliderClientY(e.clientY);
+    if (nextIdx !== loadedIdx) {
+      sliderDragRef.current.moved = true;
+      selectDeptByIdx(nextIdx);
+    }
+  };
+
+  const handleSliderPointerMove = (e) => {
+    if (!sliderDragRef.current.active) return;
+    if (Math.abs(e.clientY - sliderDragRef.current.startY) > 4) {
+      sliderDragRef.current.moved = true;
+    }
+    selectDeptByIdx(idxFromSliderClientY(e.clientY));
+  };
+
+  const handleSliderPointerUp = (e) => {
+    if (!sliderDragRef.current.active) return;
+    const wasMoved = sliderDragRef.current.moved;
+    sliderDragRef.current.active = false;
+    setSliderDragging(false);
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+    if (!wasMoved && e.target.closest('.about-tray-eject')) {
+      window.dispatchEvent(new CustomEvent('technovation:dept-next'));
+    }
+  };
+
+  const handleSliderWheel = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (Math.abs(e.deltaY) < 4) return;
+    const delta = e.deltaY > 0 ? 1 : -1;
+    const next = Math.max(0, Math.min(DEPARTMENTS.length - 1, loadedIdx + delta));
+    if (next !== loadedIdx) {
+      window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: next } }));
+    }
+  };
 
   const playSoftKeyClick = (isAccent = false) => {
     try {
@@ -227,7 +413,6 @@ function AboutSection() {
     if (fireAction) {
       playSoftKeyClick(isAccent);
       if (code === 'Knob') {
-        setKnobAngle((a) => a + 45);
         window.dispatchEvent(new CustomEvent('technovation:dept-next'));
       } else if (code === 'Enter' || code === 'ArrowRight' || code === 'ArrowDown' || code === 'PageDown') {
         window.dispatchEvent(new CustomEvent('technovation:dept-next'));
@@ -264,6 +449,7 @@ function AboutSection() {
   useEffect(() => {
     const onDeptActive = (e) => {
       if (e.detail && e.detail.dept) {
+        if (typeof e.detail.idx === 'number') setLoadedIdx(e.detail.idx);
         setLoadedDept((prev) => {
           if (prev.id !== e.detail.dept.id) {
             engineRef.current?.triggerDiscSwap?.();
@@ -550,42 +736,71 @@ function AboutSection() {
                 <div className="about-deck-specular" aria-hidden="true" />
                 <div className="about-deck-sheen" aria-hidden="true" />
                 <div className="about-deck-upper">
-                  <div className="about-speaker-grille about-speaker-grille--l" aria-hidden="true" />
                   <div className="about-keyboard-well" role="group" aria-label="Interactive mechanical department keyboard">
-                    <div className="about-kbd-backlight" aria-hidden="true" />
-                    <div className="about-kbd-leds" aria-hidden="true">
-                      <span className="about-kbd-led about-kbd-led--pwr" />
-                      <span className="about-kbd-led about-kbd-led--disc" />
-                      <span className="about-kbd-led about-kbd-led--link" />
-                    </div>
                     {KEYBOARD_ROWS.map((row, rIdx) => (
                       <div key={rIdx} className={`about-kbd-row${rIdx === 0 ? ' about-kbd-row--fn' : ''}`}>
                         {row.map((key, kIdx) => {
-                          if (key.t === 'knob') {
+                          if (key.t === 'arrows-t') {
                             return (
-                              <button
+                              <div
                                 key={kIdx}
-                                type="button"
-                                tabIndex={-1}
-                                aria-label="Rotary dial: switch department disc"
-                                className={`about-key about-key--knob${pressedCodes.Knob ? ' is-pressed' : ''}`}
+                                className="about-arrows-cluster"
                                 style={{ flexGrow: key.w }}
-                                onClick={() => triggerKeyVisual('Knob', true, true)}
+                                role="group"
+                                aria-label="Arrow keys"
                               >
-                                <span className="about-knob-ring">
-                                  <span
-                                    className="about-knob-dial"
-                                    style={{ transform: `rotate(${knobAngle}deg)` }}
-                                  >
-                                    <i className="about-knob-notch" />
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  aria-label="Previous department"
+                                  className={`about-key about-key--mac about-key--half${pressedCodes.ArrowLeft ? ' is-pressed' : ''}`}
+                                  onClick={() => triggerKeyVisual('ArrowLeft', true, true)}
+                                >
+                                  <span className="about-key-cap">
+                                    <span className="about-key-tri about-key-tri--l" aria-hidden="true" />
                                   </span>
-                                </span>
-                              </button>
+                                </button>
+                                <div className="about-arrows-stack">
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    aria-label="Previous department"
+                                    className={`about-key about-key--mac about-key--half${pressedCodes.ArrowUp ? ' is-pressed' : ''}`}
+                                    onClick={() => triggerKeyVisual('ArrowUp', true, true)}
+                                  >
+                                    <span className="about-key-cap">
+                                      <span className="about-key-tri about-key-tri--u" aria-hidden="true" />
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    aria-label="Next department"
+                                    className={`about-key about-key--mac about-key--half${pressedCodes.ArrowDown ? ' is-pressed' : ''}`}
+                                    onClick={() => triggerKeyVisual('ArrowDown', true, true)}
+                                  >
+                                    <span className="about-key-cap">
+                                      <span className="about-key-tri about-key-tri--d" aria-hidden="true" />
+                                    </span>
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  aria-label="Next department"
+                                  className={`about-key about-key--mac about-key--half${pressedCodes.ArrowRight ? ' is-pressed' : ''}`}
+                                  onClick={() => triggerKeyVisual('ArrowRight', true, true)}
+                                >
+                                  <span className="about-key-cap">
+                                    <span className="about-key-tri about-key-tri--r" aria-hidden="true" />
+                                  </span>
+                                </button>
+                              </div>
                             );
                           }
-                          const isAccent = key.z === 'accent';
-                          const zoneCls = key.z ? ` about-key--${key.z}` : '';
+                          const isAccent = key.code === 'Enter' || key.code === 'Space' || key.code === 'Knob';
                           const typeCls = key.t ? ` about-key--${key.t}` : '';
+                          const alignCls = key.align ? ` about-key--${key.align}` : '';
                           const pressedCls = pressedCodes[key.code] ? ' is-pressed' : '';
                           return (
                             <button
@@ -593,20 +808,31 @@ function AboutSection() {
                               type="button"
                               tabIndex={-1}
                               aria-label={
-                                key.aria ||
-                                (key.code === 'Enter'
-                                  ? 'Enter: next department disc'
+                                key.code === 'Knob'
+                                  ? 'Power button: switch department disc'
+                                  : key.code === 'Enter'
+                                  ? 'Return: next department disc'
                                   : key.code === 'Space'
                                   ? 'Space: open department dossier'
-                                  : undefined)
+                                  : undefined
                               }
-                              className={`about-key${zoneCls}${typeCls}${pressedCls}`}
+                              className={`about-key about-key--mac${typeCls}${alignCls}${pressedCls}`}
                               style={{ flexGrow: key.w }}
                               onClick={() => triggerKeyVisual(key.code, isAccent, true)}
                             >
-                              <span className="about-key-cap">
+                              <span className={`about-key-cap${key.sub ? ' is-dual-cap' : ''}`}>
+                                {key.capsDot ? <span className="about-caps-dot" aria-hidden="true" /> : null}
+                                {key.icon ? <MacFnIcon name={key.icon} /> : null}
                                 {key.sub ? <span className="about-key-sub">{key.sub}</span> : null}
-                                <span className="about-key-legend">{key.label}</span>
+                                {key.sym ? <MacKeyGlyph name={key.sym} /> : null}
+                                {key.enterGlyph ? <MacKeyGlyph name="ret" /> : null}
+                                {key.label ? (
+                                  <span
+                                    className={`about-key-legend${key.icon ? ' is-fn' : ''}${key.sub ? ' is-dual' : ''}`}
+                                  >
+                                    {key.label}
+                                  </span>
+                                ) : null}
                                 {key.home ? <span className="about-key-homebar" aria-hidden="true" /> : null}
                               </span>
                             </button>
@@ -615,7 +841,6 @@ function AboutSection() {
                       </div>
                     ))}
                   </div>
-                  <div className="about-speaker-grille about-speaker-grille--r" aria-hidden="true" />
                 </div>
                 <div className="about-trackpad-zone" aria-hidden="true">
                   <div className="about-trackpad">
@@ -633,88 +858,129 @@ function AboutSection() {
                     <svg className="about-tray-svg" viewBox="0 0 280 248" fill="none" aria-hidden="true">
                       <defs>
                         <linearGradient id="abTrayDark" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#070a10" />
-                          <stop offset="68%" stopColor="#121826" />
-                          <stop offset="100%" stopColor="#1c2536" />
+                          <stop offset="0%" stopColor="#08090c" />
+                          <stop offset="65%" stopColor="#121419" />
+                          <stop offset="100%" stopColor="#1b1e24" />
                         </linearGradient>
                         <radialGradient id="abWellShade" cx="50%" cy="46%" r="58%">
-                          <stop offset="0%" stopColor="#131b2b" />
-                          <stop offset="62%" stopColor="#090d16" />
-                          <stop offset="100%" stopColor="#04060b" />
+                          <stop offset="0%" stopColor="#14161c" />
+                          <stop offset="64%" stopColor="#0b0c10" />
+                          <stop offset="100%" stopColor="#050608" />
                         </radialGradient>
                         <linearGradient id="abRailMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#cbd5e1" />
-                          <stop offset="50%" stopColor="#64748b" />
-                          <stop offset="100%" stopColor="#94a3b8" />
+                          <stop offset="0%" stopColor="#e2e6ec" />
+                          <stop offset="50%" stopColor="#717782" />
+                          <stop offset="100%" stopColor="#a7adb8" />
+                        </linearGradient>
+                        <linearGradient id="abBezelMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#101216" />
+                          <stop offset="45%" stopColor="#1c1f26" />
+                          <stop offset="100%" stopColor="#0c0d10" />
                         </linearGradient>
                         <radialGradient id="abLensGlow" cx="40%" cy="40%" r="65%">
-                          <stop offset="0%" stopColor="#dbeafe" />
-                          <stop offset="45%" stopColor="#3b82f6" />
-                          <stop offset="100%" stopColor="#1e3a8a" />
+                          <stop offset="0%" stopColor="#f8fafc" />
+                          <stop offset="48%" stopColor="#949ca8" />
+                          <stop offset="100%" stopColor="#262930" />
                         </radialGradient>
                         <clipPath id="abWellClip">
                           <circle cx="126" cy="124" r="95" />
                         </clipPath>
                       </defs>
 
-                      {/* Outer molded polymer tray housing */}
-                      <rect x="0" y="14" width="246" height="220" rx="8" fill="url(#abTrayDark)" stroke="#475569" strokeWidth="1.6" />
-                      <line x1="2" y1="15.5" x2="240" y2="15.5" stroke="rgba(255,255,255,0.20)" strokeWidth="1" />
-                      {/* Top & bottom precision guide rails */}
-                      <rect x="0" y="7" width="228" height="7" rx="2" fill="#253042" stroke="#475569" strokeWidth="1.1" />
-                      <rect x="0" y="234" width="228" height="7" rx="2" fill="#182030" stroke="#3b475d" strokeWidth="1.1" />
+                      {/* Outer anodized Space-Black tray housing */}
+                      <rect x="0" y="12" width="246" height="224" rx="8" fill="url(#abTrayDark)" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
+                      <line x1="2" y1="13.5" x2="241" y2="13.5" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+                      <line x1="2" y1="234.5" x2="241" y2="234.5" stroke="rgba(0,0,0,0.75)" strokeWidth="1" />
+                      {/* Minimal brushed anodized guide rails */}
+                      <rect x="0" y="6" width="232" height="6" rx="2" fill="#181b21" stroke="rgba(214,220,230,0.18)" strokeWidth="0.8" />
+                      <rect x="0" y="236" width="232" height="6" rx="2" fill="#111317" stroke="rgba(214,220,230,0.14)" strokeWidth="0.8" />
 
                       {/* Deep circular disc recess cavity */}
-                      <circle cx="126" cy="124" r="98" fill="#04060b" stroke="#475569" strokeWidth="1.6" />
+                      <circle cx="126" cy="124" r="98" fill="#050608" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
                       <circle cx="126" cy="124" r="95" fill="url(#abWellShade)" />
 
-                      {/* Clipped internal precision bay hardware (never bleeds outside well!) */}
+                      {/* Clipped internal precision Space-Black & silver bay hardware */}
                       <g clipPath="url(#abWellClip)">
-                        {/* Subtle stepped tray floor rings */}
-                        <circle cx="126" cy="124" r="88" stroke="rgba(148,163,184,0.16)" strokeWidth="1" />
-                        <circle cx="126" cy="124" r="68" stroke="rgba(148,163,184,0.11)" strokeWidth="1" strokeDasharray="3 5" />
-                        <circle cx="126" cy="124" r="42" fill="rgba(15,23,42,0.72)" stroke="rgba(148,163,184,0.18)" strokeWidth="1" />
+                        <circle cx="126" cy="124" r="88" stroke="rgba(226,232,240,0.11)" strokeWidth="0.9" />
+                        <circle cx="126" cy="124" r="68" stroke="rgba(226,232,240,0.08)" strokeWidth="0.9" strokeDasharray="3 5" />
+                        <circle cx="126" cy="124" r="42" fill="rgba(12,13,17,0.8)" stroke="rgba(226,232,240,0.13)" strokeWidth="0.9" />
 
-                        {/* Recessed brushed-metal laser sled slot */}
+                        {/* Recessed brushed-silver laser sled slot */}
                         <g transform="rotate(34 126 124)">
-                          <rect x="122" y="108" width="96" height="32" rx="8" fill="#050810" stroke="#334155" strokeWidth="1.2" />
-                          {/* Twin guide rods */}
-                          <line x1="132" y1="115" x2="210" y2="115" stroke="url(#abRailMetal)" strokeWidth="2.1" strokeLinecap="round" />
-                          <line x1="132" y1="133" x2="210" y2="133" stroke="url(#abRailMetal)" strokeWidth="2.1" strokeLinecap="round" />
-                          {/* Optical pickup carriage & glowing cobalt lens */}
-                          <rect x="148" y="112" width="24" height="24" rx="4" fill="#1e293b" stroke="#64748b" strokeWidth="1.1" />
-                          <circle cx="160" cy="124" r="6.2" fill="url(#abLensGlow)" stroke="#bfdbfe" strokeWidth="1.1" />
-                          <circle cx="158.4" cy="122.4" r="1.8" fill="#ffffff" fillOpacity="0.92" />
+                          <rect x="122" y="108" width="96" height="32" rx="8" fill="#07080a" stroke="rgba(214,220,230,0.16)" strokeWidth="1" />
+                          <line x1="132" y1="115" x2="210" y2="115" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
+                          <line x1="132" y1="133" x2="210" y2="133" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
+                          <rect x="148" y="112" width="24" height="24" rx="4" fill="#17191f" stroke="rgba(214,220,230,0.28)" strokeWidth="1" />
+                          <circle cx="160" cy="124" r="5.8" fill="url(#abLensGlow)" stroke="rgba(255,255,255,0.58)" strokeWidth="0.9" />
+                          <circle cx="158.4" cy="122.4" r="1.6" fill="#ffffff" fillOpacity="0.92" />
                         </g>
 
-                        {/* Center spindle drive motor hub */}
-                        <circle cx="126" cy="124" r="22" fill="#0b101b" stroke="#64748b" strokeWidth="1.6" />
-                        <circle cx="126" cy="124" r="16" fill="#1e293b" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
-                        <circle cx="126" cy="124" r="7.5" fill="#020617" stroke="#94a3b8" strokeWidth="1" />
-                        <circle cx="126" cy="112.5" r="1.7" fill="#cbd5e1" />
-                        <circle cx="136" cy="129.8" r="1.7" fill="#cbd5e1" />
-                        <circle cx="116" cy="129.8" r="1.7" fill="#cbd5e1" />
+                        {/* Center machined Space-Black + silver spindle motor hub */}
+                        <circle cx="126" cy="124" r="22" fill="#0a0b0e" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
+                        <circle cx="126" cy="124" r="16" fill="#171a20" stroke="rgba(255,255,255,0.24)" strokeWidth="0.9" />
+                        <circle cx="126" cy="124" r="7.5" fill="#050608" stroke="rgba(226,232,240,0.48)" strokeWidth="0.9" />
+                        <circle cx="126" cy="112.5" r="1.5" fill="#d8dde6" />
+                        <circle cx="136" cy="129.8" r="1.5" fill="#d8dde6" />
+                        <circle cx="116" cy="129.8" r="1.5" fill="#d8dde6" />
 
-                        {/* Micro Phillips mounting screws */}
-                        <circle cx="76" cy="64" r="3" fill="#334155" stroke="#94a3b8" strokeWidth="0.8" />
-                        <circle cx="186" cy="68" r="3" fill="#334155" stroke="#94a3b8" strokeWidth="0.8" />
-                        <circle cx="74" cy="184" r="3" fill="#334155" stroke="#94a3b8" strokeWidth="0.8" />
+                        {/* Micro hex mounting screws */}
+                        <circle cx="76" cy="64" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
+                        <circle cx="186" cy="68" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
+                        <circle cx="74" cy="184" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
                       </g>
 
-                      {/* Outer drive bezel faceplate */}
-                      <rect x="242" y="2" width="32" height="244" rx="5" fill="#131b2c" stroke="#64748b" strokeWidth="1.8" />
-                      <line x1="244" y1="6" x2="244" y2="242" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
-                      <rect x="248" y="8" width="4" height="232" rx="2" fill="#020617" />
+                      {/* Outer Space-Black anodized bezel faceplate matching laptop chassis */}
+                      <rect x="242" y="2" width="32" height="244" rx="6" fill="url(#abBezelMetal)" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
+                      <line x1="244" y1="7" x2="244" y2="241" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+                      <rect x="248" y="10" width="3" height="228" rx="1.5" fill="#050608" />
                     </svg>
-                    <button
-                      type="button"
-                      className="about-tray-eject"
-                      aria-label="Eject and load next department disc"
-                      onClick={() => window.dispatchEvent(new CustomEvent('technovation:dept-next'))}
+                    <div
+                      className={`about-tray-slider${sliderDragging ? ' is-dragging' : ''}`}
+                      ref={sliderTrackRef}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label="Department selector slider"
+                      aria-orientation="vertical"
+                      aria-valuemin={1}
+                      aria-valuemax={DEPARTMENTS.length}
+                      aria-valuenow={loadedIdx + 1}
+                      aria-valuetext={loadedDept.name}
+                      onPointerDown={handleSliderPointerDown}
+                      onPointerMove={handleSliderPointerMove}
+                      onPointerUp={handleSliderPointerUp}
+                      onPointerCancel={handleSliderPointerUp}
+                      onWheel={handleSliderWheel}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.min(DEPARTMENTS.length - 1, loadedIdx + 1) } }));
+                        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                          e.preventDefault();
+                          window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.max(0, loadedIdx - 1) } }));
+                        }
+                      }}
                     >
-                      <span className="about-eject-tri" />
-                      <span className="about-eject-bar" />
-                    </button>
+                      <div className="about-slider-ticks" aria-hidden="true">
+                        {DEPARTMENTS.map((dept, i) => (
+                          <span
+                            key={dept.id}
+                            className={`about-slider-tick${i === loadedIdx ? ' is-active' : ''}`}
+                            style={{ top: `${(i / Math.max(1, DEPARTMENTS.length - 1)) * 100}%` }}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        className="about-tray-eject"
+                        style={{ top: `${(loadedIdx / Math.max(1, DEPARTMENTS.length - 1)) * 100}%` }}
+                        aria-label={`Slide or scroll to switch department (${loadedDept.name})`}
+                      >
+                        <span className="about-slider-grip" aria-hidden="true" />
+                        <span className="about-slider-grip" aria-hidden="true" />
+                        <span className="about-slider-grip" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="about-tray-disc"
@@ -767,10 +1033,10 @@ function AboutSection() {
               <stop offset="100%" stopColor="#1f242e" />
             </linearGradient>
             <radialGradient id="kinovaNibGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#f4f6f9" stopOpacity="1" />
-              <stop offset="30%" stopColor="#cfd5df" stopOpacity="0.88" />
-              <stop offset="66%" stopColor="#aeb5bf" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
+              <stop offset="0%" stopColor="#fff7d6" stopOpacity="1" />
+              <stop offset="28%" stopColor="#ff7426" stopOpacity="0.92" />
+              <stop offset="64%" stopColor="#e8300e" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="#e8300e" stopOpacity="0" />
             </radialGradient>
             <filter id="cobaltLedGlow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -903,7 +1169,7 @@ function AboutSection() {
               <path d="M 45 -16 L 68 -13 L 84 -6 L 80 -2 L 64 -7 L 45 -9 Z" fill="url(#kinovaSilver)" />
               <path d="M 45 16 L 68 13 L 84 6 L 80 2 L 64 7 L 45 9 Z" fill="url(#kinovaSilver)" />
               {/* Glowing Burnt-Orange Precision Stylus Tip */}
-              <line x1="56" y1="0" x2="92" y2="0" stroke="#aeb5bf" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="56" y1="0" x2="92" y2="0" stroke="#e8602e" strokeWidth="3.2" strokeLinecap="round" />
               <circle
                 ref={nibGlowRef}
                 cx="92"
@@ -912,7 +1178,7 @@ function AboutSection() {
                 fill="url(#kinovaNibGlow)"
                 style={{ transformOrigin: '92px 0' }}
               />
-              <circle cx="92" cy="0" r="3.4" fill="#f4f6f9" />
+              <circle cx="92" cy="0" r="3.4" fill="#fff5e4" />
             </g>
 
             {/* Delicate Hair-Thin Circular CAD Joint Tracking HUD Rings + Live Degree Angles (Kinova Style!) */}

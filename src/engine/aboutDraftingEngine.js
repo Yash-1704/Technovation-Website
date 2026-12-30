@@ -182,7 +182,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
   function applyMoltenStyle(meta) {
     const h = meta.heat;
-    const baseRgb = meta.isAccent ? [207, 213, 223] : [244, 246, 249];
+    // Cooled text settles into crisp deep black (#141518) on the light gallery canvas!
+    const baseRgb = [20, 21, 24];
     if (h <= 0.015) {
       meta.el.style.color = '';
       meta.el.style.textShadow = '';
@@ -191,22 +192,22 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     let rgb;
     let shadow;
     if (h > 0.78) {
-      // Incandescent white-yellow core scorching right behind the laser stylus
+      // Incandescent white-gold core scorching directly behind the laser stylus
       const k = (h - 0.78) / 0.22;
-      rgb = mixRgb([207, 213, 223], [244, 246, 249], k);
-      shadow = `0 0 8px rgba(244, 246, 249,${(0.75 + k * 0.25).toFixed(2)}), 0 0 22px rgba(207,213,223,0.42), 0 0 42px rgba(95,115,151,0.26)`;
+      rgb = mixRgb([255, 68, 16], [255, 232, 168], k);
+      shadow = `0 0 8px rgba(255, 198, 92, ${(0.78 + k * 0.22).toFixed(2)}), 0 0 18px rgba(255, 52, 10, 0.90), 0 0 36px rgba(215, 28, 0, 0.68)`;
     } else if (h > 0.42) {
-      // Fiery molten crimson-red cooling trail
+      // Fiery molten crimson-orange cooling trail
       const k = (h - 0.42) / 0.36;
-      rgb = mixRgb([207, 213, 223], [174, 181, 191], k);
-      const a1 = (0.45 + k * 0.44).toFixed(2);
-      const a2 = (0.25 + k * 0.34).toFixed(2);
-      shadow = `0 0 14px rgba(207,213,223,${a1}), 0 0 30px rgba(95,115,151,${a2})`;
+      rgb = mixRgb([224, 58, 12], [255, 38, 8], k);
+      const a1 = (0.48 + k * 0.40).toFixed(2);
+      const a2 = (0.24 + k * 0.32).toFixed(2);
+      shadow = `0 0 12px rgba(255, 42, 8, ${a1}), 0 0 26px rgba(205, 24, 0, ${a2})`;
     } else {
-      // Cooling ember fading back into crisp white / burnt-orange titanium
+      // Cooling ember fading cleanly into solid deep black (#141518)
       const k = h / 0.42;
-      rgb = mixRgb(baseRgb, [174, 181, 191], k);
-      shadow = `0 0 ${(k * 16).toFixed(1)}px rgba(207,213,223,${(k * 0.38).toFixed(2)})`;
+      rgb = mixRgb(baseRgb, [216, 62, 16], k);
+      shadow = `0 0 ${(k * 14).toFixed(1)}px rgba(255, 62, 16, ${(k * 0.56).toFixed(2)})`;
     }
     meta.el.style.color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
     meta.el.style.textShadow = shadow;
@@ -237,6 +238,16 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
         };
       })
       .filter(Boolean);
+
+    // Cache exact flat (cx, cy) per-character coordinates so the robotic arm nib ALWAYS
+    // tracks every single glyph accurately even if lines wrap on any viewport!
+    charMeta.forEach((meta) => {
+      const cr = meta.el.getBoundingClientRect();
+      meta.cx = cr.left - freshSec.left + cr.width * 0.55;
+      meta.cy = cr.top - freshSec.top + cr.height * 0.58;
+      meta.leftX = cr.left - freshSec.left;
+      meta.rightX = cr.right - freshSec.left;
+    });
 
     laptopStage.style.transform = prevTransform;
     if (prevP) section.style.setProperty('--about-open-t', prevP);
@@ -324,7 +335,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
         life: 1.0,
         decay: 1.7 + Math.random() * 1.9,
         size: 1.2 + Math.random() * 2.1,
-        color: roll > 0.62 ? '#f4f6f9' : roll > 0.3 ? '#cfd5df' : '#cfd5df',
+        color: roll > 0.62 ? '#fff0c8' : roll > 0.3 ? '#ff3a14' : '#ff7a28',
       });
     }
   }
@@ -350,7 +361,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       ctx.moveTo(s.x, s.y);
       ctx.lineTo(s.x - s.vx * 0.025, s.y - s.vy * 0.025);
       ctx.stroke();
-      ctx.fillStyle = '#f4f6f9';
+      ctx.fillStyle = '#fff5e4';
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.size * 0.65, 0, Math.PI * 2);
       ctx.fill();
@@ -400,39 +411,48 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       row.style.transform = `translate3d(${(drift + smoothPX * dir * 18).toFixed(1)}px, ${(smoothPY * 8).toFixed(1)}px, 0)`;
     });
 
-    // ---- Phase 1: ONLY Heading Written by Sculpted Kinova Arm (Hot Red Molten -> Cooled!) ----
+    // ---- Phase 1: ONLY Heading Written by Sculpted Kinova Arm (Hot Red Molten -> Cooled Black!) ----
     const headCount = Math.max(1, m.head.length);
     const lineTs = [];
     let activeIdx = 0;
     let activeLineT = 0;
+    const writeStart = 0.025;
+    const writeEnd = 0.235;
+    const totalSpan = writeEnd - writeStart;
+    const segSpan = totalSpan / headCount;
+    const gapSpan = headCount > 1 ? 0.012 : 0;
+
     m.head.forEach((_, idx) => {
       const el = headlineLines[idx];
       if (!el) {
         lineTs.push(0);
         return;
       }
-      const s0 = 0.025 + (idx / headCount) * 0.19;
-      const s1 = s0 + 0.19 / headCount + 0.02;
+      const s0 = writeStart + idx * segSpan;
+      const s1 = s0 + segSpan - (idx < headCount - 1 ? gapSpan : 0);
       const lt = easeInOutCubic(smooth(s0, s1, p));
       lineTs.push(lt);
       el.style.setProperty('--line-t', lt.toFixed(4));
-      if (lt > 0 && lt <= 1) {
+      if (p >= s0 && p <= s1) {
         activeIdx = idx;
         activeLineT = lt;
+      } else if (p > s1) {
+        activeIdx = idx;
+        activeLineT = 1;
       }
     });
     if (sparkWord) {
-      sparkWord.style.setProperty('--spark-t', smooth(0.08, 0.19, p).toFixed(4));
-      sparkWord.classList.toggle('is-cooled', openT > 0.2 || (p > 0.22 && maxActiveHeat < 0.05));
+      sparkWord.style.setProperty('--spark-t', smooth(0.135, 0.21, p).toFixed(4));
+      sparkWord.classList.toggle('is-cooled', openT > 0.2 || (p > 0.24 && maxActiveHeat < 0.05));
     }
 
-    // Update per-character molten red reveal + real wall-clock thermal cooling!
+    // Update per-character molten red reveal + real wall-clock thermal cooling to black!
     maxActiveHeat = 0;
     const nowMs = performance.now();
     if (dp > 0.00025 || Math.abs(targetP - curP) > 0.0004) {
       lastMoveTime = nowMs;
     }
-    const isWritingActive = p > 0.02 && p < 0.24 && (nowMs - lastMoveTime) < 180;
+    const isWritingActive = p > writeStart && p < writeEnd + 0.01 && (nowMs - lastMoveTime) < 260;
     charMeta.forEach((meta) => {
       const lt = lineTs[meta.lineIdx] ?? 0;
       const revealAlpha = lt <= 0.001 ? 0 : clamp01((lt - (meta.normPos - 0.045)) / 0.065);
@@ -443,33 +463,60 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
         return;
       }
       const trail = Math.max(0, lt - meta.normPos);
-      // Scroll-synced molten wake injected ONLY while actively writing (pausing cools down to white!)
+      // Scroll-synced molten wake injected while writing; cools smoothly to crisp #141518 black!
       let wakeHeat = 0;
       if (isWritingActive) {
-        if (trail < 0.07) {
+        if (trail < 0.08) {
           wakeHeat = 1.0;
-        } else if (trail < 0.30) {
-          wakeHeat = lerp(0.95, 0.42, (trail - 0.07) / 0.23);
-        } else if (trail < 0.56) {
-          wakeHeat = lerp(0.42, 0, (trail - 0.30) / 0.26);
+        } else if (trail < 0.34) {
+          wakeHeat = lerp(0.96, 0.42, (trail - 0.08) / 0.26);
+        } else if (trail < 0.62) {
+          wakeHeat = lerp(0.42, 0, (trail - 0.34) / 0.28);
         }
       }
-      const coolRate = isWritingActive ? 0.72 : 1.05;
+      const coolRate = isWritingActive ? 0.68 : 0.92;
       const nextHeat = Math.max(wakeHeat, meta.heat - dt * coolRate);
       meta.heat = nextHeat > 0.015 ? nextHeat : 0;
       if (meta.heat > maxActiveHeat) maxActiveHeat = meta.heat;
       applyMoltenStyle(meta);
     });
 
-    // Position Kinova Arm stylus directly onto active headline letter edge!
-    const hBox = m.head[activeIdx] || m.head[0] || { x: width * 0.22, y: height * 0.42, w: width * 0.45, h: 60 };
-    const tWrite = p < 0.025 ? 0 : activeLineT > 0 ? activeLineT : smooth(0.025, 0.23, p);
-    const enterT = easeOutCubic(smooth(0.0, 0.035, p));
+    // Position Kinova Arm stylus directly onto the EXACT cached (cx, cy) of the currently-writing glyph!
+    const activeChars = (lineBuckets.get(activeIdx) || [])
+      .map((el) => charMeta.find((cm) => cm.el === el))
+      .filter((cm) => cm && Number.isFinite(cm.cx));
+    const enterT = easeOutCubic(smooth(0.0, writeStart, p));
     const idleX = width * 0.24;
     const idleY = height * 0.62;
 
-    const nibTargetX = lerp(idleX, hBox.x + hBox.w * tWrite, enterT);
-    const nibTargetY = lerp(idleY, hBox.y + hBox.h * 0.62 + Math.sin(tWrite * Math.PI * 8) * 3, enterT) + armExitT * 180;
+    let targetGlyphX = m.head[0] ? m.head[0].x : width * 0.24;
+    let targetGlyphY = m.head[0] ? m.head[0].y + m.head[0].h * 0.5 : height * 0.48;
+
+    if (activeChars.length > 0) {
+      const fIdx = clamp(activeLineT * (activeChars.length - 1), 0, activeChars.length - 1);
+      const i0 = Math.floor(fIdx);
+      const i1 = Math.min(activeChars.length - 1, i0 + 1);
+      const frac = fIdx - i0;
+      const c0 = activeChars[i0];
+      const c1 = activeChars[i1];
+      // During the brief line-switch gap (between line 0 end and line 1 start), arc cleanly!
+      if (activeIdx < headCount - 1 && p > writeStart + (activeIdx + 1) * segSpan - gapSpan && p < writeStart + (activeIdx + 1) * segSpan) {
+        const nextChars = (lineBuckets.get(activeIdx + 1) || [])
+          .map((el) => charMeta.find((cm) => cm.el === el))
+          .filter((cm) => cm && Number.isFinite(cm.cx));
+        const jt = easeInOutCubic(smooth(writeStart + (activeIdx + 1) * segSpan - gapSpan, writeStart + (activeIdx + 1) * segSpan, p));
+        const endC = activeChars[activeChars.length - 1];
+        const startNext = nextChars[0] || endC;
+        targetGlyphX = lerp(endC.cx, startNext.cx, jt);
+        targetGlyphY = lerp(endC.cy, startNext.cy, jt) - Math.sin(jt * Math.PI) * 18;
+      } else {
+        targetGlyphX = lerp(c0.cx, c1.cx, frac);
+        targetGlyphY = lerp(c0.cy, c1.cy, frac);
+      }
+    }
+
+    const nibTargetX = lerp(idleX, targetGlyphX, enterT);
+    const nibTargetY = lerp(idleY, targetGlyphY, enterT) + armExitT * 180;
 
     // Wrist anchor offset slightly down-right from stylus tip so angled 2-jaw gripper points delicately at the letters!
     const gripAngle = -2.35; // points up-left gracefully toward heading like Kinova reference!
@@ -550,9 +597,9 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       lidDeptTitle.style.transform = `translate3d(0, ${titleY.toFixed(1)}px, 0)`;
     }
 
-    // Flatten keyboard deck smoothly from 62deg tilted laptop angle -> 0deg crisp overhead TNV OPTIC-BAY plane!
+    // Flatten keyboard deck smoothly from 46deg comfortable tilted laptop angle -> 0deg crisp overhead TNV OPTIC-BAY plane!
     if (laptopBase) {
-      const baseRotX = lerp(90 - openT * 28, 0, bayT);
+      const baseRotX = lerp(90 - openT * 44, 0, bayT);
       laptopBase.style.transform = `rotateX(${baseRotX.toFixed(2)}deg)`;
       laptopBase.style.pointerEvents = openT > 0.4 ? 'auto' : 'none';
     }
@@ -635,7 +682,13 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
-    curP += (targetP - curP) * Math.min(1, dt * 11.5);
+    // Tighten catch-up when jumping far across sections so the keyboard/room crossfade stays synced!
+    const deltaP = targetP - curP;
+    if (Math.abs(deltaP) > 0.28) {
+      curP = targetP;
+    } else {
+      curP += deltaP * Math.min(1, dt * 14);
+    }
 
     // Automatic mechanical open -> disc drop -> play sequence (never stuck half-open!)
     if (deptReady) {
