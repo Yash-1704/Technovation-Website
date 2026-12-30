@@ -70,6 +70,30 @@ function RollText({ children }) {
 
 export default function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState('#introTrack');
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const sections = NAV_ITEMS
+      .map((item) => ({ href: item.href, el: document.querySelector(item.href) }))
+      .filter((entry) => entry.el);
+    if (!sections.length) return undefined;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) {
+          const match = sections.find((s) => s.el === visible.target);
+          if (match) setActiveHref(match.href);
+        }
+      },
+      { rootMargin: '-28% 0px -52% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+    sections.forEach((s) => io.observe(s.el));
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -116,7 +140,12 @@ export default function SiteHeader() {
 
               <div className="tv-island-links">
                 {NAV_ITEMS.map((item) => (
-                  <a key={item.href} href={item.href} className="tv-nav-link">
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className={`tv-nav-link${activeHref === item.href ? ' is-active' : ''}`}
+                    onClick={() => setActiveHref(item.href)}
+                  >
                     <RollText>{item.label}</RollText>
                   </a>
                 ))}

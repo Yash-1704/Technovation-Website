@@ -87,7 +87,7 @@ function LegacyStageMedia({ item, shouldPlay, soundOn }) {
               loop
               playsInline
               autoPlay
-              preload="auto"
+              preload="metadata"
               className="leg-stage-video"
             />
           )}

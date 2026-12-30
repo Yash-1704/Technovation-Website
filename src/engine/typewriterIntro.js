@@ -436,20 +436,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         rhScrollPrompt.style.opacity = promptOp.toFixed(3);
       }
 
-      // Portal Reveal: TECHN[O]VATION ("the world ahead") becomes visible RIGHT AS the doors part open!
-      const wordLayerOp = smoothstep(0.14, 0.36, p);
-      const letterReveal = easeOutCubic(clamp((p - 0.16) / 0.32, 0, 1));
-      const socketOp = smoothstep(0.18, 0.38, p) * (1 - smoothstep(0.80, 0.85, p) * 0.35);
-      // Depth step-through scale as the portal doors swing open
-      const portalZoom = 0.92 + easeOutCubic(clamp((p - 0.12) / 0.56, 0, 1)) * 0.08;
-      // Scene 4: Rich burnt-orange ignition radiating cleanly from O-socket once locked!
-      const warmMix = smoothstep(0.76, 0.86, p);
-      const surgeT = easeOutCubic(clamp((p - 0.785) / 0.13, 0, 1));
-      const flashT = smoothstep(0.79, 0.822, p) * (1 - smoothstep(0.822, 0.885, p));
+      // Strict dark smoky void until plug-in:
+      // 0%–56%: dark chamber fades into pitch-black billowing smoke (NO logo, NO socket, NO navbar, NO UI)
+      // 56%–76%: ONLY the circular O-socket circuit receptor quietly appears ahead in the smoke
+      // 77.5%–88%: once the reactor plugs into the circuit, TECHNOVATION ignites in 3D brushed orange!
+      const wordLayerOp = smoothstep(0.56, 0.70, p);
+      const textOp = smoothstep(0.775, 0.855, p);
+      const letterReveal = easeOutCubic(clamp((p - 0.775) / 0.12, 0, 1));
+      const socketOp = smoothstep(0.56, 0.70, p) * (1 - smoothstep(0.82, 0.87, p) * 0.35);
+      const portalZoom = 0.94 + easeOutCubic(clamp((p - 0.54) / 0.32, 0, 1)) * 0.06;
+      // Ignite directly into rich brushed orange right as the reactor locks into the circuit socket
+      const warmMix = smoothstep(0.785, 0.88, p);
+      const surgeT = easeOutCubic(clamp((p - 0.785) / 0.12, 0, 1));
 
       if (rhWordmarkLayer) {
         rhWordmarkLayer.style.opacity = wordLayerOp.toFixed(3);
-        rhWordmarkLayer.style.setProperty('--rh-text-op', smoothstep(0.18, 0.38, p).toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-text-op', textOp.toFixed(3));
         rhWordmarkLayer.style.setProperty('--rh-text-reveal', letterReveal.toFixed(4));
         rhWordmarkLayer.style.setProperty('--rh-socket-op', socketOp.toFixed(3));
         rhWordmarkLayer.style.setProperty('--rh-surge', surgeT.toFixed(4));
@@ -458,18 +460,17 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       }
 
       if (rhSocketFlash) {
-        rhSocketFlash.style.opacity = (flashT * 0.98).toFixed(3);
-        rhSocketFlash.style.transform = `scale(${(0.82 + flashT * 1.65).toFixed(3)})`;
+        rhSocketFlash.style.opacity = '0';
       }
 
-      // Scene 5: Animated orange PCB circuit backdrop, tagline & CTAs activate!
-      const actBgOp = smoothstep(0.80, 0.92, p);
+      // Studio beams, orbital rings & perspective deck grid stay pitch-dark until reactor plugs in!
+      const actBgOp = smoothstep(0.78, 0.90, p);
       if (rhActivatedBg) {
         rhActivatedBg.style.opacity = actBgOp.toFixed(3);
       }
 
-      // Scene 5 UI peeks through behind the parting portal doors & comes fully interactive on lock-in
-      const uiT = easeOutCubic(clamp((p - 0.50) / 0.36, 0, 1));
+      // Tagline & CTA buttons stay hidden until after plug-in & logo ignition
+      const uiT = easeOutCubic(clamp((p - 0.82) / 0.10, 0, 1));
       if (rhActivationUi) {
         rhActivationUi.style.opacity = uiT.toFixed(3);
         rhActivationUi.style.transform = `translate3d(0, ${((1 - uiT) * 14).toFixed(2)}px, 0)`;
@@ -965,6 +966,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   let currentExitT = 0;
   let lastHeaderScrollY = window.scrollY;
   let headerScrollAnchorY = window.scrollY;
+  let headerScrollDir = 0;
   let wasBelowHero = false;
   let suppressHeaderNav = false;
 
@@ -975,55 +977,56 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     '#eventTicketModal',
     '#teamCandidatePage',
     '.proj-add-modal',
+    '.tv-mobile-drawer.is-open',
+    '.is-modal-open',
   ].join(', ');
 
   function updateHeaderScrollState() {
     if (!siteHeaderEl) return;
+    const y = window.scrollY;
+    const heroEndY = track
+      ? track.offsetTop + Math.max(0, track.offsetHeight - window.innerHeight)
+      : 0;
     const pastHeroTrack = Boolean(rhStage && track && track.getBoundingClientRect().bottom <= window.innerHeight + 4);
-    const isBelowHero = rhStage
-      ? (currentExitT > 0.05 || pastHeroTrack)
-      : (currentExitT > 0.08 && currentProgress >= 0.96);
+    const isBelowHero = (y > heroEndY + 16) || pastHeroTrack || (currentExitT > 0.06 && currentProgress >= 0.94);
     const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
-    const y = window.scrollY;
-    const dy = y - lastHeaderScrollY;
-    lastHeaderScrollY = y;
+
+    const step = y - lastHeaderScrollY;
+    if (Math.abs(step) > 0.5) {
+      const dir = step > 0 ? 1 : -1;
+      if (dir !== headerScrollDir) {
+        headerScrollDir = dir;
+        headerScrollAnchorY = lastHeaderScrollY;
+      }
+      lastHeaderScrollY = y;
+    }
+
+    const traveledDown = headerScrollDir === 1 ? y - headerScrollAnchorY : 0;
+    const traveledUp = headerScrollDir === -1 ? headerScrollAnchorY - y : 0;
 
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
-      headerScrollAnchorY = y;
     } else if (isMobileViewport) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
-      headerScrollAnchorY = y;
     } else if (!isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
-      headerScrollAnchorY = y;
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-      if (headerScrollAnchorY - y > 28) {
+      if (traveledUp > 48) {
         suppressHeaderNav = false;
         siteHeaderEl.classList.remove('is-hidden');
-        headerScrollAnchorY = y;
-      } else if (y > headerScrollAnchorY) {
-        headerScrollAnchorY = y;
       }
-    } else {
-      // Entering below-hero while moving downward immediately tucks the header away
-      if (!wasBelowHero && dy >= 0) {
-        siteHeaderEl.classList.add('is-hidden');
-        headerScrollAnchorY = y;
-      } else if (dy > 0) {
-        // Track downward motion continuously so slow Lenis scrolls always hide the header
-        siteHeaderEl.classList.add('is-hidden');
-        headerScrollAnchorY = y;
-      } else if (headerScrollAnchorY - y > 24) {
-        // Reveal only after deliberate upward scrolling
-        siteHeaderEl.classList.remove('is-hidden');
-        headerScrollAnchorY = y;
-      }
+    } else if (!wasBelowHero && step >= 0) {
+      // Entering below-hero while scrolling down immediately tucks the header away
+      siteHeaderEl.classList.add('is-hidden');
+    } else if (traveledDown > 14) {
+      siteHeaderEl.classList.add('is-hidden');
+    } else if (traveledUp > 48) {
+      siteHeaderEl.classList.remove('is-hidden');
     }
 
     wasBelowHero = isBelowHero;
@@ -1768,7 +1771,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     applyHeroExit(1);
     scrollToTarget(getLegacyTargetY(), false);
   } else {
-    renderFrame();
+    updateLayoutCache();
+    applyHeroExit(0);
+    if (window.scrollY > 0) {
+      window.scrollTo(0, 0);
+      if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    }
+    renderFrame(0);
   }
 
   return {

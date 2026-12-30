@@ -1,426 +1,20 @@
 import * as THREE from 'three';
-import { isLowEndDevice, clamp, easeOutCubic, easeInOutCubic, smoothstep } from '../utils/device';
+import { isLowEndDevice, clamp, easeInOutCubic, smoothstep } from '../utils/device';
 
-const CHAMBER_COUNT = 9;
 const DOOR_SECTORS = 8;
-const FIN_COUNT = 24;
-const BOLT_COUNT = 18;
+const GATE_W = 10.6667; // exact 16:9 matching hero-bulkhead-gate.jpg (1344x756)
+const GATE_H = 6.0;
+const REACTOR_RADIUS_UV = 0.431; // measured outer coil circle on 1024x1024 hero-reactor-mark1.jpg
+const REACTOR_CENTER_U = 0.5;
+const REACTOR_CENTER_V = 0.5;
 
-const COLOR_ORANGE = new THREE.Color(0xe85d22);
-const COLOR_AMBER = new THREE.Color(0xff8c2a);
-const COLOR_HOT_CORE = new THREE.Color(0xfff1dc);
-
-/**
- * Movie-grade neutral dark brushed graphite/titanium hull maps:
- * Low-saturation cinema spacecraft steel (NO royal-blue toy tint!),
- * fine film micro-grain, subtle oil grime variation, crisp machined panel seams & rivets.
- */
-function createGraphiteHullMaps(baseRgb = [46, 50, 56], variation = 20) {
-  const size = 512;
-  const cCanvas = document.createElement('canvas');
-  cCanvas.width = size;
-  cCanvas.height = size;
-  const ctx = cCanvas.getContext('2d');
-
-  const bCanvas = document.createElement('canvas');
-  bCanvas.width = size;
-  bCanvas.height = size;
-  const bCtx = bCanvas.getContext('2d');
-
-  const [br, bg, bb] = baseRgb;
-  ctx.fillStyle = `rgb(${br},${bg},${bb})`;
-  ctx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
-
-  // Subtle brushed machining directionality
-  for (let y = 0; y < size; y += 1) {
-    const d = Math.floor((Math.random() - 0.5) * variation);
-    ctx.fillStyle = `rgb(${clamp(br + d, 10, 210)},${clamp(bg + d, 10, 212)},${clamp(bb + d, 12, 218)})`;
-    ctx.fillRect(0, y, size, 1);
-    const bv = clamp(128 + d * 2.0, 64, 192);
-    bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
-    bCtx.fillRect(0, y, size, 1);
-  }
-
-  // Soft uneven metallic oxidation / tonal patches for real lived-in metal feel
-  for (let i = 0; i < 42; i += 1) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const rad = 28 + Math.random() * 88;
-    const dark = Math.random() > 0.42;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-    g.addColorStop(0, dark ? 'rgba(6,7,9,0.20)' : 'rgba(180,190,205,0.06)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Fine cinema surface grain
-  for (let i = 0; i < 4800; i += 1) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(215,222,232,0.045)' : 'rgba(0,0,0,0.08)';
-    ctx.fillRect(x, y, 1.5, 1.5);
-  }
-
-  // Crisp machined recessed panel seams & tiny flush rivets
-  const panels = [
-    [16, 16, 228, 224],
-    [260, 16, 236, 148],
-    [260, 180, 236, 316],
-    [16, 256, 228, 240],
-  ];
-  panels.forEach(([x, y, w, h], idx) => {
-    ctx.fillStyle = idx % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(200,210,224,0.035)';
-    ctx.fillRect(x, y, w, h);
-
-    ctx.strokeStyle = 'rgba(4,5,7,0.88)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(195,204,218,0.18)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
-
-    bCtx.strokeStyle = '#181818';
-    bCtx.lineWidth = 5;
-    bCtx.strokeRect(x, y, w, h);
-
-    [
-      [x + 11, y + 11],
-      [x + w - 11, y + 11],
-      [x + 11, y + h - 11],
-      [x + w - 11, y + h - 11],
-    ].forEach(([px, py]) => {
-      ctx.fillStyle = 'rgba(0,0,0,0.78)';
-      ctx.beginPath();
-      ctx.arc(px, py, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(180,190,202,0.34)';
-      ctx.beginPath();
-      ctx.arc(px - 0.5, py - 0.5, 1.1, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  });
-
-  const map = new THREE.CanvasTexture(cCanvas);
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(0.28, 0.28);
-  map.colorSpace = THREE.SRGBColorSpace;
-
-  const bumpMap = new THREE.CanvasTexture(bCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(0.28, 0.28);
-
-  return { map, bumpMap };
-}
-
-/** Realistic wound oxidized dark copper induction coil map. */
-function createCoilMap() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  const wires = 22;
-  const w = size / wires;
-  for (let i = 0; i < wires; i += 1) {
-    const x = i * w;
-    const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0.0, '#050201');
-    g.addColorStop(0.24, '#361306');
-    g.addColorStop(0.46, '#bd521e');
-    g.addColorStop(0.56, '#f29b58');
-    g.addColorStop(0.76, '#4d1a08');
-    g.addColorStop(1.0, '#040100');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, w + 0.5, size);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * True brushed SILVER-ALUMINUM machined bezel ring with matching physical bumpMap:
- * Deeply laser-engraved dark-inked "PROOF THAT TECHNOVATION HAS A HEART"
- * catches specular light as if physically milled into solid silver metal!
- */
-function createEngravedSilverBezelMaps() {
-  const size = 2048;
-  const cCanvas = document.createElement('canvas');
-  cCanvas.width = size;
-  cCanvas.height = size;
-  const ctx = cCanvas.getContext('2d');
-
-  const bCanvas = document.createElement('canvas');
-  bCanvas.width = size;
-  bCanvas.height = size;
-  const bCtx = bCanvas.getContext('2d');
-
-  const cx = size / 2;
-  const cy = size / 2;
-
-  ctx.clearRect(0, 0, size, size);
-  bCtx.fillStyle = '#d0d0d0';
-  bCtx.fillRect(0, 0, size, size);
-
-  // Real brushed lathe silver-metallic surface gradient
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.496, 0, Math.PI * 2);
-  ctx.arc(cx, cy, size * 0.400, 0, Math.PI * 2, true);
-  const bg = ctx.createRadialGradient(cx, cy, size * 0.400, cx, cy, size * 0.496);
-  bg.addColorStop(0.0, '#4f5763');
-  bg.addColorStop(0.10, '#a3adb9');
-  bg.addColorStop(0.32, '#cdd4de');
-  bg.addColorStop(0.55, '#dee4ec');
-  bg.addColorStop(0.80, '#a8b0bc');
-  bg.addColorStop(0.94, '#666e7a');
-  bg.addColorStop(1.0, '#2e333a');
-  ctx.fillStyle = bg;
-  ctx.fill();
-
-  // Cool neutral silver studio sweep (prevents peach/pink tint on the silver bezel!)
-  ctx.clip();
-  const sweep = ctx.createLinearGradient(0, 0, size, size);
-  sweep.addColorStop(0.0, 'rgba(240,246,255,0.22)');
-  sweep.addColorStop(0.28, 'rgba(16,20,26,0.20)');
-  sweep.addColorStop(0.52, 'rgba(242,247,255,0.24)');
-  sweep.addColorStop(0.76, 'rgba(16,20,26,0.24)');
-  sweep.addColorStop(1.0, 'rgba(240,246,255,0.18)');
-  ctx.fillStyle = sweep;
-  ctx.fillRect(0, 0, size, size);
-
-  // Fine concentric CNC lathe turning marks + micro grain (4K sharpness!)
-  for (let i = 0; i < 2400; i += 1) {
-    const a = Math.random() * Math.PI * 2;
-    const r = size * (0.402 + Math.random() * 0.092);
-    const light = Math.random() > 0.48;
-    ctx.strokeStyle = light ? 'rgba(255,255,255,0.14)' : 'rgba(20,26,34,0.16)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, a, a + 0.08 + Math.random() * 0.22);
-    ctx.stroke();
-
-    bCtx.strokeStyle = light ? '#ececec' : '#a8a8a8';
-    bCtx.lineWidth = 1.4;
-    bCtx.beginPath();
-    bCtx.arc(cx, cy, r, a, a + 0.08 + Math.random() * 0.22);
-    bCtx.stroke();
-  }
-  ctx.restore();
-
-  // Precision machined recessed groove rings (dark trough + silver lip highlight)
-  const drawGroove = (r, color, bumpCol, lw) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw;
-    ctx.stroke();
-
-    bCtx.beginPath();
-    bCtx.arc(cx, cy, r, 0, Math.PI * 2);
-    bCtx.strokeStyle = bumpCol;
-    bCtx.lineWidth = lw + 1.5;
-    bCtx.stroke();
-  };
-  drawGroove(size * 0.491, 'rgba(255,255,255,0.72)', '#ffffff', 3.6);
-  drawGroove(size * 0.482, 'rgba(18,22,28,0.88)', '#222222', 4.4);
-  drawGroove(size * 0.422, 'rgba(18,22,28,0.82)', '#222222', 4.0);
-  drawGroove(size * 0.413, 'rgba(255,255,255,0.78)', '#ffffff', 3.2);
-
-  // 72 precision laser-etched degree vernier ticks along inner ring lip
-  for (let i = 0; i < 72; i += 1) {
-    const ang = (i * Math.PI * 2) / 72;
-    const isMajor = i % 6 === 0;
-    const r1 = size * 0.402;
-    const r2 = size * (isMajor ? 0.412 : 0.408);
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-    ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
-    ctx.strokeStyle = isMajor ? 'rgba(16,20,26,0.92)' : 'rgba(24,30,38,0.58)';
-    ctx.lineWidth = isMajor ? 3.2 : 1.8;
-    ctx.stroke();
-  }
-
-  // TRUE DEBOSSED LASER-ENGRAVED TEXT (crisp dark charcoal groove + sharp silver bottom lip!)
-  const radius = size * 0.453;
-  ctx.font = '800 44px "IBM Plex Mono", "Courier New", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  bCtx.font = '800 44px "IBM Plex Mono", "Courier New", monospace';
-  bCtx.textAlign = 'center';
-  bCtx.textBaseline = 'middle';
-
-  const drawEngravedArcText = (str, startAngle, totalArc, flipBottom = false) => {
-    const step = totalArc / Math.max(1, str.length - 1);
-    for (let i = 0; i < str.length; i += 1) {
-      const ch = str[i];
-      const ang = startAngle + (flipBottom ? -i * step : i * step);
-      const x = cx + Math.cos(ang) * radius;
-      const y = cy + Math.sin(ang) * radius;
-      const rot = ang + (flipBottom ? -Math.PI / 2 : Math.PI / 2);
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
-      ctx.fillStyle = 'rgba(255,255,255,0.84)';
-      ctx.fillText(ch, 1.8, 2.4);
-      ctx.fillStyle = 'rgba(0,0,0,0.48)';
-      ctx.fillText(ch, -1.2, -1.4);
-      ctx.fillStyle = '#0e1217';
-      ctx.fillText(ch, 0, 0);
-      ctx.restore();
-
-      bCtx.save();
-      bCtx.translate(x, y);
-      bCtx.rotate(rot);
-      bCtx.fillStyle = '#121212';
-      bCtx.fillText(ch, 0, 0);
-      bCtx.restore();
-    }
-  };
-
-  drawEngravedArcText('PROOF THAT TECHNOVATION HAS A HEART', -Math.PI * 0.92, Math.PI * 0.84, false);
-  [0, Math.PI].forEach((a) => {
-    const px = cx + Math.cos(a) * radius;
-    const py = cy + Math.sin(a) * radius;
-    ctx.beginPath();
-    ctx.arc(px, py, 8.8, 0, Math.PI * 2);
-    ctx.fillStyle = '#d44810';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(18,22,28,0.72)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    bCtx.beginPath();
-    bCtx.arc(px, py, 8.8, 0, Math.PI * 2);
-    bCtx.fillStyle = '#141414';
-    bCtx.fill();
-  });
-  drawEngravedArcText('TECHNOVATION · HEART CORE', Math.PI * 0.78, Math.PI * 0.56, true);
-
-  const map = new THREE.CanvasTexture(cCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-
-  const bumpMap = new THREE.CanvasTexture(bCanvas);
-  bumpMap.anisotropy = 8;
-
-  return { map, bumpMap };
-}
-
-/**
- * Baked deep-shadow optical cavity floor inside the arc reactor:
- * Fiery molten orange furnace glow radiating outward from the central core,
- * transitioning realistically into icy-blue chamber bounce pools & deep black AO slots!
- */
-function createInteriorWellTexture() {
-  const size = 512;
+function createSoftGlowTex(stops, size = 256) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   const cx = size / 2;
-  const cy = size / 2;
-
-  ctx.fillStyle = '#040507';
-  ctx.fillRect(0, 0, size, size);
-
-  // Deep central ELECTRIC BLUE plasma bounce inside the inner turbine well (framing the bold orange T!)
-  const coreBlue = ctx.createRadialGradient(cx, cy, size * 0.04, cx, cy, size * 0.42);
-  coreBlue.addColorStop(0.0, 'rgba(190,236,255,0.92)');
-  coreBlue.addColorStop(0.24, 'rgba(32,148,255,0.72)');
-  coreBlue.addColorStop(0.50, 'rgba(12,56,118,0.48)');
-  coreBlue.addColorStop(0.78, 'rgba(8,14,24,0.88)');
-  coreBlue.addColorStop(1.0, '#030406');
-  ctx.fillStyle = coreBlue;
-  ctx.fillRect(0, 0, size, size);
-
-  // Cool cyan-blue bounce pools underneath each of the 9 outer emitter chambers
-  for (let i = 0; i < CHAMBER_COUNT; i += 1) {
-    const a = Math.PI / 2 + (i * Math.PI * 2) / CHAMBER_COUNT;
-    const px = cx + Math.cos(a) * size * 0.345;
-    const py = cy - Math.sin(a) * size * 0.345;
-    const cg = ctx.createRadialGradient(px, py, 0, px, py, size * 0.14);
-    cg.addColorStop(0.0, 'rgba(190,236,255,0.84)');
-    cg.addColorStop(0.40, 'rgba(28,142,255,0.42)');
-    cg.addColorStop(0.78, 'rgba(8,52,115,0.10)');
-    cg.addColorStop(1.0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.arc(px, py, size * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Deep black radial shadow divider trenches
-  for (let i = 0; i < CHAMBER_COUNT; i += 1) {
-    const a = Math.PI / 2 + ((i + 0.5) * Math.PI * 2) / CHAMBER_COUNT;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-a);
-    ctx.fillStyle = 'rgba(0,0,0,0.82)';
-    ctx.fillRect(size * 0.24, -size * 0.036, size * 0.22, size * 0.072);
-    ctx.restore();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/** Realistic optical feathered emitter lens window with micro-cell optical diffuser grid (256x256!). */
-function createEmitterWindowMap() {
-  const w = 256;
-  const h = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#052c6e';
-  ctx.fillRect(0, 0, w, h);
-
-  const g = ctx.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.62);
-  g.addColorStop(0.0, '#f4fcff');
-  g.addColorStop(0.32, '#c2ebff');
-  g.addColorStop(0.62, '#2aa0ff');
-  g.addColorStop(0.88, '#0852b8');
-  g.addColorStop(1.0, '#021638');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-
-  // Fine crisp optical horizontal + vertical micro-diffuser lattice lines
-  ctx.fillStyle = 'rgba(6,44,108,0.22)';
-  for (let y = 12; y < h; y += 12) ctx.fillRect(0, y, w, 1.8);
-  ctx.fillStyle = 'rgba(6,44,108,0.10)';
-  for (let x = 24; x < w; x += 24) ctx.fillRect(x, 0, 1.4, h);
-
-  // Crisp subtle edge vignette inside glass bezel
-  ctx.strokeStyle = 'rgba(0,12,38,0.75)';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(0, 0, w, h);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function createSoftGlowTex(stops) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const cx = size / 2;
-  const g = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx * 0.90);
+  const g = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx * 0.94);
   stops.forEach(([off, col]) => g.addColorStop(off, col));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -429,72 +23,33 @@ function createSoftGlowTex(stops) {
   return tex;
 }
 
-/** Soft linear glowing beam reflection texture cast by each power conduit onto the brushed steel panel. */
-function createConduitGlowTex(rgbCore, rgbMid) {
-  const w = 128;
-  const h = 128;
+/** Alpha-safe soft circular feather mask for the photographed Mark 1 reactor silhouette. */
+function createCircularEdgeAlphaMap() {
+  const size = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
-
-  // Vertical soft Gaussian falloff across the conduit strip (zero harsh edge!)
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0.0, 'rgba(0,0,0,0)');
-  g.addColorStop(0.24, `rgba(${rgbMid},0.16)`);
-  g.addColorStop(0.44, `rgba(${rgbMid},0.52)`);
-  g.addColorStop(0.50, `rgba(${rgbCore},0.92)`);
-  g.addColorStop(0.56, `rgba(${rgbMid},0.52)`);
-  g.addColorStop(0.76, `rgba(${rgbMid},0.16)`);
-  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  const cx = size / 2;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(cx, cx, size * 0.478, cx, cx, size * 0.50);
+  g.addColorStop(0.0, '#fff');
+  g.addColorStop(0.65, '#fff');
+  g.addColorStop(1.0, '#000');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  ctx.beginPath();
+  ctx.arc(cx, cx, size * 0.50, 0, Math.PI * 2);
+  ctx.fill();
+  return new THREE.CanvasTexture(canvas);
 }
 
-function createChamberGeo(rInner, rOuter, halfAngInner, halfAngOuter) {
-  const shape = new THREE.Shape();
-  const steps = 4;
-  for (let i = 0; i <= steps; i += 1) {
-    const a = -halfAngInner + (2 * halfAngInner * i) / steps;
-    const x = Math.cos(a) * rInner;
-    const y = Math.sin(a) * rInner;
-    if (i === 0) shape.moveTo(x, y);
-    else shape.lineTo(x, y);
-  }
-  for (let i = steps; i >= 0; i -= 1) {
-    const a = -halfAngOuter + (2 * halfAngOuter * i) / steps;
-    shape.lineTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
-  }
-  shape.closePath();
-
-  const geo = new THREE.ShapeGeometry(shape);
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const r = Math.hypot(x, y);
-    const ang = Math.atan2(y, x);
-    uv.setXY(
-      i,
-      clamp((ang / halfAngOuter) * 0.5 + 0.5, 0, 1),
-      clamp((r - rInner) / Math.max(0.001, rOuter - rInner), 0, 1)
-    );
-  }
-  uv.needsUpdate = true;
-  return geo;
-}
-
-/** Realistic movie-lighting environment: crisp neutral softbox + cool slate sky + molten burnt-orange rim! */
+/** Sculpted studio reflection environment: rich directional copper & gunmetal glints, zero center glare dot. */
 function buildStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x0d0f13);
+  envScene.background = new THREE.Color(0x090b10);
 
   const geo = new THREE.PlaneGeometry(1, 1);
   const panels = [];
@@ -507,14 +62,16 @@ function buildStudioEnvironment(renderer) {
     panels.push(m);
   };
 
-  // Moody dark charcoal-black studio reflections with subtle restrained blue & orange edge glints
-  addPanel(new THREE.Color(2.4, 2.5, 2.7), [0, 5.8, 3.6], [10.0, 1.3]);
-  addPanel(new THREE.Color(0.45, 0.95, 1.75), [-6.2, 2.2, 2.8], [2.4, 5.2]);
-  addPanel(new THREE.Color(1.85, 0.72, 0.22), [6.2, -0.6, 2.8], [2.4, 5.2]);
-  addPanel(new THREE.Color(0.85, 0.88, 0.95), [0, 0, 5.4], [2.2, 2.2]);
-  addPanel(new THREE.Color(0.45, 0.52, 0.65), [0, -5.6, 3.4], [9.5, 1.4]);
+  // Wide angled top-left silver key softbox (gives crisp copper/steel gradients across the dish, no center spot)
+  addPanel(new THREE.Color(2.4, 2.5, 2.8), [-2.2, 4.8, 3.8], [9.0, 2.8]);
+  // Saturated sapphire-blue side strip (left)
+  addPanel(new THREE.Color(0.24, 1.05, 2.65), [-6.0, 1.4, 2.6], [3.6, 5.6]);
+  // Saturated molten orange-amber side strip (right)
+  addPanel(new THREE.Color(2.8, 0.96, 0.22), [6.0, -0.8, 2.6], [3.6, 5.6]);
+  // Soft cool-steel lower kick so bottom rivets, bevels & copper coils remain legible
+  addPanel(new THREE.Color(1.05, 1.18, 1.38), [0, -4.8, 3.2], [8.0, 2.0]);
 
-  const target = pmrem.fromScene(envScene, 0.035);
+  const target = pmrem.fromScene(envScene, 0.03);
   geo.dispose();
   panels.forEach((m) => m.material.dispose());
   pmrem.dispose();
@@ -522,17 +79,646 @@ function buildStudioEnvironment(renderer) {
 }
 
 /**
- * Electric Icy-BLUE Inner Circle Plasma Shader!
- * Frames the bold glowing orange Technovation "T" emblem with sharp thermal contrast.
+ * Baked crevice Ambient Occlusion + subtle directional chiaroscuro dish mask
+ * overlaid strictly on the metal layer (below plasma glow!) to turn flat photographic metal
+ * into deeply sculpted 3D machined gunmetal with crisp recessed shadow grooves.
  */
-function createBlueCorePlasmaMaterial() {
+function createReactorDepthAOMap() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Subtle concentric machined groove shadows (outer rim lip, coil seat, perf bezel seam, bore depth)
+  const ao = ctx.createRadialGradient(cx, cy, 0, cx, cy, cx);
+  ao.addColorStop(0.00, 'rgba(2, 5, 10, 0.58)');
+  ao.addColorStop(0.09, 'rgba(2, 5, 10, 0.24)');
+  ao.addColorStop(0.22, 'rgba(0, 0, 0, 0.0)');
+  ao.addColorStop(0.36, 'rgba(2, 4, 8, 0.34)');
+  ao.addColorStop(0.42, 'rgba(0, 0, 0, 0.04)');
+  ao.addColorStop(0.60, 'rgba(2, 4, 8, 0.28)');
+  ao.addColorStop(0.68, 'rgba(0, 0, 0, 0.0)');
+  ao.addColorStop(0.86, 'rgba(2, 4, 8, 0.16)');
+  ao.addColorStop(0.97, 'rgba(2, 3, 6, 0.62)');
+  ao.addColorStop(1.00, 'rgba(0, 0, 0, 0.88)');
+  ctx.fillStyle = ao;
+  ctx.beginPath();
+  ctx.arc(cx, cy, cx, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Gentle diagonal top-left key -> bottom-right cinema shadow falloff across the reactor dish
+  const keyGrad = ctx.createLinearGradient(0, 0, size, size);
+  keyGrad.addColorStop(0.00, 'rgba(0, 0, 0, 0.00)');
+  keyGrad.addColorStop(0.46, 'rgba(0, 0, 0, 0.06)');
+  keyGrad.addColorStop(0.76, 'rgba(2, 4, 9, 0.36)');
+  keyGrad.addColorStop(1.00, 'rgba(2, 4, 9, 0.62)');
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = keyGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function smoothstepJS(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Splits hero-reactor-mark1.jpg into:
+ * - baseTex: unpowered physical Mark 1 hardware (blue plasma crushed to dark smoked sapphire glass,
+ *   while 100% of copper wire strands, titanium scratches, hex bolts & chrome bezel stay untouched!)
+ * - glowTex: pure blue/cyan emissive plasma mask ONLY (zero gray metal, zero copper blowout!)
+ * - bumpTex: crisp luminance relief map for real-time grazing specular highlights
+ */
+function splitReactorPowerMaps(image) {
+  const w = image.width || 1024;
+  const h = image.height || 1024;
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.width = w;
+  baseCanvas.height = h;
+  const bCtx = baseCanvas.getContext('2d');
+  bCtx.drawImage(image, 0, 0, w, h);
+  const src = bCtx.getImageData(0, 0, w, h);
+  const bd = src.data;
+
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = w;
+  glowCanvas.height = h;
+  const gCtx = glowCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(w, h);
+  const gd = gImg.data;
+
+  const bw = Math.min(512, w);
+  const bh = Math.min(512, h);
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = bw;
+  bumpCanvas.height = bh;
+  const buCtx = bumpCanvas.getContext('2d');
+  buCtx.drawImage(image, 0, 0, bw, bh);
+  const buImg = buCtx.getImageData(0, 0, bw, bh);
+  const bud = buImg.data;
+  for (let i = 0; i < bud.length; i += 4) {
+    const lum = 0.299 * bud[i] + 0.587 * bud[i + 1] + 0.114 * bud[i + 2];
+    const v = clamp(128 + (lum - 108) * 2.15, 0, 255);
+    bud[i] = v;
+    bud[i + 1] = v;
+    bud[i + 2] = v;
+  }
+  buCtx.putImageData(buImg, 0, 0);
+
+  // Material-aware per-pixel PBR roughnessMap (chrome gleams crisp, copper silky, steel satin, recesses matte)
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = bw;
+  roughCanvas.height = bh;
+  const roCtx = roughCanvas.getContext('2d');
+  roCtx.drawImage(image, 0, 0, bw, bh);
+  const roImg = roCtx.getImageData(0, 0, bw, bh);
+  const rod = roImg.data;
+  for (let i = 0; i < rod.length; i += 4) {
+    const r = rod[i];
+    const g = rod[i + 1];
+    const b = rod[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const isCopper = r - b > 20 && r > 42;
+    let rough;
+    if (isCopper) {
+      rough = clamp(0.36 - (lum / 255) * 0.14, 0.20, 0.40);
+    } else if (lum > 160 && Math.abs(r - b) < 18) {
+      rough = clamp(0.24 - ((lum - 160) / 95) * 0.10, 0.13, 0.26);
+    } else if (lum < 48) {
+      rough = 0.90;
+    } else {
+      rough = clamp(0.60 - ((lum - 48) / 140) * 0.24, 0.34, 0.68);
+    }
+    const rv = Math.round(rough * 255);
+    rod[i] = rv;
+    rod[i + 1] = rv;
+    rod[i + 2] = rv;
+  }
+  roCtx.putImageData(roImg, 0, 0);
+
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const radScale = 1 / (w * REACTOR_RADIUS_UV);
+
+  for (let y = 0; y < h; y += 1) {
+    const dy = (y - cy) * radScale;
+    for (let x = 0; x < w; x += 1) {
+      const dx = (x - cx) * radScale;
+      const rNorm = Math.hypot(dx, dy);
+      const idx = (y * w + x) * 4;
+      const r = bd[idx];
+      const g = bd[idx + 1];
+      const b = bd[idx + 2];
+
+      const blueExcess = b - r;
+      // Preserve the tiny dark inner bore shadow (rNorm < 0.055) while cleanly catching inner turbine ring,
+      // 21 perforated holes, and outer sapphire glass segments (never copper coils or neutral chrome!)
+      const boreProtect = smoothstepJS(0.04, 0.085, rNorm);
+      const outerMask = smoothstepJS(1.01, 0.94, rNorm);
+      let glow = smoothstepJS(14, 42, blueExcess) * smoothstepJS(32, 96, b);
+      if (rNorm < 0.28) {
+        const innerRingMask = smoothstepJS(10, 34, b - r * 0.88) * smoothstepJS(42, 118, b);
+        glow = Math.max(glow, innerRingMask * boreProtect);
+      }
+      glow *= outerMask;
+
+      if (glow > 0.004) {
+        // Crush glowing plasma pixels on unpowered base map down into deep smoked sapphire glass
+        const dim = 1 - glow * 0.86;
+        bd[idx] = Math.round(r * dim * (1 - glow * 0.18));
+        bd[idx + 1] = Math.round(g * dim * (1 - glow * 0.06));
+        bd[idx + 2] = Math.round(b * (1 - glow * 0.76));
+
+        // Gently shoulder only hot white center pixels while keeping sapphire glass rich & luminous
+        const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const shoulder = luma > 0.78 ? (0.78 + (luma - 0.78) * 0.32) / Math.max(0.01, luma) : 1.0;
+        gd[idx] = Math.min(255, Math.round(r * glow * shoulder * 0.82));
+        gd[idx + 1] = Math.min(255, Math.round(g * glow * shoulder * 1.04));
+        gd[idx + 2] = Math.min(255, Math.round(b * glow * shoulder * 1.24));
+        gd[idx + 3] = 255;
+      } else {
+        // Gentle sculpted contrast: deep brushed gunmetal & warm burnished metallic copper (never crushed black!)
+        const isCopper = r - b > 20 && r > 42;
+        if (isCopper) {
+          bd[idx] = Math.min(255, Math.round(Math.pow(r / 255, 1.08) * 255 * 1.24));
+          bd[idx + 1] = Math.min(255, Math.round(Math.pow(g / 255, 1.15) * 255 * 1.02));
+          bd[idx + 2] = Math.min(255, Math.round(Math.pow(b / 255, 1.25) * 255 * 0.80));
+        } else {
+          bd[idx] = Math.round(Math.pow(r / 255, 1.16) * 255);
+          bd[idx + 1] = Math.round(Math.pow(g / 255, 1.16) * 255);
+          bd[idx + 2] = Math.round(Math.pow(b / 255, 1.15) * 255);
+        }
+        gd[idx + 3] = 0;
+      }
+    }
+  }
+
+  bCtx.putImageData(src, 0, 0);
+  gCtx.putImageData(gImg, 0, 0);
+
+  const baseTex = new THREE.CanvasTexture(baseCanvas);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  baseTex.anisotropy = 4;
+
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  glowTex.anisotropy = 4;
+
+  const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+  bumpTex.anisotropy = 4;
+
+  const roughTex = new THREE.CanvasTexture(roughCanvas);
+  roughTex.anisotropy = 4;
+
+  return { baseTex, glowTex, bumpTex, roughTex };
+}
+
+/**
+ * Splits hero-bulkhead-gate.jpg into:
+ * - baseTex: unpowered dark titanium vault gate (the 4 orange & 4 blue glass tubes dimmed to smoked glass!)
+ * - glowTex: exact photographed orange & blue glass conduit pixels (zero steel bleed!)
+ * - bumpTex: luminance relief map for brushed steel bevels, rivets & hinges
+ */
+function splitGatePowerMaps(image) {
+  const w = image.width || 1344;
+  const h = image.height || 756;
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.width = w;
+  baseCanvas.height = h;
+  const bCtx = baseCanvas.getContext('2d');
+  bCtx.drawImage(image, 0, 0, w, h);
+  const src = bCtx.getImageData(0, 0, w, h);
+  const bd = src.data;
+
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = w;
+  glowCanvas.height = h;
+  const gCtx = glowCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(w, h);
+  const gd = gImg.data;
+
+  const bw = Math.min(512, w);
+  const bh = Math.min(512, h);
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = bw;
+  bumpCanvas.height = bh;
+  const buCtx = bumpCanvas.getContext('2d');
+  buCtx.drawImage(image, 0, 0, bw, bh);
+  const buImg = buCtx.getImageData(0, 0, bw, bh);
+  const bud = buImg.data;
+  for (let i = 0; i < bud.length; i += 4) {
+    const lum = 0.299 * bud[i] + 0.587 * bud[i + 1] + 0.114 * bud[i + 2];
+    const v = clamp(128 + (lum - 108) * 1.85, 0, 255);
+    bud[i] = v;
+    bud[i + 1] = v;
+    bud[i + 2] = v;
+  }
+  buCtx.putImageData(buImg, 0, 0);
+
+  // Per-pixel PBR roughnessMap for vault steel (seams/rivets trap shadow matte, brushed bevels gleam)
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = bw;
+  roughCanvas.height = bh;
+  const roCtx = roughCanvas.getContext('2d');
+  roCtx.drawImage(image, 0, 0, bw, bh);
+  const roImg = roCtx.getImageData(0, 0, bw, bh);
+  const rod = roImg.data;
+  for (let i = 0; i < rod.length; i += 4) {
+    const lum = 0.299 * rod[i] + 0.587 * rod[i + 1] + 0.114 * rod[i + 2];
+    const rough = lum < 36 ? 0.92 : clamp(0.68 - ((lum - 36) / 145) * 0.36, 0.26, 0.78);
+    const rv = Math.round(rough * 255);
+    rod[i] = rv;
+    rod[i + 1] = rv;
+    rod[i + 2] = rv;
+  }
+  roCtx.putImageData(roImg, 0, 0);
+
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const step = Math.PI / 4; // 8 conduits at 0°, 45°, 90°, ...
+
+  for (let y = 0; y < h; y += 1) {
+    const dy = y - cy;
+    for (let x = 0; x < w; x += 1) {
+      const dx = x - cx;
+      const rad = Math.hypot(dx, dy);
+      const idx = (y * w + x) * 4;
+      if (rad < 218 || rad > 556) {
+        gd[idx + 3] = 0;
+        continue;
+      }
+
+      const ang = Math.atan2(dy, dx);
+      const sector = Math.round(ang / step);
+      const snapAng = sector * step;
+      const diff = ang - snapAng;
+      const perp = Math.abs(Math.sin(diff) * rad);
+      if (perp > 20) {
+        gd[idx + 3] = 0;
+        continue;
+      }
+
+      const r = bd[idx];
+      const g = bd[idx + 1];
+      const b = bd[idx + 2];
+      const isOrangeSector = Math.abs(sector) % 2 === 0;
+      const perpFade = smoothstepJS(20, 11, perp);
+      const radFade = isOrangeSector
+        ? smoothstepJS(244, 256, rad) * smoothstepJS(534, 514, rad)
+        : smoothstepJS(224, 238, rad) * smoothstepJS(542, 520, rad);
+
+      let mask = 0;
+      if (isOrangeSector) {
+        mask = smoothstepJS(22, 58, r - b) * smoothstepJS(52, 112, r) * perpFade * radFade;
+      } else {
+        mask = smoothstepJS(12, 36, b - r) * smoothstepJS(46, 102, b) * perpFade * radFade;
+      }
+
+      if (mask > 0.004) {
+        const dim = 1 - mask * 0.85;
+        bd[idx] = Math.round(r * dim);
+        bd[idx + 1] = Math.round(g * dim);
+        bd[idx + 2] = Math.round(b * dim);
+
+        gd[idx] = Math.round(r * mask);
+        gd[idx + 1] = Math.round(g * mask);
+        gd[idx + 2] = Math.round(b * mask);
+        gd[idx + 3] = 255;
+      } else {
+        gd[idx + 3] = 0;
+      }
+    }
+  }
+
+  bCtx.putImageData(src, 0, 0);
+  gCtx.putImageData(gImg, 0, 0);
+
+  const baseTex = new THREE.CanvasTexture(baseCanvas);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  baseTex.anisotropy = 4;
+
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  glowTex.colorSpace = THREE.SRGBColorSpace;
+  glowTex.anisotropy = 4;
+
+  const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+  bumpTex.anisotropy = 4;
+
+  const roughTex = new THREE.CanvasTexture(roughCanvas);
+  roughTex.anisotropy = 4;
+
+  return { baseTex, glowTex, bumpTex, roughTex };
+}
+
+/** Soft multi-layered procedural FBM-like smoke cloud texture (zero hard circles). */
+function createSmokeCloudTex(size = 384) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  // Deterministic pseudo-random layered cloud puffs softened into realistic wispy smoke
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < 40; i += 1) {
+    const ang = rand() * Math.PI * 2;
+    const dist = rand() * size * 0.28;
+    const x = size * 0.5 + Math.cos(ang) * dist;
+    const y = size * 0.5 + Math.sin(ang) * dist;
+    const r = size * (0.09 + rand() * 0.19);
+    const alpha = 0.065 + rand() * 0.095;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0.0, `rgba(226, 236, 250, ${alpha.toFixed(3)})`);
+    g.addColorStop(0.42, `rgba(176, 194, 222, ${(alpha * 0.42).toFixed(3)})`);
+    g.addColorStop(1.0, 'rgba(110, 128, 158, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Soft outer circular fade so sprites never clip square edges
+  ctx.globalCompositeOperation = 'destination-in';
+  const mask = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.14, size * 0.5, size * 0.5, size * 0.49);
+  mask.addColorStop(0.0, 'rgba(255,255,255,1)');
+  mask.addColorStop(0.65, 'rgba(255,255,255,0.68)');
+  mask.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Builds dark moody atmospheric volumetric smoke plumes swirling in the void around the reactor. */
+function createVolumetricSmoke(count = 22) {
+  const tex = createSmokeCloudTex(384);
+  const group = new THREE.Group();
+  const wisps = [];
+
+  let seed = 9187;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const cCharcoalMid = new THREE.Color(0x232428);
+  const cCharcoalDark = new THREE.Color(0x141518);
+  const cCharcoalDeep = new THREE.Color(0x0c0d0f);
+  const cAsh = new THREE.Color(0x2e3035);
+
+  for (let i = 0; i < count; i += 1) {
+    const isFore = i >= Math.floor(count * 0.64);
+    const tintPick = i % 5 === 0 ? cAsh : i % 3 === 0 ? cCharcoalDeep : i % 2 === 0 ? cCharcoalMid : cCharcoalDark;
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      color: tintPick,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      rotation: rand() * Math.PI * 2,
+    });
+    const sprite = new THREE.Sprite(mat);
+    const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.55;
+    const baseDist = isFore ? 1.55 + rand() * 3.1 : 0.6 + rand() * 4.2;
+    const baseX = Math.cos(angle) * baseDist * 1.25;
+    const baseY = Math.sin(angle) * baseDist * 0.78;
+    const baseZ = isFore ? 0.16 + rand() * 0.58 : -0.35 - rand() * 0.95;
+    const baseScale = isFore ? 3.4 + rand() * 2.6 : 4.2 + rand() * 3.8;
+    sprite.position.set(baseX, baseY, baseZ);
+    sprite.scale.set(baseScale, baseScale * (0.72 + rand() * 0.34), 1);
+    group.add(sprite);
+    wisps.push({
+      sprite,
+      mat,
+      baseX,
+      baseY,
+      baseZ,
+      baseScale,
+      driftX: (rand() - 0.5) * 0.35,
+      driftY: 0.08 + rand() * 0.16,
+      spin: (rand() - 0.5) * 0.12,
+      weight: isFore ? 0.34 : 0.72 + rand() * 0.28,
+      phase: rand() * Math.PI * 2,
+      isFore,
+    });
+  }
+
+  // Dedicated wispy cool-white cryo-steam halo clinging & swirling seamlessly around the Arc Reactor!
+  const whiteGroup = new THREE.Group();
+  const whiteWisps = [];
+  const whiteCount = Math.max(8, Math.round(count * 0.72));
+  const cWhite = new THREE.Color(0xf0f3f7);
+  const cSilver = new THREE.Color(0xd2d8e0);
+  const cCoolGrey = new THREE.Color(0xb8bec8);
+
+  for (let i = 0; i < whiteCount; i += 1) {
+    const mat = new THREE.SpriteMaterial({
+      map: tex,
+      color: i % 3 === 0 ? cWhite : i % 2 === 0 ? cSilver : cCoolGrey,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      rotation: rand() * Math.PI * 2,
+    });
+    const sprite = new THREE.Sprite(mat);
+    const baseAngle = (i / whiteCount) * Math.PI * 2 + (rand() - 0.5) * 0.45;
+    const ringDist = 0.76 + rand() * 1.15;
+    const baseScale = 2.8 + rand() * 2.1;
+    sprite.position.set(
+      Math.cos(baseAngle) * ringDist,
+      Math.sin(baseAngle) * ringDist,
+      -0.16 - rand() * 0.34
+    );
+    sprite.scale.set(baseScale, baseScale * (0.78 + rand() * 0.28), 1);
+    whiteGroup.add(sprite);
+    whiteWisps.push({
+      sprite,
+      mat,
+      baseAngle,
+      ringDist,
+      baseZ: -0.16 - rand() * 0.34,
+      baseScale,
+      orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.08 + rand() * 0.08),
+      spin: (rand() - 0.5) * 0.16,
+      weight: 0.28 + rand() * 0.22,
+      phase: rand() * Math.PI * 2,
+    });
+  }
+
+  return { group, wisps, whiteGroup, whiteWisps, tex };
+}
+
+/**
+ * Single-pass GLSL shader driving orange (0°,90°,180°,270°) & blue (45°,135°,225°,315°) energy surges
+ * racing INWARD along the exact photographed glass conduits on one intact bulkhead plane!
+ */
+function createGateConduitShader() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uGlowTex: { value: null },
+      uTime: { value: 0 },
+      uFlow: { value: 0 }, // 0 = all dark, 1 = surge reached reactor inner bay
+      uOpacity: { value: 1 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec2 vPos;
+      void main() {
+        vUv = uv;
+        vPos = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uGlowTex;
+      uniform float uTime;
+      uniform float uFlow;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec2 vPos;
+      void main() {
+        vec3 gTex = texture2D(uGlowTex, vUv).rgb;
+        float texLum = max(gTex.r, max(gTex.g, gTex.b));
+        if (texLum < 0.01) discard;
+
+        float vRadial = length(vPos);
+        float ang = atan(vPos.y, vPos.x);
+        float sectorIdx = floor(ang / 0.78539816 + 0.5);
+        float isOrange = 1.0 - mod(abs(sectorIdx), 2.0);
+        float phase = mod(abs(sectorIdx), 4.0) * 0.05;
+
+        // Normalize conduit radial position: 1.0 = outer wall edge, 0.0 = reactor bay intake collar
+        float rNorm = clamp((vRadial - 1.88) / 2.28, 0.0, 1.0);
+        float localFlow = clamp((uFlow - phase) / max(0.01, 1.0 - phase), 0.0, 1.0);
+        float front = 1.0 - localFlow; // travels 1.0 (outer edge) -> 0.0 (reactor collar)
+
+        // Energized glass wake behind the inward-racing pulse front
+        float wake = smoothstep(front - 0.04, front + 0.14, rNorm) * step(0.002, localFlow);
+        // Hot crisp traveling leading pulse head during boot inflow
+        float headEnv = smoothstep(0.0, 0.08, localFlow) * (1.0 - smoothstep(0.88, 1.0, localFlow));
+        float head = exp(-pow((rNorm - front) * 8.0, 2.0)) * headEnv * 2.15;
+        // Continuous gentle inward micro-current pulses feeding the reactor once active
+        float streamWave = pow(max(0.0, sin(rNorm * 13.0 + uTime * 3.8 + phase * 9.0)), 5.0);
+        float trickle = (0.58 + 0.64 * streamWave) * wake;
+        // Extra brief surge flare as energy slams into the inner collar
+        float collarKiss = exp(-pow(rNorm / 0.14, 2.0)) * smoothstep(0.74, 0.96, localFlow) * 0.72;
+
+        float intensity = clamp(trickle + head + collarKiss, 0.0, 2.2);
+        vec3 accent = isOrange > 0.5 ? vec3(1.0, 0.48, 0.12) : vec3(0.20, 0.72, 1.0);
+        vec3 col = mix(gTex, accent * (0.55 + texLum * 1.15), 0.36) * intensity;
+        col += mix(accent, vec3(1.0, 0.95, 0.90), 0.45) * texLum * head * 0.85;
+
+        gl_FragColor = vec4(col * uOpacity, clamp(intensity * texLum * uOpacity, 0.0, 1.0));
+      }
+    `,
+  });
+}
+
+/**
+ * GLSL shader illuminating ONLY the photographed Mark 1 blue plasma/sapphire mask
+ * strictly from the OUTSIDE IN as the 8 gate conduits feed power into the reactor!
+ * Zero white blowout — preserves dark center bore, turbine blades, holes & copper crispness!
+ */
+function createReactorGlowShader() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uGlowTex: { value: null },
+      uTime: { value: 0 },
+      uIgnite: { value: 0 }, // 0 = dead cold prop, 1 = crisp powered Mark 1 glow
+      uPulse: { value: 0.3 },
+      uGlowGain: { value: 0.88 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying float vR;
+      varying float vAng;
+      void main() {
+        vUv = uv;
+        vR = length(position.xy);
+        vAng = atan(position.y, position.x);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uGlowTex;
+      uniform float uTime;
+      uniform float uIgnite;
+      uniform float uPulse;
+      uniform float uGlowGain;
+      varying vec2 vUv;
+      varying float vR;
+      varying float vAng;
+      void main() {
+        vec3 gTex = texture2D(uGlowTex, vUv).rgb;
+        float texLum = max(gTex.r, max(gTex.g, gTex.b));
+        if (texLum < 0.008 && uIgnite < 0.02) discard;
+
+        // Outside-in radial charge front: 1.02 (outer rim) -> 0.02 (inner turbine core)
+        float front = 1.06 - uIgnite * 1.12;
+        float charged = smoothstep(front - 0.14, front + 0.14, vR) * step(0.005, uIgnite);
+
+        // Crisp subtle charging wave ring rippling inward during ignition
+        float sparkEnv = smoothstep(0.02, 0.14, uIgnite) * (1.0 - smoothstep(0.84, 1.0, uIgnite));
+        float chargeWave = exp(-pow((vR - front) * 14.0, 2.0)) * sparkEnv;
+
+        // Ambient orange (0°,90°,180°,270°) & blue (45°,135°,225°,315°) conduit wrap on outer steel lugs
+        float wrapZone = exp(-pow((vR - 0.92) * 9.5, 2.0));
+        float lugCos = cos(vAng * 4.0);
+        float orangeLugs = pow(max(0.0, lugCos), 6.0);
+        float blueLugs = pow(max(0.0, -lugCos), 6.0);
+        float wrapStrength = sparkEnv * 0.78 + smoothstep(0.15, 0.95, uIgnite) * 0.24;
+        vec3 intakeCol = (vec3(1.0, 0.44, 0.08) * orangeLugs + vec3(0.14, 0.62, 1.0) * blueLugs) * wrapZone * wrapStrength;
+
+        // Rich luminous cobalt sapphire glow (vivid holes & sapphire glass without chalky center glare)
+        float breathe = 0.88 + 0.18 * uPulse;
+        float microSpin = 0.94 + 0.06 * sin(vAng * 10.0 - uTime * 1.8);
+        vec3 deepCobalt = mix(gTex, vec3(0.08, 0.56, 1.0) * texLum * 1.32, 0.24);
+        // Slightly lift outer sapphire glass & 21 holes relative to the center bore for balanced depth
+        float outerLift = mix(0.95, 1.38, smoothstep(0.24, 0.78, vR));
+        vec3 plasmaCol = deepCobalt * charged * uGlowGain * outerLift * breathe * microSpin;
+        plasmaCol = plasmaCol / (1.0 + plasmaCol * 0.26);
+
+        vec3 waveCol = vec3(0.12, 0.60, 1.0) * texLum * chargeWave * 0.72;
+        vec3 total = plasmaCol + waveCol + intakeCol;
+        float alpha = clamp(max(total.r, max(total.g, total.b)), 0.0, 1.0);
+        gl_FragColor = vec4(total, alpha);
+      }
+    `,
+  });
+}
+
+/** Whisper-subtle inner cobalt plasma ring overlay — leaves central bore & turbine fins clear! */
+function createCorePulseShader() {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
-      uPulse: { value: 0.5 },
+      uPulse: { value: 0.4 },
+      uIgnite: { value: 0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -544,520 +730,538 @@ function createBlueCorePlasmaMaterial() {
     fragmentShader: `
       uniform float uTime;
       uniform float uPulse;
+      uniform float uIgnite;
       varying vec2 vUv;
-
       void main() {
         vec2 c = (vUv - 0.5) * 2.0;
         float r = length(c);
-        if (r > 1.0) discard;
+        if (r > 1.0 || uIgnite < 0.15) discard;
         float a = atan(c.y, c.x);
-
-        float ripple = 0.90 + 0.10 * sin(a * 4.0 - uTime * 1.6) + 0.04 * cos(a * 8.0 + uTime * 2.2);
-        float core = exp(-r * r * 2.8) * (0.98 + 0.24 * uPulse);
-        float ring = exp(-pow((r - 0.80) * 13.0, 2.0)) * 1.05 * ripple;
-        float edge = smoothstep(0.99, 0.82, r);
-
-        float lum = (core + ring) * edge;
-        vec3 deepBlue = vec3(0.02, 0.18, 0.68);
-        vec3 electricBlue = vec3(0.08, 0.50, 0.96);
-        vec3 cyanEdge = vec3(0.32, 0.78, 1.0);
-        vec3 col = mix(deepBlue, electricBlue, smoothstep(0.14, 0.62, lum));
-        col = mix(col, cyanEdge, smoothstep(0.76, 1.05, lum));
-        gl_FragColor = vec4(col * clamp(lum * 1.12, 0.0, 1.28), clamp(lum * 0.92, 0.0, 1.0));
+        float ripple = 0.80 + 0.20 * sin(a * 8.0 - uTime * 2.4);
+        // Tight ring ONLY along the turbine lens edge (r ≈ 0.52) — center bore stays dark & sharp!
+        float ring = exp(-pow((r - 0.52) * 10.5, 2.0)) * (0.14 + 0.12 * uPulse) * ripple;
+        float coreLock = smoothstep(0.60, 1.0, uIgnite);
+        float lum = ring * coreLock * smoothstep(1.0, 0.76, r);
+        vec3 col = vec3(0.14, 0.68, 1.0) * lum * 0.95;
+        gl_FragColor = vec4(col, lum);
       }
     `,
   });
 }
 
-/** Builds a bold beveled aerospace-cut Technovation "T" emblem shape. */
-function createBoldTShape(scale = 1.0) {
-  const s = new THREE.Shape();
-  const topY = 0.245 * scale;
-  const barBotY = 0.125 * scale;
-  const botY = -0.255 * scale;
-  const halfTopW = 0.275 * scale;
-  const halfInnerBarW = 0.245 * scale;
-  const halfStemW = 0.072 * scale;
-  const chamfer = 0.028 * scale;
-
-  // Bold geometric monogram T with precision-angled aerospace ends
-  s.moveTo(-halfTopW + chamfer, topY);
-  s.lineTo(halfTopW - chamfer, topY);
-  s.lineTo(halfTopW, topY - chamfer);
-  s.lineTo(halfInnerBarW, barBotY);
-  s.lineTo(halfStemW, barBotY);
-  s.lineTo(halfStemW, botY + chamfer);
-  s.lineTo(halfStemW - chamfer, botY);
-  s.lineTo(-halfStemW + chamfer, botY);
-  s.lineTo(-halfStemW, botY + chamfer);
-  s.lineTo(-halfStemW, barBotY);
-  s.lineTo(-halfInnerBarW, barBotY);
-  s.lineTo(-halfTopW, topY - chamfer);
-  s.closePath();
-  return s;
+/** Subtle alpha-safe horizontal anamorphic optical flare streak across the glowing core. */
+function createAnamorphicFlareMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uOpacity: { value: 0.28 },
+      uPulse: { value: 0.5 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform float uPulse;
+      varying vec2 vUv;
+      void main() {
+        vec2 c = (vUv - 0.5) * 2.0;
+        float coreH = exp(-abs(c.y) * 34.0) * exp(-c.x * c.x * 2.8);
+        float wideH = exp(-abs(c.y) * 11.0) * exp(-c.x * c.x * 1.8) * 0.28;
+        float rShift = exp(-abs(c.y) * 24.0) * exp(-pow(abs(c.x) - 0.20, 2.0) * 10.0) * 0.14;
+        float bShift = exp(-abs(c.y) * 24.0) * exp(-pow(abs(c.x) - 0.12, 2.0) * 12.0) * 0.26;
+        float boost = (0.85 + 0.30 * uPulse) * uOpacity;
+        vec3 col = vec3(
+          rShift * 0.92 + coreH * 0.32 + wideH * 0.12,
+          coreH * 0.86 + wideH * 0.52,
+          bShift * 1.0 + coreH * 1.0 + wideH * 0.90
+        );
+        float alpha = clamp((coreH + wideH + rShift + bShift) * boost, 0.0, 1.0);
+        gl_FragColor = vec4(col * boost, alpha);
+      }
+    `,
+  });
 }
 
-/**
- * Bold Glowing Orange Technovation "T" Emblem seated inside the electric-blue inner circle!
- * Multi-layer machined steel drop-shadow bezel + fiery glowing orange face + hot amber core line!
- */
-function buildTechnovationTEmblem(mats, orangeGlowTex, shadowTex) {
-  const group = new THREE.Group();
+/** Suspended volumetric dust motes gently drifting in the studio air. */
+function createDustMotes(count = 160) {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const speeds = new Float32Array(count);
 
-  // Soft cast drop shadow grounded directly onto the electric-blue plasma well beneath the T
-  const tCastShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.86, 0.86),
-    new THREE.MeshBasicMaterial({
-      map: shadowTex,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    })
-  );
-  tCastShadow.position.set(0.018, -0.024, -0.036);
-  group.add(tCastShadow);
+  const cBlue = new THREE.Color(0x78dcff);
+  const cOrange = new THREE.Color(0xffa45a);
+  const cWhite = new THREE.Color(0xdce8f8);
 
-  // Heavy stepped milled steel rear shadow casing (deep 3D extrusion lifting the T cleanly!)
-  const housingGeo = new THREE.ExtrudeGeometry(createBoldTShape(1.14), {
-    depth: 0.068,
-    bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.014,
-    bevelSegments: 2,
-  });
-  housingGeo.translate(0, 0, -0.034);
-  const housingMesh = new THREE.Mesh(housingGeo, mats.cavityBlack);
-  housingMesh.position.z = -0.016;
-  group.add(housingMesh);
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (Math.random() - 0.5) * 13.0;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 8.0;
+    positions[i * 3 + 2] = -0.1 + Math.random() * 2.6;
+    speeds[i] = 0.05 + Math.random() * 0.14;
 
-  // Subtle brushed dark-titanium outer stepped bevel hugging the glowing orange face
-  const rimGeo = new THREE.ExtrudeGeometry(createBoldTShape(1.06), {
-    depth: 0.044,
-    bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.009,
-    bevelSegments: 2,
-  });
-  rimGeo.translate(0, 0, -0.022);
-  const rimMesh = new THREE.Mesh(rimGeo, mats.darkTitanium);
-  rimMesh.position.z = 0.010;
-  group.add(rimMesh);
-
-  // Precision micro hex mounting fasteners on the dark collar corners (realistic machined prop detail!)
-  const rivetGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.018, 6);
-  rivetGeo.rotateX(Math.PI / 2);
-  [
-    [-0.265, 0.20],
-    [0.265, 0.20],
-    [0.0, -0.255],
-  ].forEach(([rx, ry]) => {
-    const rv = new THREE.Mesh(rivetGeo, mats.chrome);
-    rv.position.set(rx, ry, 0.034);
-    group.add(rv);
-  });
-
-  // Bold, clean, solid glowing DARK-ORANGE "T" front face (no inner sticks or cutout!)
-  const glowGeo = new THREE.ExtrudeGeometry(createBoldTShape(0.95), {
-    depth: 0.034,
-    bevelEnabled: true,
-    bevelThickness: 0.009,
-    bevelSize: 0.006,
-    bevelSegments: 2,
-  });
-  glowGeo.translate(0, 0, -0.017);
-  // Normalize UVs across the T silhouette so the internal glowing orange gradient fills evenly
-  const gp = glowGeo.attributes.position;
-  const gu = glowGeo.attributes.uv;
-  for (let i = 0; i < gp.count; i += 1) {
-    const x = gp.getX(i);
-    const y = gp.getY(i);
-    gu.setXY(i, clamp((x + 0.28) / 0.56, 0, 1), clamp((y + 0.26) / 0.52, 0, 1));
+    const pick = i % 5 === 0 ? cOrange : i % 2 === 0 ? cBlue : cWhite;
+    colors[i * 3] = pick.r;
+    colors[i * 3 + 1] = pick.g;
+    colors[i * 3 + 2] = pick.b;
   }
-  gu.needsUpdate = true;
-  const glowMesh = new THREE.Mesh(glowGeo, mats.tEmblemGlow);
-  glowMesh.position.z = 0.032;
-  group.add(glowMesh);
 
-  // Rich dark orange optical glow spilling tightly off the solid bold T
-  const tHaloMat = new THREE.SpriteMaterial({
-    map: orangeGlowTex,
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const tex = createSoftGlowTex([
+    [0.0, 'rgba(255,255,255,0.92)'],
+    [0.35, 'rgba(255,255,255,0.40)'],
+    [1.0, 'rgba(255,255,255,0)'],
+  ], 64);
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.065,
+    map: tex,
+    vertexColors: true,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    sizeAttenuation: true,
   });
-  const tHalo = new THREE.Sprite(tHaloMat);
-  tHalo.scale.set(1.22, 1.22, 1);
-  tHalo.position.set(0, 0.01, 0.008);
-  group.add(tHalo);
 
-  return { group, tHalo, tHaloMat, tShadowMat: tCastShadow.material };
+  const points = new THREE.Points(geo, mat);
+  points.userData = { speeds, baseTex: tex, basePos: positions.slice() };
+  return points;
 }
 
 /**
- * Clean, Realistic Hard-Surface Brushed-Graphite Spaceship Iris Doors.
- * NO chunky rubber torus donuts, NO boxy cartoon blocks!
- * Heavy overlapping beveled graphite steel plates seal the full screen cleanly at p = 0
- * and slide straight apart to reveal TECHNOVATION directly behind them!
+ * Builds heavy 2-piece (Left / Right) armored titanium blast doors with smooth blunt semicircular jaws
+ * (ZERO sharp pointed pie-slice triangles!), thick extruded beveled steel edges, recessed glowing
+ * amber hydraulic lock seams, and unclamping locking pins!
  */
-function buildSpaceshipIrisDoors(mats) {
+function buildBlastGateDoors(gateFrontMat, gateEdgeMat, chromeMat, seamGlowMat, conduitMat) {
   const portal = new THREE.Group();
-  portal.position.z = -0.56;
+  portal.position.z = -0.46;
 
-  // Shared sculpted heavy bevel blast-door plate extending seamlessly past ALL 4 corners
-  const doorShape = new THREE.Shape();
-  doorShape.moveTo(0.88, -0.44);
-  doorShape.lineTo(8.30, -3.76);
-  doorShape.lineTo(8.65, 0.0);
-  doorShape.lineTo(8.30, 3.76);
-  doorShape.lineTo(0.88, 0.44);
-  doorShape.closePath();
+  const halfW = GATE_W * 0.5 + 0.02;
+  const halfH = GATE_H * 0.5 + 0.02;
+  const rCut = 0.96; // smooth blunt semicircular C-jaw hidden completely behind reactor when closed
+  const seamH = halfH - rCut;
 
-  const doorGeo = new THREE.ExtrudeGeometry(doorShape, {
-    depth: 0.22,
-    bevelEnabled: true,
-    bevelThickness: 0.045,
-    bevelSize: 0.032,
-    bevelSegments: 1,
-  });
-  doorGeo.translate(0, 0, -0.11);
+  const clampGeo = new THREE.BoxGeometry(0.14, 0.26, 0.042);
+  const lockPinGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.068, 6);
+  lockPinGeo.rotateX(Math.PI / 2);
+  const seamBarGeo = new THREE.BoxGeometry(0.042, seamH, 0.24);
+  const seamArcGeo = new THREE.TorusGeometry(rCut + 0.018, 0.020, 10, 32, Math.PI);
 
-  // Extended conduit strips reach all the way inward (x=0.86) to plug directly into the arc reactor rim!
-  const railGeo = new THREE.BoxGeometry(7.6, 0.042, 0.040);
-  const railCoreGeo = new THREE.BoxGeometry(7.6, 0.016, 0.048);
-  const glowPlaneGeo = new THREE.PlaneGeometry(7.6, 0.88);
-  const collarPlateGeo = new THREE.BoxGeometry(1.12, 0.46, 0.068);
-  const clampBarGeo = new THREE.BoxGeometry(0.082, 0.52, 0.084);
-  const doorSectors = [];
+  const lockClamps = [];
+  const disposeGeos = [clampGeo, lockPinGeo, seamBarGeo, seamArcGeo];
 
-  for (let i = 0; i < DOOR_SECTORS; i += 1) {
-    const a = (i * Math.PI * 2) / DOOR_SECTORS + Math.PI / 8;
-    const isOrange = i % 2 === 0;
-    const pivot = new THREE.Group();
-    pivot.rotation.z = a;
-    portal.add(pivot);
-
+  function makeDoorHalf(side) {
     const door = new THREE.Group();
-    door.position.z = isOrange ? -0.12 : -0.20;
-    pivot.add(door);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, halfH);
+    shape.lineTo(side * halfW, halfH);
+    shape.lineTo(side * halfW, -halfH);
+    shape.lineTo(0, -halfH);
+    shape.lineTo(0, -rCut);
+    shape.absarc(0, 0, rCut, -Math.PI / 2, Math.PI / 2, side < 0);
+    shape.lineTo(0, halfH);
 
-    const slab = new THREE.Mesh(doorGeo, isOrange ? mats.doorGraphite : mats.doorGraphiteDark);
-    door.add(slab);
-
-    // Brushed charcoal-silver power-feed collar plugging tightly into the arc reactor silver rim
-    const collar = new THREE.Mesh(collarPlateGeo, mats.doorCollarSilver);
-    collar.position.set(1.42, 0, 0.132);
-    door.add(collar);
-
-    // Twin machined silver clamp brackets on each power-feed collar
-    [1.16, 1.78].forEach((cx) => {
-      const clampBar = new THREE.Mesh(clampBarGeo, mats.doorClampSilver);
-      clampBar.position.set(cx, 0, 0.14);
-      door.add(clampBar);
+    // Thick heavy beveled steel blast-door body strictly BEHIND z=0 (front bevel ends at -0.01)
+    const slabGeo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.30,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.02,
+      bevelSegments: 2,
     });
+    slabGeo.translate(0, 0, -0.34);
 
-    // Soft additive orange/blue light reflection spilled directly across the brushed steel door panel!
-    const reflectionPlane = new THREE.Mesh(
-      glowPlaneGeo,
-      isOrange ? mats.doorGlowOrange : mats.doorGlowBlue
-    );
-    reflectionPlane.position.set(4.66, 0, 0.160);
-    door.add(reflectionPlane);
+    // Exact closed-gate planar UV face matching hero-bulkhead-gate.jpg 1:1
+    const faceGeo = new THREE.ShapeGeometry(shape, 36);
+    const pos = faceGeo.attributes.position;
+    const uv = faceGeo.attributes.uv;
+    for (let k = 0; k < pos.count; k += 1) {
+      uv.setXY(k, pos.getX(k) / GATE_W + 0.5, pos.getY(k) / GATE_H + 0.5);
+    }
+    uv.needsUpdate = true;
+    disposeGeos.push(slabGeo, faceGeo);
 
-    // Bright energized conduit strip physically connected right into the arc reactor at p = 0!
-    const seam = new THREE.Mesh(railGeo, isOrange ? mats.seamSubtleOrange : mats.seamSubtleSteel);
-    seam.position.set(4.66, 0, 0.164);
-    door.add(seam);
+    door.add(new THREE.Mesh(slabGeo, gateEdgeMat));
 
-    const seamHot = new THREE.Mesh(railCoreGeo, isOrange ? mats.seamCoreOrange : mats.seamCoreBlue);
-    seamHot.position.set(4.66, 0, 0.172);
-    door.add(seamHot);
+    const faceMesh = new THREE.Mesh(faceGeo, gateFrontMat);
+    faceMesh.position.z = 0.008;
+    door.add(faceMesh);
 
-    doorSectors.push(door);
+    const conduitMesh = new THREE.Mesh(faceGeo, conduitMat);
+    conduitMesh.position.z = 0.024;
+    conduitMesh.renderOrder = 3;
+    door.add(conduitMesh);
+
+    // Glowing hydraulic blast-seal strips along the vertical cut edges & blunt semicircular C-jaw
+    const topBar = new THREE.Mesh(seamBarGeo, seamGlowMat);
+    topBar.position.set(side * 0.012, rCut + seamH * 0.5, -0.06);
+    topBar.renderOrder = 4;
+    door.add(topBar);
+
+    const botBar = new THREE.Mesh(seamBarGeo, seamGlowMat);
+    botBar.position.set(side * 0.012, -(rCut + seamH * 0.5), -0.06);
+    botBar.renderOrder = 4;
+    door.add(botBar);
+
+    const jawArc = new THREE.Mesh(seamArcGeo, seamGlowMat);
+    jawArc.rotation.z = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    jawArc.position.z = -0.01;
+    jawArc.renderOrder = 4;
+    door.add(jawArc);
+
+    return door;
   }
 
-  return { portal, doorSectors };
+  const leftDoor = makeDoorHalf(-1);
+  const rightDoor = makeDoorHalf(1);
+  portal.add(leftDoor);
+  portal.add(rightDoor);
+
+  // Attach the 6 side locking clamps cleanly off the center vertical parting seam
+  for (let i = 0; i < DOOR_SECTORS; i += 1) {
+    const ang = (i * Math.PI * 2) / DOOR_SECTORS;
+    const dx = Math.cos(ang);
+    if (Math.abs(dx) < 0.25) continue; // keep top/bottom center amber blast seam razor-clean
+    const parentDoor = dx < 0 ? leftDoor : rightDoor;
+    const grp = new THREE.Group();
+    grp.rotation.z = ang;
+    const slider = new THREE.Group();
+    const collarClamp = new THREE.Mesh(clampGeo, gateEdgeMat);
+    collarClamp.position.set(1.94, 0, 0.022);
+    slider.add(collarClamp);
+    const lockPinL = new THREE.Mesh(lockPinGeo, chromeMat);
+    lockPinL.position.set(1.94, 0.088, 0.036);
+    slider.add(lockPinL);
+    const lockPinR = new THREE.Mesh(lockPinGeo, chromeMat);
+    lockPinR.position.set(1.94, -0.088, 0.036);
+    slider.add(lockPinR);
+    grp.add(slider);
+    parentDoor.add(grp);
+    lockClamps.push(slider);
+  }
+
+  return { portal, leftDoor, rightDoor, lockClamps, disposeGeos };
 }
 
 /**
- * Photorealistic Counter-Rotating Arc Reactor Core:
- * - Heavy cast AO drop shadow disc grounding it physically onto the closed doors behind it
- * - Brushed neutral graphite bezel with laser engraving
- * - Deep recessed shadow well with 18 radial turbine vanes
- * - 9 soft-optical icy-blue emitter chambers + oxidized copper coil bridges
- * - Blazing molten ORANGE-WHITE central triangular core creating unforgettable contrast!
+ * Builds the photorealistic Mark 1 Arc Reactor hero prop:
+ * - Front orthographic hero plate (hero-reactor-mark1.jpg) with half-pixel exact circular alpha mask
+ * - Real 3D extruded cylindrical copper-wire-wrapped rear barrel (hero-copper-coil.jpg) + 10 blue glass slits
+ * - Live pulsing GLSL plasma lens core & dynamic specular clearcoat sheen
+ * - Wide heavy contact shadow & soft cobalt light spill seating it into the vault gate gear bay
  */
-function buildArcReactorCore(mats, nucleusMat, bezelMaps, wellTex, shadowTex, orangeGlowTex, blueHaloTex) {
+function buildPhotorealMark1Reactor(
+  reactorFrontMat,
+  reactorAOMat,
+  reactorGlowMat,
+  copperBarrelMat,
+  darkSteelMat,
+  chromeMat,
+  shadowTex,
+  blueHaloTex,
+  corePulseMat
+) {
   const reactorGroup = new THREE.Group();
 
-  // Real physical contact drop shadow cast directly onto the blast doors behind the reactor
+  // Heavy physical contact shadow seating the reactor cleanly inside the vault bay cavity
   const contactShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 3.2),
+    new THREE.PlaneGeometry(4.4, 4.4),
     new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
-      opacity: 0.76,
+      opacity: 0.96,
       depthWrite: false,
     })
   );
-  contactShadow.position.z = -0.34;
+  contactShadow.position.z = -0.42;
   reactorGroup.add(contactShadow);
+
+  // Soft cobalt-blue light spill illuminating the machined steel gear bay right behind the prop
+  const doorBounceBlue = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5, 3.5),
+    new THREE.MeshBasicMaterial({
+      map: blueHaloTex,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  doorBounceBlue.position.z = -0.34;
+  reactorGroup.add(doorBounceBlue);
 
   const outerHousing = new THREE.Group();
   reactorGroup.add(outerHousing);
 
-  // Gleaming brushed SILVER lining around the very outer circumference of the arc reactor
-  const outerRim = new THREE.Mesh(new THREE.TorusGeometry(1.005, 0.056, 16, 56), mats.silverLining);
-  outerHousing.add(outerRim);
-
-  const engravedPlate = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.04, 2.04),
-    new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: bezelMaps.map,
-      bumpMap: bezelMaps.bumpMap,
-      bumpScale: 0.026,
-      transparent: true,
-      metalness: 0.80,
-      roughness: 0.30,
-      depthWrite: false,
-    })
+  // 1) Upper Mark 1 translucent cobalt-blue crystal glass ring + 10 wide dark copper coil blocks
+  const sideGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x16449a,
+    emissive: 0x1054e8,
+    emissiveIntensity: 0.0,
+    metalness: 0.12,
+    roughness: 0.14,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+  });
+  const sideGlassDrum = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.945, 0.945, 0.24, 48, 1, true),
+    sideGlassMat
   );
-  engravedPlate.position.z = 0.092;
-  outerHousing.add(engravedPlate);
+  sideGlassDrum.rotation.x = Math.PI / 2;
+  sideGlassDrum.position.z = -0.125;
+  outerHousing.add(sideGlassDrum);
 
-  const boltGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.044, 6);
-  boltGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < BOLT_COUNT; i += 1) {
-    const a = (i * Math.PI * 2) / BOLT_COUNT;
-    const b = new THREE.Mesh(boltGeo, i % 3 === 0 ? mats.copperMuted : mats.chrome);
-    b.position.set(Math.cos(a) * 0.995, Math.sin(a) * 0.995, 0.052);
-    outerHousing.add(b);
+  const sideCoilGeo = new THREE.BoxGeometry(0.285, 0.068, 0.25);
+  const sideStrutGeo = new THREE.BoxGeometry(0.032, 0.052, 0.27);
+  for (let i = 0; i < 10; i += 1) {
+    const a = (i * Math.PI * 2) / 10;
+    const cg = new THREE.Group();
+    cg.rotation.z = a;
+    const coil = new THREE.Mesh(sideCoilGeo, copperBarrelMat);
+    coil.position.set(0, 0.955, -0.125);
+    cg.add(coil);
+
+    [-0.155, 0.155].forEach((dx) => {
+      const strut = new THREE.Mesh(sideStrutGeo, darkSteelMat);
+      strut.position.set(dx, 0.968, -0.125);
+      cg.add(strut);
+    });
+    outerHousing.add(cg);
   }
 
-  // Deep rear cylindrical stator drum & 24 brushed titanium cooling fins
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.72, 0.56, 36), mats.cavityBlack);
-  drum.rotation.x = Math.PI / 2;
-  drum.position.z = -0.28;
-  outerHousing.add(drum);
+  // Stepped dark anodized steel collar flange directly beneath the copper/glass ring
+  const flangeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.995, 0.935, 0.085, 48), darkSteelMat);
+  flangeRing.rotation.x = Math.PI / 2;
+  flangeRing.position.z = -0.275;
+  outerHousing.add(flangeRing);
 
-  const backTrim = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.042, 12, 42), mats.copperMuted);
-  backTrim.position.z = -0.44;
-  outerHousing.add(backTrim);
+  // 2) Deep Mark 1 Mid Drum, Tapered Heatsink Cone & 28 Vertical Cooling Fins (matching reference!)
+  const midDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.80, 0.34, 42), darkSteelMat);
+  midDrum.rotation.x = Math.PI / 2;
+  midDrum.position.z = -0.47;
+  outerHousing.add(midDrum);
 
-  const finGeo = new THREE.BoxGeometry(0.025, 0.24, 0.28);
-  for (let i = 0; i < FIN_COUNT; i += 1) {
-    const a = (i * Math.PI * 2) / FIN_COUNT;
-    const fin = new THREE.Mesh(finGeo, i % 3 === 0 ? mats.chrome : mats.darkTitanium);
-    fin.position.set(Math.cos(a) * 0.66, Math.sin(a) * 0.66, -0.34);
-    fin.rotation.z = a + Math.PI / 2;
+  const taperCone = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.56, 0.24, 36), darkSteelMat);
+  taperCone.rotation.x = Math.PI / 2;
+  taperCone.position.z = -0.74;
+  outerHousing.add(taperCone);
+
+  const lowerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.44, 0.34, 32), darkSteelMat);
+  lowerCore.rotation.x = Math.PI / 2;
+  lowerCore.position.z = -0.99;
+  outerHousing.add(lowerCore);
+
+  const finGeo = new THREE.BoxGeometry(0.022, 0.10, 0.36);
+  for (let f = 0; f < 28; f += 1) {
+    const fa = (f * Math.PI * 2) / 28;
+    const fin = new THREE.Mesh(finGeo, darkSteelMat);
+    fin.position.set(Math.cos(fa) * 0.535, Math.sin(fa) * 0.535, -0.95);
+    fin.rotation.z = fa + Math.PI / 2;
     outerHousing.add(fin);
   }
 
-  const wellFloor = new THREE.Mesh(
-    new THREE.CircleGeometry(0.86, 48),
-    new THREE.MeshBasicMaterial({ map: wellTex })
+  // 3) 10 Iconic Sculpted Black Exoskeleton Cage Legs tapering cleanly down the rear housing!
+  const legShape = new THREE.Shape();
+  legShape.moveTo(0.99, -0.25);
+  legShape.lineTo(1.03, -0.34);
+  legShape.lineTo(0.91, -0.46);
+  legShape.lineTo(0.90, -0.76);
+  legShape.lineTo(0.64, -1.04);
+  legShape.lineTo(0.56, -1.16);
+  legShape.lineTo(0.45, -1.16);
+  legShape.lineTo(0.52, -0.99);
+  legShape.lineTo(0.77, -0.73);
+  legShape.lineTo(0.78, -0.44);
+  legShape.lineTo(0.89, -0.31);
+  legShape.lineTo(0.88, -0.25);
+  legShape.closePath();
+
+  const legGeo = new THREE.ExtrudeGeometry(legShape, {
+    depth: 0.068,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.008,
+    bevelSegments: 1,
+  });
+  legGeo.translate(0, 0, -0.034);
+  legGeo.rotateX(Math.PI / 2);
+
+  for (let i = 0; i < 10; i += 1) {
+    const a = (i * Math.PI * 2) / 10;
+    const leg = new THREE.Mesh(legGeo, darkSteelMat);
+    leg.rotation.z = a;
+    outerHousing.add(leg);
+  }
+
+  // Bottom chamfered cap sealing the heatsink core
+  const rearCap = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.34, 0.08, 32), darkSteelMat);
+  rearCap.rotation.x = Math.PI / 2;
+  rearCap.position.z = -1.18;
+  outerHousing.add(rearCap);
+
+  // Outer beveled gunmetal steel rim framing the crisp photographed Mark 1 circular perimeter
+  const rimTorus = new THREE.Mesh(new THREE.TorusGeometry(0.992, 0.024, 16, 72), darkSteelMat);
+  rimTorus.position.z = 0.004;
+  outerHousing.add(rimTorus);
+
+  // Soft feathered radial bay-lip crevice AO (zero hard outer edge!)
+  const bayRimCanvas = document.createElement('canvas');
+  bayRimCanvas.width = 256;
+  bayRimCanvas.height = 256;
+  const brCtx = bayRimCanvas.getContext('2d');
+  const brGrad = brCtx.createRadialGradient(128, 128, 72, 128, 128, 128);
+  brGrad.addColorStop(0.00, 'rgba(0,0,0,0)');
+  brGrad.addColorStop(0.18, 'rgba(2,3,6,0.72)');
+  brGrad.addColorStop(0.45, 'rgba(2,3,6,0.34)');
+  brGrad.addColorStop(0.78, 'rgba(2,3,6,0.08)');
+  brGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  brCtx.fillStyle = brGrad;
+  brCtx.fillRect(0, 0, 256, 256);
+  const bayRimTex = new THREE.CanvasTexture(bayRimCanvas);
+  const bayShadowRing = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 3.2),
+    new THREE.MeshBasicMaterial({
+      map: bayRimTex,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    })
   );
-  wellFloor.position.z = -0.012;
-  outerHousing.add(wellFloor);
+  bayShadowRing.position.z = -0.02;
+  reactorGroup.add(bayShadowRing);
 
-  // Heavy deep shadow AO trench around the outer chamber wall
-  const shadowWellRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.058, 12, 48), mats.cavityBlack);
-  shadowWellRing.position.z = 0.022;
-  outerHousing.add(shadowWellRing);
-
-  // 18 radial turbine vanes visibly recessed inside the deep dark cavity
-  const vaneGeo = new THREE.BoxGeometry(0.020, 0.22, 0.028);
-  for (let v = 0; v < 18; v += 1) {
-    const va = (v * Math.PI * 2) / 18;
-    const vane = new THREE.Mesh(vaneGeo, mats.darkTitanium);
-    vane.position.set(Math.cos(va) * 0.67, Math.sin(va) * 0.67, 0.008);
-    vane.rotation.z = va + Math.PI / 2 + 0.35;
-    outerHousing.add(vane);
+  // High-resolution photographed Mark 1 Arc Reactor front plate (UVs locked to exact 0.431 radius!)
+  const faceGeo = new THREE.CircleGeometry(1.0, 96);
+  const fPos = faceGeo.attributes.position;
+  const fUv = faceGeo.attributes.uv;
+  for (let i = 0; i < fPos.count; i += 1) {
+    const x = fPos.getX(i);
+    const y = fPos.getY(i);
+    fUv.setXY(
+      i,
+      REACTOR_CENTER_U + x * REACTOR_RADIUS_UV,
+      REACTOR_CENTER_V + y * REACTOR_RADIUS_UV
+    );
   }
+  fUv.needsUpdate = true;
+  const faceMesh = new THREE.Mesh(faceGeo, reactorFrontMat);
+  faceMesh.position.z = 0.016;
+  outerHousing.add(faceMesh);
 
-  // Rotating 9-Chamber Emitter & Real 3D Wound Copper Wire Coil Rotor!
-  const chamberRotor = new THREE.Group();
-  reactorGroup.add(chamberRotor);
+  // Baked crevice AO + directional shadow falloff strictly ON the metal/copper (BELOW plasma glow!)
+  const aoGeo = new THREE.CircleGeometry(1.0, 72);
+  const aoMesh = new THREE.Mesh(aoGeo, reactorAOMat);
+  aoMesh.position.z = 0.019;
+  reactorGroup.add(aoMesh); // stays world-aligned with top-left key light as inner ring spins!
 
-  const chamberGeo = createChamberGeo(0.545, 0.795, 0.165, 0.175);
-  const frameGeo = new THREE.BoxGeometry(0.285, 0.095, 0.112);
-  const wireTurnGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.017, 14);
-  wireTurnGeo.rotateZ(Math.PI / 2);
-  const clampGeo = new THREE.BoxGeometry(0.026, 0.148, 0.126);
-  const rivetGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.142, 6);
-  rivetGeo.rotateX(Math.PI / 2);
-  const lugGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.036, 8);
-  lugGeo.rotateX(Math.PI / 2);
+  // Exact pixel-registered outside-in glowing plasma layer (BELOW 3D chrome bevels & clamps for true depth!)
+  const glowMesh = new THREE.Mesh(faceGeo, reactorGlowMat);
+  glowMesh.position.z = 0.021;
+  outerHousing.add(glowMesh);
 
-  for (let i = 0; i < CHAMBER_COUNT; i += 1) {
-    const a = Math.PI / 2 + (i * Math.PI * 2) / CHAMBER_COUNT;
-    const g = new THREE.Group();
-    g.rotation.z = a;
+  // Precision-machined concentric 3D titanium & chrome bezels matched to measured pixel radii!
+  const innerChromeRing = new THREE.Mesh(new THREE.TorusGeometry(0.362, 0.013, 16, 72), chromeMat);
+  innerChromeRing.position.z = 0.025;
+  outerHousing.add(innerChromeRing);
 
-    const win = new THREE.Mesh(chamberGeo, mats.chamberGlow);
-    win.position.z = 0.036;
-    g.add(win);
+  const boreLipRing = new THREE.Mesh(new THREE.TorusGeometry(0.272, 0.009, 12, 56), darkSteelMat);
+  boreLipRing.position.z = 0.023;
+  outerHousing.add(boreLipRing);
 
-    const bg = new THREE.Group();
-    bg.rotation.z = Math.PI / CHAMBER_COUNT;
+  const perfLipRing = new THREE.Mesh(new THREE.TorusGeometry(0.556, 0.009, 12, 64), darkSteelMat);
+  perfLipRing.position.z = 0.022;
+  outerHousing.add(perfLipRing);
 
-    const housing = new THREE.Mesh(frameGeo, mats.cavityBlack);
-    housing.position.set(0.675, 0, 0.044);
-    bg.add(housing);
+  const coilSeatRing = new THREE.Mesh(new THREE.TorusGeometry(0.648, 0.008, 12, 72), darkSteelMat);
+  coilSeatRing.position.z = 0.022;
+  outerHousing.add(coilSeatRing);
 
-    // Real 3D bundle of 9 individually rounded wound copper wire turns per coil spool!
-    for (let w = -4; w <= 4; w += 1) {
-      const matWire = w % 2 === 0 ? mats.copperMuted : mats.copperCoil;
-      const turn = new THREE.Mesh(wireTurnGeo, matWire);
-      turn.scale.set(1, 1, 0.85);
-      turn.position.set(0.675 + w * 0.022, 0, 0.058);
-      bg.add(turn);
-    }
+  const outerChamferRing = new THREE.Mesh(new THREE.TorusGeometry(0.958, 0.008, 10, 72), chromeMat);
+  outerChamferRing.position.z = 0.023;
+  outerHousing.add(outerChamferRing);
 
-    // Precision dark steel end clamps + micro hex rivets anchoring each wire spool
-    [-0.104, 0.104].forEach((dx) => {
-      const cl = new THREE.Mesh(clampGeo, mats.darkTitanium);
-      cl.position.set(0.675 + dx, 0, 0.066);
-      bg.add(cl);
+  // 10 real 3D radial gunmetal clamps + 20 chrome hex bolts seated between the 10 copper coils (108° + i * 36°)
+  const strapGeo = new THREE.BoxGeometry(0.27, 0.042, 0.026);
+  const boltGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.024, 6);
+  boltGeo.rotateX(Math.PI / 2);
+  const coilClipGeo = new THREE.BoxGeometry(0.052, 0.145, 0.022);
 
-      [-0.046, 0.046].forEach((dy) => {
-        const rv = new THREE.Mesh(rivetGeo, mats.chrome);
-        rv.position.set(0.675 + dx, dy, 0.068);
-        bg.add(rv);
-      });
+  for (let i = 0; i < 10; i += 1) {
+    // Between coils: exact pixel angles 108°, 144°, 180°, ...
+    const strutAng = ((108 + i * 36) * Math.PI) / 180;
+    const sg = new THREE.Group();
+    sg.rotation.z = strutAng;
+    const strap = new THREE.Mesh(strapGeo, darkSteelMat);
+    strap.position.set(0.835, 0, 0.028);
+    sg.add(strap);
+    [0.715, 0.958].forEach((bx) => {
+      const bolt = new THREE.Mesh(boltGeo, chromeMat);
+      bolt.position.set(bx, 0, 0.036);
+      sg.add(bolt);
     });
+    outerHousing.add(sg);
 
-    // Twin arched 3D braided jumper wires linking each outer spool into the inner wire ring!
-    [-0.028, 0.028].forEach((offY, idx) => {
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.57, offY, 0.062),
-        new THREE.Vector3(0.535, offY * 1.15, 0.092),
-        new THREE.Vector3(0.495, offY * 0.65, 0.080),
-      ]);
-      const jGeo = new THREE.TubeGeometry(curve, 10, 0.0085, 6, false);
-      const jumper = new THREE.Mesh(jGeo, idx === 0 ? mats.copperMuted : mats.reactorRim);
-      bg.add(jumper);
-
-      const lug = new THREE.Mesh(lugGeo, mats.chrome);
-      lug.position.set(0.495, offY * 0.65, 0.072);
-      bg.add(lug);
-    });
-
-    g.add(bg);
-    chamberRotor.add(g);
+    // Outer coil retention lug clips on coil centers: 90°, 126°, 162°, ...
+    const coilAng = ((90 + i * 36) * Math.PI) / 180;
+    const cg = new THREE.Group();
+    cg.rotation.z = coilAng;
+    const clip = new THREE.Mesh(coilClipGeo, darkSteelMat);
+    clip.position.set(0.962, 0, 0.024);
+    cg.add(clip);
+    outerHousing.add(cg);
   }
 
-  // Counter-Rotating Inner Ring Wrapped in 36 REAL 3D Toroidal Copper & Steel Wire Coils!
-  // (Replaces flat floating rectangles with crisp hand-wound electromagnet wiring!)
-  const statorRotor = new THREE.Group();
-  reactorGroup.add(statorRotor);
+  // Whisper-subtle outer ring shimmer (leaves dark center bore & inner turbine blades razor-sharp!)
+  const corePulseMesh = new THREE.Mesh(new THREE.CircleGeometry(0.245, 48), corePulseMat);
+  corePulseMesh.position.z = 0.032;
+  reactorGroup.add(corePulseMesh);
 
-  const coreCableRing = new THREE.Mesh(new THREE.TorusGeometry(0.470, 0.022, 12, 56), mats.cavityBlack);
-  coreCableRing.position.z = 0.064;
-  statorRotor.add(coreCableRing);
-
-  const sOuterGuide = new THREE.Mesh(new THREE.TorusGeometry(0.515, 0.015, 10, 56), mats.reactorRim);
-  sOuterGuide.position.z = 0.074;
-  statorRotor.add(sOuterGuide);
-
-  const coilLoopGeo = new THREE.TorusGeometry(0.036, 0.0082, 8, 14);
-  for (let i = 0; i < 36; i += 1) {
-    const a = (i * Math.PI * 2) / 36;
-    const wireMat =
-      i % 3 === 0 ? mats.copperMuted : i % 3 === 1 ? mats.reactorRim : mats.copperCoil;
-    const loop = new THREE.Mesh(coilLoopGeo, wireMat);
-    loop.position.set(Math.cos(a) * 0.470, Math.sin(a) * 0.470, 0.066);
-    // Wrap loop cleanly perpendicular around the circular stator core cable!
-    loop.rotation.set(Math.PI / 2, 0, a + Math.PI / 2);
-    loop.rotateY(0.18); // Subtle helical wind pitch like real copper coil wire!
-    statorRotor.add(loop);
-  }
-
-  // 18 recessed wire-tie crimp collars spaced cleanly around the inner wound ring
-  const crimpGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.028, 8);
-  crimpGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < 18; i += 1) {
-    const a = (i * Math.PI * 2) / 18;
-    const crimp = new THREE.Mesh(crimpGeo, i % 2 === 0 ? mats.chrome : mats.darkTitanium);
-    crimp.position.set(Math.cos(a) * 0.470, Math.sin(a) * 0.470, 0.094);
-    statorRotor.add(crimp);
-  }
-
-  // Delicate secondary braided inner conductor wire running continuously along r = 0.440
-  const innerWireRing = new THREE.Mesh(new THREE.TorusGeometry(0.440, 0.010, 8, 56), mats.copperMuted);
-  innerWireRing.position.z = 0.082;
-  statorRotor.add(innerWireRing);
-
-  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.422, 0.022, 14, 56), mats.chrome);
-  innerRing.position.z = 0.074;
-  reactorGroup.add(innerRing);
-
-  const outerChamberRing = new THREE.Mesh(new THREE.TorusGeometry(0.822, 0.026, 14, 56), mats.reactorRim);
-  outerChamberRing.position.z = 0.074;
-  reactorGroup.add(outerChamberRing);
-
-  // Subtle crisp sapphire optical bevel ring catching specular glare over the plasma chamber
-  const quartzRim = new THREE.Mesh(new THREE.TorusGeometry(0.415, 0.008, 10, 56), mats.chrome);
-  quartzRim.position.z = 0.118;
-  reactorGroup.add(quartzRim);
-
-  // Electric icy-BLUE inner circle plasma + bold glowing ORANGE Technovation "T" emblem!
-  const nucleusDisc = new THREE.Mesh(new THREE.CircleGeometry(0.43, 48), nucleusMat);
-  nucleusDisc.position.z = 0.048;
-  reactorGroup.add(nucleusDisc);
-
+  // Tight, soft sapphire atmosphere — zero pinpoint glare or white fog across chrome bezel
   const coreBlueHaloMat = new THREE.SpriteMaterial({
     map: blueHaloTex,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const coreBlueHalo = new THREE.Sprite(coreBlueHaloMat);
-  coreBlueHalo.scale.set(1.56, 1.56, 1);
-  coreBlueHalo.position.z = 0.062;
+  coreBlueHalo.scale.set(0.86, 0.86, 1);
+  coreBlueHalo.position.z = 0.04;
   reactorGroup.add(coreBlueHalo);
-
-  const { group: tRotor, tHalo, tHaloMat, tShadowMat } = buildTechnovationTEmblem(mats, orangeGlowTex, shadowTex);
-  tRotor.position.z = 0.098;
-  reactorGroup.add(tRotor);
-
-  // Warm orange docking snap pulse ring
-  const pulseRingMat = new THREE.MeshBasicMaterial({
-    color: COLOR_AMBER.clone(),
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const pulseRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.94, 48), pulseRingMat);
-  pulseRing.position.z = 0.11;
-  reactorGroup.add(pulseRing);
 
   return {
     reactorGroup,
     outerHousing,
-    chamberRotor,
-    statorRotor,
-    tRotor,
-    tHalo,
-    tHaloMat,
-    tShadowMat,
     contactShadow,
+    doorBounceBlue,
+    sideGlassMat,
+    bayShadowRing,
+    aoMesh,
     coreBlueHalo,
     coreBlueHaloMat,
-    pulseRing,
-    pulseRingMat,
-    engravedMat: engravedPlate.material,
-    wellMat: wellFloor.material,
+    faceGeo,
+    aoGeo,
+    strapGeo,
+    boltGeo,
+    coilClipGeo,
   };
 }
 
 /**
- * Movie-Grade Graphite Spaceship Iris Portal & Rotating Orange-Core Arc Reactor.
- * No chunky torus donuts, no Lego blocks — heavy cast shadows, crisp brushed steel, 60 FPS!
+ * Movie-Grade Photorealistic Titanium Vault Iris Gate & Mark 1 Arc Reactor Hero Stage.
+ * Uses real high-resolution photographic prop & bulkhead textures mounted on live 3D geometry
+ * for authentic metallic reflections, enamel copper wire sheen, oil patina, and 60 FPS performance!
  */
 export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
   if (!container || typeof window === 'undefined') return null;
@@ -1076,11 +1280,11 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.15 : 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.75));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 0.94;
   renderer.domElement.className = 'rh-canvas';
   container.appendChild(renderer.domElement);
 
@@ -1089,226 +1293,327 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
   scene.environment = envTarget.texture;
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-  camera.position.set(0, 0, 7.6);
+  camera.position.set(0, 0, 7.5);
   camera.lookAt(0, 0, 0);
 
-  // Focused dark cinema lighting: crisp neutral charcoal-silver brushed steel + blue & orange conduits!
-  scene.add(new THREE.AmbientLight(0x3a414c, 0.92));
-  scene.add(new THREE.HemisphereLight(0xc8d2e0, 0x2a2420, 0.85));
-
-  const keyLight = new THREE.DirectionalLight(0xf2f4f8, 2.05);
-  keyLight.position.set(1.2, 5.2, 6.4);
+  // Balanced chiaroscuro cinema lighting: crisp top-left key + warm/cool rims, zero center glare dot
+  scene.add(new THREE.AmbientLight(0x1f2838, 0.26));
+  const keyLight = new THREE.DirectionalLight(0xeef4ff, 1.45);
+  keyLight.position.set(-3.4, 4.8, 4.0);
   scene.add(keyLight);
 
-  const rimLeft = new THREE.DirectionalLight(0x52a6f8, 1.25);
-  rimLeft.position.set(-5.8, 2.0, 3.8);
-  scene.add(rimLeft);
+  const blueRim = new THREE.DirectionalLight(0x2ea0ff, 2.35);
+  blueRim.position.set(-6.5, 2.4, 2.2);
+  scene.add(blueRim);
 
-  const rimRight = new THREE.DirectionalLight(0xe86c26, 1.35);
-  rimRight.position.set(5.8, -0.8, 3.8);
-  scene.add(rimRight);
+  const orangeRim = new THREE.DirectionalLight(0xff721f, 2.55);
+  orangeRim.position.set(6.5, -2.0, 2.2);
+  scene.add(orangeRim);
 
-  const coreBlueLight = new THREE.PointLight(0x2ea8ff, 3.8, 4.6, 2.0);
-  coreBlueLight.position.set(0, 0, 1.15);
-  scene.add(coreBlueLight);
+  // Localized perimeter conduit bounce lights casting real warm orange & cool blue glints onto rivets,
+  // vault hinges, 3D clamps & copper coils — strictly outside r=2.0 so center lens never gets a white dot!
+  const orangeBayL = new THREE.PointLight(0xff6814, 0.0, 3.8, 2.0);
+  orangeBayL.position.set(-2.15, 0, 0.44);
+  scene.add(orangeBayL);
+  const orangeBayR = new THREE.PointLight(0xff6814, 0.0, 3.8, 2.0);
+  orangeBayR.position.set(2.15, 0, 0.44);
+  scene.add(orangeBayR);
+  const blueBayTL = new THREE.PointLight(0x1e86ff, 0.0, 3.8, 2.0);
+  blueBayTL.position.set(-1.55, 1.55, 0.42);
+  scene.add(blueBayTL);
+  const blueBayBR = new THREE.PointLight(0x1e86ff, 0.0, 3.8, 2.0);
+  blueBayBR.position.set(1.55, -1.55, 0.42);
+  scene.add(blueBayBR);
 
-  // Brushed charcoal-black-silverish hull maps (every diagonal panel & seam clearly visible!)
-  const graphiteMaps = createGraphiteHullMaps([112, 118, 128], 32);
-  const darkGraphiteMaps = createGraphiteHullMaps([92, 98, 108], 28);
-  const coilMap = createCoilMap();
-  const bezelMaps = createEngravedSilverBezelMaps();
-  const wellTex = createInteriorWellTexture();
-  const windowMap = createEmitterWindowMap();
+  // Placed strictly BEHIND the reactor plane so it lights the vault gear bay & 3D cage walls
+  // — NEVER casting an artificial pinpoint white flashlight dot dead-center on the lens!
+  const corePointLight = new THREE.PointLight(0x1674ff, 0.0, 4.8, 2.0);
+  corePointLight.position.set(0, 0, -0.36);
+  scene.add(corePointLight);
+
+  const loader = new THREE.TextureLoader();
+  let disposed = false;
+  let readyFired = false;
+  let bootElapsed = 0;
+  let lastFrameMs = 0;
+  let loadedCount = 0;
+  let gateBaseTex = null;
+  let gateGlowTex = null;
+  let gateBump = null;
+  let gateRoughTex = null;
+  let reactorBaseTex = null;
+  let reactorGlowTex = null;
+  let reactorBump = null;
+  let reactorRoughTex = null;
+  let coilBump = null;
+
+  function fireReadyOnce() {
+    if (readyFired || disposed) return;
+    readyFired = true;
+    lastFrameMs = performance.now();
+    if (typeof onReady === 'function') onReady();
+  }
+
+  // Soft procedural textures
   const shadowTex = createSoftGlowTex([
-    [0.0, 'rgba(0,0,0,0.94)'],
-    [0.54, 'rgba(0,0,0,0.78)'],
-    [0.74, 'rgba(0,0,0,0.34)'],
-    [0.92, 'rgba(0,0,0,0.06)'],
-    [1.0, 'rgba(0,0,0,0)'],
-  ]);
-  // TRUE rich dark glowy ORANGE (NO red squaring, NO pale yellow blowout!)
-  const tFaceTex = createSoftGlowTex([
-    [0.0, 'rgba(255,148,38,1.0)'],
-    [0.42, 'rgba(242,108,16,1.0)'],
-    [0.78, 'rgba(204,80,8,1.0)'],
-    [1.0, 'rgba(156,54,4,1.0)'],
-  ]);
-  const orangeGlowTex = createSoftGlowTex([
-    [0.0, 'rgba(255,146,34,0.90)'],
-    [0.24, 'rgba(232,96,14,0.70)'],
-    [0.52, 'rgba(170,60,4,0.34)'],
-    [0.80, 'rgba(92,28,2,0.08)'],
+    [0.0, 'rgba(0,0,0,0.96)'],
+    [0.44, 'rgba(0,0,0,0.80)'],
+    [0.72, 'rgba(0,0,0,0.30)'],
     [1.0, 'rgba(0,0,0,0)'],
   ]);
   const blueHaloTex = createSoftGlowTex([
-    [0.0, 'rgba(38,136,255,0.72)'],
-    [0.30, 'rgba(18,92,220,0.46)'],
-    [0.60, 'rgba(8,44,140,0.18)'],
-    [0.86, 'rgba(4,16,64,0.03)'],
+    [0.0, 'rgba(24,132,255,0.52)'],
+    [0.36, 'rgba(10,82,218,0.28)'],
+    [0.68, 'rgba(4,34,132,0.08)'],
     [1.0, 'rgba(0,0,0,0)'],
   ]);
-  const coreOuterGlowTex = createSoftGlowTex([
-    [0.0, 'rgba(232,96,46,0.22)'],
-    [0.42, 'rgba(120,42,16,0.08)'],
-    [0.80, 'rgba(24,10,6,0.02)'],
-    [1.0, 'rgba(0,0,0,0)'],
-  ]);
+  const edgeAlphaMap = createCircularEdgeAlphaMap();
+  const reactorAOTex = createReactorDepthAOMap();
 
-  const conduitOrangeGlowTex = createConduitGlowTex('255,156,64', '232,88,20');
-  const conduitBlueGlowTex = createConduitGlowTex('184,236,255', '36,148,255');
-  const mats = {
-    doorGraphite: new THREE.MeshStandardMaterial({
-      color: 0x808896,
-      map: graphiteMaps.map,
-      bumpMap: graphiteMaps.bumpMap,
-      bumpScale: 0.068,
-      metalness: 0.82,
-      roughness: 0.36,
-      transparent: true,
-      opacity: 1,
-    }),
-    doorGraphiteDark: new THREE.MeshStandardMaterial({
-      color: 0x727a88,
-      map: darkGraphiteMaps.map,
-      bumpMap: darkGraphiteMaps.bumpMap,
-      bumpScale: 0.068,
-      metalness: 0.80,
-      roughness: 0.38,
-      transparent: true,
-      opacity: 1,
-    }),
-    doorGlowOrange: new THREE.MeshBasicMaterial({
-      map: conduitOrangeGlowTex,
-      transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-    doorGlowBlue: new THREE.MeshBasicMaterial({
-      map: conduitBlueGlowTex,
-      transparent: true,
-      opacity: 0.60,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-    doorCollarSilver: new THREE.MeshStandardMaterial({
-      color: 0x3b4048,
-      map: darkGraphiteMaps.map,
-      bumpMap: darkGraphiteMaps.bumpMap,
-      bumpScale: 0.052,
-      metalness: 0.86,
-      roughness: 0.34,
-      transparent: true,
-      opacity: 1,
-    }),
-    doorClampSilver: new THREE.MeshStandardMaterial({
-      color: 0x262a31,
-      map: darkGraphiteMaps.map,
-      bumpMap: darkGraphiteMaps.bumpMap,
-      bumpScale: 0.044,
-      metalness: 0.88,
-      roughness: 0.30,
-      transparent: true,
-      opacity: 1,
-    }),
-    seamSubtleOrange: new THREE.MeshBasicMaterial({ color: 0xff6a1c, transparent: true, opacity: 0.96 }),
-    seamSubtleSteel: new THREE.MeshBasicMaterial({ color: 0x38a8ff, transparent: true, opacity: 0.94 }),
-    seamCoreOrange: new THREE.MeshBasicMaterial({ color: 0xffe0b2, transparent: true, opacity: 1.0 }),
-    seamCoreBlue: new THREE.MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 1.0 }),
-
-    // Reactor dedicated SOLID materials (never fade!)
-    silverLining: new THREE.MeshStandardMaterial({
-      color: 0xe8eef5,
-      metalness: 0.94,
-      roughness: 0.16,
-    }),
-    cavityBlack: new THREE.MeshStandardMaterial({
-      color: 0x0a0b0e,
-      metalness: 0.60,
-      roughness: 0.56,
-    }),
-    darkTitanium: new THREE.MeshStandardMaterial({
-      color: 0x272b32,
-      metalness: 0.86,
-      roughness: 0.32,
-    }),
-    reactorRim: new THREE.MeshStandardMaterial({
-      color: 0x626a75,
-      metalness: 0.90,
-      roughness: 0.26,
-    }),
-    chrome: new THREE.MeshStandardMaterial({
-      color: 0xe2e6ec,
-      metalness: 0.96,
-      roughness: 0.14,
-    }),
-    copperMuted: new THREE.MeshStandardMaterial({
-      color: 0xd07036,
-      metalness: 0.88,
-      roughness: 0.26,
-    }),
-    copperCoil: new THREE.MeshStandardMaterial({
-      color: 0xc96b32,
-      map: coilMap,
-      metalness: 0.88,
-      roughness: 0.24,
-    }),
-    chamberGlow: new THREE.MeshBasicMaterial({
-      map: windowMap,
-      color: new THREE.Color(0.95, 0.98, 1.0),
-    }),
-    tEmblemGlow: new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: tFaceTex,
-      // Use white emissive multiplier so emissiveMap's green channel is NOT squared into red!
-      emissive: new THREE.Color(0xffffff),
-      emissiveMap: tFaceTex,
-      emissiveIntensity: 0.96,
-      metalness: 0.14,
-      roughness: 0.24,
-    }),
-  };
-
-  const { portal, doorSectors } = buildSpaceshipIrisDoors(mats);
-  scene.add(portal);
-
-  const nucleusMat = createBlueCorePlasmaMaterial();
-  const {
-    reactorGroup,
-    outerHousing,
-    chamberRotor,
-    statorRotor,
-    tRotor,
-    tHalo,
-    tHaloMat,
-    tShadowMat,
-    contactShadow,
-    coreBlueHalo,
-    coreBlueHaloMat,
-    pulseRing,
-    pulseRingMat,
-    engravedMat,
-    wellMat,
-  } = buildArcReactorCore(mats, nucleusMat, bezelMaps, wellTex, shadowTex, orangeGlowTex, blueHaloTex);
-  scene.add(reactorGroup);
-
-  const outerAmbientHaloMat = new THREE.SpriteMaterial({
-    map: coreOuterGlowTex,
+  const gateFrontMat = new THREE.MeshStandardMaterial({
+    color: 0x4b5360,
+    metalness: 0.72,
+    roughness: 1.0,
+    envMapIntensity: 0.50,
     transparent: true,
-    opacity: 0.56,
+    opacity: 1,
+  });
+
+  const gateEdgeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x101319,
+    metalness: 0.90,
+    roughness: 0.28,
+    envMapIntensity: 0.92,
+    transparent: true,
+    opacity: 1,
+  });
+
+  const chromeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x9aa4b4,
+    metalness: 0.96,
+    roughness: 0.16,
+    envMapIntensity: 1.24,
+  });
+
+  const reactorFrontMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb2bccb,
+    alphaMap: edgeAlphaMap,
+    alphaTest: 0.08,
+    metalness: 0.70,
+    roughness: 1.0,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.42,
+    envMapIntensity: 0.88,
+    transparent: true,
+  });
+
+  const reactorAOMat = new THREE.MeshBasicMaterial({
+    map: reactorAOTex,
+    transparent: true,
+    opacity: 0.54,
+    depthWrite: false,
+  });
+
+  const reactorGlowMat = createReactorGlowShader();
+
+  const copperBarrelMat = new THREE.MeshPhysicalMaterial({
+    color: 0xbe7850,
+    metalness: 0.90,
+    roughness: 0.24,
+    clearcoat: 0.88,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 1.32,
+    side: THREE.DoubleSide,
+  });
+
+  const darkSteelMat = new THREE.MeshPhysicalMaterial({
+    color: 0x12151c,
+    metalness: 0.92,
+    roughness: 0.26,
+    envMapIntensity: 1.04,
+  });
+
+  const corePulseMat = createCorePulseShader();
+  const anamorphicMat = createAnamorphicFlareMaterial();
+
+  const conduitMat = createGateConduitShader();
+  const seamGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xff7a24,
+    transparent: true,
+    opacity: 0.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const outerAmbientHalo = new THREE.Sprite(outerAmbientHaloMat);
-  outerAmbientHalo.scale.set(3.1, 3.1, 1);
-  outerAmbientHalo.position.z = -0.02;
-  reactorGroup.add(outerAmbientHalo);
+
+  const { portal, leftDoor, rightDoor, lockClamps, disposeGeos } = buildBlastGateDoors(
+    gateFrontMat,
+    gateEdgeMat,
+    chromeMat,
+    seamGlowMat,
+    conduitMat
+  );
+  scene.add(portal);
+
+  // Deep brooding radial vignette so chamber opens genuinely dark while glowing conduits cut cleanly through
+  const vignetteTex = createSoftGlowTex([
+    [0.0, 'rgba(0,0,0,0)'],
+    [0.34, 'rgba(0,0,0,0.12)'],
+    [0.62, 'rgba(0,0,0,0.52)'],
+    [0.84, 'rgba(0,0,0,0.84)'],
+    [1.0, 'rgba(0,0,0,0.97)'],
+  ], 512);
+  const portalVignetteMat = new THREE.MeshBasicMaterial({
+    map: vignetteTex,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+  });
+  const portalVignette = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 9.5), portalVignetteMat);
+  // Placed BETWEEN the dark bulkhead (z=0.008) and the self-luminous conduit tubes (z=0.024)
+  portalVignette.position.z = 0.012;
+  portalVignette.renderOrder = 2;
+  portal.add(portalVignette);
+
+  // Billowing dark charcoal-black smoke plumes + dedicated white steam ring swirling around the reactor
+  const smoke = createVolumetricSmoke(lowEnd ? 9 : 22);
+  scene.add(smoke.group);
+  scene.add(smoke.whiteGroup);
+
+  const {
+    reactorGroup,
+    outerHousing,
+    contactShadow,
+    doorBounceBlue,
+    sideGlassMat,
+    bayShadowRing,
+    aoMesh,
+    coreBlueHalo,
+    coreBlueHaloMat,
+    aoGeo,
+    strapGeo,
+    boltGeo,
+    coilClipGeo,
+  } = buildPhotorealMark1Reactor(
+    reactorFrontMat,
+    reactorAOMat,
+    reactorGlowMat,
+    copperBarrelMat,
+    darkSteelMat,
+    chromeMat,
+    shadowTex,
+    blueHaloTex,
+    corePulseMat
+  );
+  scene.add(reactorGroup);
+
+  const anamorphicFlare = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.56), anamorphicMat);
+  anamorphicFlare.position.z = 0.06;
+  reactorGroup.add(anamorphicFlare);
+
+  const dustMotes = lowEnd ? null : createDustMotes(140);
+  if (dustMotes) scene.add(dustMotes);
+
+  function markLoaded() {
+    loadedCount += 1;
+    if (loadedCount >= 3) {
+      fireReadyOnce();
+      renderOnce(performance.now());
+    }
+  }
+
+  const gateTex = loader.load(
+    '/assets/hero-bulkhead-gate.jpg',
+    (tex) => {
+      if (disposed) { tex.dispose(); return; }
+      const maps = splitGatePowerMaps(tex.image);
+      gateBaseTex = maps.baseTex;
+      gateGlowTex = maps.glowTex;
+      gateBump = maps.bumpTex;
+      gateRoughTex = maps.roughTex;
+      tex.dispose();
+      gateFrontMat.map = gateBaseTex;
+      gateFrontMat.bumpMap = gateBump;
+      gateFrontMat.roughnessMap = gateRoughTex;
+      gateFrontMat.bumpScale = 0.068;
+      gateFrontMat.needsUpdate = true;
+      conduitMat.uniforms.uGlowTex.value = gateGlowTex;
+      markLoaded();
+    },
+    undefined,
+    () => markLoaded()
+  );
+
+  const reactorTex = loader.load(
+    '/assets/hero-reactor-mark1.jpg',
+    (tex) => {
+      if (disposed) { tex.dispose(); return; }
+      const maps = splitReactorPowerMaps(tex.image);
+      reactorBaseTex = maps.baseTex;
+      reactorGlowTex = maps.glowTex;
+      reactorBump = maps.bumpTex;
+      reactorRoughTex = maps.roughTex;
+      tex.dispose();
+      reactorFrontMat.map = reactorBaseTex;
+      reactorFrontMat.bumpMap = reactorBump;
+      reactorFrontMat.roughnessMap = reactorRoughTex;
+      reactorFrontMat.bumpScale = 0.072;
+      reactorFrontMat.needsUpdate = true;
+      reactorGlowMat.uniforms.uGlowTex.value = reactorGlowTex;
+      markLoaded();
+    },
+    undefined,
+    () => markLoaded()
+  );
+
+  const coilTex = loader.load(
+    '/assets/hero-copper-coil.jpg',
+    (tex) => {
+      if (disposed) { tex.dispose(); return; }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 1);
+      tex.anisotropy = 4;
+      const tmpBumpCanvas = document.createElement('canvas');
+      const bw = Math.min(512, tex.image.width || 512);
+      const bh = Math.min(512, tex.image.height || 512);
+      tmpBumpCanvas.width = bw;
+      tmpBumpCanvas.height = bh;
+      const bctx = tmpBumpCanvas.getContext('2d');
+      bctx.drawImage(tex.image, 0, 0, bw, bh);
+      const bd = bctx.getImageData(0, 0, bw, bh);
+      for (let i = 0; i < bd.data.length; i += 4) {
+        const lum = 0.299 * bd.data[i] + 0.587 * bd.data[i + 1] + 0.114 * bd.data[i + 2];
+        const v = clamp(128 + (lum - 108) * 2.0, 0, 255);
+        bd.data[i] = v;
+        bd.data[i + 1] = v;
+        bd.data[i + 2] = v;
+      }
+      bctx.putImageData(bd, 0, 0);
+      coilBump = new THREE.CanvasTexture(tmpBumpCanvas);
+      coilBump.wrapS = THREE.RepeatWrapping;
+      coilBump.wrapT = THREE.RepeatWrapping;
+      coilBump.repeat.set(4, 1);
+      coilBump.anisotropy = 4;
+      copperBarrelMat.map = tex;
+      copperBarrelMat.bumpMap = coilBump;
+      copperBarrelMat.bumpScale = 0.04;
+      copperBarrelMat.needsUpdate = true;
+      markLoaded();
+    },
+    undefined,
+    () => markLoaded()
+  );
+
+  // Safety fallback so loader never stalls if network/asset hiccups
+  const readyTimer = window.setTimeout(fireReadyOnce, 2500);
 
   let width = Math.max(1, container.clientWidth || window.innerWidth);
   let height = Math.max(1, container.clientHeight || window.innerHeight);
   let cachedDockAnchor = { x: -0.25, y: 0.0, scale: 0.29 };
+  let gateBaseScale = 1.0;
 
-  function projectRectToWorld(rect, diameterFrac = 0.78) {
+  function projectRectToWorld(rect, diameterFrac = 0.86) {
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
     const ndcX = (cx / Math.max(1, width)) * 2 - 1;
@@ -1328,7 +1633,7 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     if (typeof getSocketRect !== 'function') return;
     const sockRect = getSocketRect();
     if (sockRect && sockRect.width > 8) {
-      cachedDockAnchor = projectRectToWorld(sockRect, 0.78);
+      cachedDockAnchor = projectRectToWorld(sockRect, 0.86);
     }
   }
 
@@ -1340,6 +1645,13 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     const isMob = width <= 768;
     camera.position.z = isMob ? 9.4 : width <= 1100 ? 8.2 : 7.5;
     camera.updateProjectionMatrix();
+
+    // Exact 3D "cover" scaling so the 16:9 photorealistic gate fills 100% of EVERY screen ratio!
+    const distGate = camera.position.z - (-0.46);
+    const vHGate = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * distGate;
+    const vWGate = vHGate * camera.aspect;
+    gateBaseScale = Math.max(vWGate / GATE_W, vHGate / GATE_H) * 1.04;
+
     refreshDockAnchor();
   }
   resize();
@@ -1354,11 +1666,8 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
   let state = { p: 0, pointerX: 0, pointerY: 0, active: true };
   let smoothPX = 0;
   let smoothPY = 0;
-  let disposed = false;
   let rafId = 0;
-  let readyFired = false;
   let anchorRefreshedAfterReveal = false;
-
   const tmpVec = new THREE.Vector3();
 
   function renderOnce(now) {
@@ -1377,116 +1686,188 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     }
 
     const dockAnchor = cachedDockAnchor;
-
-    const gateOpenT = easeInOutCubic(clamp((p - 0.04) / 0.44, 0, 1));
-    const gateFadeT = smoothstep(0.46, 0.70, p);
-    const travelT = easeInOutCubic(clamp((p - 0.24) / 0.56, 0, 1));
+    const unlockT = easeInOutCubic(clamp((p - 0.02) / 0.10, 0, 1));
+    const doorOpenT = easeInOutCubic(clamp((p - 0.08) / 0.44, 0, 1));
+    const gateFadeT = smoothstep(0.36, 0.62, p);
+    const travelT = easeInOutCubic(clamp((p - 0.22) / 0.56, 0, 1));
     const rotT = easeInOutCubic(clamp(p / 0.80, 0, 1));
-    const snapBumpT = smoothstep(0.79, 0.84, p);
-    const pulseWaveT = clamp((p - 0.80) / 0.14, 0, 1);
+    const snapBumpT = smoothstep(0.78, 0.84, p);
 
     const heartbeat = reducedMotion
-      ? 0.45
-      : Math.pow(0.5 + 0.5 * Math.sin(t * 2.0), 3.0) * 0.44 +
-        Math.pow(0.5 + 0.5 * Math.sin(t * 2.0 - 0.50), 5.0) * 0.24;
+      ? 0.35
+      : Math.pow(0.5 + 0.5 * Math.sin(t * 2.0), 3.0) * 0.42 +
+        Math.pow(0.5 + 0.5 * Math.sin(t * 2.0 - 0.52), 5.0) * 0.20;
 
-    // 1) Heavy brushed-graphite blast doors part wide open directly revealing TECHNOVATION behind!
+    // Choreographed cold -> conduit inflow -> outside-in reactor ignition sequence!
+    // Uses clamped per-frame delta so slow shader compilation never skips the cold unpowered start.
+    // 0.00–0.35s: cold unpowered dark steel chamber (zero glow!)
+    // 0.35–2.05s: sideways orange & blue energy races INWARD down all 8 glass conduits
+    // 1.55–3.25s: reactor ignites strictly outside-in (sapphire ring -> 21 holes -> inner turbine core)
+    if (readyFired) {
+      const dt = lastFrameMs > 0 ? clamp((now - lastFrameMs) * 0.001, 0, 0.05) : 0;
+      lastFrameMs = now;
+      bootElapsed = Math.min(4.0, bootElapsed + dt);
+    }
+    const scrollPower = smoothstep(0.02, 0.22, p);
+    const conduitFlowT = reducedMotion
+      ? 1.0
+      : Math.max(easeInOutCubic(clamp((bootElapsed - 0.35) / 1.70, 0, 1)), scrollPower);
+    const reactorIgniteT = reducedMotion
+      ? 1.0
+      : Math.max(easeInOutCubic(clamp((bootElapsed - 1.55) / 1.70, 0, 1)), scrollPower);
+
+    // 1) Heavy 2-piece armored titanium blast doors unlock & slide straight LEFT/RIGHT
+    //    with blunt semicircular C-jaws, glowing amber hydraulic seams & pressurized smoke venting!
     portal.visible = gateFadeT < 0.99;
     if (portal.visible) {
-      const ps = isMob ? 0.98 : 1.18;
-      portal.scale.setScalar(ps * (1 + gateOpenT * 0.16));
-      portal.position.z = -0.56 - gateOpenT * 1.4;
-      portal.rotation.z = -gateOpenT * 0.22;
+      portal.scale.setScalar(gateBaseScale * (1 + doorOpenT * 0.08));
+      portal.position.z = -0.46 - doorOpenT * 1.10;
+      portal.rotation.z = 0;
+
+      leftDoor.position.x = -doorOpenT * 6.4;
+      rightDoor.position.x = doorOpenT * 6.4;
+      for (let i = 0; i < lockClamps.length; i += 1) {
+        lockClamps[i].position.x = unlockT * 0.22;
+      }
 
       const gOp = 1 - gateFadeT;
-      const pulsePower = 0.82 + heartbeat * 0.38;
-      mats.doorGraphite.opacity = gOp;
-      mats.doorGraphiteDark.opacity = gOp;
-      mats.doorCollarSilver.opacity = gOp;
-      mats.doorClampSilver.opacity = gOp;
-      mats.doorGlowOrange.opacity = gOp * clamp(0.58 * pulsePower, 0, 0.92);
-      mats.doorGlowBlue.opacity = gOp * clamp(0.56 * pulsePower, 0, 0.90);
-      mats.seamSubtleOrange.opacity = gOp * clamp(0.92 * pulsePower, 0, 1);
-      mats.seamSubtleSteel.opacity = gOp * clamp(0.88 * pulsePower, 0, 1);
-      mats.seamCoreOrange.opacity = gOp * clamp(0.98 * pulsePower, 0, 1);
-      mats.seamCoreBlue.opacity = gOp * clamp(0.96 * pulsePower, 0, 1);
+      gateFrontMat.opacity = gOp;
+      gateEdgeMat.opacity = gOp;
+      portalVignetteMat.opacity = gOp * 0.84;
 
-      for (let i = 0; i < doorSectors.length; i += 1) {
-        doorSectors[i].position.x = gateOpenT * 4.8;
-      }
+      // Amber hydraulic lock seam flares brightly as doors unlock & part, then fades cleanly
+      const seamPulse = smoothstep(0.03, 0.14, p) * (1 - smoothstep(0.32, 0.56, p));
+      seamGlowMat.opacity = seamPulse * 0.88 * gOp;
+
+      const bayGlow = conduitFlowT * gOp;
+      orangeBayL.intensity = bayGlow * 1.45;
+      orangeBayR.intensity = bayGlow * 1.45;
+      blueBayTL.intensity = bayGlow * 1.15;
+      blueBayBR.intensity = bayGlow * 1.15;
+
+      conduitMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+      conduitMat.uniforms.uFlow.value = conduitFlowT;
+      conduitMat.uniforms.uOpacity.value = gOp;
+    } else {
+      seamGlowMat.opacity = 0;
+      orangeBayL.intensity = 0;
+      orangeBayR.intensity = 0;
+      blueBayTL.intensity = 0;
+      blueBayBR.intensity = 0;
     }
 
-    // 2) Rotating Orange-Core Arc Reactor glides straight into TECHNOVATION's 12-segment O-socket
-    const startScale = isMob ? 1.02 : 1.32;
+    // Billowing pressurized smoke bursts straight out between the parting doors & fills the dark void,
+    // clearing completely off the front of TECHNOVATION once the reactor plugs into the circuit!
+    const smokeBuild = smoothstep(0.05, 0.30, p);
+    const smokePart = smoothstep(0.72, 0.88, p);
+    const smokeEnv = (0.10 + smokeBuild * 0.86) * (1 - smokePart * 0.88);
+    const smokeSpread = 1.0 + doorOpenT * 0.28 - smokePart * 0.10;
+    for (let i = 0; i < smoke.wisps.length; i += 1) {
+      const w = smoke.wisps[i];
+      const wobble = reducedMotion ? 0 : t;
+      const sx = w.baseX * smokeSpread + Math.sin(wobble * 0.22 + w.phase) * 0.42 + w.driftX * (wobble % 18) * 0.12;
+      const sy = w.baseY * smokeSpread + Math.cos(wobble * 0.18 + w.phase) * 0.28 + Math.sin(wobble * 0.14 + i) * 0.20;
+      w.sprite.position.set(sx, sy, w.baseZ + (w.isFore ? doorOpenT * 0.32 : 0));
+      const sc = w.baseScale * (0.94 + smokeBuild * 0.26);
+      w.sprite.scale.set(sc, sc * 0.84, 1);
+      w.mat.rotation = w.phase + wobble * w.spin * 0.45;
+      const foreClear = w.isFore ? (1 - smokePart) : 1.0;
+      w.mat.opacity = clamp(smokeEnv * w.weight * foreClear * (reducedMotion ? 0.5 : 1.0), 0, 0.80);
+    }
+
+    // 2) Photorealistic Mark 1 Arc Reactor glides straight into TECHNOVATION's O-socket!
+    const startScale = isMob ? 1.02 : 1.24;
     const snapZ = snapBumpT > 0 && snapBumpT < 1 ? -Math.sin(snapBumpT * Math.PI) * 0.12 : 0;
-    const pulseScale = pulseWaveT > 0 && pulseWaveT < 1 ? Math.sin(pulseWaveT * Math.PI) * 0.05 : 0;
+
+    // Keep hero reactor rich, crisp & restrained (zero blown-out white!); lift gently when shrunk into O-socket
+    reactorGlowMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    reactorGlowMat.uniforms.uIgnite.value = reactorIgniteT;
+    reactorGlowMat.uniforms.uPulse.value = heartbeat;
+    reactorGlowMat.uniforms.uGlowGain.value = THREE.MathUtils.lerp(1.28, 1.82, travelT);
+    sideGlassMat.emissiveIntensity = reactorIgniteT * (0.52 + heartbeat * 0.16);
+    aoMesh.visible = true;
+    reactorAOMat.opacity = THREE.MathUtils.lerp(0.48, 0.18, travelT);
+    bayShadowRing.material.opacity = clamp((1 - gateFadeT) * 0.85, 0, 0.90);
 
     const zPos =
-      THREE.MathUtils.lerp(0.24, 0.0, travelT) +
-      Math.sin(travelT * Math.PI) * (isMob ? 0.50 : 0.72) +
+      THREE.MathUtils.lerp(0.28, 0.0, travelT) +
+      Math.sin(travelT * Math.PI) * (isMob ? 0.52 : 0.72) +
       snapZ;
     const rX = THREE.MathUtils.lerp(0, dockAnchor.x, travelT);
     const rY = THREE.MathUtils.lerp(0, dockAnchor.y, travelT);
-    const rScale = THREE.MathUtils.lerp(startScale, dockAnchor.scale, Math.pow(travelT, 0.88)) * (1 + pulseScale);
+    const rScale = THREE.MathUtils.lerp(startScale, dockAnchor.scale, Math.pow(travelT, 0.88));
 
     reactorGroup.position.set(rX, rY, zPos);
     reactorGroup.scale.setScalar(rScale);
 
-    // Fade contact shadow softly as the blast doors open behind it
-    contactShadow.material.opacity = clamp((1 - gateFadeT) * 0.76, 0, 1);
-
-    // Heroic 3D tilt mid-flight (zero clipping against doors at z <= -0.56!)
-    const tiltEnv = Math.sin(travelT * Math.PI);
-    reactorGroup.rotation.y = tiltEnv * 0.22 + smoothPX * (0.06 * (1 - travelT * 0.75));
-    reactorGroup.rotation.x = tiltEnv * -0.06 + smoothPY * (0.04 * (1 - travelT * 0.75));
-
-    // Dynamic 4-layer mechanical counter-rotation: OUTER engraved bezel now rotates a FULL -360°!
-    // Every layer lands razor-upright ("PROOF THAT TECHNOVATION HAS A HEART" & bold "T" upright) on dock!
-    const idleSpin = reducedMotion ? 0 : t * 0.16;
-    const outerRotT = easeInOutCubic(clamp(p / 0.82, 0, 1));
-    outerHousing.rotation.z = -outerRotT * Math.PI * 2;
-    chamberRotor.rotation.z = rotT * (Math.PI * 2 * (4 / CHAMBER_COUNT)) + idleSpin * 0.35;
-    statorRotor.rotation.z = -rotT * Math.PI * 2 - idleSpin * 1.1;
-    // Full 360° scroll rotation on bold "T" emblem so it ALWAYS lands razor-upright inside TECHNOVATION!
-    tRotor.rotation.z = rotT * Math.PI * 2;
-
-    nucleusMat.uniforms.uTime.value = reducedMotion ? 0 : t;
-    nucleusMat.uniforms.uPulse.value = heartbeat;
-    const glowBright = 0.94 + heartbeat * 0.20;
-    mats.chamberGlow.color.setRGB(glowBright * 0.94, glowBright * 0.99, Math.min(1.14, glowBright * 1.05));
-
-    // Pulse the true dark glowy orange T emblem against the cool icy-blue inner circle!
-    mats.tEmblemGlow.emissiveIntensity = 0.88 + heartbeat * 0.36;
-    tHaloMat.opacity = clamp(0.76 + heartbeat * 0.20, 0, 1);
-    tHalo.scale.setScalar(1.14 + heartbeat * 0.18);
-
-    coreBlueHaloMat.opacity = clamp(0.48 + heartbeat * 0.16, 0, 1);
-    coreBlueHalo.scale.setScalar(1.42 + heartbeat * 0.16);
-    // Fade outer ambient halo cleanly out before docking so NO cloudy blotch sits behind TECHNOVATION!
-    outerAmbientHaloMat.opacity = clamp((0.36 + heartbeat * 0.10) * (1 - travelT), 0, 1);
-    coreBlueLight.position.set(rX, rY, zPos + 1.1);
-    coreBlueLight.intensity = 3.6 + heartbeat * 0.9;
-
-    if (pulseWaveT > 0 && pulseWaveT < 1) {
-      const pe = easeOutCubic(pulseWaveT);
-      pulseRing.scale.setScalar(0.95 + pe * 3.4);
-      pulseRingMat.opacity = (1 - pe) * 0.80;
-      pulseRingMat.color.copy(COLOR_AMBER).lerp(COLOR_ORANGE, pe);
-    } else {
-      pulseRingMat.opacity = 0;
+    // Wispy white cryo-smoke clinging around & trailing the Arc Reactor against charcoal black!
+    smoke.whiteGroup.position.set(rX, rY, zPos);
+    smoke.whiteGroup.scale.setScalar(rScale);
+    const whiteBuild = Math.max(smoothstep(0.04, 0.24, p), smoothstep(0.55, 1.0, reactorIgniteT) * 0.42);
+    const whiteClear = smoothstep(0.74, 0.90, p);
+    const whiteEnv = whiteBuild * (1 - whiteClear * 0.92);
+    for (let i = 0; i < smoke.whiteWisps.length; i += 1) {
+      const ww = smoke.whiteWisps[i];
+      const wobble = reducedMotion ? 0 : t;
+      const a = ww.baseAngle + wobble * ww.orbitSpeed;
+      const dist = ww.ringDist * (0.94 + smokeBuild * 0.26 + Math.sin(wobble * 0.35 + ww.phase) * 0.08);
+      ww.sprite.position.set(Math.cos(a) * dist, Math.sin(a) * dist, ww.baseZ);
+      const sc = ww.baseScale * (0.88 + smokeBuild * 0.30);
+      ww.sprite.scale.set(sc, sc * 0.86, 1);
+      ww.mat.rotation = ww.phase + wobble * ww.spin;
+      ww.mat.opacity = clamp(whiteEnv * ww.weight * (reducedMotion ? 0.55 : 1.0), 0, 0.44);
     }
 
-    const shakeAmp = pulseWaveT > 0 && pulseWaveT < 0.38 ? (1 - pulseWaveT / 0.38) * 0.04 : 0;
-    camera.position.x = (reducedMotion ? 0 : Math.sin(t * 72) * shakeAmp) + smoothPX * 0.07 * (1 - travelT);
-    camera.position.y = (reducedMotion ? 0 : Math.cos(t * 60) * shakeAmp) - smoothPY * 0.05 * (1 - travelT);
+    // 3D tilt mid-flight reveals the deep Mark 1 exoskeleton cage, fins & glowing blue crystal ring!
+    const tiltEnv = Math.sin(travelT * Math.PI);
+    reactorGroup.rotation.y = tiltEnv * 0.48 + smoothPX * (0.09 * (1 - travelT * 0.72));
+    reactorGroup.rotation.x = tiltEnv * -0.18 + smoothPY * (0.06 * (1 - travelT * 0.72));
+
+    // Full smooth -360° scroll rotation landing cleanly upright on dock!
+    const idleSpin = reducedMotion ? 0 : t * 0.12;
+    outerHousing.rotation.z = -rotT * Math.PI * 2 + (1 - travelT) * idleSpin * 0.25;
+
+    // Ground reactor smoothly into the vault bay cavity while doors are closed
+    const fxEnv = 1 - smoothstep(0.30, 0.76, travelT);
+    const coreLit = smoothstep(0.60, 1.0, reactorIgniteT);
+    contactShadow.material.opacity = clamp((1 - gateFadeT) * 0.96, 0, 1);
+    doorBounceBlue.material.opacity = clamp((1 - gateFadeT) * reactorIgniteT * (0.22 + heartbeat * 0.10), 0, 0.36);
+
+    corePulseMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    corePulseMat.uniforms.uPulse.value = heartbeat;
+    corePulseMat.uniforms.uIgnite.value = reactorIgniteT;
+
+    // Tight soft sapphire atmosphere (no pinpoint white dot or foggy wash over chrome bezel)
+    coreBlueHaloMat.opacity = clamp(coreLit * (0.14 + heartbeat * 0.06) * (0.65 + 0.35 * fxEnv), 0, 0.24);
+    coreBlueHalo.scale.setScalar(0.94 + heartbeat * 0.06);
+
+    anamorphicMat.uniforms.uPulse.value = heartbeat;
+    anamorphicMat.uniforms.uOpacity.value = coreLit * (0.10 + heartbeat * 0.04) * fxEnv;
+
+    if (dustMotes) {
+      dustMotes.material.opacity = clamp((0.12 + 0.20 * reactorIgniteT) * fxEnv, 0, 0.36);
+      if (!reducedMotion) {
+        const pos = dustMotes.geometry.attributes.position.array;
+        const basePos = dustMotes.userData.basePos;
+        const speeds = dustMotes.userData.speeds;
+        for (let i = 0; i < speeds.length; i += 1) {
+          pos[i * 3 + 1] = ((basePos[i * 3 + 1] + t * speeds[i] + 4.0) % 8.0) - 4.0;
+          pos[i * 3] = basePos[i * 3] + Math.sin(t * 0.35 + i) * 0.16;
+        }
+        dustMotes.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    // Angled top-left key sweep + recessed rear cavity bounce (zero center pinpoint flashlight dot!)
+    keyLight.position.set(-3.2 + smoothPX * 3.4, 4.6 - smoothPY * 2.2, 4.2);
+    corePointLight.position.set(rX, rY, zPos - 0.36);
+    corePointLight.intensity = coreLit * (4.2 + heartbeat * 1.0);
+
+    camera.position.x = smoothPX * 0.06 * (1 - travelT);
+    camera.position.y = -smoothPY * 0.04 * (1 - travelT);
     camera.lookAt(tmpVec.set(0, 0, 0));
 
     renderer.render(scene, camera);
-
-    if (!readyFired) {
-      readyFired = true;
-      if (typeof onReady === 'function') onReady();
-    }
   }
 
   function loop(now) {
@@ -1508,32 +1889,60 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     refreshAnchor: refreshDockAnchor,
     dispose() {
       disposed = true;
+      window.clearTimeout(readyTimer);
       cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
       window.removeEventListener('resize', resize);
       envTarget.dispose();
-      graphiteMaps.map.dispose();
-      graphiteMaps.bumpMap.dispose();
-      darkGraphiteMaps.map.dispose();
-      darkGraphiteMaps.bumpMap.dispose();
-      coilMap.dispose();
-      bezelMaps.map.dispose();
-      bezelMaps.bumpMap.dispose();
-      wellTex.dispose();
-      windowMap.dispose();
+      gateTex.dispose();
+      reactorTex.dispose();
+      coilTex.dispose();
+      gateBaseTex?.dispose();
+      gateGlowTex?.dispose();
+      reactorBaseTex?.dispose();
+      reactorGlowTex?.dispose();
+      gateBump?.dispose();
+      gateRoughTex?.dispose();
+      reactorBump?.dispose();
+      reactorRoughTex?.dispose();
+      coilBump?.dispose();
+      edgeAlphaMap.dispose();
       shadowTex.dispose();
-      orangeGlowTex.dispose();
-      tFaceTex.dispose();
       blueHaloTex.dispose();
-      conduitOrangeGlowTex.dispose();
-      conduitBlueGlowTex.dispose();
-      coreOuterGlowTex.dispose();
+      reactorAOTex.dispose();
+      reactorAOMat.dispose();
+      aoGeo.dispose();
+      disposeGeos.forEach((g) => g.dispose());
+      seamGlowMat.dispose();
+      strapGeo.dispose();
+      boltGeo.dispose();
+      coilClipGeo.dispose();
+      bayShadowRing.geometry.dispose();
+      bayShadowRing.material.map?.dispose();
+      bayShadowRing.material.dispose();
+      chromeMat.dispose();
+      smoke.tex.dispose();
+      smoke.wisps.forEach((w) => w.mat.dispose());
+      smoke.whiteWisps.forEach((w) => w.mat.dispose());
+      vignetteTex.dispose();
+      portalVignetteMat.dispose();
+      gateFrontMat.dispose();
+      gateEdgeMat.dispose();
+      reactorFrontMat.dispose();
+      reactorGlowMat.dispose();
+      sideGlassMat.dispose();
+      conduitMat.dispose();
+      copperBarrelMat.dispose();
+      darkSteelMat.dispose();
+      corePulseMat.dispose();
+      anamorphicMat.dispose();
       contactShadow.material.dispose();
-      tShadowMat.dispose();
-      engravedMat.dispose();
-      wellMat.dispose();
-      nucleusMat.dispose();
-      pulseRingMat.dispose();
+      doorBounceBlue.material.dispose();
+      if (dustMotes) {
+        dustMotes.geometry.dispose();
+        dustMotes.material.dispose();
+        dustMotes.userData.baseTex?.dispose();
+      }
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

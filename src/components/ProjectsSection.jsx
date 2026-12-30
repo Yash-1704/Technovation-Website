@@ -264,22 +264,7 @@ export default function ProjectsSection() {
               >
                 ← Back to Folders
               </button>
-              <div className="proj-modal-actions">
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach"
-                  onClick={() => {
-                    const next = ((activeIndex ?? 0) + 1) % allProjects.length;
-                    setPreviewIndex(next);
-                    setActiveIndex(next);
-                  }}
-                >
-                  Next Project →
-                </button>
-              </div>
-            </header>
 
-            <div className="proj-modal-folder-shell">
               <div className="proj-modal-tabs" role="tablist" aria-label="Project folders">
                 {allProjects.map((proj, idx) => (
                   <button
@@ -299,18 +284,60 @@ export default function ProjectsSection() {
                 ))}
               </div>
 
+              <div className="proj-modal-actions">
+                <button
+                  type="button"
+                  className="tv-pill tv-pill--peach"
+                  onClick={() => {
+                    const next = ((activeIndex ?? 0) + 1) % allProjects.length;
+                    setPreviewIndex(next);
+                    setActiveIndex(next);
+                  }}
+                >
+                  Next Project →
+                </button>
+              </div>
+            </header>
+
+            <div className="proj-modal-folder-shell">
               <div className="proj-modal-board">
                 <article className="proj-modal-sheet" key={activeProject.id}>
                   <div className="proj-dossier-grid">
-                    <figure className="proj-media-frame">
-                      <img
-                        src={activeProject.image}
-                        alt={activeProject.title}
-                        className="proj-media-img"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </figure>
+                    <div className="proj-left-showcase">
+                      <figure className="proj-media-frame">
+                        <img
+                          src={activeProject.image}
+                          alt={activeProject.title}
+                          className="proj-media-img"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </figure>
+
+                      <div className="proj-left-stack-bar" aria-label="Built with">
+                        <span className="proj-meta-label">Built With</span>
+                        <div className="proj-stack-list">
+                          {activeProject.stack.map((tech) => (
+                            <span key={tech} className="proj-stack-pill">{tech}</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="proj-left-meta-grid">
+                        <div className="proj-meta-tile">
+                          <span className="proj-meta-label">Edition</span>
+                          <span className="proj-meta-value">
+                            {activeProject.year} · {activeProject.peekTag}
+                          </span>
+                        </div>
+                        <div className="proj-meta-tile">
+                          <span className="proj-meta-label">Index</span>
+                          <span className="proj-meta-value">
+                            Project {String((activeIndex ?? 0) + 1).padStart(2, '0')} / {String(allProjects.length).padStart(2, '0')}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
 
                     <div className="proj-modal-copy">
                       <div className="proj-modal-meta-row">
@@ -321,13 +348,8 @@ export default function ProjectsSection() {
                       <p className="proj-modal-para">{activeProject.summary}</p>
                       <p className="proj-modal-para">{activeProject.impact}</p>
 
-                      <div className="proj-modal-footer">
-                        <div className="proj-stack-list" aria-label="Built with">
-                          {activeProject.stack.map((tech) => (
-                            <span key={tech} className="proj-stack-pill">{tech}</span>
-                          ))}
-                        </div>
-                        {activeProject.url && (
+                      {activeProject.url && (
+                        <div className="proj-modal-footer">
                           <a
                             href={activeProject.url}
                             target={activeProject.url.startsWith('http') ? '_blank' : undefined}
@@ -339,8 +361,8 @@ export default function ProjectsSection() {
                           >
                             Open Project ↗
                           </a>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </article>
