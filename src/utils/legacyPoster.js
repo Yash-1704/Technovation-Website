@@ -33,8 +33,8 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
 
   // Ambient keylight wash
   const glow = ctx.createRadialGradient(focalX, focalY, 8, focalX, focalY, Math.min(W, 560) * 0.72);
-  glow.addColorStop(0, 'rgba(255, 162, 88, 0.28)');
-  glow.addColorStop(0.45, 'rgba(232, 96, 46, 0.11)');
+  glow.addColorStop(0, 'rgba(174, 181, 191, 0.28)');
+  glow.addColorStop(0.45, 'rgba(174, 181, 191, 0.11)');
   glow.addColorStop(1, 'rgba(16, 15, 20, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, 900);
@@ -69,7 +69,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
         for (let j = i + 1; j < nodes.length; j++) {
           const dist = Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]);
           if (dist < Math.max(175, innerW * 0.56)) {
-            ctx.strokeStyle = i % 3 === 0 ? 'rgba(232, 96, 46, 0.52)' : 'rgba(255, 255, 255, 0.16)';
+            ctx.strokeStyle = i % 3 === 0 ? 'rgba(174, 181, 191, 0.52)' : 'rgba(255, 255, 255, 0.16)';
             ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.2;
             ctx.beginPath();
             ctx.moveTo(nodes[i][0], nodes[i][1]);
@@ -79,8 +79,8 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
         }
       }
       nodes.forEach(([nx, ny], idx) => {
-        ctx.fillStyle = idx % 3 === 0 ? '#e8602e' : '#1b1a22';
-        ctx.strokeStyle = idx % 3 === 0 ? '#ffba78' : 'rgba(255,255,255,0.5)';
+        ctx.fillStyle = idx % 3 === 0 ? '#aeb5bf' : '#1b1a22';
+        ctx.strokeStyle = idx % 3 === 0 ? '#cfd5df' : 'rgba(255,255,255,0.5)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(nx, ny, idx % 3 === 0 ? 10 : 6.5, 0, Math.PI * 2);
@@ -95,12 +95,12 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       const bx = cx - boxW * 0.5;
       const by = 295;
       ctx.fillStyle = '#0e0e12';
-      ctx.strokeStyle = 'rgba(255, 154, 69, 0.72)';
+      ctx.strokeStyle = 'rgba(174, 181, 191, 0.72)';
       ctx.lineWidth = 2.4;
       ctx.fillRect(bx, by, boxW, boxW);
       ctx.strokeRect(bx, by, boxW, boxW);
 
-      ctx.strokeStyle = 'rgba(232, 96, 46, 0.65)';
+      ctx.strokeStyle = 'rgba(174, 181, 191, 0.65)';
       ctx.lineWidth = 2.2;
       for (let i = 0; i < 5; i++) {
         const y = by + 22 + i * ((boxW - 44) / 4);
@@ -119,7 +119,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
         ctx.lineTo(W - padX - 12, y + 26);
         ctx.stroke();
 
-        ctx.fillStyle = '#ff9a45';
+        ctx.fillStyle = '#cfd5df';
         ctx.beginPath();
         ctx.arc(padX + 12, y - 26, 4.5, 0, Math.PI * 2);
         ctx.arc(W - padX - 12, y + 26, 4.5, 0, Math.PI * 2);
@@ -143,15 +143,15 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       const cy = 385;
       const maxR = Math.min(220, innerW * 0.45);
       [0.26, 0.5, 0.76, 1].forEach((f, idx) => {
-        ctx.strokeStyle = idx === 2 ? 'rgba(232, 96, 46, 0.65)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.strokeStyle = idx === 2 ? 'rgba(174, 181, 191, 0.65)' : 'rgba(255, 255, 255, 0.14)';
         ctx.lineWidth = idx === 2 ? 2 : 1.2;
         ctx.beginPath();
         ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
         ctx.stroke();
       });
       const sweep = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
-      sweep.addColorStop(0, 'rgba(255, 154, 69, 0.42)');
-      sweep.addColorStop(1, 'rgba(232, 96, 46, 0.02)');
+      sweep.addColorStop(0, 'rgba(174, 181, 191, 0.42)');
+      sweep.addColorStop(1, 'rgba(174, 181, 191, 0.02)');
       ctx.fillStyle = sweep;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -162,7 +162,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       for (let i = 0; i < 36; i++) {
         const a = (i / 36) * Math.PI * 2;
         const dist = maxR * (0.45 + seeded(index, 70 + i) * 0.48);
-        ctx.fillStyle = dist < maxR * 0.72 ? '#ff9a45' : 'rgba(255, 255, 255, 0.62)';
+        ctx.fillStyle = dist < maxR * 0.72 ? '#cfd5df' : 'rgba(255, 255, 255, 0.62)';
         ctx.fillRect(cx + Math.cos(a) * dist - 3, cy + Math.sin(a) * dist - 3, 5.5, 5.5);
       }
       ctx.fillStyle = '#ffffff';
@@ -183,7 +183,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       ctx.lineTo(xEnd, 385);
       ctx.stroke();
 
-      ctx.strokeStyle = '#ff9a45';
+      ctx.strokeStyle = '#cfd5df';
       ctx.lineWidth = 3;
       ctx.beginPath();
       for (let x = xStart; x <= xEnd; x += 4) {
@@ -219,13 +219,13 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
         ctx.strokeRect(rx, y, rackW, 54);
 
         const active = (row + index) % 3 === 0;
-        ctx.fillStyle = active ? '#e8602e' : 'rgba(255, 255, 255, 0.32)';
+        ctx.fillStyle = active ? '#aeb5bf' : 'rgba(255, 255, 255, 0.32)';
         ctx.fillRect(rx + 16, y + 21, 11, 11);
 
         const maxBars = Math.max(4, Math.floor((rackW - 60) / 17));
         const bars = Math.min(maxBars, 6 + Math.round(seeded(index, 90 + row) * (maxBars - 6)));
         for (let b = 0; b < bars; b++) {
-          ctx.fillStyle = b > bars - 3 ? '#ff9a45' : 'rgba(255, 255, 255, 0.22)';
+          ctx.fillStyle = b > bars - 3 ? '#cfd5df' : 'rgba(255, 255, 255, 0.22)';
           ctx.fillRect(rx + 46 + b * 17, y + 18, 10, 18);
         }
       }
@@ -238,7 +238,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       for (let i = 0; i < 4; i++) {
         const sx = trussX + ((i + 0.5) / 4) * trussW;
         const beam = ctx.createLinearGradient(sx, 105, cx, 645);
-        beam.addColorStop(0, i % 2 === 0 ? 'rgba(255, 154, 69, 0.36)' : 'rgba(255, 255, 255, 0.14)');
+        beam.addColorStop(0, i % 2 === 0 ? 'rgba(174, 181, 191, 0.36)' : 'rgba(255, 255, 255, 0.14)');
         beam.addColorStop(1, 'rgba(16, 15, 20, 0)');
         ctx.fillStyle = beam;
         ctx.beginPath();
@@ -258,7 +258,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
     default: {
       const cy = 365;
       const outerR = Math.min(165, innerW * 0.38);
-      ctx.strokeStyle = 'rgba(232, 96, 46, 0.58)';
+      ctx.strokeStyle = 'rgba(174, 181, 191, 0.58)';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
@@ -274,7 +274,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
       ctx.moveTo(cx, cy - outerR * 1.2);
       ctx.lineTo(cx, cy + outerR * 1.2);
       ctx.stroke();
-      ctx.fillStyle = '#e8602e';
+      ctx.fillStyle = '#aeb5bf';
       ctx.beginPath();
       ctx.arc(cx, cy, 12, 0, Math.PI * 2);
       ctx.fill();
@@ -297,11 +297,11 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
   const badgeY = 38;
   ctx.fillStyle = 'rgba(14, 13, 17, 0.86)';
   ctx.fillRect(badgeX, badgeY, 80, 32);
-  ctx.strokeStyle = 'rgba(232, 96, 46, 0.7)';
+  ctx.strokeStyle = 'rgba(174, 181, 191, 0.7)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(badgeX, badgeY, 80, 32);
   ctx.font = '700 13.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#ff9a45';
+  ctx.fillStyle = '#cfd5df';
   ctx.fillText(String(milestone.year), badgeX + 20, badgeY + 21);
 
   // Bottom frosted label plate cleanly inside safe margin
@@ -334,7 +334,7 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
   while (cleanSub.length > 10 && ctx.measureText(cleanSub).width > innerW) {
     cleanSub = `${cleanSub.slice(0, -4).trim()}...`;
   }
-  ctx.fillStyle = 'rgba(255, 154, 69, 0.92)';
+  ctx.fillStyle = 'rgba(174, 181, 191, 0.92)';
   ctx.fillText(cleanSub, padX, 840);
 
   ctx.restore();

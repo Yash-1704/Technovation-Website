@@ -1,12 +1,12 @@
 import { sanitizeMediaUrl, sanitizeSafeUrl } from '../utils/clubStore';
 
 export const FOLDER_PALETTE = [
-  { color: '#9e3b17', rim: '#f28044', tabSide: 'center-left', peekSide: 'right' },
-  { color: '#1e3c62', rim: '#68a4f0', tabSide: 'center', peekSide: 'left' },
-  { color: '#194a3d', rim: '#5ac4a3', tabSide: 'left', peekSide: 'right' },
-  { color: '#8f591c', rim: '#f2aa4c', tabSide: 'right', peekSide: 'left' },
-  { color: '#6b2030', rim: '#e86f84', tabSide: 'center-left', peekSide: 'left' },
-  { color: '#342c5c', rim: '#9c8df2', tabSide: 'center', peekSide: 'right' },
+  { color: '#565c65', rim: '#b6bbc2', tabSide: 'center-left', peekSide: 'right' },
+  { color: '#565c65', rim: '#8791a0', tabSide: 'center', peekSide: 'left' },
+  { color: '#565c65', rim: '#aab0b8', tabSide: 'left', peekSide: 'right' },
+  { color: '#565c65', rim: '#b6bbc2', tabSide: 'right', peekSide: 'left' },
+  { color: '#565c65', rim: '#aeb5bf', tabSide: 'center-left', peekSide: 'left' },
+  { color: '#565c65', rim: '#aab0b8', tabSide: 'center', peekSide: 'right' },
 ];
 
 export function normalizeProject(raw, idx) {
@@ -55,8 +55,8 @@ export const PROJECTS = [
     tagline: 'Consistency becomes culture when difficult problems are faced together — turning solitary practice into shared momentum across the club.',
     year: '2026',
     builders: 'Technical Wing · Club Wide Series',
-    color: '#9e3b17',
-    rimColor: '#f28044',
+    color: '#565c65',
+    rimColor: '#b6bbc2',
     tabSide: 'center-left',
     peekSide: 'left',
     peekTag: 'CLUB DSA SERIES',
@@ -77,8 +77,8 @@ export const PROJECTS = [
     tagline: 'A club-wide Christmas exchange app built to pair members anonymously and share wishlists across every wing.',
     year: '2026',
     builders: 'Technical & Events Wing · Club Tradition',
-    color: '#7a1e26',
-    rimColor: '#ea7a72',
+    color: '#565c65',
+    rimColor: '#aeb3bb',
     tabSide: 'center',
     peekSide: 'right',
     peekTag: 'WINTER EDITION',
@@ -99,8 +99,8 @@ export const PROJECTS = [
     tagline: 'A chess-themed competitive quiz platform built for a flagship Technovation event with 150+ live participants.',
     year: '2026',
     builders: 'Technical & Events Wing · Club Event',
-    color: '#5c141c',
-    rimColor: '#e05862',
+    color: '#454a52',
+    rimColor: '#aeb3bb',
     tabSide: 'left',
     peekSide: 'left',
     peekTag: '150+ PARTICIPANTS',

@@ -72,7 +72,7 @@
       border-bottom-color: #0b0a0c;
       background: #222026;
       color: #ece8df;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
@@ -89,8 +89,8 @@
     }
 
     .team-filter-pill:hover {
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.45);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.45);
       background: #2a2730;
       color: #ffffff;
       transform: translateY(-1px);
@@ -111,14 +111,14 @@
     }
 
     .team-filter-pill.is-active {
-      background: #d0511e;
-      border-color: #ef8656;
-      border-top-color: rgba(255, 224, 204, 0.55);
+      background: #9299a3;
+      border-color: #b6bbc2;
+      border-top-color: rgba(207, 213, 2234, 0.55);
       border-bottom-color: #2b0c02;
       color: #ffffff;
       transform: translateY(2px);
       box-shadow:
-        inset 0 1px 0 rgba(255, 228, 210, 0.34),
+        inset 0 1px 0 rgba(174, 181, 191, 0.34),
         inset 0 -1px 0 rgba(0, 0, 0, 0.45),
         0 2px 0 #6e2208,
         0 3.5px 0 #1d0701,
@@ -126,13 +126,13 @@
     }
 
     .team-filter-pill:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 2px;
     }
 
     .team-headline {
       margin: 0;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: clamp(30px, 3.6vw, 52px);
       line-height: 1.04;
@@ -144,7 +144,7 @@
     }
 
     .team-headline-accent {
-      color: #e8602e;
+      color: #9299a3;
     }
 
     /* Continuous Full-Bleed Edge-to-Edge Wire & Hanging Track (Tucks Headline Inside Arc Bowl) */
@@ -205,8 +205,8 @@
 
     .team-side-arrow:hover {
       background: #2b2831;
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.48);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.48);
       color: #ffffff;
       transform: translateY(calc(-50% - 1px));
       box-shadow:
@@ -226,7 +226,7 @@
     }
 
     .team-side-arrow:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 3px;
     }
 
@@ -304,7 +304,7 @@
 
     .team-hang-slot.is-detaching .team-clip-ring {
       transform: scale(0.82);
-      border-color: #e8602e;
+      border-color: #9299a3;
     }
 
     /* Suspension Cord Clamped Directly on Wire */
@@ -323,7 +323,7 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #e8602e;
+      background: #9299a3;
       border: 1.5px solid #ffffff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
     }
@@ -362,7 +362,7 @@
     }
 
     .team-badge:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 6px;
       border-radius: 10px;
     }
@@ -372,12 +372,12 @@
     .team-profile-card-frame[data-tone='ivory'] {
       --photo-paper: #f1e9d8;
       --photo-border: #251d17;
-      --photo-hover-border: #d95c26;
+      --photo-hover-border: #9299a3;
       --photo-rule: rgba(37, 29, 23, 0.24);
       --photo-well-border: #1e1813;
       --photo-ink: #171310;
       --photo-sub: #4f4337;
-      --photo-tag: #9e3d16;
+      --photo-tag: #788395;
       --photo-slot-bg: #1e1813;
       --photo-btn-bg: #221b17;
       --photo-btn-border: #3a312b;
@@ -388,12 +388,12 @@
     .team-profile-card-frame[data-tone='stone'] {
       --photo-paper: #e3ded5;
       --photo-border: #23201d;
-      --photo-hover-border: #d95c26;
+      --photo-hover-border: #9299a3;
       --photo-rule: rgba(35, 32, 29, 0.24);
       --photo-well-border: #1c1916;
       --photo-ink: #161412;
       --photo-sub: #4b4640;
-      --photo-tag: #9e3d16;
+      --photo-tag: #788395;
       --photo-slot-bg: #1c1916;
       --photo-btn-bg: #211e1c;
       --photo-btn-border: #38332f;
@@ -404,12 +404,12 @@
     .team-profile-card-frame[data-tone='kraft'] {
       --photo-paper: #e4d2b4;
       --photo-border: #261b12;
-      --photo-hover-border: #c94e1c;
+      --photo-hover-border: #aeb5bf;
       --photo-rule: rgba(38, 27, 18, 0.26);
       --photo-well-border: #21170f;
       --photo-ink: #1a130c;
       --photo-sub: #4e3b28;
-      --photo-tag: #993914;
+      --photo-tag: #788395;
       --photo-slot-bg: #21170f;
       --photo-btn-bg: #261b13;
       --photo-btn-border: #3d2d20;
@@ -420,12 +420,12 @@
     .team-profile-card-frame[data-tone='sage'] {
       --photo-paper: #d7e0d8;
       --photo-border: #1d2621;
-      --photo-hover-border: #d95c26;
+      --photo-hover-border: #9299a3;
       --photo-rule: rgba(29, 38, 33, 0.24);
       --photo-well-border: #18211c;
       --photo-ink: #141b17;
       --photo-sub: #3e4d45;
-      --photo-tag: #9e3d16;
+      --photo-tag: #788395;
       --photo-slot-bg: #18211c;
       --photo-btn-bg: #1e2722;
       --photo-btn-border: #33423a;
@@ -492,7 +492,7 @@
     }
 
     .team-badge:hover .team-badge-face {
-      border-color: var(--photo-hover-border, #e8602e);
+      border-color: var(--photo-hover-border, #9299a3);
       box-shadow:
         0 32px 62px -8px rgba(0, 0, 0, 0.98),
         0 16px 32px -4px rgba(0, 0, 0, 0.9),
@@ -528,7 +528,7 @@
     }
 
     .team-badge-group-tag {
-      color: #e8602e;
+      color: #9299a3;
     }
 
     .team-badge-portrait {
@@ -587,7 +587,7 @@
 
     .team-badge-name {
       margin: 0;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: clamp(15px, 1.3vw, 18px);
       line-height: 1.15;
@@ -634,12 +634,12 @@
     }
 
     .team-badge:hover .team-badge-arrow {
-      background: #c94f1e;
-      border-color: #ef8656;
+      background: #788395;
+      border-color: #b6bbc2;
       color: #ffffff;
       transform: translateY(-1px);
       box-shadow:
-        inset 0 1px 0 rgba(255, 224, 204, 0.34),
+        inset 0 1px 0 rgba(207, 213, 2234, 0.34),
         0 3.5px 0 #6e2208,
         0 6px 12px rgba(0, 0, 0, 0.45);
     }
@@ -693,7 +693,7 @@
       border-bottom-color: #0b0a0c;
       background: #232127;
       color: #f5f2eb;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 700;
       letter-spacing: -0.01em;
@@ -713,8 +713,8 @@
 
     .team-profile-back:hover {
       background: #2a2730;
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.45);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.45);
       transform: translateY(-1px);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
@@ -733,7 +733,7 @@
     }
 
     .team-profile-back:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 3px;
     }
 
@@ -774,8 +774,8 @@
 
     .team-profile-step:hover {
       background: #2a2730;
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.45);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.45);
       transform: translateY(-1px);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
@@ -794,7 +794,7 @@
     }
 
     .team-profile-step:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 3px;
     }
 
@@ -832,7 +832,7 @@
       --folder-border: #201914;
       --folder-edge: #090706;
       --folder-ink: #171310;
-      --folder-sub: #b34218;
+      --folder-sub: #cfd5df;
       --folder-muted: #382d24;
       --folder-rule: rgba(26, 21, 18, 0.22);
       --folder-dot: rgba(26, 21, 18, 0.12);
@@ -847,7 +847,7 @@
       --folder-border: #1e1b18;
       --folder-edge: #090807;
       --folder-ink: #161412;
-      --folder-sub: #b34218;
+      --folder-sub: #cfd5df;
       --folder-muted: #35312c;
       --folder-rule: rgba(28, 24, 21, 0.22);
       --folder-dot: rgba(28, 24, 21, 0.12);
@@ -866,7 +866,7 @@
       --folder-muted: #38291c;
       --folder-rule: rgba(34, 23, 15, 0.24);
       --folder-dot: rgba(34, 23, 15, 0.13);
-      --folder-highlight: rgba(255, 248, 235, 0.62);
+      --folder-highlight: rgba(207, 213, 2235, 0.62);
       --folder-grain-opacity: 0.14;
       --folder-grain-blend: multiply;
     }
@@ -877,7 +877,7 @@
       --folder-border: #1a231e;
       --folder-edge: #070b09;
       --folder-ink: #141b17;
-      --folder-sub: #b34218;
+      --folder-sub: #cfd5df;
       --folder-muted: #2d3932;
       --folder-rule: rgba(20, 27, 23, 0.22);
       --folder-dot: rgba(20, 27, 23, 0.12);
@@ -978,7 +978,7 @@
     }
 
     .team-ribbon-charm-mono {
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: 14px;
       letter-spacing: -0.02em;
@@ -1079,7 +1079,7 @@
     }
 
     .team-archive-tab-title {
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: 23px;
       letter-spacing: 0.05em;
@@ -1087,7 +1087,7 @@
     }
 
     .team-archive-tab-sub {
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: var(--font-mono);
       font-weight: 600;
       font-size: 11.5px;
       letter-spacing: 0.14em;
@@ -1269,7 +1269,7 @@
 
     .team-id-org {
       margin: 2px 0 4px;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: clamp(22px, 2.3vw, 28px);
       line-height: 0.98;
@@ -1283,7 +1283,7 @@
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #9e3d16;
+      color: #788395;
       margin-bottom: 3px;
     }
 
@@ -1312,7 +1312,7 @@
 
     .team-id-fields dd {
       margin: 0;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 13.5px;
       font-weight: 700;
       color: #1a1410;
@@ -1391,7 +1391,7 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #d95c26;
+      background: #9299a3;
     }
 
     /* Right Folder Body: Large, Legible Member Dossier */
@@ -1409,7 +1409,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.12em;
@@ -1419,7 +1419,7 @@
 
     .team-archive-member-name {
       margin: 0;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-weight: 700;
       font-size: clamp(32px, 3.5vw, 46px);
       line-height: 1.02;
@@ -1429,7 +1429,7 @@
 
     .team-archive-member-role {
       margin: -4px 0 2px;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: var(--font-mono);
       font-weight: 600;
       font-size: clamp(13px, 1.1vw, 15px);
       letter-spacing: 0.08em;
@@ -1456,7 +1456,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.1em;
@@ -1735,3 +1735,222 @@
         animation: none;
       }
     }
+
+/* TEAM — people-first editorial wall with horizontal masthead and quiet archive portraits. */
+#teamSection {
+  background: #e6e6e3;
+  color: var(--gallery-ink);
+}
+
+#teamSection .team-shell {
+  max-width: none;
+  padding-inline: clamp(24px, 6vw, 92px);
+}
+
+#teamSection .team-header-bar {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+  text-align: left;
+}
+
+#teamSection .team-headline {
+  max-width: 12ch;
+  margin: 0;
+  color: var(--gallery-ink);
+  font-family: var(--font-sans);
+  font-size: clamp(42px, 6.1vw, 88px);
+  font-weight: 400;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+  text-shadow: none;
+}
+
+#teamSection .team-headline-accent {
+  color: var(--gallery-steel);
+}
+
+#teamSection .team-filter-strip {
+  justify-content: flex-end;
+  gap: 0;
+  border-bottom: 1px solid rgba(20, 21, 24, 0.24);
+}
+
+#teamSection .team-filter-pill {
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #4b4e54;
+  box-shadow: none;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+#teamSection .team-filter-pill.is-active,
+#teamSection .team-filter-pill:hover {
+  border-bottom-color: var(--gallery-steel);
+  background: transparent;
+  color: var(--gallery-ink);
+}
+
+#teamSection .team-wire-svg {
+  filter: none;
+}
+
+#teamSection .team-wire-svg path {
+  stroke: rgba(20, 21, 24, 0.3);
+}
+
+#teamSection .team-archive-stage,
+#teamSection .team-archive-folder,
+#teamSection .team-id-card {
+  filter: grayscale(0.9);
+}
+
+#teamSection .team-badge,
+#teamSection .team-profile-card-frame {
+  filter: grayscale(1);
+}
+
+#teamSection .team-archive-stage:hover,
+#teamSection .team-archive-stage:focus-within {
+  filter: grayscale(0.82);
+}
+
+#teamSection .team-side-arrow {
+  color: var(--gallery-ink);
+  background: var(--gallery-white);
+  border: 1px solid rgba(20, 21, 24, 0.2);
+  border-radius: 0;
+  box-shadow: 0 8px 22px rgba(20, 21, 24, 0.1);
+}
+
+@media (max-width: 900px) {
+  #departmentsSection .dept-header {
+    visibility: visible;
+  }
+
+  #teamSection .team-header-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  #teamSection .team-shell {
+    padding-top: 104px;
+  }
+
+  #teamSection .team-filter-strip {
+    justify-content: flex-start;
+  }
+
+  #legacySection .leg-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  #legacySection .leg-head {
+    height: auto;
+  }
+
+  #legacySection .leg-heading {
+    max-width: none;
+    font-size: clamp(36px, 8vw, 60px);
+  }
+}
+
+@media (max-width: 768px) {
+  #projectsSection {
+    padding-inline: 18px;
+  }
+
+  #projectsSection .proj-split-board {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-block: 22px;
+  }
+
+  #projectsSection .proj-col-divider {
+    width: 100%;
+    min-height: 0;
+    height: 1px;
+  }
+
+  #teamSection .team-headline {
+    font-size: clamp(38px, 10vw, 58px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #projectsSection .proj-preview-img,
+  #siteFooter .ft-deck-img {
+    transition: none;
+  }
+}
+
+/* Cool machined-metal profile panels aligned with the reactor hero. */
+#teamSection .team-badge[data-tone],
+#teamSection .team-profile-card-frame[data-tone] {
+  --photo-paper: #c4c9d1;
+  --photo-border: #747b86;
+  --photo-hover-border: #cfd5df;
+  --photo-rule: rgba(23, 26, 32, 0.24);
+  --photo-well-border: #262a31;
+  --photo-ink: #111318;
+  --photo-sub: #424852;
+  --photo-tag: #3b414b;
+  --photo-slot-bg: #292e36;
+  --photo-btn-bg: #22262d;
+  --photo-btn-border: #69717d;
+  --photo-btn-ink: #f4f6f9;
+  filter: grayscale(1);
+}
+
+#teamSection .team-badge-face {
+  border-radius: 3px;
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 19%, transparent 38%),
+    repeating-linear-gradient(0deg, rgba(28,31,37,.025) 0 1px, transparent 1px 3px),
+    linear-gradient(145deg, #e0e3e8 0%, #aeb4bd 46%, #d0d4da 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.55) inset, 0 20px 42px rgba(0,0,0,.3), 5px 7px 0 rgba(10,12,16,.78);
+}
+
+#teamSection .team-badge:hover .team-badge-face,
+#teamSection .team-badge:focus-visible .team-badge-face {
+  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 26px 50px rgba(0,0,0,.38), 5px 7px 0 rgba(10,12,16,.78);
+}
+
+#teamSection .team-badge:hover .team-badge-arrow {
+  background: #5f7397;
+  border-color: #aeb9cb;
+  color: #fff;
+  box-shadow: 0 3px 0 #313e55, 0 6px 12px rgba(0,0,0,.38);
+}
+
+#teamSection .team-photo-img,
+#teamSection .team-avatar-svg { filter: grayscale(.82) contrast(1.06); }
+#teamSection .team-badge:hover .team-photo-img,
+#teamSection .team-badge:hover .team-avatar-svg { filter: grayscale(.55) contrast(1.06); }
+
+/* The metal finish belongs to the panel. Keep portraits and team artwork natural. */
+#teamSection .team-archive-stage,
+#teamSection .team-archive-folder,
+#teamSection .team-id-card,
+#teamSection .team-badge,
+#teamSection .team-profile-card-frame {
+  filter: none;
+}
+#teamSection .team-photo-img,
+#teamSection .team-avatar-svg,
+#teamSection .team-archive-photo,
+#teamSection .team-member-photo {
+  filter: none;
+}
+#teamSection .team-badge:hover .team-photo-img,
+#teamSection .team-badge:hover .team-avatar-svg {
+  filter: none;
+}

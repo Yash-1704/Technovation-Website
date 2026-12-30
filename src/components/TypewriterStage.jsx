@@ -17,7 +17,7 @@ export default function TypewriterStage() {
 
         <svg className="hr-outer-arcs" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
           <circle cx="720" cy="360" r="320" stroke="rgba(255,255,255,0.035)" strokeWidth="1" strokeDasharray="4 14" />
-          <circle cx="720" cy="360" r="460" stroke="rgba(232,96,46,0.055)" strokeWidth="1" />
+          <circle cx="720" cy="360" r="460" stroke="rgba(174, 181, 191, 0.055)" strokeWidth="1" />
           <circle cx="720" cy="360" r="610" stroke="rgba(255,255,255,0.025)" strokeWidth="1" strokeDasharray="2 10" />
           <line x1="0" y1="360" x2="1440" y2="360" stroke="rgba(255,255,255,0.025)" strokeWidth="1" />
           <line x1="720" y1="0" x2="720" y2="900" stroke="rgba(255,255,255,0.025)" strokeWidth="1" />
@@ -38,13 +38,13 @@ export default function TypewriterStage() {
           </div>
 
           <svg className="hr-trace hr-trace--left" viewBox="0 0 280 210" fill="none">
-            <path d="M0 36 H92 L126 70 H226" stroke="rgba(232,96,46,0.38)" strokeWidth="1.2" />
+            <path d="M0 36 H92 L126 70 H226" stroke="rgba(174, 181, 191, 0.38)" strokeWidth="1.2" />
             <path d="M0 112 H66 L102 148 H200" stroke="rgba(244,241,234,0.16)" strokeWidth="1" strokeDasharray="4 6" />
             <path d="M40 36 V14 H140" stroke="rgba(244,241,234,0.14)" strokeWidth="1" />
-            <circle cx="226" cy="70" r="3.5" fill="#e8602e" />
+            <circle cx="226" cy="70" r="3.5" fill="#aeb5bf" />
             <circle cx="200" cy="148" r="2.8" fill="rgba(244,241,234,0.6)" />
-            <circle cx="140" cy="14" r="2.5" fill="#ff9a45" />
-            <rect x="86" y="64" width="12" height="12" rx="2" stroke="rgba(232,96,46,0.5)" strokeWidth="1" fill="rgba(16,14,16,0.85)" />
+            <circle cx="140" cy="14" r="2.5" fill="#cfd5df" />
+            <rect x="86" y="64" width="12" height="12" rx="2" stroke="rgba(174, 181, 191, 0.5)" strokeWidth="1" fill="rgba(16,14,16,0.85)" />
           </svg>
 
           {/* Compact Network Topology Mesh card */}
@@ -53,11 +53,11 @@ export default function TypewriterStage() {
             <svg className="hr-mesh-svg" viewBox="0 0 180 64" fill="none">
               <path d="M16 42 L58 18 L108 38 L160 16 M58 18 L84 52 L108 38 M16 42 L84 52 M108 38 L152 50" stroke="rgba(244,241,234,0.22)" strokeWidth="1" />
               <circle cx="16" cy="42" r="3.5" fill="#f4f1ea" opacity="0.7" />
-              <circle cx="58" cy="18" r="4" fill="#e8602e" />
-              <circle cx="84" cy="52" r="3" fill="#ff9a45" opacity="0.8" />
-              <circle cx="108" cy="38" r="4.5" fill="#ff9a45" />
+              <circle cx="58" cy="18" r="4" fill="#aeb5bf" />
+              <circle cx="84" cy="52" r="3" fill="#cfd5df" opacity="0.8" />
+              <circle cx="108" cy="38" r="4.5" fill="#cfd5df" />
               <circle cx="160" cy="16" r="3.5" fill="#f4f1ea" opacity="0.8" />
-              <circle cx="152" cy="50" r="2.8" fill="#e8602e" opacity="0.75" />
+              <circle cx="152" cy="50" r="2.8" fill="#aeb5bf" opacity="0.75" />
             </svg>
             <span className="hr-hud-sub">6 nodes · packets nominal</span>
           </div>
@@ -80,12 +80,12 @@ export default function TypewriterStage() {
           </div>
 
           <svg className="hr-trace hr-trace--right" viewBox="0 0 280 210" fill="none">
-            <path d="M280 48 H180 L144 84 H52" stroke="rgba(232,96,46,0.38)" strokeWidth="1.2" />
+            <path d="M280 48 H180 L144 84 H52" stroke="rgba(174, 181, 191, 0.38)" strokeWidth="1.2" />
             <path d="M280 124 H202 L166 160 H74" stroke="rgba(244,241,234,0.16)" strokeWidth="1" strokeDasharray="4 6" />
-            <circle cx="52" cy="84" r="3.5" fill="#ff9a45" />
+            <circle cx="52" cy="84" r="3.5" fill="#cfd5df" />
             <circle cx="74" cy="160" r="2.8" fill="rgba(244,241,234,0.6)" />
             <circle cx="212" cy="48" r="14" stroke="rgba(244,241,234,0.14)" strokeWidth="1" strokeDasharray="3 4" />
-            <circle cx="212" cy="48" r="5" stroke="rgba(232,96,46,0.55)" strokeWidth="1" />
+            <circle cx="212" cy="48" r="5" stroke="rgba(174, 181, 191, 0.55)" strokeWidth="1" />
           </svg>
 
           {/* Signal Spectrum card */}
@@ -100,7 +100,7 @@ export default function TypewriterStage() {
                   width="6.5"
                   height={h}
                   rx="1.5"
-                  fill={i % 3 === 1 ? '#e8602e' : 'rgba(244,241,234,0.36)'}
+                  fill={i % 3 === 1 ? '#aeb5bf' : 'rgba(244,241,234,0.36)'}
                 />
               ))}
             </svg>
@@ -138,7 +138,7 @@ export default function TypewriterStage() {
                 <path id="hrEngraveBot" d="M 46 180 A 134 134 0 0 0 314 180" />
               </defs>
               <circle cx="180" cy="180" r="168" stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="2 9" />
-              <circle cx="180" cy="180" r="154" stroke="rgba(232,96,46,0.24)" strokeWidth="1" />
+              <circle cx="180" cy="180" r="154" stroke="rgba(174, 181, 191, 0.24)" strokeWidth="1" />
               <circle cx="180" cy="180" r="118" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
               <g stroke="rgba(244,241,234,0.22)" strokeWidth="1.2">
                 <line x1="180" y1="16" x2="180" y2="26" />
@@ -151,7 +151,7 @@ export default function TypewriterStage() {
                   PROOF THAT TECHNOVATION HAS A HEART
                 </textPath>
               </text>
-              <text className="hr-engrave-text hr-engrave-text--sub" fill="rgba(232,96,46,0.78)" dy="9">
+              <text className="hr-engrave-text hr-engrave-text--sub" fill="rgba(174, 181, 191, 0.78)" dy="9">
                 <textPath href="#hrEngraveBot" startOffset="50%" textAnchor="middle">
                   MK-XXVI CORE · EDITION 2026
                 </textPath>
@@ -171,10 +171,10 @@ export default function TypewriterStage() {
             >
               <defs>
                 <radialGradient id="hrBloom" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#fff3e6" stopOpacity="0.95" />
-                  <stop offset="28%" stopColor="#ff9a45" stopOpacity="0.62" />
-                  <stop offset="60%" stopColor="#e8602e" stopOpacity="0.26" />
-                  <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#f4f6f9" stopOpacity="0.95" />
+                  <stop offset="28%" stopColor="#cfd5df" stopOpacity="0.62" />
+                  <stop offset="60%" stopColor="#aeb5bf" stopOpacity="0.26" />
+                  <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
                 </radialGradient>
                 <linearGradient id="hrBezel" x1="15%" y1="10%" x2="85%" y2="90%">
                   <stop offset="0%" stopColor="#3a3e48" />
@@ -186,21 +186,21 @@ export default function TypewriterStage() {
                   <stop offset="100%" stopColor="#0b0b0e" />
                 </linearGradient>
                 <linearGradient id="hrCoil" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#ffc58a" />
-                  <stop offset="48%" stopColor="#e8602e" />
+                  <stop offset="0%" stopColor="#cfd5df" />
+                  <stop offset="48%" stopColor="#aeb5bf" />
                   <stop offset="100%" stopColor="#7a2608" />
                 </linearGradient>
                 <radialGradient id="hrCoreGrad" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stopColor="#ffffff" />
-                  <stop offset="28%" stopColor="#fff2e2" />
-                  <stop offset="62%" stopColor="#ff9a45" />
-                  <stop offset="88%" stopColor="#e8602e" stopOpacity="0.92" />
-                  <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
+                  <stop offset="28%" stopColor="#f4f6f9" />
+                  <stop offset="62%" stopColor="#cfd5df" />
+                  <stop offset="88%" stopColor="#aeb5bf" stopOpacity="0.92" />
+                  <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
                 </radialGradient>
                 <linearGradient id="hrRingGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#fff3e6" />
-                  <stop offset="50%" stopColor="#e8602e" />
-                  <stop offset="100%" stopColor="#ff9a45" />
+                  <stop offset="0%" stopColor="#f4f6f9" />
+                  <stop offset="50%" stopColor="#aeb5bf" />
+                  <stop offset="100%" stopColor="#cfd5df" />
                 </linearGradient>
               </defs>
 
@@ -213,12 +213,12 @@ export default function TypewriterStage() {
                 {LUG_ANGLES.map((deg) => (
                   <g key={deg} transform={`rotate(${deg} 60 60)`}>
                     <rect x="58.2" y="9.2" width="3.6" height="4.8" rx="0.8" fill="#525a6c" stroke="#0a0b0e" strokeWidth="0.7" />
-                    <circle className="hr-lug-led" cx="60" cy="11.6" r="0.85" fill="#ff8a3d" />
+                    <circle className="hr-lug-led" cx="60" cy="11.6" r="0.85" fill="#aeb5bf" />
                   </g>
                 ))}
               </g>
 
-              <circle cx="60" cy="60" r="43.5" fill="#090a0e" stroke="rgba(255,118,41,0.32)" strokeWidth="0.9" />
+              <circle cx="60" cy="60" r="43.5" fill="#090a0e" stroke="rgba(174, 181, 191, 0.32)" strokeWidth="0.9" />
 
               <g className="hr-coils" id="hrCoils">
                 {COIL_ANGLES.map((deg, idx) => (
@@ -233,9 +233,9 @@ export default function TypewriterStage() {
                       strokeWidth="0.8"
                       strokeLinejoin="round"
                     />
-                    <line x1="55.8" y1="25.2" x2="64.2" y2="25.2" stroke="rgba(255,245,224,0.55)" strokeWidth="0.85" />
-                    <line x1="56.2" y1="28.2" x2="63.8" y2="28.2" stroke="rgba(255,245,224,0.55)" strokeWidth="0.85" />
-                    <line x1="56.6" y1="31.2" x2="63.4" y2="31.2" stroke="rgba(255,245,224,0.42)" strokeWidth="0.85" />
+                    <line x1="55.8" y1="25.2" x2="64.2" y2="25.2" stroke="rgba(207, 213, 2234,0.55)" strokeWidth="0.85" />
+                    <line x1="56.2" y1="28.2" x2="63.8" y2="28.2" stroke="rgba(207, 213, 2234,0.55)" strokeWidth="0.85" />
+                    <line x1="56.6" y1="31.2" x2="63.4" y2="31.2" stroke="rgba(207, 213, 2234,0.42)" strokeWidth="0.85" />
                     <rect x="57.2" y="33.5" width="5.6" height="2.6" rx="0.6" fill="#323744" />
                   </g>
                 ))}
@@ -256,14 +256,14 @@ export default function TypewriterStage() {
                   cy="60"
                   r="28.6"
                   fill="none"
-                  stroke="rgba(255,132,56,0.58)"
+                  stroke="rgba(174, 181, 191, 0.58)"
                   strokeWidth="0.8"
                   strokeDasharray="4 10"
                 />
               </g>
 
               <circle cx="60" cy="60" r="21.5" fill="#0d0e13" stroke="url(#hrRingGlow)" strokeWidth="2.8" />
-              <circle cx="60" cy="60" r="18.2" fill="none" stroke="rgba(255,232,194,0.48)" strokeWidth="0.9" />
+              <circle cx="60" cy="60" r="18.2" fill="none" stroke="rgba(207, 213, 2234,0.48)" strokeWidth="0.9" />
 
               <circle className="hr-plasma" id="hrPlasma" cx="60" cy="60" r="17.5" fill="url(#hrCoreGrad)" />
 
@@ -274,8 +274,8 @@ export default function TypewriterStage() {
               </g>
               <polygon
                 points="60,48.5 70,65.8 50,65.8"
-                fill="rgba(255,248,232,0.28)"
-                stroke="#fff6e3"
+                fill="rgba(207, 213, 2232,0.28)"
+                stroke="#f4f6f9"
                 strokeWidth="1.25"
                 strokeLinejoin="round"
               />

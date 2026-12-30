@@ -69,7 +69,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#221a16',
     storyKey: 'C',
     paperBorder: false,
-    accent: '#e8602e',
+    accent: '#9299a3',
     scene: 'network_mesh',
   },
   {
@@ -85,7 +85,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#241b16',
     storyKey: 'B',
     paperBorder: false,
-    accent: '#ff8a3d',
+    accent: '#aeb3bb',
     scene: 'pcb_traces',
   },
   {
@@ -101,7 +101,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#2a1d17',
     storyKey: 'A',
     paperBorder: false,
-    accent: '#ff9a45',
+    accent: '#b6bbc2',
     scene: 'stage_beams',
   },
   {
@@ -117,7 +117,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#2f241f',
     storyKey: 'B',
     paperBorder: true,
-    accent: '#e59a4c',
+    accent: '#aeb3bb',
     scene: 'oscilloscope',
   },
   {
@@ -133,7 +133,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#251a14',
     storyKey: 'D',
     paperBorder: false,
-    accent: '#e8602e',
+    accent: '#9299a3',
     scene: 'rover_lidar',
   },
   {
@@ -149,7 +149,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#211917',
     storyKey: 'F',
     paperBorder: false,
-    accent: '#c9541a',
+    accent: '#9299a3',
     scene: 'terminal_rack',
   },
   {
@@ -165,7 +165,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#261d19',
     storyKey: 'C',
     paperBorder: false,
-    accent: '#f08c4b',
+    accent: '#aeb3bb',
     scene: 'network_mesh',
   },
   {
@@ -181,7 +181,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#231d1b',
     storyKey: 'E',
     paperBorder: false,
-    accent: '#e8602e',
+    accent: '#9299a3',
     scene: 'pcb_traces',
   },
   {
@@ -197,7 +197,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#2e211b',
     storyKey: 'D',
     paperBorder: false,
-    accent: '#ff7a29',
+    accent: '#aeb3bb',
     scene: 'rover_lidar',
   },
   {
@@ -213,7 +213,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#28201c',
     storyKey: 'E',
     paperBorder: false,
-    accent: '#e07b39',
+    accent: '#aeb3bb',
     scene: 'swiss_grid',
   },
   {
@@ -229,7 +229,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#2d221c',
     storyKey: 'F',
     paperBorder: true,
-    accent: '#f29c5c',
+    accent: '#aeb5bf',
     scene: 'terminal_rack',
   },
   {
@@ -245,7 +245,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#261a15',
     storyKey: 'A',
     paperBorder: false,
-    accent: '#e8602e',
+    accent: '#9299a3',
     scene: 'stage_beams',
   },
   {
@@ -261,7 +261,7 @@ export const LEGACY_MILESTONES = [
     placeholder: '#231b18',
     storyKey: 'D',
     paperBorder: false,
-    accent: '#ff8a3d',
+    accent: '#aeb3bb',
     scene: 'oscilloscope',
   },
   {
@@ -277,31 +277,31 @@ export const LEGACY_MILESTONES = [
     placeholder: '#2c1b14',
     storyKey: 'E',
     paperBorder: false,
-    accent: '#ff7a29',
+    accent: '#aeb3bb',
     scene: 'swiss_grid',
   },
 ];
 
 const CARD_GRADES = [
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(160deg, #0f172a 0%, #090e1a 100%)',
-    cardRim: 'rgba(96, 165, 250, 0.65)',
-    cardGlow: 'rgba(59, 130, 246, 0.24)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 22% 10%, rgba(124, 135, 152, 0.22) 0%, transparent 66%), linear-gradient(160deg, #0f172a 0%, #090e1a 100%)',
+    cardRim: 'rgba(135, 145, 160, 0.65)',
+    cardGlow: 'rgba(124, 135, 152, 0.24)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(96, 165, 250, 0.24) 0%, transparent 64%), linear-gradient(155deg, #0b1630 0%, #081022 55%, #050811 100%)',
-    cardRim: 'rgba(147, 197, 253, 0.72)',
-    cardGlow: 'rgba(59, 130, 246, 0.30)',
+    cardBg: 'radial-gradient(ellipse 75% 58% at 78% 12%, rgba(135, 145, 160, 0.24) 0%, transparent 64%), linear-gradient(155deg, #0b1630 0%, #081022 55%, #050811 100%)',
+    cardRim: 'rgba(170, 176, 184, 0.72)',
+    cardGlow: 'rgba(124, 135, 152, 0.30)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(59, 130, 246, 0.22) 0%, transparent 66%), linear-gradient(155deg, #0c1428 0%, #080d1a 56%, #05070e 100%)',
-    cardRim: 'rgba(96, 165, 250, 0.65)',
-    cardGlow: 'rgba(37, 99, 235, 0.26)',
+    cardBg: 'radial-gradient(ellipse 72% 58% at 26% 14%, rgba(124, 135, 152, 0.22) 0%, transparent 66%), linear-gradient(155deg, #0c1428 0%, #080d1a 56%, #05070e 100%)',
+    cardRim: 'rgba(135, 145, 160, 0.65)',
+    cardGlow: 'rgba(124, 135, 152, 0.26)',
   },
   {
-    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(96, 165, 250, 0.20) 0%, transparent 66%), linear-gradient(155deg, #0f172a 0%, #0b1120 58%, #060911 100%)',
-    cardRim: 'rgba(96, 165, 250, 0.62)',
-    cardGlow: 'rgba(59, 130, 246, 0.24)',
+    cardBg: 'radial-gradient(ellipse 74% 58% at 72% 14%, rgba(135, 145, 160, 0.20) 0%, transparent 66%), linear-gradient(155deg, #0f172a 0%, #0b1120 58%, #060911 100%)',
+    cardRim: 'rgba(135, 145, 160, 0.62)',
+    cardGlow: 'rgba(124, 135, 152, 0.24)',
   },
 ];
 

@@ -7,8 +7,8 @@ const COLOR_OFF = new THREE.Color(0x0b0e16);
 const COLOR_BLUE = new THREE.Color(0x3b82f6);
 const COLOR_BLUE_GLASS = new THREE.Color(0x6da4ff);
 const COLOR_ORANGE = new THREE.Color(0xe8602e);
-const COLOR_ORANGE_HOT = new THREE.Color(0xffae5e);
-const COLOR_WHITE_HOT = new THREE.Color(0xfff5e6);
+const COLOR_ORANGE_HOT = new THREE.Color(0xcfd5df);
+const COLOR_WHITE_HOT = new THREE.Color(0xf4f6f9);
 
 /** Procedural brushed dark titanium/gunmetal roughness & bump texture. */
 function createBrushedMetalMap() {
@@ -59,7 +59,7 @@ function createCopperWireMaps() {
     const cg = cCtx.createLinearGradient(x, 0, x + wireW, 0);
     cg.addColorStop(0.0, '#46150b');
     cg.addColorStop(0.28, '#9d381e');
-    cg.addColorStop(0.5, '#c95632');
+    cg.addColorStop(0.5, '#cfd5df');
     cg.addColorStop(0.75, '#8f3018');
     cg.addColorStop(1.0, '#360f08');
     cCtx.fillStyle = cg;
@@ -75,7 +75,7 @@ function createCopperWireMaps() {
 
   // Subtle vertical sheen gradient for realism
   const sheen = cCtx.createLinearGradient(0, 0, 0, size);
-  sheen.addColorStop(0.0, 'rgba(255,215,180,0.16)');
+  sheen.addColorStop(0.0, 'rgba(207, 213, 223,0.16)');
   sheen.addColorStop(0.5, 'rgba(0,0,0,0)');
   sheen.addColorStop(1.0, 'rgba(0,0,0,0.28)');
   cCtx.fillStyle = sheen;
@@ -786,11 +786,11 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   blueRimLight.position.set(-5.8, 2.6, -1.8);
   scene.add(blueRimLight);
 
-  const orangeRimRight = new THREE.DirectionalLight(0xff8e42, 2.05);
+  const orangeRimRight = new THREE.DirectionalLight(0xcfd5df, 2.05);
   orangeRimRight.position.set(5.8, 1.1, 2.2);
   scene.add(orangeRimRight);
 
-  const orangeRimLeft = new THREE.DirectionalLight(0xff8e42, 1.45);
+  const orangeRimLeft = new THREE.DirectionalLight(0xcfd5df, 1.45);
   orangeRimLeft.position.set(-5.8, 0.8, 2.6);
   scene.add(orangeRimLeft);
 
@@ -813,7 +813,7 @@ export function initArcReactor3D(container, { onAnchors, onReady } = {}) {
   const copperMaps = createCopperWireMaps();
   const carbonMap = createCarbonMap();
   const contactShadowTex = createContactShadowTexture();
-  const orangeGlowTex = createGlowSpriteTexture('rgba(255,248,236,1)', 'rgba(255,154,69,0.58)', 'rgba(232,96,46,0.16)');
+  const orangeGlowTex = createGlowSpriteTexture('rgba(207, 213, 2236,1)', 'rgba(174, 181, 191, 0.58)', 'rgba(174, 181, 191, 0.16)');
   const blueGlowTex = createGlowSpriteTexture('rgba(190,224,255,0.95)', 'rgba(72,138,255,0.48)', 'rgba(37,99,235,0.10)');
 
   // Shared High-Detail PBR Materials (sleek obsidian-gunmetal with crisp metallic bevel highlights)

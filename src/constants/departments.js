@@ -7,7 +7,7 @@ export const DEPARTMENTS = [
     code: 'SYS · HARDWARE',
     polaroidCaption: 'NODE · WORKBENCH',
     polaroidTilt: '-3.4deg',
-    accent: '#3b82f6',
+    accent: '#7c8798',
     image: '/assets/dept-technical.webp?v=3',
     imageAlt: 'Developer in headphones coding Node and Express on a dual-display workstation beneath a rocket blueprint and robot model for Technical',
     prop: {
@@ -51,7 +51,7 @@ export const DEPARTMENTS = [
     code: 'EDIT · VOICE',
     polaroidCaption: 'ZINE · MANUSCRIPT',
     polaroidTilt: '2.6deg',
-    accent: '#2563eb',
+    accent: '#7c8798',
     image: '/assets/dept-content.webp',
     imageAlt: 'Photograph of an open editorial notebook beside a laptop on a dark desk for Content',
     prop: {
@@ -95,7 +95,7 @@ export const DEPARTMENTS = [
     code: 'REACH · PRESS',
     polaroidCaption: 'PRESS · DISPATCH',
     polaroidTilt: '-2.5deg',
-    accent: '#3b82f6',
+    accent: '#7c8798',
     image: '/assets/dept-pr.webp?v=3',
     imageAlt: 'Spokesperson in a navy suit and tie speaking into PR and Outreach, community, and partnership microphones before a Technovation backdrop',
     prop: {
@@ -139,7 +139,7 @@ export const DEPARTMENTS = [
     code: 'DESIGN · INK',
     polaroidCaption: 'VECTOR · CANVAS',
     polaroidTilt: '3.2deg',
-    accent: '#1d4ed8',
+    accent: '#7c8798',
     image: '/assets/dept-graphics.webp?v=3',
     imageAlt: 'Digital artist in T headphones sketching character concept art on a pen display beneath a Graphics Department studio sign',
     prop: {
@@ -182,7 +182,7 @@ export const DEPARTMENTS = [
     code: 'STAGE · MEDIA',
     polaroidCaption: 'REEL · 24FPS',
     polaroidTilt: '-3.6deg',
-    accent: '#3b82f6',
+    accent: '#7c8798',
     image: '/assets/dept-production.webp',
     imageAlt: 'Photograph of a dual-screen video editing and color grading workstation in a dark studio for Production',
     prop: {
@@ -226,7 +226,7 @@ export const DEPARTMENTS = [
     code: 'ARENA · QUEST',
     polaroidCaption: 'MODE · LIVE 08',
     polaroidTilt: '2.4deg',
-    accent: '#2563eb',
+    accent: '#7c8798',
     image: '/assets/dept-events.webp',
     imageAlt: 'Photograph of an energetic live stage auditorium crowd under spotlights for Events',
     prop: {

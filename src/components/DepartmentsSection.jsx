@@ -390,26 +390,26 @@ export default function DepartmentsSection() {
             >
               <defs>
                 <linearGradient id="cbBeamOuter" x1="50%" y1="0%" x2="50%" y2="100%">
-                  <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.42" />
-                  <stop offset="45%" stopColor="#60a5fa" stopOpacity="0.22" />
-                  <stop offset="86%" stopColor="#3b82f6" stopOpacity="0.12" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#aab0b8" stopOpacity="0.42" />
+                  <stop offset="45%" stopColor="#8791a0" stopOpacity="0.22" />
+                  <stop offset="86%" stopColor="#7c8798" stopOpacity="0.12" />
+                  <stop offset="100%" stopColor="#7c8798" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="cbBeamMid" x1="50%" y1="0%" x2="50%" y2="100%">
-                  <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.52" />
-                  <stop offset="50%" stopColor="#60a5fa" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#c1c5ca" stopOpacity="0.52" />
+                  <stop offset="50%" stopColor="#8791a0" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#7c8798" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="cbBeamCore" x1="50%" y1="0%" x2="50%" y2="100%">
                   <stop offset="0%" stopColor="#ffffff" stopOpacity="0.74" />
                   <stop offset="32%" stopColor="#e0f2fe" stopOpacity="0.34" />
-                  <stop offset="82%" stopColor="#93c5fd" stopOpacity="0.08" />
-                  <stop offset="100%" stopColor="#93c5fd" stopOpacity="0" />
+                  <stop offset="82%" stopColor="#aab0b8" stopOpacity="0.08" />
+                  <stop offset="100%" stopColor="#aab0b8" stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id="cbRimGlow" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.68" />
-                  <stop offset="45%" stopColor="#60a5fa" stopOpacity="0.30" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                  <stop offset="45%" stopColor="#8791a0" stopOpacity="0.30" />
+                  <stop offset="100%" stopColor="#7c8798" stopOpacity="0" />
                 </radialGradient>
                 <filter id="cbBlurWide" x="-20%" y="-40%" width="140%" height="180%">
                   <feGaussianBlur stdDeviation="10 6" />

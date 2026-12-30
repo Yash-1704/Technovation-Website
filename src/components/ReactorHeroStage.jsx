@@ -25,11 +25,11 @@ function ReactorHeroStage() {
         <svg className="rh-orbital-hud" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
           <defs>
             <linearGradient id="rhHudLine" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor="rgba(232,96,46,0)" />
-              <stop offset="28%" stopColor="rgba(232,96,46,0.28)" />
+              <stop offset="0%" stopColor="rgba(174, 181, 191, 0)" />
+              <stop offset="28%" stopColor="rgba(174, 181, 191, 0.28)" />
               <stop offset="50%" stopColor="rgba(56,168,255,0.34)" />
-              <stop offset="72%" stopColor="rgba(232,96,46,0.28)" />
-              <stop offset="100%" stopColor="rgba(232,96,46,0)" />
+              <stop offset="72%" stopColor="rgba(174, 181, 191, 0.28)" />
+              <stop offset="100%" stopColor="rgba(174, 181, 191, 0)" />
             </linearGradient>
             <radialGradient id="rhArcFade" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
@@ -44,13 +44,13 @@ function ReactorHeroStage() {
             {/* Subtle concentric machined orbital rings behind the docked arc reactor */}
             <circle cx="720" cy="450" r="210" stroke="rgba(56,168,255,0.22)" strokeWidth="1" />
             <circle cx="720" cy="450" r="315" stroke="rgba(255,255,255,0.09)" strokeWidth="1" />
-            <circle cx="720" cy="450" r="440" stroke="rgba(232,96,46,0.14)" strokeWidth="1" />
+            <circle cx="720" cy="450" r="440" stroke="rgba(174, 181, 191, 0.14)" strokeWidth="1" />
             <circle cx="720" cy="450" r="590" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
             {/* Precision horizontal & diagonal aerospace datum lines */}
             <line x1="0" y1="450" x2="1440" y2="450" stroke="url(#rhHudLine)" strokeWidth="1" />
             <line x1="720" y1="120" x2="720" y2="780" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
             <line x1="360" y1="90" x2="1080" y2="810" stroke="rgba(56,168,255,0.06)" strokeWidth="1" />
-            <line x1="1080" y1="90" x2="360" y2="810" stroke="rgba(232,96,46,0.06)" strokeWidth="1" />
+            <line x1="1080" y1="90" x2="360" y2="810" stroke="rgba(174, 181, 191, 0.06)" strokeWidth="1" />
             {/* Subtle degree ticks along r = 315 */}
             {Array.from({ length: 24 }).map((_, i) => {
               const a = (i * Math.PI * 2) / 24;
@@ -66,7 +66,7 @@ function ReactorHeroStage() {
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke={i % 6 === 0 ? 'rgba(255,154,69,0.34)' : 'rgba(138,216,255,0.18)'}
+                  stroke={i % 6 === 0 ? 'rgba(174, 181, 191, 0.34)' : 'rgba(138,216,255,0.18)'}
                   strokeWidth={i % 6 === 0 ? '1.5' : '1'}
                 />
               );
@@ -121,9 +121,9 @@ function ReactorHeroStage() {
                     <stop offset="100%" stopColor="#1b1f26" />
                   </linearGradient>
                   <linearGradient id="rhCopperBus" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#e59348" />
+                    <stop offset="0%" stopColor="#cfd5df" />
                     <stop offset="50%" stopColor="#9c5222" />
-                    <stop offset="100%" stopColor="#f0a65c" />
+                    <stop offset="100%" stopColor="#cfd5df" />
                   </linearGradient>
                 </defs>
 
@@ -226,7 +226,7 @@ function ReactorHeroStage() {
                         y1={y1}
                         x2={x2}
                         y2={y2}
-                        stroke={i % 6 === 0 ? 'rgba(244,148,62,0.78)' : 'rgba(130,194,244,0.36)'}
+                        stroke={i % 6 === 0 ? 'rgba(174, 181, 191, 0.78)' : 'rgba(130,194,244,0.36)'}
                         strokeWidth={i % 6 === 0 ? '1.8' : '0.9'}
                         strokeLinecap="round"
                       />
@@ -234,7 +234,7 @@ function ReactorHeroStage() {
                         cx={x2}
                         cy={y2}
                         r={i % 6 === 0 ? '1.6' : '1.0'}
-                        fill={i % 6 === 0 ? '#f49a4c' : '#96c8f4'}
+                        fill={i % 6 === 0 ? '#cfd5df' : '#96c8f4'}
                         stroke="#070a0f"
                         strokeWidth="0.5"
                       />
@@ -250,7 +250,7 @@ function ReactorHeroStage() {
                   return (
                     <g key={`bt-${i}`}>
                       <circle cx={bx} cy={by} r="2.2" fill="#0b0e14" stroke="rgba(220,228,240,0.44)" strokeWidth="0.6" />
-                      <circle cx={bx} cy={by} r="1.05" fill={i % 4 === 0 ? '#f09446' : '#a8b6c8'} />
+                      <circle cx={bx} cy={by} r="1.05" fill={i % 4 === 0 ? '#cfd5df' : '#a8b6c8'} />
                     </g>
                   );
                 })}
@@ -277,7 +277,7 @@ function ReactorHeroStage() {
                 })}
 
                 <circle cx="100" cy="100" r="26" fill="#06080c" stroke="rgba(128,200,255,0.40)" strokeWidth="1.3" />
-                <circle cx="100" cy="100" r="19" fill="#020305" stroke="rgba(236,138,62,0.28)" strokeWidth="0.9" strokeDasharray="4 3" />
+                <circle cx="100" cy="100" r="19" fill="#020305" stroke="rgba(174, 181, 191, 0.28)" strokeWidth="0.9" strokeDasharray="4 3" />
               </svg>
               <span className="rh-socket-flash" id="rhSocketFlash" />
             </span>

@@ -39,35 +39,35 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             <stop offset="72%" stopColor="#070606" stopOpacity="0" />
             <stop offset="81%" stopColor="#121015" stopOpacity="0.48" />
             <stop offset="86%" stopColor="#ffffff" stopOpacity="0.14" />
-            <stop offset="89%" stopColor="#e8602e" stopOpacity="0.14" />
+            <stop offset="89%" stopColor="#aeb5bf" stopOpacity="0.14" />
             <stop offset="93%" stopColor="#0b0a0d" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#070606" stopOpacity="0" />
           </radialGradient>
 
           <linearGradient id="torusSpecularArc" x1="15%" y1="10%" x2="88%" y2="85%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.58" />
-            <stop offset="28%" stopColor="#ff9a45" stopOpacity="0.46" />
-            <stop offset="62%" stopColor="#e8602e" stopOpacity="0.12" />
+            <stop offset="28%" stopColor="#cfd5df" stopOpacity="0.46" />
+            <stop offset="62%" stopColor="#aeb5bf" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
 
           <linearGradient id="torusCounterArc" x1="82%" y1="90%" x2="18%" y2="12%">
-            <stop offset="0%" stopColor="#ff9a45" stopOpacity="0.48" />
-            <stop offset="44%" stopColor="#e8602e" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#cfd5df" stopOpacity="0.48" />
+            <stop offset="44%" stopColor="#aeb5bf" stopOpacity="0.18" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
 
           <linearGradient id="orbitalHairline" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.03" />
             <stop offset="45%" stopColor="#ffffff" stopOpacity="0.24" />
-            <stop offset="72%" stopColor="#ff9a45" stopOpacity="0.34" />
+            <stop offset="72%" stopColor="#cfd5df" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0.04" />
           </linearGradient>
 
           <linearGradient id="raySlice" x1="18%" y1="0%" x2="78%" y2="100%">
-            <stop offset="0%" stopColor="#fff4e6" stopOpacity="0.18" />
-            <stop offset="38%" stopColor="#ff9a45" stopOpacity="0.11" />
-            <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
+            <stop offset="0%" stopColor="#f4f6f9" stopOpacity="0.18" />
+            <stop offset="38%" stopColor="#cfd5df" stopOpacity="0.11" />
+            <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
           </linearGradient>
 
           <filter id="orbitBeamGlow" x="-15%" y="-25%" width="130%" height="150%">
@@ -134,7 +134,7 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             rx="615"
             ry="236"
             transform="rotate(-14 720 450)"
-            stroke="#e8602e"
+            stroke="#aeb5bf"
             strokeWidth="5"
             strokeDasharray="110 954"
             strokeLinecap="round"
@@ -149,7 +149,7 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             rx="615"
             ry="236"
             transform="rotate(-14 720 450)"
-            stroke="#ffe8cb"
+            stroke="#cfd5df"
             strokeWidth="1.7"
             strokeDasharray="92 972"
             strokeLinecap="round"
@@ -202,9 +202,9 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
           >
             <path
               d="M0 -11 L2.1 -2.1 L11 0 L2.1 2.1 L0 11 L-2.1 2.1 L-11 0 L-2.1 -2.1 Z"
-              fill="#fff3e2"
+              fill="#f4f6f9"
             />
-            <circle cx="0" cy="0" r="14" stroke="rgba(232, 96, 46, 0.36)" strokeWidth="0.75" />
+            <circle cx="0" cy="0" r="14" stroke="rgba(174, 181, 191, 0.36)" strokeWidth="0.75" />
           </g>
         ))}
 
@@ -215,7 +215,7 @@ function KineticOrbitalRig({ activeDomain = 0 }) {
             <g key={c.id} className="tv-rig-corner">
               <line x1={c.x - 7} y1={c.y} x2={c.x + 7} y2={c.y} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
               <line x1={c.x} y1={c.y - 7} x2={c.x} y2={c.y + 7} stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
-              <circle cx={c.x} cy={c.y} r="10.5" stroke={c.id === 'tr' || c.id === 'bl' ? 'rgba(96, 165, 250, 0.42)' : 'rgba(232, 96, 46, 0.34)'} strokeWidth="0.75" />
+              <circle cx={c.x} cy={c.y} r="10.5" stroke={c.id === 'tr' || c.id === 'bl' ? 'rgba(96, 165, 250, 0.42)' : 'rgba(174, 181, 191, 0.34)'} strokeWidth="0.75" />
               <text
                 x={textX}
                 y={c.y + 3.5}

@@ -33,8 +33,8 @@
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 46% 52% at 62% 50%, rgba(232, 96, 46, 0.22) 0%, rgba(232, 96, 46, 0.08) 48%, transparent 76%),
-        radial-gradient(ellipse 34% 40% at 18% 44%, rgba(59, 130, 246, 0.12) 0%, transparent 72%);
+        radial-gradient(ellipse 46% 52% at 62% 50%, rgba(146, 153, 163, 0.22) 0%, rgba(146, 153, 163, 0.08) 48%, transparent 76%),
+        radial-gradient(ellipse 34% 40% at 18% 44%, rgba(124, 135, 152, 0.12) 0%, transparent 72%);
       z-index: 0;
     }
 
@@ -78,7 +78,7 @@
       font-weight: 600;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #60a5fa;
+      color: #8791a0;
     }
 
     .leg-heading {
@@ -94,7 +94,7 @@
     }
 
     .leg-heading-dot {
-      color: var(--sh-accent, #e8602e);
+      color: var(--sh-accent, #9299a3);
     }
 
     /* Right 5fr Column: Full Middle Section Covered by Video + Side Controls + Timeline Scrubber */
@@ -153,8 +153,8 @@
 
     .leg-side-arrow:hover:not(:disabled) {
       background: #2b2831;
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.48);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.48);
       color: #ffffff;
       transform: translateY(calc(-50% - 1px));
       box-shadow:
@@ -179,7 +179,7 @@
     }
 
     .leg-side-arrow:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 3px;
     }
 
@@ -309,7 +309,7 @@
       border-bottom-color: #0b0a0c;
       background: #232127;
       color: #f5f2eb;
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -333,8 +333,8 @@
 
     .leg-stage-sound:hover {
       background: #2a2730;
-      border-color: #e8602e;
-      border-top-color: rgba(255, 206, 178, 0.45);
+      border-color: #9299a3;
+      border-top-color: rgba(174, 181, 191, 0.45);
       transform: translateY(-1px);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
@@ -353,14 +353,14 @@
     }
 
     .leg-stage-sound.is-on {
-      background: #c94f1e;
-      border-color: #ea7e4d;
-      border-top-color: rgba(255, 224, 204, 0.55);
+      background: #788395;
+      border-color: #aeb5bf;
+      border-top-color: rgba(207, 213, 2234, 0.55);
       border-bottom-color: #2b0c02;
       color: #ffffff;
       transform: translateY(1.5px);
       box-shadow:
-        inset 0 1px 0 rgba(255, 228, 210, 0.34),
+        inset 0 1px 0 rgba(174, 181, 191, 0.34),
         inset 0 -1px 0 rgba(0, 0, 0, 0.45),
         0 2.5px 0 #6e2208,
         0 4px 0 #1d0701,
@@ -368,7 +368,7 @@
     }
 
     .leg-stage-sound:focus-visible {
-      outline: 2px solid #e8602e;
+      outline: 2px solid #9299a3;
       outline-offset: 2px;
     }
 
@@ -437,7 +437,7 @@
       font-weight: 700;
       letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: #60a5fa;
+      color: #8791a0;
     }
 
     .leg-lower-count {
@@ -511,30 +511,30 @@
 
     .leg-counter-ring-bg {
       fill: rgba(10, 15, 28, 0.56);
-      stroke: rgba(147, 197, 253, 0.2);
+      stroke: rgba(170, 176, 184, 0.2);
       stroke-width: 1.5;
     }
 
     .leg-counter-ring-fg {
       fill: none;
-      stroke: var(--sh-accent, #e8602e);
+      stroke: var(--sh-accent, #9299a3);
       stroke-width: 2.2;
       stroke-linecap: round;
-      filter: drop-shadow(0 0 6px rgba(232, 96, 46, 0.82));
+      filter: drop-shadow(0 0 6px rgba(146, 153, 163, 0.82));
       transition: stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .leg-counter-current {
       position: relative;
       z-index: 2;
-      font-family: var(--font-serif);
-      font-style: italic;
+      font-family: var(--font-sans);
+      font-style: normal;
       font-weight: 400;
       font-size: clamp(34px, 3.2vw, 44px);
       line-height: 0.9;
       letter-spacing: -0.04em;
       color: #ffffff;
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9), 0 0 18px rgba(232, 96, 46, 0.45);
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9), 0 0 18px rgba(146, 153, 163, 0.45);
       font-variant-numeric: tabular-nums;
       transform: translateX(-1px);
     }
@@ -543,7 +543,7 @@
       width: 30px;
       height: 1.5px;
       margin: 2px 0;
-      background: linear-gradient(90deg, transparent 0%, #e8602e 42%, #60a5fa 78%, transparent 100%);
+      background: linear-gradient(90deg, transparent 0%, #9299a3 42%, #8791a0 78%, transparent 100%);
       transform: rotate(-18deg);
     }
 
@@ -556,7 +556,7 @@
     }
 
     .leg-counter-total strong {
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 15px;
       font-weight: 700;
       letter-spacing: 0.06em;
@@ -569,13 +569,13 @@
       font-size: 7.5px;
       font-weight: 600;
       letter-spacing: 0.2em;
-      color: rgba(147, 197, 253, 0.48);
+      color: rgba(170, 176, 184, 0.48);
     }
 
     .leg-hud-stem {
       width: 1px;
       height: clamp(22px, 3.4vh, 38px);
-      background: linear-gradient(180deg, rgba(232, 96, 46, 0.72) 0%, rgba(96, 165, 250, 0.35) 100%);
+      background: linear-gradient(180deg, rgba(146, 153, 163, 0.72) 0%, rgba(135, 145, 160, 0.35) 100%);
     }
 
     /* Rotated "SCROLL DOWN" Trigger Matching "Our Legacy." Orientation + Downward Aeroplane */
@@ -593,7 +593,7 @@
     }
 
     .leg-scroll-down:focus-visible {
-      outline: 2px solid #60a5fa;
+      outline: 2px solid #8791a0;
       outline-offset: 4px;
       border-radius: 10px;
     }
@@ -601,7 +601,7 @@
     .leg-scroll-label {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
-      font-family: 'Space Grotesk', var(--font-sans);
+      font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.24em;
@@ -626,12 +626,12 @@
       transform: rotate(-98deg);
       filter:
         drop-shadow(0 8px 14px rgba(0, 0, 0, 0.78))
-        drop-shadow(0 0 12px rgba(232, 96, 46, 0.52));
+        drop-shadow(0 0 12px rgba(146, 153, 163, 0.52));
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
     }
 
     .leg-scroll-down:hover .leg-scroll-label {
-      color: var(--sh-accent-hot, #ff9a45);
+      color: var(--sh-accent-hot, #b6bbc2);
       letter-spacing: 0.28em;
     }
 
@@ -639,7 +639,7 @@
       transform: rotate(-98deg) translateX(-4px) scale(1.08);
       filter:
         drop-shadow(0 12px 18px rgba(0, 0, 0, 0.9))
-        drop-shadow(0 0 18px rgba(255, 154, 69, 0.78));
+        drop-shadow(0 0 18px rgba(182, 187, 194, 0.78));
     }
 
     @keyframes legPlaneDive {
@@ -699,17 +699,17 @@
       font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
-      color: #60a5fa;
+      color: #8791a0;
       margin-right: 4px;
     }
 
     .leg-lightbox-board {
       background:
-        radial-gradient(ellipse 64% 52% at 24% 20%, rgba(232, 96, 46, 0.16) 0%, transparent 66%),
-        radial-gradient(ellipse 42% 40% at 88% 82%, rgba(59, 130, 246, 0.10) 0%, transparent 68%),
+        radial-gradient(ellipse 64% 52% at 24% 20%, rgba(146, 153, 163, 0.16) 0%, transparent 66%),
+        radial-gradient(ellipse 42% 40% at 88% 82%, rgba(124, 135, 152, 0.10) 0%, transparent 68%),
         #100e13;
-      border: 1.5px solid rgba(255, 154, 69, 0.22);
-      border-top-color: rgba(232, 96, 46, 0.65);
+      border: 1.5px solid rgba(182, 187, 194, 0.22);
+      border-top-color: rgba(146, 153, 163, 0.65);
       border-radius: 18px;
       padding: clamp(20px, 3vw, 36px);
       display: grid;
@@ -718,8 +718,8 @@
       align-items: center;
       box-shadow:
         0 34px 80px -8px rgba(0, 0, 0, 0.98),
-        0 0 38px rgba(232, 96, 46, 0.18),
-        inset 0 1px 0 rgba(255, 214, 184, 0.18);
+        0 0 38px rgba(146, 153, 163, 0.18),
+        inset 0 1px 0 rgba(207, 213, 2234, 0.18);
     }
 
     .leg-lightbox-stage {
@@ -750,15 +750,15 @@
 
     .leg-lightbox-tag {
       align-self: flex-start;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.52);
+      background: rgba(124, 135, 152, 0.16);
+      border: 1px solid rgba(135, 145, 160, 0.52);
       border-radius: 999px;
       padding: 4px 12px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
-      color: #60a5fa;
+      color: #8791a0;
     }
 
     .leg-lightbox-title {
@@ -820,7 +820,7 @@
     .leg-lightbox-thumb.is-active,
     .leg-lightbox-thumb:hover {
       opacity: 1;
-      border-color: var(--sh-accent, #e8602e);
+      border-color: var(--sh-accent, #9299a3);
       transform: translateY(-2px);
     }
 
@@ -1049,3 +1049,89 @@
         animation: none;
       }
     }
+
+/* LEGACY — cinematic black room; horizontal title and large archival frame. */
+#legacySection {
+  background: #141518;
+  color: #f4f3f0;
+  padding-inline: clamp(22px, 5vw, 80px);
+}
+
+#legacySection .leg-ambient-glow {
+  background: radial-gradient(ellipse 58% 58% at 64% 48%, rgba(255, 255, 255, 0.055), transparent 76%);
+}
+
+#legacySection .leg-shell {
+  max-width: 1560px;
+  grid-template-columns: minmax(170px, 0.78fr) minmax(0, 5fr);
+  gap: clamp(26px, 5vw, 88px);
+}
+
+#legacySection .leg-head {
+  justify-content: flex-start;
+}
+
+#legacySection .leg-head-vertical {
+  writing-mode: initial;
+  transform: none;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+#legacySection .leg-heading {
+  max-width: 5ch;
+  white-space: normal;
+  font-family: var(--font-sans);
+  font-size: clamp(42px, 6.4vw, 92px);
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  text-shadow: none;
+}
+
+#legacySection .leg-eyebrow,
+#legacySection .leg-heading-dot {
+  color: #aeb5bf;
+}
+
+#legacySection .leg-deck-wrap {
+  max-width: none;
+  margin-inline: 0;
+}
+
+#legacySection .leg-stage-frame,
+#legacySection .leg-era-card {
+  border-radius: 0;
+}
+
+#legacySection .leg-stage-poster,
+#legacySection .leg-stage-video {
+  filter: grayscale(0.82) contrast(1.08);
+}
+
+#legacySection .leg-side-arrow,
+#legacySection .leg-stage-sound {
+  border-radius: 0;
+  border-color: rgba(244, 243, 240, 0.24);
+  background: rgba(27, 29, 33, 0.92);
+  box-shadow: none;
+}
+
+#legacySection {
+  isolation: isolate;
+}
+#legacySection::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: auto 0 -1px;
+  height: clamp(90px, 15vh, 190px);
+  background: linear-gradient(180deg, transparent, rgba(207, 213, 223, .14));
+}
+
+#legacySection .leg-stage-poster,
+#legacySection .leg-stage-video,
+#legacySection .leg-era-image {
+  filter: contrast(1.04) saturate(1.02);
+}

@@ -10,9 +10,9 @@
   --ft-bg-card-dark: var(--sh-surface, #151418);
   --ft-paper: #f4f2ee;
   --ft-border: rgba(255, 255, 255, 0.1);
-  --ft-orange: #d95c26;
-  --ft-orange-hot: #e8602e;
-  --ft-blue: #60a5fa;
+  --ft-orange: #9299a3;
+  --ft-orange-hot: #9299a3;
+  --ft-blue: #8791a0;
   --ft-ink-primary: #f5f5f5;
   --ft-ink-body: #e5e5e5;
   --ft-ink-muted: #a3a3a3;
@@ -309,7 +309,7 @@
   border-bottom-color: #0b0a0c;
   background: #222026;
   color: var(--ft-ink-primary);
-  font-family: 'Space Grotesk', var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -326,8 +326,8 @@
 
 .ft-social-btn:hover,
 .ft-social-btn:focus-visible {
-  border-color: #e8602e;
-  border-top-color: rgba(255, 206, 178, 0.45);
+  border-color: #9299a3;
+  border-top-color: rgba(174, 181, 191, 0.45);
   background: #2a2730;
   color: #ffffff;
   transform: translate3d(0, -1px, 0);
@@ -348,13 +348,13 @@
 }
 
 .ft-social-btn:focus-visible {
-  outline: 2px solid #c24f22;
+  outline: 2px solid #cfd5df;
   outline-offset: 2px;
 }
 
 .ft-social-icon {
   flex: 0 0 auto;
-  color: rgba(232, 128, 78, 0.92);
+  color: rgba(174, 181, 191, 0.92);
 }
 
 .ft-brand-link {
@@ -390,7 +390,7 @@
 }
 
 .ft-brand-name {
-  font-family: 'Space Grotesk', var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -430,7 +430,7 @@
 
 .ft-mega-svg-outline,
 .ft-mega-svg-fill {
-  font-family: 'Space Grotesk', var(--font-sans);
+  font-family: var(--font-sans);
   font-weight: 700;
   font-size: 92px;
   letter-spacing: 1.2px;
@@ -478,7 +478,7 @@
 
 .ft-desktop-heading {
   display: block;
-  font-family: 'Space Grotesk', var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -669,7 +669,7 @@
   border-bottom-color: #0b0a0c;
   background: #222026;
   color: var(--ft-ink-primary);
-  font-family: 'Space Grotesk', var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
@@ -687,8 +687,8 @@
 
 .ft-back-top:hover,
 .ft-back-top:focus-visible {
-  border-color: #e8602e;
-  border-top-color: rgba(255, 206, 178, 0.45);
+  border-color: #9299a3;
+  border-top-color: rgba(174, 181, 191, 0.45);
   background: #2a2730;
   color: #ffffff;
   transform: translate3d(0, -1px, 0);
@@ -749,7 +749,7 @@
   padding: 20px;
   border-radius: 12px;
   background: #141416;
-  border: 1px solid rgba(249, 115, 22, 0.4);
+  border: 1px solid rgba(174, 181, 191, 0.4);
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.9);
   color: #f5f5f5;
   font-family: var(--font-sans);
@@ -769,7 +769,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #f97316;
+  color: #9299a3;
 }
 
 .ft-search-close {
@@ -789,8 +789,8 @@
 
 .ft-search-close:hover,
 .ft-search-close:focus-visible {
-  border-color: #f97316;
-  color: #f97316;
+  border-color: #9299a3;
+  color: #9299a3;
   outline: none;
 }
 
@@ -805,8 +805,8 @@
 }
 
 .ft-search-field:focus-within {
-  border-color: #f97316;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.25);
+  border-color: #9299a3;
+  box-shadow: 0 0 0 2px rgba(174, 181, 191, 0.25);
 }
 
 .ft-search-input {
@@ -814,7 +814,7 @@
   border: 0;
   background: transparent;
   color: #f5f5f5;
-  font-family: inherit;
+  font-family: var(--font-sans);
   font-size: 14px;
   outline: none;
 }
@@ -847,8 +847,8 @@
 
 .ft-search-result-link:hover,
 .ft-search-result-link:focus-visible {
-  background: rgba(249, 115, 22, 0.12);
-  border-color: rgba(249, 115, 22, 0.35);
+  background: rgba(174, 181, 191, 0.12);
+  border-color: rgba(174, 181, 191, 0.35);
   color: #f5f5f5;
   outline: none;
 }
@@ -863,7 +863,7 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f97316;
+  color: #9299a3;
   white-space: nowrap;
 }
 
@@ -1062,7 +1062,7 @@
     border: 0;
     background: transparent;
     color: var(--ft-ink-primary);
-    font-family: 'Space Grotesk', var(--font-sans);
+    font-family: var(--font-sans);
     font-size: 13.5px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -1173,4 +1173,49 @@
   .ft-deck-card:focus-visible {
     transform: translate3d(0, var(--ft-rest-y, 40px), 0) rotate(var(--ft-tilt, 0deg));
   }
+}
+
+/* FOOTER — graphite colophon with a monochrome photo shelf and architectural rules. */
+#siteFooter {
+  background: #141518;
+  color: #f3f3f1;
+  --ft-bg-shelf: #141518;
+  --ft-bg-card-dark: #202226;
+  --ft-paper: #e6e6e3;
+  --ft-orange: #aeb5bf;
+  --ft-orange-hot: #c1c5ca;
+  --ft-blue: #8791a0;
+  --ft-ink-primary: #f3f3f1;
+  --ft-ink-body: #d0d1d3;
+  --ft-ink-muted: #999da4;
+  --ft-border: rgba(255, 255, 255, 0.16);
+}
+
+#siteFooter .ft-lower-shelf {
+  background: #141518;
+  border-top-color: rgba(255, 255, 255, 0.15);
+}
+
+#siteFooter .ft-deck-img {
+  filter: grayscale(0.88) contrast(1.05);
+  transition: filter 500ms ease;
+}
+
+#siteFooter .ft-deck-card--photo:hover .ft-deck-img,
+#siteFooter .ft-deck-card--photo:focus-visible .ft-deck-img {
+  filter: grayscale(0.2) contrast(1.03);
+}
+
+#siteFooter .ft-social-btn,
+#siteFooter .ft-back-top {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0;
+  background: transparent;
+  color: #f3f3f1;
+  box-shadow: none;
+}
+
+.site-footer {
+  border-top: 1px solid rgba(207, 213, 223, .18);
+  background: linear-gradient(180deg, #111318, #050507 34%);
 }

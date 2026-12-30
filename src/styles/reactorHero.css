@@ -77,7 +77,7 @@ html.is-low-end .rh-studio-grain {
 .rh-vol-beam--orange {
   left: -14vw;
   transform: translateY(-54%) rotate(-6deg);
-  background: radial-gradient(ellipse at center, rgba(232, 96, 46, 0.24) 0%, rgba(160, 52, 16, 0.08) 46%, transparent 74%);
+  background: radial-gradient(ellipse at center, rgba(174, 181, 191, 0.24) 0%, rgba(160, 52, 16, 0.08) 46%, transparent 74%);
 }
 
 .rh-vol-beam--blue {
@@ -123,8 +123,8 @@ html.is-low-end .rh-studio-grain {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: rgba(255, 168, 92, 0.65);
-  box-shadow: 0 0 8px rgba(232, 96, 46, 0.55);
+  background: rgba(174, 181, 191, 0.65);
+  box-shadow: 0 0 8px rgba(174, 181, 191, 0.55);
   animation: rhMoteDrift 14s linear infinite;
 }
 
@@ -195,7 +195,7 @@ html.is-low-end .rh-studio-grain {
 
 /* ============================================================
    SCENES 3–5 — REAL PRODUCTION TYPOGRAPHY (MANROPE 800)
-   Solid bone-white -> solid warm copper-orange (#e8602e)
+   Solid bone-white -> solid warm copper-orange (#aeb5bf)
    ============================================================ */
 .rh-wordmark-layer {
   position: absolute;
@@ -273,7 +273,7 @@ html.is-low-end .rh-studio-grain {
     0 9px 1px rgba(0, 0, 0, 0.85),
     0 18px 26px rgba(0, 0, 0, 0.88),
     0 34px 54px rgba(0, 0, 0, 0.72),
-    0 0 22px color-mix(in srgb, transparent calc((1 - var(--rh-warm, 0)) * 100%), rgba(232, 96, 46, 0.28));
+    0 0 22px color-mix(in srgb, transparent calc((1 - var(--rh-warm, 0)) * 100%), rgba(174, 181, 191, 0.28));
   pointer-events: none;
   user-select: none;
 }
@@ -302,23 +302,23 @@ html.is-low-end .rh-studio-grain {
   position: absolute;
   inset: 0;
   display: inline-block;
-  color: #e66a32;
+  color: #cfd5df;
   opacity: var(--rh-warm, 0);
   background:
     repeating-linear-gradient(
       0deg,
-      rgba(255, 232, 206, 0.10) 0px,
-      rgba(255, 232, 206, 0.10) 1px,
+      rgba(207, 213, 2236, 0.10) 0px,
+      rgba(207, 213, 2236, 0.10) 1px,
       rgba(20, 6, 0, 0.08) 1px,
       rgba(20, 6, 0, 0.08) 3px
     ),
     linear-gradient(
       180deg,
-      #ffcca0 0%,
-      #ff9a4e 22%,
-      #ec6422 50%,
-      #ff8d40 53%,
-      #c94210 78%,
+      #cfd5df 0%,
+      #cfd5df 22%,
+      #cfd5df 50%,
+      #aeb5bf 53%,
+      #cfd5df 78%,
       #8e2806 100%
     );
   -webkit-background-clip: text;
@@ -372,7 +372,7 @@ html.is-low-end .rh-studio-grain {
     inset 0 10px 22px rgba(0, 0, 0, 0.96),
     inset 0 3px 6px rgba(0, 0, 0, 0.92),
     inset 0 -2px 6px rgba(255, 255, 255, 0.16),
-    0 0 0 1.2px rgba(218, 168, 112, 0.40);
+    0 0 0 1.2px rgba(174, 181, 191, 0.4);
   pointer-events: none;
 }
 
@@ -395,11 +395,11 @@ html.is-low-end .rh-studio-grain {
 }
 
 .rh-stage.is-ignited .rh-sock-accent {
-  stroke: var(--sh-accent-hot, #ff9a45);
+  stroke: var(--sh-accent-hot, #cfd5df);
 }
 
 .rh-stage.is-ignited .rh-sock-latch {
-  fill: var(--sh-accent-hot, #ff9a45);
+  fill: var(--sh-accent-hot, #cfd5df);
 }
 
 .rh-socket-flash {
@@ -442,15 +442,15 @@ html.is-low-end .rh-studio-grain {
 
 .rh-tagline-sep {
   margin: 0 8px;
-  color: rgba(232, 96, 46, 0.85);
+  color: rgba(174, 181, 191, 0.85);
 }
 
 .rh-tagline-serif {
-  font-family: var(--font-serif);
-  font-style: italic;
+  font-family: var(--font-sans);
+  font-style: normal;
   font-weight: 400;
   font-size: 1.2em;
-  color: var(--sh-accent-hot, #ff9a45);
+  color: var(--sh-accent-hot, #cfd5df);
 }
 
 .rh-cta-row {
@@ -487,20 +487,20 @@ html.is-low-end .rh-studio-grain {
 }
 
 .rh-cta--primary {
-  background: var(--sh-accent, #e8602e);
+  background: var(--sh-accent, #aeb5bf);
   color: #ffffff;
-  border: 1.5px solid #ff9a45;
+  border: 1.5px solid #cfd5df;
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 204, 0.45),
+    inset 0 1px 0 rgba(207, 213, 2234, 0.45),
     0 4px 0 #7c2408,
     0 12px 24px rgba(0, 0, 0, 0.65);
 }
 
 .rh-cta--primary:hover {
   transform: translateY(-2px);
-  background: #f06e32;
+  background: #cfd5df;
   box-shadow:
-    inset 0 1px 0 rgba(255, 238, 214, 0.56),
+    inset 0 1px 0 rgba(207, 213, 2234, 0.56),
     0 6px 0 #7c2408,
     0 16px 30px rgba(0, 0, 0, 0.72);
 }
@@ -508,7 +508,7 @@ html.is-low-end .rh-studio-grain {
 .rh-cta--primary:active {
   transform: translateY(2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 190, 0.3),
+    inset 0 1px 0 rgba(207, 213, 223, 0.3),
     0 2px 0 #7c2408,
     0 6px 14px rgba(0, 0, 0, 0.65);
 }
@@ -577,7 +577,7 @@ html.is-low-end .rh-studio-grain {
   top: 0;
   width: 1.5px;
   height: 12px;
-  background: #ff9a45;
+  background: #cfd5df;
   animation: rhInitDrop 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
@@ -621,7 +621,7 @@ html.is-low-end .rh-studio-grain {
 
 .rh-skip-btn:hover {
   transform: translateY(-1px);
-  border-color: rgba(232, 96, 46, 0.72);
+  border-color: rgba(174, 181, 191, 0.72);
 }
 
 .rh-stage.is-activated .rh-skip-btn {
@@ -662,7 +662,7 @@ html.is-low-end .rh-studio-grain {
   inset: 0;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.12);
-  border-top-color: var(--sh-accent, #e8602e);
+  border-top-color: var(--sh-accent, #aeb5bf);
   animation: rhLoaderSpin 0.95s linear infinite;
 }
 
@@ -758,7 +758,7 @@ body.has-reactor-hero .site-header.is-visible.is-hidden {
     bottom: 4px;
     height: 1.5px;
     border-radius: 1px;
-    background: #e8602e;
+    background: #aeb5bf;
     transform: scaleX(0);
     transform-origin: center;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -817,15 +817,15 @@ body.has-reactor-hero .tv-nav-link.is-active {
 
 body.has-reactor-hero .tv-btn-reactor {
   border-radius: 999px;
-  background: linear-gradient(180deg, #f06e32 0%, #c84a1b 100%);
-  border: 1px solid rgba(255, 196, 150, 0.42);
+  background: linear-gradient(180deg, #cfd5df 0%, #cfd5df 100%);
+  border: 1px solid rgba(174, 181, 191, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 238, 218, 0.36),
-    0 4px 12px rgba(232, 96, 46, 0.28);
+    inset 0 1px 0 rgba(207, 213, 2238, 0.36),
+    0 4px 12px rgba(174, 181, 191, 0.28);
 }
 
 body.has-reactor-hero .tv-btn-reactor:hover {
-  background: linear-gradient(180deg, #ff7a3d 0%, #d45221 100%);
+  background: linear-gradient(180deg, #aeb5bf 0%, #788395 100%);
 }
 
 @media (min-width: 769px) {
@@ -851,7 +851,7 @@ body.has-reactor-hero .tv-btn-reactor:hover {
     gap: 3px;
     border-radius: 999px;
     background:
-      linear-gradient(110deg, rgba(255, 255, 255, 0.065), transparent 22%, transparent 78%, rgba(239, 100, 47, 0.035)),
+      linear-gradient(110deg, rgba(255, 255, 255, 0.065), transparent 22%, transparent 78%, rgba(174, 181, 191, 0.035)),
       rgba(8, 8, 13, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.13);
     border-top-color: rgba(255, 255, 255, 0.24);
@@ -924,7 +924,7 @@ body.has-reactor-hero .tv-btn-reactor:hover {
     display: block;
     max-width: 104px;
     color: #f8f5ef;
-    font-family: 'Space Grotesk', var(--font-sans);
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 750;
     letter-spacing: -0.025em;
@@ -986,8 +986,8 @@ body.has-reactor-hero .tv-btn-reactor:hover {
     bottom: 2px;
     height: 1.5px;
     border-radius: 999px;
-    background: #ef642f;
-    box-shadow: 0 0 10px rgba(239, 100, 47, 0.5);
+    background: #cfd5df;
+    box-shadow: 0 0 10px rgba(174, 181, 191, 0.5);
     transform: scaleX(0);
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   }

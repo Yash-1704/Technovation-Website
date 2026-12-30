@@ -109,9 +109,9 @@ function LegacyStageMedia({ item, shouldPlay, soundOn }) {
 
 const CUSTOM_CARD_GRADE = {
   cardBg:
-    'radial-gradient(ellipse 75% 58% at 72% 14%, rgba(232, 96, 46, 0.24) 0%, transparent 66%), radial-gradient(ellipse 46% 42% at 14% 82%, rgba(59, 130, 246, 0.14) 0%, transparent 64%), linear-gradient(155deg, #171214 0%, #0e0c10 58%, #070609 100%)',
-  cardRim: 'rgba(255, 154, 69, 0.72)',
-  cardGlow: 'rgba(232, 96, 46, 0.28)',
+    'radial-gradient(ellipse 75% 58% at 72% 14%, rgba(146, 153, 163, 0.24) 0%, transparent 66%), radial-gradient(ellipse 46% 42% at 14% 82%, rgba(124, 135, 152, 0.14) 0%, transparent 64%), linear-gradient(155deg, #171214 0%, #0e0c10 58%, #070609 100%)',
+  cardRim: 'rgba(182, 187, 194, 0.72)',
+  cardGlow: 'rgba(146, 153, 163, 0.28)',
 };
 
 export default function LegacySection() {

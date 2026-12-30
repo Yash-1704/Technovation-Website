@@ -587,7 +587,7 @@ const THEMES = {
     page: '#070606',
     ink: '#ffffff',
     muted: '#979797',
-    dot: '#c85626',
+    dot: '#cfd5df',
   },
   light: {
     page: '#fcf7ee',

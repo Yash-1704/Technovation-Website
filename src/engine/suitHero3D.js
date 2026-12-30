@@ -1267,16 +1267,16 @@ export function initSuitHero3D(container, { getSocketRect, onReady, onSyncProgre
   blueRim.position.set(-6.5, 2.4, 2.2);
   scene.add(blueRim);
 
-  const orangeRim = new THREE.DirectionalLight(0xff721f, 2.55);
+  const orangeRim = new THREE.DirectionalLight(0xcfd5df, 2.55);
   orangeRim.position.set(6.5, -2.0, 2.2);
   scene.add(orangeRim);
 
   // Localized perimeter conduit bounce lights casting real warm orange & cool blue glints onto rivets,
   // vault hinges, 3D clamps & copper coils — strictly outside r=2.0 so center lens never gets a white dot!
-  const orangeBayL = new THREE.PointLight(0xff6814, 0.0, 3.8, 2.0);
+  const orangeBayL = new THREE.PointLight(0xcfd5df, 0.0, 3.8, 2.0);
   orangeBayL.position.set(-2.15, 0, 0.44);
   scene.add(orangeBayL);
-  const orangeBayR = new THREE.PointLight(0xff6814, 0.0, 3.8, 2.0);
+  const orangeBayR = new THREE.PointLight(0xcfd5df, 0.0, 3.8, 2.0);
   orangeBayR.position.set(2.15, 0, 0.44);
   scene.add(orangeBayR);
   const blueBayTL = new THREE.PointLight(0x1e86ff, 0.0, 3.8, 2.0);

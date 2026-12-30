@@ -182,7 +182,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
   function applyMoltenStyle(meta) {
     const h = meta.heat;
-    const baseRgb = meta.isAccent ? [255, 154, 69] : [255, 255, 255];
+    const baseRgb = meta.isAccent ? [207, 213, 223] : [244, 246, 249];
     if (h <= 0.015) {
       meta.el.style.color = '';
       meta.el.style.textShadow = '';
@@ -193,20 +193,20 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     if (h > 0.78) {
       // Incandescent white-yellow core scorching right behind the laser stylus
       const k = (h - 0.78) / 0.22;
-      rgb = mixRgb([255, 58, 18], [255, 246, 212], k);
-      shadow = `0 0 8px rgba(255,244,200,${(0.75 + k * 0.25).toFixed(2)}), 0 0 22px rgba(255,42,10,0.92), 0 0 42px rgba(220,24,0,0.72)`;
+      rgb = mixRgb([207, 213, 223], [244, 246, 249], k);
+      shadow = `0 0 8px rgba(244, 246, 249,${(0.75 + k * 0.25).toFixed(2)}), 0 0 22px rgba(207,213,223,0.42), 0 0 42px rgba(95,115,151,0.26)`;
     } else if (h > 0.42) {
       // Fiery molten crimson-red cooling trail
       const k = (h - 0.42) / 0.36;
-      rgb = mixRgb([255, 76, 22], [255, 32, 10], k);
+      rgb = mixRgb([207, 213, 223], [174, 181, 191], k);
       const a1 = (0.45 + k * 0.44).toFixed(2);
       const a2 = (0.25 + k * 0.34).toFixed(2);
-      shadow = `0 0 14px rgba(255,34,8,${a1}), 0 0 30px rgba(210,16,0,${a2})`;
+      shadow = `0 0 14px rgba(207,213,223,${a1}), 0 0 30px rgba(95,115,151,${a2})`;
     } else {
       // Cooling ember fading back into crisp white / burnt-orange titanium
       const k = h / 0.42;
-      rgb = mixRgb(baseRgb, [255, 78, 22], k);
-      shadow = `0 0 ${(k * 16).toFixed(1)}px rgba(255,62,18,${(k * 0.62).toFixed(2)})`;
+      rgb = mixRgb(baseRgb, [174, 181, 191], k);
+      shadow = `0 0 ${(k * 16).toFixed(1)}px rgba(207,213,223,${(k * 0.38).toFixed(2)})`;
     }
     meta.el.style.color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
     meta.el.style.textShadow = shadow;
@@ -324,7 +324,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
         life: 1.0,
         decay: 1.7 + Math.random() * 1.9,
         size: 1.2 + Math.random() * 2.1,
-        color: roll > 0.62 ? '#fff0c8' : roll > 0.3 ? '#ff3a14' : '#ff7a28',
+        color: roll > 0.62 ? '#f4f6f9' : roll > 0.3 ? '#cfd5df' : '#cfd5df',
       });
     }
   }
@@ -350,7 +350,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       ctx.moveTo(s.x, s.y);
       ctx.lineTo(s.x - s.vx * 0.025, s.y - s.vy * 0.025);
       ctx.stroke();
-      ctx.fillStyle = '#fff5e4';
+      ctx.fillStyle = '#f4f6f9';
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.size * 0.65, 0, Math.PI * 2);
       ctx.fill();
@@ -371,7 +371,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     // THEN #deptTrack scrolls UP Our Departments elements, opens tray (trayT), inserts Technical disc & PLAYS (discT)!
     const openT = easeInOutCubic(smooth(0.26, 0.36, p));
     const armExitT = easeInOutCubic(smooth(0.24, 0.33, p));
-    const queuePos = smooth(0.36, 0.46, p);
+    // Scroll the story vertically within the laptop display, like one webpage.
+    const queuePos = smooth(0.36, 0.50, p);
 
     const story1Z = easeInOutCubic(smooth(0.46, 0.54, p)) * (1 - easeInOutCubic(smooth(0.68, 0.75, p)));
     const bayT = easeInOutCubic(smooth(0.76, 0.98, p));
@@ -578,49 +579,27 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       trayDisc.style.pointerEvents = discInsertT > 0.7 ? 'auto' : 'none';
     }
 
-    // ---- Phase 3: Floating Card Queue Flowing RIGHT -> Screen Center -> LEFT (parting softly on zoom!) ----
+    // ---- Phase 3: Continuous vertical page scroll inside the laptop display ----
     queueCards.forEach((card, k) => {
       if (!card) return;
       const delta = k - queuePos;
       if (openT < 0.05) {
         // Hide queued cards until the laptop frame opens!
         card.style.opacity = k === 0 ? '1' : '0';
-        card.style.transform = k === 0 ? 'translate3d(0, 0, 2px) scale(1)' : 'translate3d(120%, 0, 0px) scale(0.84)';
+        card.style.transform = k === 0 ? 'translate3d(0, 0, 2px) scale(1)' : 'translate3d(0, 100%, 0px) scale(1)';
         card.style.pointerEvents = k === 0 ? 'auto' : 'none';
         card.style.zIndex = k === 0 ? '20' : '1';
         return;
       }
 
       const ad = Math.abs(delta);
-      const sideFade = ad < 0.08 ? 1 : (1 - smooth(0.05, 0.5, maxZoomT)) * (1 - smooth(0.02, 0.35, bayT));
-      if (ad < 0.001) {
-        const cardFade = (1 - smooth(0.4, 0.82, maxZoomT)) * (1 - smooth(0.05, 0.55, bayT));
-        card.style.opacity = cardFade.toFixed(3);
-        card.style.transform = 'translate3d(0%, 0px, 6px) scale(1)';
-        card.style.zIndex = '30';
-        card.style.pointerEvents = maxZoomT > 0.3 || bayT > 0.2 ? 'none' : 'auto';
-        card.style.filter = 'none';
-        return;
-      }
-
-      if (isMobile) {
-        const tx = delta * (110 + maxZoomT * 45);
-        const sc = clamp(1 - ad * 0.12, 0.78, 1);
-        const op = clamp01(1 - ad * 0.74) * sideFade;
-        card.style.transform = `translate3d(${tx.toFixed(1)}%, 0px, 0px) scale(${sc.toFixed(3)})`;
-        card.style.opacity = (op * openT).toFixed(3);
-      } else {
-        const txPct = delta * (98 + maxZoomT * 52);
-        const tyPx = -delta * 14;
-        const tzPx = Math.max(0, 6 - ad * 2);
-        const sc = clamp(1 - ad * 0.14, 0.68, 1);
-        const op = (delta > 0 ? clamp01(1 - ad * 0.28) : clamp01(1 - ad * 0.68)) * sideFade;
-        card.style.transform = `translate3d(${txPct.toFixed(1)}%, ${tyPx.toFixed(1)}px, ${tzPx.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-        card.style.opacity = (op * openT).toFixed(3);
-      }
-      card.style.zIndex = String(Math.max(1, 30 - Math.round(ad * 8)));
-      card.style.pointerEvents = ad < 0.45 && maxZoomT < 0.25 ? 'auto' : 'none';
-      card.style.filter = ad > 0.25 ? `brightness(${clamp(1 - ad * 0.22, 0.56, 1).toFixed(2)})` : 'none';
+      const storyFade = 1 - smooth(0.4, 0.82, maxZoomT);
+      const bayFade = 1 - smooth(0.05, 0.55, bayT);
+      card.style.transform = `translate3d(0, ${(delta * 100).toFixed(2)}%, 0px)`;
+      card.style.opacity = (storyFade * bayFade * openT).toFixed(3);
+      card.style.zIndex = String(20 - k);
+      card.style.pointerEvents = ad < 0.5 && maxZoomT < 0.3 && bayT < 0.2 ? 'auto' : 'none';
+      card.style.filter = 'none';
     });
 
     // ---- Phase 4: Crisp Native-Res Full-Viewport Story Visuals Inside Each Zoomed Screen! ----

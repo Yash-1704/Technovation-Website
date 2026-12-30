@@ -404,9 +404,9 @@ export default function Footer() {
                   fx="700"
                   fy="59"
                 >
-                  <stop offset="0%" stopColor="#d95c26" stopOpacity="0.98" />
-                  <stop offset="28%" stopColor="#b8441a" stopOpacity="0.86" />
-                  <stop offset="56%" stopColor="#6e220b" stopOpacity="0.5" />
+                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
+                  <stop offset="28%" stopColor="#7e858f" stopOpacity="0.86" />
+                  <stop offset="56%" stopColor="#444950" stopOpacity="0.5" />
                   <stop offset="82%" stopColor="#2b0c03" stopOpacity="0.16" />
                   <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
                 </radialGradient>
@@ -450,9 +450,9 @@ export default function Footer() {
                   fx="340"
                   fy="92"
                 >
-                  <stop offset="0%" stopColor="#d95c26" stopOpacity="0.98" />
-                  <stop offset="30%" stopColor="#b8441a" stopOpacity="0.86" />
-                  <stop offset="60%" stopColor="#6e220b" stopOpacity="0.48" />
+                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
+                  <stop offset="30%" stopColor="#7e858f" stopOpacity="0.86" />
+                  <stop offset="60%" stopColor="#444950" stopOpacity="0.48" />
                   <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
                 </radialGradient>
               </defs>

@@ -513,8 +513,8 @@ function AboutSection() {
                         <path d="M 32 76 Q 112 20 180 56 T 328 36" className="about-mesh-packet about-mesh-packet--blue" />
                         <path d="M 76 30 Q 150 90 250 76 T 328 36" className="about-mesh-edge" />
                         <circle cx="32" cy="76" r="6" fill="#60a5fa" />
-                        <circle cx="180" cy="56" r="8" fill="#ff9a45" />
-                        <circle cx="250" cy="76" r="5" fill="#e8602e" />
+                        <circle cx="180" cy="56" r="8" fill="#cfd5df" />
+                        <circle cx="250" cy="76" r="5" fill="#aeb5bf" />
                         <circle cx="328" cy="36" r="6" fill="#60a5fa" />
                       </svg>
                     </div>
@@ -767,10 +767,10 @@ function AboutSection() {
               <stop offset="100%" stopColor="#1f242e" />
             </linearGradient>
             <radialGradient id="kinovaNibGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fff8ee" stopOpacity="1" />
-              <stop offset="30%" stopColor="#ff9a45" stopOpacity="0.88" />
-              <stop offset="66%" stopColor="#e8602e" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
+              <stop offset="0%" stopColor="#f4f6f9" stopOpacity="1" />
+              <stop offset="30%" stopColor="#cfd5df" stopOpacity="0.88" />
+              <stop offset="66%" stopColor="#aeb5bf" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
             </radialGradient>
             <filter id="cobaltLedGlow" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -903,7 +903,7 @@ function AboutSection() {
               <path d="M 45 -16 L 68 -13 L 84 -6 L 80 -2 L 64 -7 L 45 -9 Z" fill="url(#kinovaSilver)" />
               <path d="M 45 16 L 68 13 L 84 6 L 80 2 L 64 7 L 45 9 Z" fill="url(#kinovaSilver)" />
               {/* Glowing Burnt-Orange Precision Stylus Tip */}
-              <line x1="56" y1="0" x2="92" y2="0" stroke="#e8602e" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="56" y1="0" x2="92" y2="0" stroke="#aeb5bf" strokeWidth="3.2" strokeLinecap="round" />
               <circle
                 ref={nibGlowRef}
                 cx="92"
@@ -912,7 +912,7 @@ function AboutSection() {
                 fill="url(#kinovaNibGlow)"
                 style={{ transformOrigin: '92px 0' }}
               />
-              <circle cx="92" cy="0" r="3.4" fill="#fff7eb" />
+              <circle cx="92" cy="0" r="3.4" fill="#f4f6f9" />
             </g>
 
             {/* Delicate Hair-Thin Circular CAD Joint Tracking HUD Rings + Live Degree Angles (Kinova Style!) */}
@@ -948,9 +948,9 @@ function AboutSection() {
             <svg className="about-mesh-svg" viewBox="0 0 1200 680" preserveAspectRatio="xMidYMid slice">
               <defs>
                 <radialGradient id="meshNodeOrange" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#fff3dc" stopOpacity="1" />
-                  <stop offset="45%" stopColor="#ff7a28" stopOpacity="0.88" />
-                  <stop offset="100%" stopColor="#e8602e" stopOpacity="0" />
+                  <stop offset="0%" stopColor="#f4f6f9" stopOpacity="1" />
+                  <stop offset="45%" stopColor="#cfd5df" stopOpacity="0.88" />
+                  <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
                 </radialGradient>
                 <radialGradient id="meshNodeBlue" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stopColor="#e0f2fe" stopOpacity="1" />
@@ -981,12 +981,12 @@ function AboutSection() {
               </g>
               <g transform="translate(1040,185)">
                 <circle r="28" fill="url(#meshNodeOrange)" />
-                <circle r="5.5" fill="#fff7ed" />
+                <circle r="5.5" fill="#f4f6f9" />
                 <text y="-20" className="about-mesh-label">FIREWALL</text>
               </g>
               <g transform="translate(200,505)">
                 <circle r="28" fill="url(#meshNodeOrange)" />
-                <circle r="5.5" fill="#fff7ed" />
+                <circle r="5.5" fill="#f4f6f9" />
                 <text y="32" className="about-mesh-label">PACKET LAB</text>
               </g>
               <g transform="translate(1000,510)">

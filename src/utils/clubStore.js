@@ -340,11 +340,11 @@ export async function extractVideoPosterAndMeta(file, maxSide = 960) {
         // Clean minimal VIDEO tag on the poster plate
         ctx.fillStyle = 'rgba(14, 13, 17, 0.85)';
         ctx.fillRect(14, 14, 72, 26);
-        ctx.strokeStyle = 'rgba(232, 96, 46, 0.85)';
+        ctx.strokeStyle = 'rgba(174, 181, 191, 0.85)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(14, 14, 72, 26);
         ctx.font = '700 11px sans-serif';
-        ctx.fillStyle = '#ff9a45';
+        ctx.fillStyle = '#cfd5df';
         ctx.fillText('VIDEO', 28, 31);
 
         resolve({

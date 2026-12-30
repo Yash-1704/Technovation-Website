@@ -38,9 +38,9 @@ export default function PaperPlaneSvg({ className = '', id, accent = 'copper', .
         </linearGradient>
 
         <linearGradient id={`${uid}-copper`} x1="12" y1="23" x2="73" y2="39" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={isBlue ? '#93c5fd' : '#ff9a45'} stopOpacity="0.92" />
-          <stop offset="60%" stopColor={isBlue ? '#3b82f6' : '#e8602e'} stopOpacity="0.88" />
-          <stop offset="100%" stopColor={isBlue ? '#1d4ed8' : '#b84218'} stopOpacity="0.35" />
+          <stop offset="0%" stopColor={isBlue ? '#93c5fd' : '#cfd5df'} stopOpacity="0.92" />
+          <stop offset="60%" stopColor={isBlue ? '#3b82f6' : '#aeb5bf'} stopOpacity="0.88" />
+          <stop offset="100%" stopColor={isBlue ? '#1d4ed8' : '#cfd5df'} stopOpacity="0.35" />
         </linearGradient>
       </defs>
 

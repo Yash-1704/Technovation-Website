@@ -173,7 +173,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
             {/* Flex Ribbon Track & Optical Laser Lens Window */}
             <path d="M140 134 L190 176 L166 196 L118 154 Z" fill="#0f172a" stroke="#475569" strokeWidth="1" />
             <rect x="126" y="122" width="24" height="18" rx="3" fill="#1e293b" stroke="#94a3b8" strokeWidth="1" />
-            <circle cx="138" cy="131" r="4.8" fill="#1e40af" stroke="#93c5fd" strokeWidth="1.2" />
+            <circle cx="138" cy="131" r="4.8" fill="#727b88" stroke="#aab0b8" strokeWidth="1.2" />
             <circle cx="138" cy="131" r="2" fill="#e0f2fe" />
 
             {/* Corner Phillips Micro Screws */}

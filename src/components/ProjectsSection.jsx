@@ -175,9 +175,9 @@ export default function ProjectsSection() {
                     <div className="proj-cover-body">
                       <svg className="proj-pen-peek" viewBox="0 0 120 70" fill="none" aria-hidden="true">
                         <g transform="rotate(-14 60 35)">
-                          <polygon points="10,40 30,33 32,45" fill="#d9b46c" stroke="#1b1815" strokeWidth="1.8" />
+                          <polygon points="10,40 30,33 32,45" fill="#aeb5bf" stroke="#1b1815" strokeWidth="1.8" />
                           <rect x="30" y="31" width="78" height="14" rx="3" fill="#1e1c1a" stroke="#1b1815" strokeWidth="1.8" />
-                          <rect x="52" y="31" width="6" height="14" fill="#d9b46c" />
+                          <rect x="52" y="31" width="6" height="14" fill="#aeb5bf" />
                           <line x1="36" y1="35" x2="96" y2="35" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
                         </g>
                       </svg>

@@ -145,13 +145,13 @@ export default function ZipCurtainOverlay() {
 
       <div className="zip-curved-tab" id="zipCurvedTab" aria-hidden="true">
         <svg viewBox="0 0 40 66" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="6" y="2" width="28" height="23" rx="6" fill="#df5a12" stroke="#1b1815" strokeWidth="2.2"/>
+          <rect x="6" y="2" width="28" height="23" rx="6" fill="#8791a0" stroke="#1b1815" strokeWidth="2.2"/>
           <rect x="11" y="7" width="18" height="10" rx="2.5" fill="#fbf7ee" stroke="#1b1815" strokeWidth="1.5"/>
-          <line x1="20" y1="7" x2="20" y2="17" stroke="#df5a12" strokeWidth="1.6"/>
+          <line x1="20" y1="7" x2="20" y2="17" stroke="#8791a0" strokeWidth="1.6"/>
           <rect x="16" y="21" width="8" height="7" rx="2" fill="#f5efe5" stroke="#1b1815" strokeWidth="1.6"/>
           <path d="M13 27 H27 L29.5 55 C29.8 60 26.2 64 20 64 C13.8 64 10.2 60 10.5 55 Z" fill="#1b1815" stroke="#fbf7ee" strokeWidth="1.4"/>
           <circle cx="20" cy="49" r="4.2" fill="#f5efe5"/>
-          <line x1="20" y1="32" x2="20" y2="41" stroke="#df5a12" strokeWidth="1.8" strokeLinecap="round"/>
+          <line x1="20" y1="32" x2="20" y2="41" stroke="#8791a0" strokeWidth="1.8" strokeLinecap="round"/>
         </svg>
       </div>
 

@@ -375,7 +375,7 @@ export default function AdminPage() {
       impact: 'Published to the live Technovation project showcase.',
       year: String(new Date().getFullYear()),
       color: picked.color,
-      peekAccent: picked.rim || '#e8602e',
+      peekAccent: picked.rim || '#aeb5bf',
       isCustom: true,
     };
     const next = [...customProjects, entry];

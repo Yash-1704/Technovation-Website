@@ -65,7 +65,7 @@
 
     .ev-header-bold {
       font-weight: 700;
-      color: #e8602e;
+      color: #aeb5bf;
     }
 
     .ev-header-sub {
@@ -110,11 +110,11 @@
     }
 
     .ev-arrow-btn:hover {
-      background: linear-gradient(96.76deg, #e8602e 5.3%, #5a1c06 215%);
+      background: linear-gradient(96.76deg, #aeb5bf 5.3%, #373b43 215%);
       border-color: rgba(255, 255, 255, 0.36);
       color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 0 28px rgba(232, 96, 46, 0.45);
+      box-shadow: 0 0 28px rgba(174, 181, 191, 0.45);
     }
 
     .ev-ticket-stack {
@@ -125,7 +125,7 @@
       filter:
         brightness(0.92)
         drop-shadow(0 8px 18px rgba(0, 0, 0, 0.72))
-        drop-shadow(0 0 36px rgba(255, 118, 36, 0.18));
+        drop-shadow(0 0 36px rgba(174, 181, 191, 0.18));
     }
 
     .ev-ticket-card {
@@ -148,7 +148,7 @@
     }
 
     .ev-ticket-card:focus-visible {
-      outline: 2px solid #df5a12;
+      outline: 2px solid #8791a0;
       outline-offset: 6px;
     }
 
@@ -367,8 +367,8 @@
     }
 
     .ev-dot.is-active {
-      background: #e8602e;
-      border-color: #e8602e;
+      background: #aeb5bf;
+      border-color: #aeb5bf;
       transform: scale(1.25);
     }
 
@@ -426,9 +426,9 @@
       display: inline-block;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(232, 96, 46, 0.16);
-      border: 1px solid rgba(232, 96, 46, 0.48);
-      color: #ff9a45;
+      background: rgba(174, 181, 191, 0.16);
+      border: 1px solid rgba(174, 181, 191, 0.48);
+      color: #cfd5df;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
@@ -497,8 +497,8 @@
 
     .ev-field input:focus {
       outline: none;
-      border-color: #e8602e;
-      box-shadow: 0 0 0 3px rgba(232, 96, 46, 0.18);
+      border-color: #aeb5bf;
+      box-shadow: 0 0 0 3px rgba(174, 181, 191, 0.18);
     }
 
     .ev-form-actions {
@@ -513,8 +513,8 @@
 
     .ev-issued-pass {
       padding: 18px 20px;
-      background: rgba(232, 96, 46, 0.14);
-      border: 1.5px solid #e8602e;
+      background: rgba(174, 181, 191, 0.14);
+      border: 1.5px solid #aeb5bf;
       border-radius: 14px;
       display: flex;
       align-items: center;
@@ -528,7 +528,7 @@
       font-weight: 700;
       font-size: 18px;
       letter-spacing: 0.08em;
-      color: #ff9a45;
+      color: #cfd5df;
       margin-top: 4px;
     }
 

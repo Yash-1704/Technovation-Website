@@ -16,12 +16,12 @@ export function ChromeStarSvg({ className = '' }) {
           <stop offset="0%" stopColor="#f8fbff" />
           <stop offset="28%" stopColor="#94a3b8" />
           <stop offset="56%" stopColor="#0f172a" />
-          <stop offset="82%" stopColor="#60a5fa" />
+          <stop offset="82%" stopColor="#8791a0" />
           <stop offset="100%" stopColor="#e0f2fe" />
         </radialGradient>
         <linearGradient id="chromeRim" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#3b82f6" stopOpacity="0.45" />
+          <stop offset="45%" stopColor="#7c8798" stopOpacity="0.45" />
           <stop offset="100%" stopColor="#f8fafc" stopOpacity="0.92" />
         </linearGradient>
         <radialGradient id="chromeSpec" cx="34%" cy="28%" r="40%">
@@ -42,7 +42,7 @@ export function ChromeStarSvg({ className = '' }) {
         fill="url(#chromeSpec)"
       />
       <ellipse cx="90" cy="64" rx="16" ry="7" transform="rotate(-24 90 64)" fill="#ffffff" fillOpacity="0.82" />
-      <ellipse cx="144" cy="148" rx="14" ry="6" transform="rotate(28 144 148)" fill="#bae6fd" fillOpacity="0.65" />
+      <ellipse cx="144" cy="148" rx="14" ry="6" transform="rotate(28 144 148)" fill="#c1c5ca" fillOpacity="0.65" />
     </svg>
   );
 }
@@ -87,35 +87,35 @@ export function DeptStickerEmblem({ deptId }) {
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
           <rect x="9" y="5" width="46" height="34" rx="6" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" />
-          <path d="M23 16 L16 22 L23 28" stroke="#1e40af" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M41 16 L48 22 L41 28" stroke="#1e40af" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M35 14 L29 30" stroke="#c86234" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M23 16 L16 22 L23 28" stroke="#727b88" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M41 16 L48 22 L41 28" stroke="#727b88" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M35 14 L29 30" stroke="#9299a3" strokeWidth="2.1" strokeLinecap="round" />
         </svg>
       );
     case 'content':
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
           <path d="M32 5 L44 21 L37 37 H27 L20 21 Z" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
-          <line x1="32" y1="5" x2="32" y2="21" stroke="#c86234" strokeWidth="1.6" strokeLinecap="round" />
-          <circle cx="32" cy="22" r="2.6" fill="#c86234" />
-          <line x1="21" y1="40" x2="43" y2="40" stroke="#3b69b8" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="32" y1="5" x2="32" y2="21" stroke="#9299a3" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="32" cy="22" r="2.6" fill="#9299a3" />
+          <line x1="21" y1="40" x2="43" y2="40" stroke="#7c8798" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
     case 'pr-outreach':
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
           <path d="M13 18 L34 10 V34 L13 26 Z" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
-          <rect x="9" y="18" width="5" height="8" rx="1.5" fill="#c86234" stroke="#334155" strokeWidth="1.3" />
-          <path d="M40 16 C44 19 44 25 40 28" stroke="#c86234" strokeWidth="1.9" strokeLinecap="round" />
-          <path d="M46 12 C52 17 52 27 46 32" stroke="#3b69b8" strokeWidth="1.9" strokeLinecap="round" />
+          <rect x="9" y="18" width="5" height="8" rx="1.5" fill="#9299a3" stroke="#334155" strokeWidth="1.3" />
+          <path d="M40 16 C44 19 44 25 40 28" stroke="#9299a3" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M46 12 C52 17 52 27 46 32" stroke="#7c8798" strokeWidth="1.9" strokeLinecap="round" />
         </svg>
       );
     case 'graphics':
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
-          <path d="M12 32 C19 10, 45 10, 52 32" stroke="#3b69b8" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M12 32 C19 10, 45 10, 52 32" stroke="#7c8798" strokeWidth="1.8" strokeLinecap="round" />
           <line x1="16" y1="13" x2="48" y2="13" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 3" />
-          <circle cx="32" cy="13" r="3.2" fill="#c86234" stroke="#334155" strokeWidth="1.3" />
+          <circle cx="32" cy="13" r="3.2" fill="#9299a3" stroke="#334155" strokeWidth="1.3" />
           <rect x="9.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
           <rect x="49.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
         </svg>
@@ -124,8 +124,8 @@ export function DeptStickerEmblem({ deptId }) {
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
           <rect x="13" y="16" width="38" height="22" rx="3" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" />
-          <path d="M13 16 L49 8 L51 14 L13 21 Z" fill="#c86234" fillOpacity="0.86" stroke="#334155" strokeWidth="1.4" strokeLinejoin="round" />
-          <polygon points="29,22 39,27 29,32" fill="#284975" />
+          <path d="M13 16 L49 8 L51 14 L13 21 Z" fill="#9299a3" fillOpacity="0.86" stroke="#334155" strokeWidth="1.4" strokeLinejoin="round" />
+          <polygon points="29,22 39,27 29,32" fill="#7c8798" />
         </svg>
       );
     default:
@@ -139,7 +139,7 @@ export function DeptStickerEmblem({ deptId }) {
             strokeLinejoin="round"
           />
           <line x1="25" y1="13" x2="25" y2="31" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
-          <polygon points="39,15 41.2,19.8 46.5,20.3 42.5,23.8 43.7,29 39,26.2 34.3,29 35.5,23.8 31.5,20.3 36.8,19.8" fill="#c86234" stroke="#334155" strokeWidth="1.1" />
+          <polygon points="39,15 41.2,19.8 46.5,20.3 42.5,23.8 43.7,29 39,26.2 34.3,29 35.5,23.8 31.5,20.3 36.8,19.8" fill="#9299a3" stroke="#334155" strokeWidth="1.1" />
         </svg>
       );
   }

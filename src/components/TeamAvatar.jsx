@@ -77,8 +77,8 @@ export default function TeamAvatar({ member }) {
       <rect x="82" y="72" width="76" height="100" rx="38" fill={`url(#${gradSkinId})`} />
       {/* Soft cheek warmth & 3D key highlight */}
       <ellipse cx="104" cy="108" rx="18" ry="22" fill="rgba(255, 255, 255, 0.12)" />
-      <ellipse cx="96" cy="134" rx="10" ry="6" fill="rgba(224, 96, 72, 0.18)" />
-      <ellipse cx="144" cy="134" rx="10" ry="6" fill="rgba(224, 96, 72, 0.15)" />
+      <ellipse cx="96" cy="134" rx="10" ry="6" fill="rgba(174, 181, 191, 0.18)" />
+      <ellipse cx="144" cy="134" rx="10" ry="6" fill="rgba(174, 181, 191, 0.15)" />
 
       {/* Minimal Expressive Eyes & Nose */}
       <ellipse cx="107" cy="121" rx="3.4" ry="5.2" fill="#181518" />

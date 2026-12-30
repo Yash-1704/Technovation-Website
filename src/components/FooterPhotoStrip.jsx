@@ -24,7 +24,7 @@ function DispatchBadge() {
       />
       <path
         d="M44 43L84 10L52 49L44 43Z"
-        fill="#f97316"
+        fill="#cfd5df"
         stroke="#0b0b0c"
         strokeWidth="3"
         strokeLinejoin="round"
@@ -36,7 +36,7 @@ function DispatchBadge() {
         height="22"
         rx="3"
         transform="rotate(-12 10 40)"
-        fill="#f97316"
+        fill="#cfd5df"
         stroke="#f5f5f5"
         strokeWidth="2.6"
       />
