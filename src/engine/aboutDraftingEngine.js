@@ -74,6 +74,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     section,
     laptopStage,
     laptopLid,
+    lidDeptTitle,
     laptopBase,
     opticTray,
     trayDisc,
@@ -534,11 +535,18 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     laptopStage.style.visibility = laptopOpacity <= 0.01 ? 'hidden' : 'visible';
     laptopStage.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(1)}px, ${(shiftY + floatY).toFixed(1)}px, 0) scale(${scaleLap.toFixed(3)}) rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
 
-    // Lift & fade display lid smoothly away as camera drops down onto right keyboard + optical bay!
+    // Keep display lid PHYSICALLY ATTACHED to the hinge & keyboard (never detached!)
+    // while showing its dark glossy lower glass + bottom-right "Our Departments." title.
     if (laptopLid) {
-      const lidOp = 1 - smooth(0.05, 0.62, bayT);
-      laptopLid.style.opacity = lidOp.toFixed(3);
-      laptopLid.style.transform = `translate3d(0, ${(-bayT * 110).toFixed(1)}px, 0)`;
+      laptopLid.style.opacity = '1';
+      laptopLid.style.transform = 'translate3d(0, 0, 0)';
+    }
+
+    if (lidDeptTitle) {
+      const titleOp = smooth(0.45, 0.92, bayT);
+      const titleY = lerp(12, 0, easeOutCubic(titleOp));
+      lidDeptTitle.style.opacity = titleOp.toFixed(3);
+      lidDeptTitle.style.transform = `translate3d(0, ${titleY.toFixed(1)}px, 0)`;
     }
 
     // Flatten keyboard deck smoothly from 62deg tilted laptop angle -> 0deg crisp overhead TNV OPTIC-BAY plane!

@@ -484,54 +484,105 @@
       max-width: var(--site-max-w, 1420px);
       margin: 0 auto;
       min-height: 48px;
-      display: grid;
-      grid-template-columns: minmax(48px, 1fr) auto minmax(150px, 1fr);
+      display: flex;
       align-items: center;
-      gap: 16px;
+      justify-content: center;
+      gap: 12px;
+      position: relative;
     }
 
-    /* Centered Mechanical Keyboard Switch Tray + Individual Keycap Keys */
+    /* Centered Dynamic Island Floating Pill */
     .tv-nav-capsule-wrap {
-      grid-column: 2;
-      justify-self: center;
       padding: 0;
-      border-radius: 11px;
+      border-radius: 999px;
       background: transparent;
-      box-shadow:
-        0 18px 36px -6px rgba(0, 0, 0, 0.9),
-        0 6px 14px rgba(0, 0, 0, 0.72);
       flex: 0 1 auto;
     }
 
     .tv-nav-capsule {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 5px;
-      border-radius: 11px;
-      background: rgba(16, 14, 19, 0.86);
-      border: 1.5px solid #302c36;
-      border-top-color: rgba(255, 255, 255, 0.16);
-      border-bottom-color: #09080b;
-      backdrop-filter: blur(16px) saturate(135%);
-      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      gap: 4px;
+      padding: 5px 6px 5px 8px;
+      border-radius: 999px;
+      background: rgba(8, 9, 12, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
       box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.88),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-        0 3px 0 #0a090d;
-      transition: background-color 0.35s ease, padding 0.3s ease, gap 0.3s ease;
+        0 18px 44px -8px rgba(0, 0, 0, 0.86),
+        0 2px 10px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      transition: background-color 0.3s ease, padding 0.28s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease;
     }
 
     .site-header.is-below-hero .tv-nav-capsule {
-      background: rgba(14, 12, 17, 0.94);
+      background: rgba(6, 7, 10, 0.92);
+      padding: 4px 5px 4px 7px;
+      gap: 3px;
+    }
+
+    .tv-island-brand {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex: 0 0 auto;
+      transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+    }
+
+    .tv-island-brand:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: scale(1.05);
+    }
+
+    .tv-island-brand:active {
+      transform: scale(0.94);
+    }
+
+    .tv-island-logo {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .tv-island-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff9a45;
+      border: 1.5px solid #08090c;
+      box-shadow: 0 0 8px rgba(255, 154, 69, 0.95);
+    }
+
+    .tv-island-sep {
+      width: 1px;
+      height: 16px;
+      margin: 0 4px;
+      background: rgba(255, 255, 255, 0.12);
+      flex: 0 0 auto;
+    }
+
+    .tv-island-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
     }
 
     .tv-nav-right {
-      grid-column: 3;
-      justify-self: end;
-      padding-right: 54px;
-      display: flex;
+      display: none;
       align-items: center;
       gap: 12px;
       flex: 0 0 auto;
@@ -542,60 +593,42 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 7px 14px 8px;
-      border-radius: 7px;
-      border: 1.5px solid #3f3a46;
-      border-top-color: rgba(255, 255, 255, 0.24);
-      border-bottom-color: #0b0a0d;
-      background: linear-gradient(180deg, #29262f 0%, #19171d 100%);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
       font-family: 'Space Grotesk', var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 700;
-      letter-spacing: 0.015em;
-      color: #f0ece3;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(244, 241, 234, 0.78);
       text-decoration: none;
-      text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.88);
+      text-shadow: none;
       line-height: 1.25;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.56),
-        0 3.5px 0 #0d0b10,
-        0 5px 0 #050406,
-        0 8px 16px rgba(0, 0, 0, 0.72);
+      box-shadow: none;
       transition:
-        transform 65ms cubic-bezier(0.2, 0.85, 0.25, 1),
-        border-color 140ms ease,
-        background 140ms ease,
-        color 180ms ease,
-        box-shadow 65ms ease;
+        transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+        background-color 180ms ease,
+        color 180ms ease;
     }
 
     .tv-nav-link:hover,
     .tv-nav-link:focus-visible {
-      background: linear-gradient(180deg, #322e39 0%, #1f1c25 100%);
-      border-color: #d95c26;
-      border-top-color: rgba(255, 206, 178, 0.48);
+      background: rgba(255, 255, 255, 0.10);
+      border: none;
       color: #ffffff;
-      transform: translateY(-1px);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.58),
-        0 4.5px 0 #0d0b10,
-        0 6px 0 #050406,
-        0 10px 20px rgba(0, 0, 0, 0.82);
+      transform: none;
+      box-shadow: none;
     }
 
     .tv-nav-link:active {
-      transform: translateY(2.5px);
-      box-shadow:
-        inset 0 2px 3px rgba(0, 0, 0, 0.78),
-        0 1px 0 #070608,
-        0 3px 6px rgba(0, 0, 0, 0.72);
+      transform: scale(0.95);
+      box-shadow: none;
     }
 
     .tv-nav-link:focus-visible {
-      outline: 2px solid #e8602e;
-      outline-offset: 2px;
+      outline: 2px solid #ff9a45;
+      outline-offset: 1px;
     }
 
     /* Sheryians Vertical Text Roll Swap on Hover */
@@ -676,6 +709,46 @@
       border-radius: 8px;
       background: transparent;
       box-shadow: none;
+    }
+
+    .tv-island-cta {
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 196, 150, 0.42);
+      background: linear-gradient(180deg, #f06e32 0%, #c84a1b 100%);
+      font-size: 11.5px;
+      letter-spacing: 0.03em;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 238, 218, 0.36),
+        0 4px 12px rgba(232, 96, 46, 0.28);
+    }
+
+    .tv-island-cta:hover {
+      background: linear-gradient(180deg, #ff7a3d 0%, #d45221 100%);
+      border-color: rgba(255, 214, 178, 0.62);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 240, 224, 0.45),
+        0 6px 16px rgba(232, 96, 46, 0.38);
+    }
+
+    .tv-island-cta:active {
+      transform: scale(0.95);
+    }
+
+    @media (max-width: 768px) {
+      .tv-nav-inner {
+        justify-content: space-between;
+      }
+      .tv-nav-right {
+        display: flex;
+        padding-right: 0;
+      }
+      .tv-island-brand,
+      .tv-island-sep,
+      .tv-island-cta {
+        display: none;
+      }
     }
 
     .tv-btn-reactor {

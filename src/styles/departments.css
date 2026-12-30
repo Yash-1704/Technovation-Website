@@ -88,14 +88,23 @@
       border-bottom: none;
     }
 
+    /* Desktop shows "Our Departments." directly on the attached laptop screen bottom-right;
+       keep header height reserved with visibility:hidden so #deptDriveSlot & keyboard stay at exact coordinates! */
+    @media (min-width: 769px) {
+      .dept-header {
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
+
     .dept-eyebrow {
-      margin: 0 0 6px;
-      font-family: var(--font-sans);
-      font-size: 13px;
+      margin: 0 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.01em;
-      text-transform: none;
-      color: rgba(244, 241, 234, 0.58);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #60a5fa;
     }
 
     .dept-heading {
@@ -905,21 +914,755 @@
       );
     }
 
-    /* Right Column: Tactile Collage Showcase Board */
+    /* Right Column: Frameless Full-Area 3D Curved Wall */
     .dept-right-col {
       min-width: 0;
+      align-self: stretch;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
     }
 
     .dept-collage-board {
       position: relative;
       width: 100%;
-      max-width: 680px;
+      max-width: none;
       height: clamp(390px, calc(100dvh - 210px), 540px);
       isolation: isolate;
       user-select: none;
+    }
+
+    /* ============================================================
+       RIGHT STAGE — FIXED TOP-RIGHT ROBOTIC PROJECTOR ARM +
+       TOP-RIM-ONLY LASER CONE + CENTERED 3D CURVED OLED WALL
+       (Arm stays bolted to viewport top-right y=0; laser starts inside
+        exact optical lens pupil 6.48%/83.9% & terminates DEAD on top rim!)
+       ============================================================ */
+    .dept-proj-ceiling {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(calc(100vw - 752px), 700px);
+      height: 100vh;
+      height: 100dvh;
+      z-index: 42;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    }
+
+    .dept-proj-ceiling.is-arm-in {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.16s ease, visibility 0s linear 0s;
+    }
+
+    .dept-proj-arm-shell {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: clamp(300px, 26.5vw, 382px);
+      aspect-ratio: 864 / 435;
+      transform: translate3d(38px, -112%, 0);
+      opacity: 0;
+      transition:
+        transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease;
+    }
+
+    .dept-proj-ceiling.is-arm-in .dept-proj-arm-shell {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .dept-proj-arm-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78));
+    }
+
+    /* Exact optical lens glass pupil glow — steady constant radiance (zero fluctuation!) */
+    .dept-proj-lens-flare {
+      position: absolute;
+      left: 6.48%;
+      top: 83.9%;
+      width: 34px;
+      height: 40px;
+      transform: translate(-50%, -50%) rotate(34deg) scale(0.75);
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at center, rgba(255, 255, 255, 0.92) 0%, rgba(186, 230, 253, 0.68) 28%, rgba(96, 165, 250, 0.34) 56%, rgba(59, 130, 246, 0) 82%);
+      filter: blur(2.5px);
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .dept-proj-ceiling.is-beam-on .dept-proj-lens-flare {
+      opacity: 0.92;
+      transform: translate(-50%, -50%) rotate(34deg) scale(1);
+    }
+
+    /* Soft Diffused Constant Volumetric Beam — zero hard edges, zero flashing/pulsing! */
+    .dept-proj-beam-svg {
+      position: absolute;
+      top: calc(clamp(300px, 26.5vw, 382px) * 0.422 - 12px);
+      left: 0;
+      width: 100%;
+      height: 68px;
+      overflow: visible;
+      mix-blend-mode: screen;
+      opacity: 0;
+      transform-origin: 48.1% 12%;
+      transform: scaleY(0.18);
+      transition:
+        opacity 0.42s ease,
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dept-proj-ceiling.is-beam-on .dept-proj-beam-svg {
+      opacity: 0.94;
+      transform: scaleY(1);
+    }
+
+    .dept-wall-board {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      min-height: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: visible;
+    }
+
+    /* Vertically Dead-Centered Right Wall Board (independent of left keyboard/header!) */
+    @media (min-width: 769px) {
+      .dept-wall-board {
+        position: absolute;
+        top: calc(50% + 56px);
+        right: calc(-1 * var(--site-gutter, clamp(20px, 4.2vw, 60px)));
+        transform: translateY(-50%);
+        width: min(calc(100vw - 752px), 700px);
+        height: clamp(370px, 55vh, 456px);
+        margin-right: 0;
+        z-index: 6;
+        /* Hidden until projector arm fires the beam — materializes top-to-bottom out of light! */
+        opacity: 0;
+        clip-path: inset(0% 0% 100% 0%);
+        filter: brightness(1.75) saturate(1.15);
+        pointer-events: none;
+        transition:
+          clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.28s ease,
+          filter 0.62s cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .dept-section.is-screen-on .dept-wall-board {
+        opacity: 1;
+        clip-path: inset(0% 0% 0% 0%);
+        filter: brightness(1) saturate(1);
+        pointer-events: auto;
+      }
+
+      .dept-wall-viewport {
+        height: 100% !important;
+      }
+
+      .dept-wall-panel {
+        height: min(92%, 430px) !important;
+      }
+    }
+
+    /* Open Transparent 3D Cylinder Stage bleeding seamlessly to right edge */
+    .dept-wall-viewport {
+      --glare-x: 34%;
+      --glare-y: 26%;
+      --wall-accent: rgba(59, 130, 246, 0.34);
+      position: relative;
+      width: 100%;
+      height: clamp(420px, calc(100dvh - 155px), 560px);
+      overflow: hidden;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 100%);
+      perspective: 1080px;
+      perspective-origin: 50% 48%;
+      cursor: grab;
+      touch-action: pan-y;
+      isolation: isolate;
+    }
+
+    .dept-wall-viewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Soft Borderless Ambient Floor Light Spill directly beneath curved OLED wall */
+    .dept-wall-floor {
+      position: absolute;
+      left: 6%;
+      right: 0;
+      bottom: 4px;
+      height: 62px;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 64% 96% at 48% 18%, rgba(59, 130, 246, 0.32) 0%, rgba(59, 130, 246, 0.11) 44%, transparent 74%),
+        radial-gradient(ellipse 30% 76% at 62% 22%, rgba(255, 154, 69, 0.18) 0%, transparent 72%);
+      filter: blur(12px);
+    }
+
+    /* 3D Cylindrical Rotor centered inside transparent stage */
+    .dept-wall-stage {
+      position: absolute;
+      inset: 0 0 28px 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .dept-wall-rotor {
+      position: relative;
+      width: 0;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Individual Curved OLED Display Bay (scaled up for full right area!) */
+    .dept-wall-panel {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: var(--panel-w, 460px);
+      height: min(90%, 468px);
+      margin-left: calc(var(--panel-w, 460px) * -0.5);
+      transform-origin: center center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: auto;
+      cursor: pointer;
+      will-change: transform, opacity;
+      /* Dark anodized exhibition aluminum frame top & bottom */
+      border-top: 8px solid #0b0e14;
+      border-bottom: 9px solid #090b10;
+      border-left: 1.5px solid #151b26;
+      border-right: 1.5px solid #151b26;
+      background: #04070d;
+      box-shadow:
+        inset 0 1px 0 rgba(226, 232, 240, 0.34),
+        inset 0 -1px 0 rgba(148, 163, 184, 0.22),
+        0 20px 52px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 16px 14px;
+      gap: 11px;
+      transition: border-top-color 220ms ease, border-bottom-color 220ms ease;
+    }
+
+    .dept-wall-panel.is-active {
+      cursor: default;
+      border-top-color: #0e1626;
+      border-bottom-color: #0d1320;
+      box-shadow:
+        inset 0 2px 0 rgba(186, 230, 253, 0.92),
+        inset 0 10px 22px -6px rgba(96, 165, 250, 0.44),
+        inset 0 -1px 0 rgba(255, 168, 92, 0.34),
+        0 -8px 26px -6px rgba(96, 165, 250, 0.36),
+        0 0 54px rgba(59, 130, 246, 0.20),
+        0 24px 56px rgba(0, 0, 0, 0.94);
+    }
+
+    /* Projected Volumetric Light Wash hitting top-right glass directly from the robotic arm lens */
+    .dept-wall-proj-wash {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 68% 58% at 88% 4%, rgba(255, 168, 92, 0.16) 0%, rgba(96, 165, 250, 0.10) 40%, transparent 74%),
+        linear-gradient(135deg, transparent 42%, rgba(96, 165, 250, 0.05) 100%);
+      opacity: 0.45;
+      transition: opacity 0.35s ease;
+    }
+
+    .dept-wall-panel.is-active .dept-wall-proj-wash {
+      opacity: 1;
+    }
+
+    /* Precision Chamfered Optical Corner L-Brackets (clean alternative to harsh 3x3 grid!) */
+    .dept-wall-corners {
+      position: absolute;
+      inset: 6px;
+      z-index: 6;
+      pointer-events: none;
+      background:
+        linear-gradient(#60a5fa, #60a5fa) left top / 12px 1.5px no-repeat,
+        linear-gradient(#60a5fa, #60a5fa) left top / 1.5px 12px no-repeat,
+        linear-gradient(#ff9a45, #ff9a45) right top / 12px 1.5px no-repeat,
+        linear-gradient(#ff9a45, #ff9a45) right top / 1.5px 12px no-repeat,
+        linear-gradient(#60a5fa, #60a5fa) left bottom / 12px 1.5px no-repeat,
+        linear-gradient(#60a5fa, #60a5fa) left bottom / 1.5px 12px no-repeat,
+        linear-gradient(#60a5fa, #60a5fa) right bottom / 12px 1.5px no-repeat,
+        linear-gradient(#60a5fa, #60a5fa) right bottom / 1.5px 12px no-repeat;
+      opacity: 0.25;
+      transition: opacity 0.28s ease;
+    }
+
+    .dept-wall-panel.is-active .dept-wall-corners {
+      opacity: 0.85;
+    }
+
+    /* Delicate Horizontal Accent Divider Hairline beneath Header */
+    .dept-wall-rule {
+      position: relative;
+      z-index: 4;
+      display: block;
+      width: 100%;
+      height: 1px;
+      flex: 0 0 1px;
+      background: linear-gradient(90deg, rgba(255, 154, 69, 0.72) 0%, rgba(96, 165, 250, 0.45) 48%, rgba(255, 255, 255, 0.08) 100%);
+    }
+
+    /* Subtle Subpixel / OLED Glass Texture + Moving Glare Reflection */
+    .dept-wall-glass {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 74% 62% at var(--glare-x) var(--glare-y), rgba(224, 242, 254, 0.16) 0%, rgba(147, 197, 253, 0.05) 38%, transparent 72%),
+        linear-gradient(122deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 20%, transparent 42%, transparent 76%, rgba(255, 168, 92, 0.04) 100%),
+        repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+    }
+
+    /* Soft Ambient Studio Glass Gleam Sweeping Periodically on Active Bay */
+    .dept-wall-scan {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -28%;
+      height: 26%;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(180deg, transparent 0%, rgba(147, 197, 253, 0.11) 60%, rgba(224, 242, 254, 0.24) 94%, transparent 100%);
+    }
+
+    .dept-wall-panel.is-active .dept-wall-scan {
+      animation: deptWallAmbientScan 7.5s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+    }
+
+    .dept-wall-panel.is-waking {
+      animation: deptWallWake 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    .dept-wall-panel.is-waking .dept-wall-scan {
+      animation: deptWallWakeBeam 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    @keyframes deptWallAmbientScan {
+      0%, 62% { transform: translateY(0); opacity: 0; }
+      72% { opacity: 0.72; }
+      94% { transform: translateY(490%); opacity: 0; }
+      100% { transform: translateY(490%); opacity: 0; }
+    }
+
+    @keyframes deptWallWake {
+      0% { filter: brightness(1.38) contrast(1.12); }
+      45% { filter: brightness(1.12) contrast(1.04); }
+      100% { filter: brightness(1) contrast(1); }
+    }
+
+    @keyframes deptWallWakeBeam {
+      0% { transform: translateY(0); opacity: 0.95; }
+      100% { transform: translateY(500%); opacity: 0; }
+    }
+
+    /* Panel Header Zone (Clean Architectural Museum Typography!) */
+    .dept-wall-phead {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .dept-wall-phead-left {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dept-wall-ch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(147, 197, 253, 0.84);
+    }
+
+    .dept-wall-live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.95);
+    }
+
+    .dept-wall-panel.is-active .dept-wall-live-dot {
+      background: #ff9a45;
+      box-shadow: 0 0 9px rgba(255, 154, 69, 0.95);
+    }
+
+    .dept-wall-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(22px, 2.25vw, 31px);
+      font-weight: 650;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dept-wall-sub {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(10px, 0.82vw, 11.5px);
+      line-height: 1.3;
+      color: rgba(203, 213, 225, 0.78);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Live Mini Equalizer Bars on active OLED header */
+    .dept-wall-eq {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+      padding-top: 2px;
+    }
+
+    .dept-wall-eq span {
+      width: 2px;
+      height: 100%;
+      border-radius: 1px;
+      background: rgba(147, 197, 253, 0.5);
+      transform-origin: bottom;
+      transform: scaleY(0.4);
+    }
+
+    .dept-wall-panel.is-active .dept-wall-eq span {
+      background: #60a5fa;
+      animation: deptWallEq 1.2s ease-in-out infinite alternate;
+    }
+    .dept-wall-panel.is-active .dept-wall-eq span:nth-child(2) {
+      background: #ff9a45;
+      animation-delay: -0.45s;
+      animation-duration: 0.95s;
+    }
+    .dept-wall-panel.is-active .dept-wall-eq span:nth-child(3) {
+      animation-delay: -0.8s;
+      animation-duration: 1.45s;
+    }
+
+    @keyframes deptWallEq {
+      0% { transform: scaleY(0.28); }
+      100% { transform: scaleY(1); }
+    }
+
+    /* Asymmetrical Multi-Tile Video-Wall Mosaic (inspired directly by reference photo!) */
+    .dept-wall-mosaic {
+      position: relative;
+      z-index: 4;
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    .dept-wall-tile {
+      position: relative;
+      margin: 0;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1px;
+      background: #0a1222;
+      overflow: hidden;
+      display: flex;
+      text-align: left;
+      color: #f8fafc;
+      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, filter 180ms ease;
+    }
+
+    .dept-wall-panel.is-active .dept-wall-tile {
+      cursor: pointer;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .dept-wall-panel.is-active .dept-wall-tile:hover {
+        border-color: rgba(255, 168, 92, 0.85);
+        filter: brightness(1.16);
+        z-index: 5;
+      }
+      .dept-wall-panel.is-active .dept-wall-tile:hover img {
+        transform: scale(1.05);
+      }
+    }
+
+    .dept-wall-panel.is-active .dept-wall-tile:active {
+      transform: scale(0.985);
+    }
+
+    .dept-wall-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 14%;
+      display: block;
+      transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .dept-wall-tile--hero img {
+      object-position: center 6%;
+    }
+
+    .dept-wall-tile-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(4, 8, 18, 0.06) 0%, rgba(4, 8, 18, 0.22) 54%, rgba(4, 8, 18, 0.90) 100%);
+    }
+
+    .dept-wall-tile-tag {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 7.2px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(241, 245, 249, 0.92);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+    }
+
+    /* Placement inside the 3x3 mosaic */
+    .dept-wall-tile--hero {
+      grid-column: 1 / 3;
+      grid-row: 1 / 3;
+      border-radius: 3px;
+      border-color: rgba(191, 219, 254, 0.34);
+    }
+
+    .dept-wall-tile--hero .dept-wall-tile-tag {
+      font-size: 8.5px;
+      bottom: 8px;
+      left: 10px;
+      color: #ffffff;
+    }
+
+    .dept-wall-tile--open-pill {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(6, 12, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      pointer-events: none;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .dept-wall-tile--open-pill svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .dept-wall-panel.is-active .dept-wall-tile--hero:hover .dept-wall-tile--open-pill {
+        background: #ff9a45;
+        border-color: #ff9a45;
+        color: #140904;
+      }
+    }
+
+    /* Elevated Frosted Glass Brief Card */
+    .dept-wall-tile--glass {
+      grid-column: 3 / 4;
+      grid-row: 1 / 3;
+      padding: 12px 11px 10px;
+      border-radius: 3px;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(155deg, rgba(148, 163, 184, 0.16) 0%, rgba(18, 26, 44, 0.56) 54%, rgba(9, 14, 26, 0.74) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-color: rgba(226, 232, 240, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .dept-wall-glass-top {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dept-wall-glass-kicker {
+      font-family: var(--font-mono);
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #ff9a45;
+    }
+
+    .dept-wall-glass-copy {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(10px, 0.84vw, 12px);
+      line-height: 1.46;
+      color: rgba(241, 245, 249, 0.94);
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .dept-wall-glass-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--font-mono);
+      font-size: 7.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #93c5fd;
+    }
+
+    .dept-wall-glass-foot svg {
+      width: 12px;
+      height: 12px;
+      color: #ff9a45;
+      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .dept-wall-panel.is-active .dept-wall-tile--glass:hover .dept-wall-glass-foot svg {
+        transform: translateX(3px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dept-wall-panel.is-active .dept-wall-scan,
+      .dept-wall-panel.is-waking,
+      .dept-wall-panel.is-waking .dept-wall-scan,
+      .dept-wall-panel.is-active .dept-wall-eq span {
+        animation: none !important;
+      }
+      .dept-proj-arm-shell,
+      .dept-proj-lens-flare,
+      .dept-proj-beam-svg,
+      .dept-wall-board {
+        transform: none !important;
+        opacity: 1 !important;
+        clip-path: none !important;
+        filter: none !important;
+        transition: none !important;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dept-proj-ceiling {
+        display: none;
+      }
+      .dept-wall-dossier-word {
+        display: none;
+      }
+      .dept-wall-board {
+        width: 100%;
+        margin-right: 0;
+        margin-top: 12px;
+        height: auto;
+        opacity: 1 !important;
+        clip-path: none !important;
+        filter: none !important;
+        pointer-events: auto !important;
+      }
+      .dept-wall-viewport {
+        height: 368px;
+        mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+        perspective: 920px;
+      }
+      .dept-wall-panel {
+        height: 88%;
+        padding: 11px;
+        gap: 7px;
+      }
+      .dept-wall-title {
+        font-size: 20px;
+      }
+      .dept-wall-sub {
+        font-size: 9.5px;
+      }
+      .dept-wall-glass-copy {
+        font-size: 8.6px;
+        line-height: 1.34;
+        -webkit-line-clamp: 7;
+      }
     }
 
     .dept-collage-bg {
@@ -2532,451 +3275,6 @@
       .dept-page-actions .tv-pill {
         width: 100%;
         min-height: 48px;
-      }
-    }
-
-    /* ============================================================
-       CLEAN 2-COLUMN DEPARTMENT DOSSIER MODAL (MATCHES PROJECT MODAL)
-       Balanced, clutter-free, zero wasted space, fits in 1 viewport.
-       ============================================================ */
-    .dept-dm-overlay {
-      background: rgba(8, 7, 10, 0.74);
-      backdrop-filter: blur(18px) saturate(0.92);
-      -webkit-backdrop-filter: blur(18px) saturate(0.92);
-      padding: clamp(14px, 2.2vh, 24px) clamp(16px, 3vw, 40px);
-      justify-content: center;
-      overflow-y: auto;
-    }
-
-    .dept-dm-wrap {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: min(1240px, 94vw);
-      margin: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-sizing: border-box;
-    }
-
-    .dept-dm-topbar {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-    }
-
-    .dept-dm-tabs {
-      display: inline-flex;
-      align-items: center;
-      justify-self: center;
-      padding: 4px;
-      gap: 2px;
-      border-radius: 10px;
-      background: #141418;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 3px 0 #070709,
-        0 10px 22px rgba(0, 0, 0, 0.65);
-      max-width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .dept-dm-tabs::-webkit-scrollbar {
-      display: none;
-    }
-
-    .dept-dm-tab {
-      display: inline-flex;
-      align-items: center;
-      height: 34px;
-      padding: 0 13px;
-      border: 1px solid transparent;
-      border-radius: 7px;
-      background: transparent;
-      color: rgba(244, 241, 234, 0.68);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      text-transform: none;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
-    }
-
-    .dept-dm-tab:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    .dept-dm-tab.is-active {
-      background: #232329;
-      border-color: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-
-    .dept-dm-step-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .dept-dm-index {
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: rgba(244, 241, 234, 0.82);
-      background: #141418;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 7px 12px;
-      border-radius: 8px;
-      box-shadow: 0 3px 0 #070709;
-      white-space: nowrap;
-    }
-
-    .dept-dm-board {
-      width: 100%;
-      box-sizing: border-box;
-      border-radius: 16px;
-      background: #0e0e11;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-top-color: rgba(255, 255, 255, 0.20);
-      padding: 10px;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 8px 0 #050507,
-        0 32px 72px rgba(0, 0, 0, 0.90);
-    }
-
-    .dept-dm-sheet {
-      position: relative;
-      width: 100%;
-      box-sizing: border-box;
-      border-radius: 12px;
-      background: #151519;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: clamp(16px, 2.2vh, 22px);
-      animation: deptPageItemIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .dept-dm-grid {
-      display: grid;
-      grid-template-columns: minmax(260px, 0.68fr) minmax(0, 1.5fr);
-      gap: clamp(16px, 2vw, 22px);
-      align-items: stretch;
-    }
-
-    .dept-dm-left {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .dept-dm-photo-box {
-      position: relative;
-      margin: 0;
-      width: 100%;
-      flex: 1 1 auto;
-      min-height: 290px;
-      max-height: 410px;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #0a0a0c;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow:
-        0 4px 0 #070709,
-        0 18px 36px rgba(0, 0, 0, 0.72);
-    }
-
-    .dept-dm-photo {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-      object-position: center 24%;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .dept-dm-photo-box:hover .dept-dm-photo {
-      transform: scale(1.025);
-    }
-
-    .dept-dm-focus-card {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      padding: 14px 15px;
-      border-radius: 12px;
-      background: #1b1b20;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-top-color: rgba(255, 255, 255, 0.16);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 4px 0 #08080a,
-        0 12px 24px rgba(0, 0, 0, 0.58);
-    }
-
-    .dept-dm-meta-label {
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0;
-      text-transform: none;
-      color: rgba(244, 241, 234, 0.62);
-    }
-
-    .dept-dm-focus-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .dept-dm-focus-chip {
-      padding: 5px 11px;
-      border-radius: 7px;
-      background: #25252b;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #f4f1ea;
-    }
-
-    .dept-dm-right {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding: clamp(20px, 2.4vw, 26px);
-      border-radius: 12px;
-      background: #1b1b20;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-top-color: rgba(255, 255, 255, 0.18);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.07),
-        0 4px 0 #08080a,
-        0 16px 34px rgba(0, 0, 0, 0.68);
-      min-width: 0;
-    }
-
-    .dept-dm-head {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .dept-dm-title {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-weight: 800;
-      font-size: clamp(30px, 3.1vw, 42px);
-      line-height: 1.04;
-      letter-spacing: -0.035em;
-      color: #f6f4ef;
-    }
-
-    .dept-dm-title-dot {
-      color: #e8602e;
-    }
-
-    .dept-dm-tagline {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: clamp(15px, 1.15vw, 16.5px);
-      font-weight: 400;
-      line-height: 1.5;
-      color: rgba(244, 241, 234, 0.80);
-    }
-
-    /* Clean balanced 2x2 editorial grid — zero glowing blue borders */
-    .dept-dm-pillars {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      flex: 1 1 auto;
-    }
-
-    .dept-dm-pillar {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 16px 17px;
-      border-radius: 10px;
-      background: #141418;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-top-color: rgba(255, 255, 255, 0.14);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.04),
-        0 3px 0 #070709;
-      transition: border-color 0.18s ease, transform 0.18s ease;
-    }
-
-    .dept-dm-pillar:hover {
-      border-color: rgba(255, 255, 255, 0.22);
-      transform: translateY(-1px);
-    }
-
-    .dept-dm-pillar-title {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: 15.5px;
-      font-weight: 700;
-      line-height: 1.25;
-      letter-spacing: -0.015em;
-      color: #f6f4ef;
-    }
-
-    .dept-dm-pillar-body {
-      margin: 0;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      font-weight: 400;
-      line-height: 1.54;
-      color: rgba(232, 230, 224, 0.72);
-    }
-
-    .dept-dm-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: auto;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .dept-dm-serial {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      color: rgba(244, 241, 234, 0.50);
-    }
-
-    /* Warm cohesive solid orange action buttons inside dept modal (replaces AI neon blue!) */
-    .dept-dm-overlay .tv-pill--peach {
-      background: #e8602e;
-      border: 1px solid #ff8c52;
-      color: #ffffff;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 232, 212, 0.36),
-        0 3px 0 #7c2608,
-        0 10px 20px rgba(0, 0, 0, 0.65);
-    }
-
-    .dept-dm-overlay .tv-pill--peach:hover {
-      background: #f06c38;
-      border-color: #ffa070;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 232, 212, 0.42),
-        0 4px 0 #7c2608,
-        0 12px 24px rgba(0, 0, 0, 0.72);
-    }
-
-    .dept-dm-overlay .tv-pill--peach:active {
-      transform: translateY(2px);
-      box-shadow:
-        inset 0 2px 3px rgba(0, 0, 0, 0.35),
-        0 1px 0 #7c2608;
-    }
-
-    .dept-dm-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 1080px) {
-      .dept-dm-topbar {
-        grid-template-columns: auto 1fr;
-      }
-      .dept-dm-tabs {
-        grid-column: 1 / -1;
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
-      }
-      .dept-dm-step-group {
-        justify-self: end;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .dept-dm-overlay {
-        padding: 0;
-        justify-content: flex-end;
-        align-items: stretch;
-        overflow: hidden;
-      }
-      .dept-dm-wrap {
-        width: 100%;
-        max-width: 100%;
-        max-height: 90dvh;
-        margin: 0;
-        background: #111016;
-        border-top: 1px solid rgba(147, 197, 253, 0.24);
-        border-radius: 20px 20px 0 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 12px var(--site-gutter, 16px) calc(24px + env(safe-area-inset-bottom));
-      }
-      .dept-dm-wrap::before {
-        content: '';
-        display: block;
-        width: 40px;
-        height: 4px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.24);
-        margin: 0 auto 2px;
-        flex: 0 0 auto;
-      }
-      .dept-dm-board {
-        padding: 8px;
-        border-radius: 14px;
-      }
-      .dept-dm-sheet {
-        padding: 14px;
-        border-radius: 10px;
-      }
-      .dept-dm-grid {
-        grid-template-columns: 1fr;
-        gap: 14px;
-      }
-      .dept-dm-photo-box {
-        min-height: 0;
-        max-height: 240px;
-        aspect-ratio: 16 / 10;
-      }
-      .dept-dm-photo {
-        object-position: center 68%;
-      }
-      .dept-dm-right {
-        padding: 16px;
-      }
-      .dept-dm-pillars {
-        grid-template-columns: 1fr;
-      }
-      .dept-dm-footer {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .dept-dm-actions {
-        width: 100%;
-        flex-direction: column;
-      }
-      .dept-dm-actions .tv-pill {
-        width: 100%;
-        min-height: 48px;
-        justify-content: center;
       }
     }
 

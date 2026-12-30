@@ -679,8 +679,7 @@ html.is-low-end .rh-studio-grain {
 }
 
 /* ============================================================
-   CLEAN ARCHITECTURAL NAVBAR — REAL DEPTH & EDITORIAL TYPE
-   Zero hexagon clip-paths, zero gradient borders, zero AI pips.
+   ACTIVATED NAVBAR (DYNAMIC ISLAND FLOATING PILL)
    ============================================================ */
 body.has-reactor-hero .site-header {
   transition:
@@ -786,43 +785,45 @@ body.has-reactor-hero .site-header.is-visible.is-hidden {
   body.has-reactor-hero .tv-nav-link.is-active::after {
     transform: scaleX(1);
   }
+body.has-reactor-hero .tv-nav-capsule {
+  border-radius: 999px;
+  background: rgba(8, 9, 12, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow:
+    0 18px 44px -8px rgba(0, 0, 0, 0.86),
+    0 2px 10px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
 
-  body.has-reactor-hero .tv-cta-rim {
-    padding: 0;
-    border-radius: 10px;
-    background: transparent;
-    box-shadow:
-      0 4px 0 #7c2608,
-      0 14px 28px -4px rgba(0, 0, 0, 0.78);
-  }
+body.has-reactor-hero .tv-nav-link {
+  color: rgba(244, 241, 234, 0.78);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
 
-  body.has-reactor-hero .tv-btn-reactor {
-    height: 40px;
-    padding: 0 20px;
-    border: 1px solid #ff8c52;
-    border-radius: 10px;
-    clip-path: none;
-    background: #e8602e;
-    color: #ffffff;
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    text-transform: none;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 232, 212, 0.38),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-    transition: background-color 0.16s ease, transform 0.12s ease;
-  }
+body.has-reactor-hero .tv-nav-link:hover,
+body.has-reactor-hero .tv-nav-link:focus-visible,
+body.has-reactor-hero .tv-nav-link.is-active {
+  color: #ffffff;
+  border: none;
+  background: rgba(255, 255, 255, 0.11);
+}
 
-  body.has-reactor-hero .tv-btn-reactor:hover {
-    background: #f06c38;
-    transform: translateY(-1px);
-  }
+body.has-reactor-hero .tv-btn-reactor {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f06e32 0%, #c84a1b 100%);
+  border: 1px solid rgba(255, 196, 150, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 218, 0.36),
+    0 4px 12px rgba(232, 96, 46, 0.28);
+}
 
-  body.has-reactor-hero .tv-btn-reactor:active {
-    transform: translateY(2px);
-  }
+body.has-reactor-hero .tv-btn-reactor:hover {
+  background: linear-gradient(180deg, #ff7a3d 0%, #d45221 100%);
 }
 
 /* ============================================================
