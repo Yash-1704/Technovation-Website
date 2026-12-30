@@ -419,149 +419,110 @@ function splitGatePowerMaps(image) {
   return { baseTex, glowTex, bumpTex, roughTex };
 }
 
-/** Soft multi-layered procedural FBM-like smoke cloud texture (zero hard circles). */
-function createSmokeCloudTex(size = 384) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, size, size);
-
-  // Deterministic pseudo-random layered cloud puffs softened into realistic wispy smoke
-  let seed = 4219;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-
-  for (let i = 0; i < 40; i += 1) {
-    const ang = rand() * Math.PI * 2;
-    const dist = rand() * size * 0.28;
-    const x = size * 0.5 + Math.cos(ang) * dist;
-    const y = size * 0.5 + Math.sin(ang) * dist;
-    const r = size * (0.09 + rand() * 0.19);
-    const alpha = 0.065 + rand() * 0.095;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0.0, `rgba(226, 236, 250, ${alpha.toFixed(3)})`);
-    g.addColorStop(0.42, `rgba(176, 194, 222, ${(alpha * 0.42).toFixed(3)})`);
-    g.addColorStop(1.0, 'rgba(110, 128, 158, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Soft outer circular fade so sprites never clip square edges
-  ctx.globalCompositeOperation = 'destination-in';
-  const mask = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.14, size * 0.5, size * 0.5, size * 0.49);
-  mask.addColorStop(0.0, 'rgba(255,255,255,1)');
-  mask.addColorStop(0.65, 'rgba(255,255,255,0.68)');
-  mask.addColorStop(1.0, 'rgba(255,255,255,0)');
-  ctx.fillStyle = mask;
-  ctx.fillRect(0, 0, size, size);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+/** C2-continuous quintic smootherstep (zero velocity/acceleration spikes on scroll scrub). */
+function smootherstepJS(edge0, edge1, x) {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-/** Builds dark moody atmospheric volumetric smoke plumes swirling in the void around the reactor. */
-function createVolumetricSmoke(count = 22) {
-  const tex = createSmokeCloudTex(384);
-  const group = new THREE.Group();
-  const wisps = [];
+/**
+ * Compact, high-detail GLSL Volumetric Fog Ring strictly hugging the Arc Reactor (r <= 1.68).
+ * Uses 5-octave domain-warped FBM curl noise — zero full-screen smog, zero blurry sprite clumps,
+ * zero haze over the titanium vault doors or TECHNOVATION wordmark!
+ */
+function createReactorVolumetricFogShader(isFrontLayer = false) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.45 },
+      uIgnite: { value: 0.5 },
+      uIsFront: { value: isFrontLayer ? 1.0 : 0.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform float uIgnite;
+      uniform float uIsFront;
+      varying vec2 vUv;
 
-  let seed = 9187;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
 
-  const cCharcoalMid = new THREE.Color(0x232428);
-  const cCharcoalDark = new THREE.Color(0x141518);
-  const cCharcoalDeep = new THREE.Color(0x0c0d0f);
-  const cAsh = new THREE.Color(0x2e3035);
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
 
-  for (let i = 0; i < count; i += 1) {
-    const isFore = i >= Math.floor(count * 0.64);
-    const tintPick = i % 5 === 0 ? cAsh : i % 3 === 0 ? cCharcoalDeep : i % 2 === 0 ? cCharcoalMid : cCharcoalDark;
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      color: tintPick,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      rotation: rand() * Math.PI * 2,
-    });
-    const sprite = new THREE.Sprite(mat);
-    const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.55;
-    const baseDist = isFore ? 1.55 + rand() * 3.1 : 0.6 + rand() * 4.2;
-    const baseX = Math.cos(angle) * baseDist * 1.25;
-    const baseY = Math.sin(angle) * baseDist * 0.78;
-    const baseZ = isFore ? 0.16 + rand() * 0.58 : -0.35 - rand() * 0.95;
-    const baseScale = isFore ? 3.4 + rand() * 2.6 : 4.2 + rand() * 3.8;
-    sprite.position.set(baseX, baseY, baseZ);
-    sprite.scale.set(baseScale, baseScale * (0.72 + rand() * 0.34), 1);
-    group.add(sprite);
-    wisps.push({
-      sprite,
-      mat,
-      baseX,
-      baseY,
-      baseZ,
-      baseScale,
-      driftX: (rand() - 0.5) * 0.35,
-      driftY: 0.08 + rand() * 0.16,
-      spin: (rand() - 0.5) * 0.12,
-      weight: isFore ? 0.34 : 0.72 + rand() * 0.28,
-      phase: rand() * Math.PI * 2,
-      isFore,
-    });
-  }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
+          a *= 0.5;
+        }
+        return v;
+      }
 
-  // Dedicated wispy cool-white cryo-steam halo clinging & swirling seamlessly around the Arc Reactor!
-  const whiteGroup = new THREE.Group();
-  const whiteWisps = [];
-  const whiteCount = Math.max(8, Math.round(count * 0.72));
-  const cWhite = new THREE.Color(0xf0f3f7);
-  const cSilver = new THREE.Color(0xd2d8e0);
-  const cCoolGrey = new THREE.Color(0xb8bec8);
+      void main() {
+        // Centered polar coordinates: radius 1.0 = edge of the fog plane (world r ≈ 1.72)
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        if (r >= 1.0) discard;
 
-  for (let i = 0; i < whiteCount; i += 1) {
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      color: i % 3 === 0 ? cWhite : i % 2 === 0 ? cSilver : cCoolGrey,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      rotation: rand() * Math.PI * 2,
-    });
-    const sprite = new THREE.Sprite(mat);
-    const baseAngle = (i / whiteCount) * Math.PI * 2 + (rand() - 0.5) * 0.45;
-    const ringDist = 0.76 + rand() * 1.15;
-    const baseScale = 2.8 + rand() * 2.1;
-    sprite.position.set(
-      Math.cos(baseAngle) * ringDist,
-      Math.sin(baseAngle) * ringDist,
-      -0.16 - rand() * 0.34
-    );
-    sprite.scale.set(baseScale, baseScale * (0.78 + rand() * 0.28), 1);
-    whiteGroup.add(sprite);
-    whiteWisps.push({
-      sprite,
-      mat,
-      baseAngle,
-      ringDist,
-      baseZ: -0.16 - rand() * 0.34,
-      baseScale,
-      orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.08 + rand() * 0.08),
-      spin: (rand() - 0.5) * 0.16,
-      weight: 0.28 + rand() * 0.22,
-      phase: rand() * Math.PI * 2,
-    });
-  }
+        // Strict compact ring hugging ONLY the Mark 1 reactor perimeter!
+        // Rear layer hugs 0.42 -> 1.0; front delicate edge curl stays strictly outside the metal face (0.58 -> 1.0)
+        float innerStart = uIsFront > 0.5 ? 0.58 : 0.40;
+        float innerEnd = uIsFront > 0.5 ? 0.72 : 0.58;
+        float ringMask = smoothstep(innerStart, innerEnd, r) * smoothstep(1.0, 0.54, r);
+        if (ringMask < 0.002) discard;
 
-  return { group, wisps, whiteGroup, whiteWisps, tex };
+        // Slow organic swirling advection around the reactor circumference
+        float ang = atan(p.y, p.x);
+        float swirl = uTime * (uIsFront > 0.5 ? 0.16 : -0.11);
+        vec2 sp = vec2(cos(ang + swirl), sin(ang + swirl)) * (r * 2.45);
+        vec2 q = vec2(fbm(sp + vec2(0.0, uTime * 0.08)), fbm(sp + vec2(5.2, -uTime * 0.07)));
+        float warp = fbm(sp + 2.05 * q + vec2(1.7, 9.2) - uTime * 0.05);
+        float detail = fbm(sp * 2.2 - 1.3 * q + vec2(uTime * 0.10, 0.0));
+
+        float density = smoothstep(0.28, 0.80, warp * 0.74 + detail * 0.34);
+        // Carve crisp dark pockets into the vapor so it reads as real volumetric tendrils, never flat haze
+        density = pow(density, 1.35) * ringMask;
+
+        // Physical scattering: silver-white cryo vapor + faint sapphire reactor scatter near inner lip
+        float innerScatter = exp(-pow(max(0.0, r - 0.54) / 0.22, 2.0));
+        float sideWarm = pow(abs(cos(ang)), 4.0) * smoothstep(0.86, 0.56, r) * 0.16;
+        vec3 baseVapour = mix(vec3(0.58, 0.62, 0.68), vec3(0.92, 0.94, 0.98), detail);
+        vec3 scatterBlue = vec3(0.28, 0.66, 1.0) * innerScatter * (0.14 + 0.30 * uIgnite);
+        vec3 scatterAmber = vec3(0.95, 0.52, 0.22) * sideWarm * uIgnite;
+        vec3 col = baseVapour * 0.76 + scatterBlue + scatterAmber;
+
+        float layerGain = uIsFront > 0.5 ? 0.44 : 0.92;
+        float alpha = clamp(density * uOpacity * layerGain, 0.0, 0.78);
+        if (alpha < 0.003) discard;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
 }
 
 /**
@@ -1263,7 +1224,7 @@ function buildPhotorealMark1Reactor(
  * Uses real high-resolution photographic prop & bulkhead textures mounted on live 3D geometry
  * for authentic metallic reflections, enamel copper wire sheen, oil patina, and 60 FPS performance!
  */
-export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
+export function initSuitHero3D(container, { getSocketRect, onReady, onSyncProgress } = {}) {
   if (!container || typeof window === 'undefined') return null;
   const lowEnd = isLowEndDevice();
   const reducedMotion =
@@ -1474,10 +1435,15 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
   portalVignette.renderOrder = 2;
   portal.add(portalVignette);
 
-  // Billowing dark charcoal-black smoke plumes + dedicated white steam ring swirling around the reactor
-  const smoke = createVolumetricSmoke(lowEnd ? 9 : 22);
-  scene.add(smoke.group);
-  scene.add(smoke.whiteGroup);
+  // Tight 2-layer GLSL volumetric cryo-fog halo hugging strictly around the Arc Reactor (zero screen smog!)
+  const fogBackMat = createReactorVolumetricFogShader(false);
+  const fogFrontMat = createReactorVolumetricFogShader(true);
+  const fogBackGeo = new THREE.PlaneGeometry(3.48, 3.48);
+  const fogFrontGeo = new THREE.PlaneGeometry(3.26, 3.26);
+  const fogBackMesh = new THREE.Mesh(fogBackGeo, fogBackMat);
+  fogBackMesh.position.z = -0.16;
+  const fogFrontMesh = new THREE.Mesh(fogFrontGeo, fogFrontMat);
+  fogFrontMesh.position.z = 0.09;
 
   const {
     reactorGroup,
@@ -1505,6 +1471,8 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
     corePulseMat
   );
   scene.add(reactorGroup);
+  reactorGroup.add(fogBackMesh);
+  reactorGroup.add(fogFrontMesh);
 
   const anamorphicFlare = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 0.56), anamorphicMat);
   anamorphicFlare.position.z = 0.06;
@@ -1664,34 +1632,50 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
   window.addEventListener('resize', resize, { passive: true });
 
   let state = { p: 0, pointerX: 0, pointerY: 0, active: true };
+  let smoothP = 0;
+  let lastSyncedP = -1;
+  let lastAnimNow = 0;
+  let idleSpinAngle = 0;
+  let hasInitializedP = false;
   let smoothPX = 0;
   let smoothPY = 0;
   let rafId = 0;
-  let anchorRefreshedAfterReveal = false;
   const tmpVec = new THREE.Vector3();
 
   function renderOnce(now) {
     const t = now * 0.001;
-    const p = state.p;
+    const frameDt = lastAnimNow > 0 ? clamp((now - lastAnimNow) * 0.001, 0.001, 0.05) : 0.016;
+    lastAnimNow = now;
     const isMob = width <= 768;
 
-    smoothPX += (state.pointerX - smoothPX) * 0.06;
-    smoothPY += (state.pointerY - smoothPY) * 0.06;
+    // Critically damped silky progress smoothing so mouse-wheel notches never cause jerky rotation/docking!
+    if (!hasInitializedP) {
+      smoothP = state.p;
+      hasInitializedP = true;
+    } else {
+      const alpha = 1 - Math.exp(-frameDt * 10.5);
+      smoothP += (state.p - smoothP) * alpha;
+      if (Math.abs(state.p - smoothP) < 0.00015) smoothP = state.p;
+    }
+    const p = smoothP;
 
-    if (p >= 0.45 && !anchorRefreshedAfterReveal) {
-      refreshDockAnchor();
-      anchorRefreshedAfterReveal = true;
-    } else if (p < 0.25 && anchorRefreshedAfterReveal) {
-      anchorRefreshedAfterReveal = false;
+    if (typeof onSyncProgress === 'function' && Math.abs(p - lastSyncedP) > 0.00025) {
+      lastSyncedP = p;
+      onSyncProgress(p);
     }
 
+    smoothPX += (state.pointerX - smoothPX) * (1 - Math.exp(-frameDt * 5.0));
+    smoothPY += (state.pointerY - smoothPY) * (1 - Math.exp(-frameDt * 5.0));
+
     const dockAnchor = cachedDockAnchor;
-    const unlockT = easeInOutCubic(clamp((p - 0.02) / 0.10, 0, 1));
-    const doorOpenT = easeInOutCubic(clamp((p - 0.08) / 0.44, 0, 1));
-    const gateFadeT = smoothstep(0.36, 0.62, p);
-    const travelT = easeInOutCubic(clamp((p - 0.22) / 0.56, 0, 1));
-    const rotT = easeInOutCubic(clamp(p / 0.80, 0, 1));
-    const snapBumpT = smoothstep(0.78, 0.84, p);
+    // Pure C2 quintic smootherstep curves throughout for zero acceleration kinks or snaps!
+    const unlockT = smootherstepJS(0.02, 0.13, p);
+    const doorOpenT = smootherstepJS(0.08, 0.50, p);
+    const gateFadeT = smootherstepJS(0.36, 0.60, p);
+    const travelT = smootherstepJS(0.18, 0.76, p);
+    const rotT = smootherstepJS(0.06, 0.74, p);
+    // Gentle magnetic seating glide into the socket well (zero jarring reversal bounce!)
+    const seatT = smootherstepJS(0.72, 0.85, p);
 
     const heartbeat = reducedMotion
       ? 0.35
@@ -1756,28 +1740,9 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
       blueBayBR.intensity = 0;
     }
 
-    // Billowing pressurized smoke bursts straight out between the parting doors & fills the dark void,
-    // clearing completely off the front of TECHNOVATION once the reactor plugs into the circuit!
-    const smokeBuild = smoothstep(0.05, 0.30, p);
-    const smokePart = smoothstep(0.72, 0.88, p);
-    const smokeEnv = (0.10 + smokeBuild * 0.86) * (1 - smokePart * 0.88);
-    const smokeSpread = 1.0 + doorOpenT * 0.28 - smokePart * 0.10;
-    for (let i = 0; i < smoke.wisps.length; i += 1) {
-      const w = smoke.wisps[i];
-      const wobble = reducedMotion ? 0 : t;
-      const sx = w.baseX * smokeSpread + Math.sin(wobble * 0.22 + w.phase) * 0.42 + w.driftX * (wobble % 18) * 0.12;
-      const sy = w.baseY * smokeSpread + Math.cos(wobble * 0.18 + w.phase) * 0.28 + Math.sin(wobble * 0.14 + i) * 0.20;
-      w.sprite.position.set(sx, sy, w.baseZ + (w.isFore ? doorOpenT * 0.32 : 0));
-      const sc = w.baseScale * (0.94 + smokeBuild * 0.26);
-      w.sprite.scale.set(sc, sc * 0.84, 1);
-      w.mat.rotation = w.phase + wobble * w.spin * 0.45;
-      const foreClear = w.isFore ? (1 - smokePart) : 1.0;
-      w.mat.opacity = clamp(smokeEnv * w.weight * foreClear * (reducedMotion ? 0.5 : 1.0), 0, 0.80);
-    }
-
-    // 2) Photorealistic Mark 1 Arc Reactor glides straight into TECHNOVATION's O-socket!
+    // 2) Photorealistic Mark 1 Arc Reactor glides smoothly along one C2 path into #rhOSocket!
     const startScale = isMob ? 1.02 : 1.24;
-    const snapZ = snapBumpT > 0 && snapBumpT < 1 ? -Math.sin(snapBumpT * Math.PI) * 0.12 : 0;
+    const seatZ = -seatT * 0.03; // gentle flush seat right inside the CNC receptor cradle
 
     // Keep hero reactor rich, crisp & restrained (zero blown-out white!); lift gently when shrunk into O-socket
     reactorGlowMat.uniforms.uTime.value = reducedMotion ? 0 : t;
@@ -1791,41 +1756,39 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
 
     const zPos =
       THREE.MathUtils.lerp(0.28, 0.0, travelT) +
-      Math.sin(travelT * Math.PI) * (isMob ? 0.52 : 0.72) +
-      snapZ;
+      Math.sin(travelT * Math.PI) * (isMob ? 0.46 : 0.62) +
+      seatZ;
     const rX = THREE.MathUtils.lerp(0, dockAnchor.x, travelT);
     const rY = THREE.MathUtils.lerp(0, dockAnchor.y, travelT);
-    const rScale = THREE.MathUtils.lerp(startScale, dockAnchor.scale, Math.pow(travelT, 0.88));
+    const rScale = THREE.MathUtils.lerp(startScale, dockAnchor.scale, travelT);
 
     reactorGroup.position.set(rX, rY, zPos);
     reactorGroup.scale.setScalar(rScale);
 
-    // Wispy white cryo-smoke clinging around & trailing the Arc Reactor against charcoal black!
-    smoke.whiteGroup.position.set(rX, rY, zPos);
-    smoke.whiteGroup.scale.setScalar(rScale);
-    const whiteBuild = Math.max(smoothstep(0.04, 0.24, p), smoothstep(0.55, 1.0, reactorIgniteT) * 0.42);
-    const whiteClear = smoothstep(0.74, 0.90, p);
-    const whiteEnv = whiteBuild * (1 - whiteClear * 0.92);
-    for (let i = 0; i < smoke.whiteWisps.length; i += 1) {
-      const ww = smoke.whiteWisps[i];
-      const wobble = reducedMotion ? 0 : t;
-      const a = ww.baseAngle + wobble * ww.orbitSpeed;
-      const dist = ww.ringDist * (0.94 + smokeBuild * 0.26 + Math.sin(wobble * 0.35 + ww.phase) * 0.08);
-      ww.sprite.position.set(Math.cos(a) * dist, Math.sin(a) * dist, ww.baseZ);
-      const sc = ww.baseScale * (0.88 + smokeBuild * 0.30);
-      ww.sprite.scale.set(sc, sc * 0.86, 1);
-      ww.mat.rotation = ww.phase + wobble * ww.spin;
-      ww.mat.opacity = clamp(whiteEnv * ww.weight * (reducedMotion ? 0.55 : 1.0), 0, 0.44);
-    }
+    // Compact volumetric cryo-fog halo hugging strictly around the Mark 1 reactor (zero full-screen smog!)
+    const fogFlightBoost = smootherstepJS(0.06, 0.34, p) * (1 - smootherstepJS(0.68, 0.86, p));
+    const fogDockedFade = smootherstepJS(0.72, 0.90, p);
+    const fogBase = Math.max(0.22 * smootherstepJS(0.35, 1.0, reactorIgniteT), fogFlightBoost * 0.72);
+    const fogOp = fogBase * (1 - fogDockedFade * 0.76);
+    fogBackMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    fogBackMat.uniforms.uOpacity.value = fogOp;
+    fogBackMat.uniforms.uIgnite.value = reactorIgniteT;
+    fogFrontMat.uniforms.uTime.value = reducedMotion ? 0 : t + 4.2;
+    fogFrontMat.uniforms.uOpacity.value = fogOp * (1 - fogDockedFade);
+    fogFrontMat.uniforms.uIgnite.value = reactorIgniteT;
 
-    // 3D tilt mid-flight reveals the deep Mark 1 exoskeleton cage, fins & glowing blue crystal ring!
-    const tiltEnv = Math.sin(travelT * Math.PI);
-    reactorGroup.rotation.y = tiltEnv * 0.48 + smoothPX * (0.09 * (1 - travelT * 0.72));
-    reactorGroup.rotation.x = tiltEnv * -0.18 + smoothPY * (0.06 * (1 - travelT * 0.72));
+    // Silky C2 3D tilt peaking mid-flight & leveling dead-flat BEFORE entering the socket!
+    const tiltIn = smootherstepJS(0.04, 0.44, travelT);
+    const tiltOut = 1 - smootherstepJS(0.46, 0.88, travelT);
+    const tiltEnv = tiltIn * tiltOut;
+    const pointerMask = 1 - smootherstepJS(0.55, 0.88, travelT);
+    reactorGroup.rotation.y = tiltEnv * 0.44 + smoothPX * 0.08 * pointerMask;
+    reactorGroup.rotation.x = tiltEnv * -0.16 + smoothPY * 0.05 * pointerMask;
 
-    // Full smooth -360° scroll rotation landing cleanly upright on dock!
-    const idleSpin = reducedMotion ? 0 : t * 0.12;
-    outerHousing.rotation.z = -rotT * Math.PI * 2 + (1 - travelT) * idleSpin * 0.25;
+    // Accumulate gentle idle drift only while parked, NEVER multiplying absolute `t` (eliminates spin reversal!)
+    const idleEnv = reducedMotion ? 0 : (1 - smootherstepJS(0.01, 0.16, p));
+    idleSpinAngle += frameDt * 0.07 * idleEnv;
+    outerHousing.rotation.z = -rotT * Math.PI * 2 + idleSpinAngle * (1 - rotT);
 
     // Ground reactor smoothly into the vault bay cavity while doors are closed
     const fxEnv = 1 - smoothstep(0.30, 0.76, travelT);
@@ -1921,9 +1884,10 @@ export function initSuitHero3D(container, { getSocketRect, onReady } = {}) {
       bayShadowRing.material.map?.dispose();
       bayShadowRing.material.dispose();
       chromeMat.dispose();
-      smoke.tex.dispose();
-      smoke.wisps.forEach((w) => w.mat.dispose());
-      smoke.whiteWisps.forEach((w) => w.mat.dispose());
+      fogBackGeo.dispose();
+      fogFrontGeo.dispose();
+      fogBackMat.dispose();
+      fogFrontMat.dispose();
       vignetteTex.dispose();
       portalVignetteMat.dispose();
       gateFrontMat.dispose();

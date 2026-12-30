@@ -177,58 +177,58 @@ export default function SiteHeader() {
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Fullscreen / Mobile More Sheet Drawer */}
-        <div
-          className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
-          aria-hidden={!mobileOpen}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileOpen(false);
-          }}
-        >
-          <div className="tv-mobile-sheet" role="dialog" aria-modal="true" aria-label="More navigation">
-            <div className="tv-mobile-sheet-head">
-              <span className="tv-mobile-sheet-title">Explore Technovation</span>
-              <button
-                type="button"
-                className="tv-mobile-sheet-close"
-                aria-label="Close navigation menu"
-                onClick={() => setMobileOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <nav className="tv-mobile-nav" aria-label="Mobile sections">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="tv-mobile-link"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {item.label}
-                </a>
-              ))}
+      {/* Fullscreen / Mobile More Sheet Drawer (outside <header> so transform/backdrop-filter never traps position: fixed) */}
+      <div
+        className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
+        aria-hidden={!mobileOpen}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setMobileOpen(false);
+        }}
+      >
+        <div className="tv-mobile-sheet" role="dialog" aria-modal="true" aria-label="More navigation">
+          <div className="tv-mobile-sheet-head">
+            <span className="tv-mobile-sheet-title">Explore Technovation</span>
+            <button
+              type="button"
+              className="tv-mobile-sheet-close"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileOpen(false)}
+            >
+              ×
+            </button>
+          </div>
+          <nav className="tv-mobile-nav" aria-label="Mobile sections">
+            {NAV_ITEMS.map((item) => (
               <a
-                href="#footerContact"
+                key={item.href}
+                href={item.href}
                 className="tv-mobile-link"
                 onClick={() => setMobileOpen(false)}
               >
-                Contact
+                {item.label}
               </a>
-              <div className="tv-cta-rim tv-mobile-cta">
-                <a
-                  href="#departmentsSection"
-                  className="tv-btn-reactor"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  Join Us
-                </a>
-              </div>
-            </nav>
-          </div>
+            ))}
+            <a
+              href="#footerContact"
+              className="tv-mobile-link"
+              onClick={() => setMobileOpen(false)}
+            >
+              Contact
+            </a>
+            <div className="tv-cta-rim tv-mobile-cta">
+              <a
+                href="#departmentsSection"
+                className="tv-btn-reactor"
+                onClick={() => setMobileOpen(false)}
+              >
+                Join Us
+              </a>
+            </div>
+          </nav>
         </div>
-      </header>
+      </div>
 
       {/* Mobile-only Sticky Bottom Tab Bar (hidden > 768px) */}
       <nav className="tv-mobile-tabbar" id="mobileTabBar" aria-label="Quick section tabs">

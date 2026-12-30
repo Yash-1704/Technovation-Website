@@ -100,10 +100,69 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       });
     }
 
+    const applyReactorUiProgress = (sp) => {
+      if (rhScrollPrompt) {
+        const promptOp = 1 - smoothstep(0.02, 0.12, sp);
+        rhScrollPrompt.style.opacity = promptOp.toFixed(3);
+      }
+
+      // Stationary resting socket (NO scale zoom sliding the O-socket under the docking reactor!)
+      // Smootherstep C2 ramps keep socket -> letters -> warm glow -> UI silky with zero stutter.
+      const sstep = (e0, e1, v) => {
+        const t = clamp((v - e0) / (e1 - e0), 0, 1);
+        return t * t * t * (t * (t * 6 - 15) + 10);
+      };
+      const wordLayerOp = sstep(0.52, 0.68, sp);
+      const textOp = sstep(0.76, 0.87, sp);
+      const letterReveal = sstep(0.76, 0.90, sp);
+      const socketOp = sstep(0.52, 0.68, sp) * (1 - sstep(0.82, 0.90, sp) * 0.28);
+      const warmMix = sstep(0.78, 0.90, sp);
+      const surgeT = sstep(0.78, 0.90, sp);
+
+      if (rhWordmarkLayer) {
+        rhWordmarkLayer.style.opacity = wordLayerOp.toFixed(3);
+        rhWordmarkLayer.style.setProperty('--rh-text-op', textOp.toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-text-reveal', letterReveal.toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-socket-op', socketOp.toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-surge', surgeT.toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-warm', warmMix.toFixed(4));
+        rhWordmarkLayer.style.transform = 'translate3d(0, 0, 0)';
+      }
+
+      if (rhSocketFlash) {
+        rhSocketFlash.style.opacity = '0';
+      }
+
+      const actBgOp = sstep(0.78, 0.92, sp);
+      if (rhActivatedBg) {
+        rhActivatedBg.style.opacity = actBgOp.toFixed(3);
+      }
+
+      const uiT = sstep(0.82, 0.94, sp);
+      if (rhActivationUi) {
+        rhActivationUi.style.opacity = uiT.toFixed(3);
+        rhActivationUi.style.transform = `translate3d(0, ${((1 - uiT) * 12).toFixed(2)}px, 0)`;
+      }
+
+      const isIgnited = sp >= 0.78;
+      const isActivated = sp >= 0.85;
+      rhStage.classList.toggle('is-ignited', isIgnited);
+      rhStage.classList.toggle('is-activated', isActivated);
+      rhStage.classList.toggle('is-settled', isActivated);
+      if (siteHeaderEl) {
+        siteHeaderEl.classList.toggle('is-visible', isActivated);
+        document.body.classList.toggle(
+          'is-header-active',
+          isActivated && !siteHeaderEl.classList.contains('is-hidden')
+        );
+      }
+    };
+
     import('./suitHero3D')
       .then(({ initSuitHero3D }) => {
         reactor3D = initSuitHero3D(rhCanvasWrap, {
           getSocketRect: () => (rhOSocket ? rhOSocket.getBoundingClientRect() : null),
+          onSyncProgress: applyReactorUiProgress,
           onReady: () => {
             rhStage.classList.add('has-webgl');
             if (rhLoader) rhLoader.classList.add('is-done');
@@ -427,55 +486,35 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     if (rhStage) {
       lastReactorP = p;
       if (reactor3D) {
+        // Frame-locked updates run directly via onSyncProgress(smoothP) so socket/logo never lag 3D reactor!
         reactor3D.update({ p });
+        return;
       }
 
-      // Scene 1: minimal scroll line fades out right after user starts scrolling
+      // Fallback when WebGL isn't ready yet
+      const sstep = (e0, e1, v) => {
+        const t = clamp((v - e0) / (e1 - e0), 0, 1);
+        return t * t * t * (t * (t * 6 - 15) + 10);
+      };
       if (rhScrollPrompt) {
-        const promptOp = 1 - smoothstep(0.02, 0.12, p);
-        rhScrollPrompt.style.opacity = promptOp.toFixed(3);
+        rhScrollPrompt.style.opacity = (1 - smoothstep(0.02, 0.12, p)).toFixed(3);
       }
-
-      // Strict dark smoky void until plug-in:
-      // 0%–56%: dark chamber fades into pitch-black billowing smoke (NO logo, NO socket, NO navbar, NO UI)
-      // 56%–76%: ONLY the circular O-socket circuit receptor quietly appears ahead in the smoke
-      // 77.5%–88%: once the reactor plugs into the circuit, TECHNOVATION ignites in 3D brushed orange!
-      const wordLayerOp = smoothstep(0.56, 0.70, p);
-      const textOp = smoothstep(0.775, 0.855, p);
-      const letterReveal = easeOutCubic(clamp((p - 0.775) / 0.12, 0, 1));
-      const socketOp = smoothstep(0.56, 0.70, p) * (1 - smoothstep(0.82, 0.87, p) * 0.35);
-      const portalZoom = 0.94 + easeOutCubic(clamp((p - 0.54) / 0.32, 0, 1)) * 0.06;
-      // Ignite directly into rich brushed orange right as the reactor locks into the circuit socket
-      const warmMix = smoothstep(0.785, 0.88, p);
-      const surgeT = easeOutCubic(clamp((p - 0.785) / 0.12, 0, 1));
-
       if (rhWordmarkLayer) {
-        rhWordmarkLayer.style.opacity = wordLayerOp.toFixed(3);
-        rhWordmarkLayer.style.setProperty('--rh-text-op', textOp.toFixed(3));
-        rhWordmarkLayer.style.setProperty('--rh-text-reveal', letterReveal.toFixed(4));
-        rhWordmarkLayer.style.setProperty('--rh-socket-op', socketOp.toFixed(3));
-        rhWordmarkLayer.style.setProperty('--rh-surge', surgeT.toFixed(4));
-        rhWordmarkLayer.style.setProperty('--rh-warm', warmMix.toFixed(4));
-        rhWordmarkLayer.style.transform = `scale(${portalZoom.toFixed(4)})`;
+        rhWordmarkLayer.style.opacity = sstep(0.52, 0.68, p).toFixed(3);
+        rhWordmarkLayer.style.setProperty('--rh-text-op', sstep(0.76, 0.87, p).toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-text-reveal', sstep(0.76, 0.90, p).toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-socket-op', sstep(0.52, 0.68, p).toFixed(3));
+        rhWordmarkLayer.style.setProperty('--rh-surge', sstep(0.78, 0.90, p).toFixed(4));
+        rhWordmarkLayer.style.setProperty('--rh-warm', sstep(0.78, 0.90, p).toFixed(4));
+        rhWordmarkLayer.style.transform = 'translate3d(0, 0, 0)';
       }
-
-      if (rhSocketFlash) {
-        rhSocketFlash.style.opacity = '0';
-      }
-
-      // Studio beams, orbital rings & perspective deck grid stay pitch-dark until reactor plugs in!
-      const actBgOp = smoothstep(0.78, 0.90, p);
-      if (rhActivatedBg) {
-        rhActivatedBg.style.opacity = actBgOp.toFixed(3);
-      }
-
-      // Tagline & CTA buttons stay hidden until after plug-in & logo ignition
-      const uiT = easeOutCubic(clamp((p - 0.82) / 0.10, 0, 1));
+      if (rhSocketFlash) rhSocketFlash.style.opacity = '0';
+      if (rhActivatedBg) rhActivatedBg.style.opacity = sstep(0.78, 0.92, p).toFixed(3);
       if (rhActivationUi) {
+        const uiT = sstep(0.82, 0.94, p);
         rhActivationUi.style.opacity = uiT.toFixed(3);
-        rhActivationUi.style.transform = `translate3d(0, ${((1 - uiT) * 14).toFixed(2)}px, 0)`;
+        rhActivationUi.style.transform = `translate3d(0, ${((1 - uiT) * 12).toFixed(2)}px, 0)`;
       }
-
       const isIgnited = p >= 0.78;
       const isActivated = p >= 0.85;
       rhStage.classList.toggle('is-ignited', isIgnited);

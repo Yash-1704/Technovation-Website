@@ -103,113 +103,181 @@ function ReactorHeroStage() {
               ))}
             </span>
 
-            {/* Detailed 12-Segment Interlocking Aerospace Portal O-Socket */}
+            {/* Precision CNC-Machined Interlocking Aerospace Circuit Receptor O-Socket */}
             <span className="rh-o-socket" id="rhOSocket" aria-hidden="true">
               <span className="rh-socket-flange" />
               <span className="rh-socket-bowl" />
               <svg className="rh-socket-svg" viewBox="0 0 200 200" fill="none">
                 <defs>
                   <radialGradient id="rhSockWell" cx="50%" cy="46%" r="54%">
-                    <stop offset="0%" stopColor="#1e2734" />
-                    <stop offset="56%" stopColor="#101620" />
-                    <stop offset="100%" stopColor="#06090e" />
+                    <stop offset="0%" stopColor="#1b222c" />
+                    <stop offset="52%" stopColor="#0d1118" />
+                    <stop offset="86%" stopColor="#05070a" />
+                    <stop offset="100%" stopColor="#020305" />
                   </radialGradient>
+                  <linearGradient id="rhJawGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#687280" />
+                    <stop offset="48%" stopColor="#353b45" />
+                    <stop offset="100%" stopColor="#1b1f26" />
+                  </linearGradient>
+                  <linearGradient id="rhCopperBus" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#e59348" />
+                    <stop offset="50%" stopColor="#9c5222" />
+                    <stop offset="100%" stopColor="#f0a65c" />
+                  </linearGradient>
                 </defs>
 
-                {/* Deep recessed cylindrical portal bowl */}
-                <circle cx="100" cy="100" r="80" fill="url(#rhSockWell)" />
+                {/* Deep recessed cylindrical docking well */}
+                <circle cx="100" cy="100" r="82" fill="url(#rhSockWell)" />
 
-                {/* 12 Heavy Interlocking Aerospace Armor Blocks around outer portal flange */}
+                {/* Fine outer bevel & recessed shadow groove */}
+                <circle cx="100" cy="100" r="97.5" stroke="rgba(220,228,240,0.34)" strokeWidth="1" />
+                <circle cx="100" cy="100" r="95" stroke="#080a0e" strokeWidth="2.4" />
+
+                {/* 36 Precision vernier degree ticks around outer chamfer */}
+                {Array.from({ length: 36 }).map((_, i) => {
+                  const a = (i * Math.PI * 2) / 36;
+                  const major = i % 3 === 0;
+                  const r1 = major ? 90.5 : 92.2;
+                  const r2 = 94.8;
+                  return (
+                    <line
+                      key={`vtk-${i}`}
+                      x1={Number((100 + Math.cos(a) * r1).toFixed(2))}
+                      y1={Number((100 + Math.sin(a) * r1).toFixed(2))}
+                      x2={Number((100 + Math.cos(a) * r2).toFixed(2))}
+                      y2={Number((100 + Math.sin(a) * r2).toFixed(2))}
+                      stroke={major ? 'rgba(232,238,246,0.52)' : 'rgba(165,176,192,0.24)'}
+                      strokeWidth={major ? '1.1' : '0.7'}
+                    />
+                  );
+                })}
+
+                {/* 12 Articulated interlocking steel armor jaws with twin hex rivets & grip teeth */}
                 {Array.from({ length: 12 }).map((_, i) => {
                   const deg = i * 30;
                   const isCard = i % 3 === 0;
                   return (
                     <g key={`seg-${i}`} transform={`rotate(${deg} 100 100)`}>
                       <path
-                        d="M84 5 H116 L112 22 H88 Z"
-                        fill={isCard ? '#4d5b70' : '#3d495b'}
-                        stroke="#0b0f16"
-                        strokeWidth="1.4"
+                        d="M83 4.5 H117 L113.5 22.5 H108 L106.5 19.5 H93.5 L92 22.5 H86.5 Z"
+                        fill="url(#rhJawGrad)"
+                        stroke="#090b10"
+                        strokeWidth="1.3"
+                        strokeLinejoin="round"
                       />
+                      {/* Machined top bevel specular */}
                       <path
-                        d="M87 8 H113"
-                        stroke="rgba(210,228,248,0.34)"
-                        strokeWidth="1"
+                        d="M86 6.8 H114"
+                        stroke="rgba(235,242,250,0.42)"
+                        strokeWidth="0.9"
                         strokeLinecap="round"
                       />
+                      {/* Recessed slot cavity */}
+                      <rect x="91" y="10.2" width="18" height="6.2" rx="1" fill="#090c11" stroke="rgba(255,255,255,0.08)" strokeWidth="0.5" />
+                      {/* Twin precision mounting hex rivets */}
+                      <circle cx="87.2" cy="14" r="1.5" fill="#181d25" stroke="rgba(210,220,234,0.48)" strokeWidth="0.6" />
+                      <circle cx="112.8" cy="14" r="1.5" fill="#181d25" stroke="rgba(210,220,234,0.48)" strokeWidth="0.6" />
                       {isCard ? (
-                        <rect
-                          className="rh-sock-card"
-                          x="98"
-                          y="9"
-                          width="4"
-                          height="9"
-                          rx="1"
-                          fill="#f79642"
-                        />
+                        <>
+                          <rect className="rh-sock-latch" x="96.5" y="11.2" width="7" height="4.2" rx="0.8" />
+                          {/* Heavy inward cardinal locking dog */}
+                          <path d="M93.5 22.5 H106.5 L104.5 29 H95.5 Z" fill="#2c333e" stroke="#080b10" strokeWidth="1" />
+                          <rect className="rh-sock-latch" x="97.5" y="24.2" width="5" height="2.6" rx="0.6" />
+                        </>
                       ) : (
-                        <rect
-                          className="rh-sock-slit"
-                          x="91"
-                          y="14"
-                          width="18"
-                          height="2.2"
-                          rx="0.8"
-                          fill="#8ad8ff"
-                        />
+                        <>
+                          <rect className="rh-sock-slit" x="92.8" y="12.2" width="14.4" height="2.2" rx="0.7" fill="#69c6ff" />
+                          {/* Micro grip teeth along inner arc */}
+                          <rect x="95.5" y="20.4" width="2.2" height="3.2" fill="#222832" />
+                          <rect x="102.3" y="20.4" width="2.2" height="3.2" fill="#222832" />
+                        </>
                       )}
                     </g>
                   );
                 })}
 
-                {/* Stepped inner machined steel turbine & contact grooves */}
-                <circle cx="100" cy="100" r="78" stroke="rgba(186,210,236,0.42)" strokeWidth="1.5" />
-                <circle cx="100" cy="100" r="73" stroke="#080c12" strokeWidth="5.5" />
-                <circle cx="100" cy="100" r="69" stroke="rgba(138,216,255,0.48)" strokeWidth="1.4" />
-                <circle cx="100" cy="100" r="62" stroke="rgba(205,218,236,0.22)" strokeWidth="1.2" strokeDasharray="10 4" />
-                <circle cx="100" cy="100" r="53" stroke="rgba(232,138,66,0.38)" strokeWidth="1.4" />
-                <circle cx="100" cy="100" r="42" stroke="rgba(138,216,255,0.26)" strokeWidth="1" strokeDasharray="4 4" />
+                {/* Dual horizontal power-bus coupler leads feeding TECHN & VATION */}
+                <path className="rh-sock-accent" d="M2 95 H17 M2 105 H17 M183 95 H198 M183 105 H198" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+                <line x1="2" y1="100" x2="22" y2="100" className="rh-sock-accent" strokeWidth="2.4" strokeLinecap="round" />
+                <line x1="178" y1="100" x2="198" y2="100" className="rh-sock-accent" strokeWidth="2.4" strokeLinecap="round" />
 
-                {/* 16 micro precision socket-head mounting bolts */}
-                {Array.from({ length: 16 }).map((_, i) => {
-                  const a = (i * Math.PI * 2) / 16;
-                  const bx = Number((100 + Math.cos(a) * 65.5).toFixed(2));
-                  const by = Number((100 + Math.sin(a) * 65.5).toFixed(2));
+                {/* Stepped inner gasket trenches & etched copper PCB busbar traces */}
+                <circle cx="100" cy="100" r="78" stroke="rgba(196,208,224,0.44)" strokeWidth="1.4" />
+                <circle cx="100" cy="100" r="74" stroke="#06080c" strokeWidth="6" />
+                <circle cx="100" cy="100" r="70.5" stroke="url(#rhCopperBus)" strokeWidth="1.5" strokeDasharray="16 5 3 5" opacity="0.82" />
+                <circle cx="100" cy="100" r="66.5" className="rh-sock-accent" strokeWidth="1.1" strokeDasharray="8 6" opacity="0.72" />
+                <circle cx="100" cy="100" r="61.5" stroke="#06080c" strokeWidth="4.2" />
+                <circle cx="100" cy="100" r="57.5" stroke="rgba(210,222,238,0.28)" strokeWidth="1.2" strokeDasharray="11 4" />
+                <circle cx="100" cy="100" r="51" stroke="url(#rhCopperBus)" strokeWidth="1.3" opacity="0.65" />
+                <circle cx="100" cy="100" r="42" stroke="rgba(120,198,255,0.28)" strokeWidth="1" strokeDasharray="3 4" />
+
+                {/* 24 Etched radial PCB micro-traces & solder vias */}
+                {Array.from({ length: 24 }).map((_, i) => {
+                  const a = (i * Math.PI * 2) / 24;
+                  const x1 = Number((100 + Math.cos(a) * 73.5).toFixed(2));
+                  const y1 = Number((100 + Math.sin(a) * 73.5).toFixed(2));
+                  const x2 = Number((100 + Math.cos(a) * (i % 2 === 0 ? 58 : 63.5)).toFixed(2));
+                  const y2 = Number((100 + Math.sin(a) * (i % 2 === 0 ? 58 : 63.5)).toFixed(2));
                   return (
-                    <circle
-                      key={`bt-${i}`}
-                      cx={bx}
-                      cy={by}
-                      r="1.9"
-                      fill={i % 4 === 0 ? '#e8964c' : '#a8bdd4'}
-                      stroke="#0a0e14"
-                      strokeWidth="0.7"
-                    />
+                    <g key={`pcb-${i}`}>
+                      <line
+                        x1={x1}
+                        y1={y1}
+                        x2={x2}
+                        y2={y2}
+                        stroke={i % 6 === 0 ? 'rgba(244,148,62,0.78)' : 'rgba(130,194,244,0.36)'}
+                        strokeWidth={i % 6 === 0 ? '1.8' : '0.9'}
+                        strokeLinecap="round"
+                      />
+                      <circle
+                        cx={x2}
+                        cy={y2}
+                        r={i % 6 === 0 ? '1.6' : '1.0'}
+                        fill={i % 6 === 0 ? '#f49a4c' : '#96c8f4'}
+                        stroke="#070a0f"
+                        strokeWidth="0.5"
+                      />
+                    </g>
                   );
                 })}
 
-                {/* 12 radial recessed contact pin louvers */}
-                {Array.from({ length: 12 }).map((_, i) => {
-                  const a = (i * Math.PI * 2) / 12 + Math.PI / 12;
-                  const x1 = Number((100 + Math.cos(a) * 72).toFixed(2));
-                  const y1 = Number((100 + Math.sin(a) * 72).toFixed(2));
-                  const x2 = Number((100 + Math.cos(a) * 56).toFixed(2));
-                  const y2 = Number((100 + Math.sin(a) * 56).toFixed(2));
+                {/* 16 Precision recessed socket-head mounting screws */}
+                {Array.from({ length: 16 }).map((_, i) => {
+                  const a = (i * Math.PI * 2) / 16 + Math.PI / 16;
+                  const bx = Number((100 + Math.cos(a) * 68.5).toFixed(2));
+                  const by = Number((100 + Math.sin(a) * 68.5).toFixed(2));
+                  return (
+                    <g key={`bt-${i}`}>
+                      <circle cx={bx} cy={by} r="2.2" fill="#0b0e14" stroke="rgba(220,228,240,0.44)" strokeWidth="0.6" />
+                      <circle cx={bx} cy={by} r="1.05" fill={i % 4 === 0 ? '#f09446' : '#a8b6c8'} />
+                    </g>
+                  );
+                })}
+
+                {/* 18 Inner turbine stator blades framing the dark receptor core */}
+                {Array.from({ length: 18 }).map((_, i) => {
+                  const a = (i * Math.PI * 2) / 18;
+                  const x1 = Number((100 + Math.cos(a) * 48.5).toFixed(2));
+                  const y1 = Number((100 + Math.sin(a) * 48.5).toFixed(2));
+                  const x2 = Number((100 + Math.cos(a + 0.14) * 28).toFixed(2));
+                  const y2 = Number((100 + Math.sin(a + 0.14) * 28).toFixed(2));
                   return (
                     <line
-                      key={`pin-${i}`}
+                      key={`st-${i}`}
                       x1={x1}
                       y1={y1}
                       x2={x2}
                       y2={y2}
-                      stroke={i % 3 === 0 ? 'rgba(235,142,68,0.65)' : 'rgba(176,198,224,0.42)'}
-                      strokeWidth={i % 3 === 0 ? '2.6' : '1.4'}
+                      stroke={i % 3 === 0 ? 'rgba(228,236,246,0.34)' : 'rgba(130,148,172,0.22)'}
+                      strokeWidth="1.5"
                       strokeLinecap="round"
                     />
                   );
                 })}
 
-                <circle cx="100" cy="100" r="24" fill="#090d14" stroke="rgba(138,216,255,0.34)" strokeWidth="1.2" />
+                <circle cx="100" cy="100" r="26" fill="#06080c" stroke="rgba(128,200,255,0.40)" strokeWidth="1.3" />
+                <circle cx="100" cy="100" r="19" fill="#020305" stroke="rgba(236,138,62,0.28)" strokeWidth="0.9" strokeDasharray="4 3" />
               </svg>
               <span className="rh-socket-flash" id="rhSocketFlash" />
             </span>
