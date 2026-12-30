@@ -83,7 +83,7 @@ export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {})
 
   Promise.all([fontPromise, readyPromise]).then(finish);
   // Safety cap so slow GPUs or headless environments never hang
-  window.setTimeout(finish, 1800);
+  window.setTimeout(finish, 2800);
 }
 
 /**

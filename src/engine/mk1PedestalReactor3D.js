@@ -1,27 +1,199 @@
 import * as THREE from 'three';
 import { isLowEndDevice, clamp } from '../utils/device';
 
-const SLOT_COUNT = 10;
-const BEZEL_LUGS = 12;
+const COIL_COUNT = 10;
 const BARREL_FLUTES = 24;
 const LOWER_FINS = 18;
-const STATOR_VANES = 24;
-const INNER_VANES = 18;
+const OUTER_BOLTS = 20;
+const INNER_BOLTS = 10;
 
-const COLOR_SLOT_OFF = new THREE.Color(0x252a32);
-const COLOR_WHITE_COOL = new THREE.Color(0xf2f6ff);
-const COLOR_WHITE_PURE = new THREE.Color(0xffffff);
 const COLOR_BLACK = new THREE.Color(0x000000);
 
-/**
- * Deterministic PRNG so brushed-aluminum micro-grain looks identical every load.
- */
 function makeRng(seed = 42) {
   let s = seed >>> 0;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+
+/**
+ * Splits public/assets/hero-reactor-mark1.jpg into:
+ * - baseTex: authentic photographed Mark I hardware with loud blue plasma drained
+ *   to dark smoked glass and copper saturation restrained to muted antique bronze
+ *   so it matches the monochrome dark-metallic editorial palette.
+ * - glowTex: pure plasma aperture mask (10 outer quartz slots, 20 perforated vent holes,
+ *   concentric inner turbine core) with zero metal blowout.
+ * - bumpTex: crisp micro-relief height map (braided wires, hex bolts, winding grooves).
+ */
+function splitMark1PhotoMaps(image, maxSize = 1024) {
+  const srcW = image.naturalWidth || image.width || 1024;
+  const srcH = image.naturalHeight || image.height || 1024;
+  const size = Math.min(maxSize, srcW, srcH);
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d');
+  bCtx.drawImage(image, 0, 0, size, size);
+  const src = bCtx.getImageData(0, 0, size, size);
+  const bd = src.data;
+
+  const gCanvas = document.createElement('canvas');
+  gCanvas.width = size;
+  gCanvas.height = size;
+  const gCtx = gCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(size, size);
+  const gd = gImg.data;
+
+  const rSize = Math.min(512, size);
+  const bmpCanvas = document.createElement('canvas');
+  bmpCanvas.width = rSize;
+  bmpCanvas.height = rSize;
+  const bmpCtx = bmpCanvas.getContext('2d');
+  bmpCtx.drawImage(image, 0, 0, rSize, rSize);
+  const bmpData = bmpCtx.getImageData(0, 0, rSize, rSize);
+  const md = bmpData.data;
+
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+
+  for (let y = 0; y < size; y += 1) {
+    const dy = (y - cy) / (size * 0.5);
+    for (let x = 0; x < size; x += 1) {
+      const dx = (x - cx) / (size * 0.5);
+      const rNorm = Math.sqrt(dx * dx + dy * dy);
+      const i = (y * size + x) * 4;
+
+      const r = bd[i];
+      const g = bd[i + 1];
+      const b = bd[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      // Detect glowing blue/cyan plasma pixels inside the photographed quartz slots, holes & core
+      const blueExcess = Math.max(0, b - r * 0.88 - 10);
+      const cyanScore = Math.max(0, b + g * 0.45 - r * 1.35 - 16);
+      const isCoreWhiteHot = rNorm < 0.30 && b > 145 && lum > 135;
+      let plasma = Math.min(1, Math.max(blueExcess / 92, cyanScore / 130));
+      if (isCoreWhiteHot) {
+        plasma = Math.max(plasma, Math.min(1, (lum - 120) / 115));
+      }
+      if (rNorm > 0.88) plasma = 0; // never let outer black ring rim bleed glow
+
+      // Pure white + very faint icy slate-blue glow mask
+      const gw = Math.round(Math.pow(plasma, 0.92) * 255);
+      gd[i] = gw;
+      gd[i + 1] = gw;
+      gd[i + 2] = gw;
+      gd[i + 3] = 255;
+
+      // Restrained base color:
+      // - Drain plasma pixels down to cold dark smoked quartz glass (looks truly OFF at Phase 0!)
+      // - Desaturate copper coils ~42% toward muted antique bronze-copper ("only some color")
+      if (plasma > 0.14) {
+        const drain = Math.min(1, (plasma - 0.14) / 0.52);
+        const darkGlass = Math.round(14 + lum * 0.08);
+        bd[i] = Math.round(r * (1 - drain) + darkGlass * drain);
+        bd[i + 1] = Math.round(g * (1 - drain) + (darkGlass + 2) * drain);
+        bd[i + 2] = Math.round(b * (1 - drain) + (darkGlass + 6) * drain);
+      } else {
+        // Slightly reduce overall color saturation so steel reads ultra-clean gunmetal
+        // and copper coils stay refined dark burnished bronze instead of loud orange.
+        const isCopper = r > b + 24 && r > 45;
+        const satKeep = isCopper ? 0.56 : 0.34;
+        bd[i] = Math.round(lum + (r - lum) * satKeep);
+        bd[i + 1] = Math.round(lum + (g - lum) * satKeep);
+        bd[i + 2] = Math.round(lum + (b - lum) * satKeep);
+        // Subtle crisp studio contrast lift on dark metal edges
+        const contrast = 1.08;
+        bd[i] = Math.max(0, Math.min(255, Math.round((bd[i] - 128) * contrast + 122)));
+        bd[i + 1] = Math.max(0, Math.min(255, Math.round((bd[i + 1] - 128) * contrast + 122)));
+        bd[i + 2] = Math.max(0, Math.min(255, Math.round((bd[i + 2] - 128) * contrast + 124)));
+      }
+    }
+  }
+
+  bCtx.putImageData(src, 0, 0);
+  gCtx.putImageData(gImg, 0, 0);
+
+  for (let i = 0; i < md.length; i += 4) {
+    const lum = Math.round(0.299 * md[i] + 0.587 * md[i + 1] + 0.114 * md[i + 2]);
+    md[i] = lum;
+    md[i + 1] = lum;
+    md[i + 2] = lum;
+    md[i + 3] = 255;
+  }
+  bmpCtx.putImageData(bmpData, 0, 0);
+
+  const baseTex = new THREE.CanvasTexture(bCanvas);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  baseTex.anisotropy = 4;
+
+  const glowTex = new THREE.CanvasTexture(gCanvas);
+  glowTex.colorSpace = THREE.NoColorSpace;
+
+  const bumpTex = new THREE.CanvasTexture(bmpCanvas);
+  bumpTex.colorSpace = THREE.NoColorSpace;
+
+  return { baseTex, glowTex, bumpTex };
+}
+
+/**
+ * Desaturates public/assets/hero-copper-coil.jpg ~44% into refined dark burnished bronze-copper
+ * winding texture for the real 3D raised spool bobbins wrapped around the reactor head.
+ */
+function buildMutedCopperMaps(image, maxSize = 512) {
+  const srcW = image.naturalWidth || image.width || 512;
+  const srcH = image.naturalHeight || image.height || 512;
+  const size = Math.min(maxSize, srcW, srcH);
+
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+  cCtx.drawImage(image, 0, 0, size, size);
+  const img = cCtx.getImageData(0, 0, size, size);
+  const d = img.data;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d');
+  const bImg = bCtx.createImageData(size, size);
+  const bd = bImg.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i];
+    const g = d[i + 1];
+    const b = d[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    // Muted antique bronze-copper: refined warmth without clashing with monochrome steel
+    d[i] = Math.max(0, Math.min(255, Math.round((lum + (r - lum) * 0.56) * 0.90)));
+    d[i + 1] = Math.max(0, Math.min(255, Math.round((lum + (g - lum) * 0.54) * 0.88)));
+    d[i + 2] = Math.max(0, Math.min(255, Math.round((lum + (b - lum) * 0.52) * 0.86)));
+    const bv = Math.round(lum);
+    bd[i] = bv;
+    bd[i + 1] = bv;
+    bd[i + 2] = bv;
+    bd[i + 3] = 255;
+  }
+  cCtx.putImageData(img, 0, 0);
+  bCtx.putImageData(bImg, 0, 0);
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.center.set(0.5, 0.5);
+  map.rotation = Math.PI / 2; // align copper wire strands radially matching hero-reactor-mark1.jpg
+  map.repeat.set(0.65, 1.0);
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.center.set(0.5, 0.5);
+  bumpMap.rotation = Math.PI / 2;
+  bumpMap.repeat.set(0.65, 1.0);
+
+  return { map, bumpMap };
 }
 
 function createLinearBrushedMaps(size = 512) {
@@ -36,31 +208,30 @@ function createLinearBrushedMaps(size = 512) {
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
 
-  cCtx.fillStyle = '#c4cad2';
+  cCtx.fillStyle = '#aeb5be';
   cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#4c4c4c';
+  rCtx.fillStyle = '#5a5a5a';
   rCtx.fillRect(0, 0, size, size);
 
   for (let y = 0; y < size; y += 1) {
-    const shade = 178 + Math.floor((rng() - 0.5) * 34);
-    const rough = 66 + Math.floor((rng() - 0.5) * 34);
-    cCtx.fillStyle = `rgb(${shade},${shade + 2},${shade + 6})`;
+    const shade = 158 + Math.floor((rng() - 0.5) * 34);
+    const rough = 78 + Math.floor((rng() - 0.5) * 38);
+    cCtx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
     cCtx.fillRect(0, y, size, 1);
     rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
     rCtx.fillRect(0, y, size, 1);
   }
 
-  // Fine directional CNC satin micro-scratches
   const count = Math.round(size * 1.4);
   for (let i = 0; i < count; i += 1) {
     const x = rng() * size;
     const y = rng() * size;
     const len = (0.08 + rng() * 0.28) * size;
     const light = rng() > 0.45;
-    const a = 0.04 + rng() * 0.10;
-    cCtx.fillStyle = light ? `rgba(255,255,255,${a})` : `rgba(22,26,32,${a})`;
+    const a = 0.04 + rng() * 0.11;
+    cCtx.fillStyle = light ? `rgba(255,255,255,${a})` : `rgba(18,22,28,${a})`;
     cCtx.fillRect(x, y, len, 1);
-    rCtx.fillStyle = light ? `rgba(42,42,42,${a})` : `rgba(116,116,116,${a})`;
+    rCtx.fillStyle = light ? `rgba(40,40,40,${a})` : `rgba(128,128,128,${a})`;
     rCtx.fillRect(x, y, len, 1);
   }
 
@@ -74,88 +245,6 @@ function createLinearBrushedMaps(size = 512) {
   bumpMap.repeat.set(2, 2);
 
   return { map, roughnessMap: bumpMap, bumpMap };
-}
-
-function createRadialLatheMaps(size = 512) {
-  const rng = makeRng(2026);
-  const cCanvas = document.createElement('canvas');
-  cCanvas.width = size;
-  cCanvas.height = size;
-  const cCtx = cCanvas.getContext('2d');
-
-  const bCanvas = document.createElement('canvas');
-  bCanvas.width = size;
-  bCanvas.height = size;
-  const bCtx = bCanvas.getContext('2d');
-
-  const cx = size / 2;
-  cCtx.fillStyle = '#c8ced6';
-  cCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, size, size);
-
-  // Anisotropic radial sheen bands (gives genuine lathe-turned metal reflection)
-  const bands = 120;
-  for (let i = 0; i < bands; i += 1) {
-    const a0 = (i / bands) * Math.PI * 2;
-    const a1 = a0 + (Math.PI * 2) / bands + 0.01;
-    const spec = Math.pow(Math.abs(Math.sin(a0 * 2 + 0.4)), 2.2);
-    const v = Math.round(176 + spec * 52);
-    cCtx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-    cCtx.beginPath();
-    cCtx.moveTo(cx, cx);
-    cCtx.arc(cx, cx, cx, a0, a1);
-    cCtx.closePath();
-    cCtx.fill();
-  }
-
-  // Concentric turning grooves
-  for (let r = 8; r < cx; r += 1.5) {
-    const light = rng() > 0.48;
-    const a = 0.03 + rng() * 0.09;
-    cCtx.strokeStyle = light ? `rgba(255,255,255,${a})` : `rgba(28,32,38,${a})`;
-    cCtx.lineWidth = 1;
-    cCtx.beginPath();
-    cCtx.arc(cx, cx, r, 0, Math.PI * 2);
-    cCtx.stroke();
-
-    const bv = Math.round(108 + (rng() - 0.5) * 68);
-    bCtx.strokeStyle = `rgb(${bv},${bv},${bv})`;
-    bCtx.beginPath();
-    bCtx.arc(cx, cx, r, 0, Math.PI * 2);
-    bCtx.stroke();
-  }
-
-  const map = new THREE.CanvasTexture(cCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const bumpMap = new THREE.CanvasTexture(bCanvas);
-  return { map, bumpMap };
-}
-
-function createClampGrooveBump(size = 256) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#909090';
-  ctx.fillRect(0, 0, size, size);
-
-  // Crisp parallel longitudinal heatsink grooves visible on the 10 silver clamp caps
-  const grooves = 7;
-  const step = size / grooves;
-  for (let i = 0; i < grooves; i += 1) {
-    const x = i * step;
-    const g = ctx.createLinearGradient(x, 0, x + step, 0);
-    g.addColorStop(0.0, '#181818');
-    g.addColorStop(0.24, '#e6e6e6');
-    g.addColorStop(0.76, '#dadada');
-    g.addColorStop(1.0, '#181818');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, step, size);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
 }
 
 function createKnurlBump(size = 256) {
@@ -186,128 +275,21 @@ function createKnurlBump(size = 256) {
   return tex;
 }
 
-function createWovenMeshMaps(size = 256) {
-  const cCanvas = document.createElement('canvas');
-  cCanvas.width = size;
-  cCanvas.height = size;
-  const cCtx = cCanvas.getContext('2d');
-
-  const aCanvas = document.createElement('canvas');
-  aCanvas.width = size;
-  aCanvas.height = size;
-  const aCtx = aCanvas.getContext('2d');
-
-  const bCanvas = document.createElement('canvas');
-  bCanvas.width = size;
-  bCanvas.height = size;
-  const bCtx = bCanvas.getContext('2d');
-
-  cCtx.fillStyle = '#606670';
-  cCtx.fillRect(0, 0, size, size);
-  aCtx.fillStyle = '#000000';
-  aCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#181818';
-  bCtx.fillRect(0, 0, size, size);
-
-  const step = 12;
-  const lw = 3.2;
-  for (let i = -size; i < size * 2; i += step) {
-    cCtx.strokeStyle = '#d8dee8';
-    cCtx.lineWidth = lw;
-    cCtx.beginPath();
-    cCtx.moveTo(i, 0);
-    cCtx.lineTo(i + size, size);
-    cCtx.stroke();
-
-    aCtx.strokeStyle = '#ffffff';
-    aCtx.lineWidth = lw;
-    aCtx.beginPath();
-    aCtx.moveTo(i, 0);
-    aCtx.lineTo(i + size, size);
-    aCtx.stroke();
-
-    bCtx.strokeStyle = '#f0f0f0';
-    bCtx.lineWidth = lw;
-    bCtx.beginPath();
-    bCtx.moveTo(i, 0);
-    bCtx.lineTo(i + size, size);
-    bCtx.stroke();
-  }
-  for (let i = -size; i < size * 2; i += step) {
-    cCtx.strokeStyle = '#b9c1cc';
-    cCtx.lineWidth = lw * 0.9;
-    cCtx.beginPath();
-    cCtx.moveTo(i, size);
-    cCtx.lineTo(i + size, 0);
-    cCtx.stroke();
-
-    aCtx.strokeStyle = '#ffffff';
-    aCtx.lineWidth = lw * 0.9;
-    aCtx.beginPath();
-    aCtx.moveTo(i, size);
-    aCtx.lineTo(i + size, 0);
-    aCtx.stroke();
-
-    bCtx.strokeStyle = '#dcdcdc';
-    bCtx.lineWidth = lw * 0.9;
-    bCtx.beginPath();
-    bCtx.moveTo(i, size);
-    bCtx.lineTo(i + size, 0);
-    bCtx.stroke();
-  }
-
-  const map = new THREE.CanvasTexture(cCanvas);
-  const alphaMap = new THREE.CanvasTexture(aCanvas);
-  const bumpMap = new THREE.CanvasTexture(bCanvas);
-  [map, alphaMap, bumpMap].forEach((t) => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1.6, 1.6);
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-  return { map, alphaMap, bumpMap };
-}
-
-/**
- * Baked radial crevice AO + subtle recessed flange detail so the lower plate
- * reads photographically without spending extra geometry triangles.
- */
-function createFlangeDetailMap(size = 256) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
+function createProceduralFallbackFace(size = 512) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
   const cx = size / 2;
-  ctx.fillStyle = '#bcc2ca';
+  ctx.fillStyle = '#181c22';
   ctx.fillRect(0, 0, size, size);
-
-  const g = ctx.createRadialGradient(cx, cx, size * 0.08, cx, cx, cx);
-  g.addColorStop(0.0, 'rgba(18,22,28,0.68)');
-  g.addColorStop(0.32, 'rgba(20,24,30,0.18)');
-  g.addColorStop(0.72, 'rgba(255,255,255,0.08)');
-  g.addColorStop(0.92, 'rgba(12,14,18,0.48)');
-  g.addColorStop(1.0, 'rgba(4,6,8,0.82)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-
-  // Subtle countersunk mounting recesses on the reactor underside plate
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i * Math.PI * 2) / 6;
-    const bx = cx + Math.cos(a) * (size * 0.34);
-    const by = cx + Math.sin(a) * (size * 0.34);
-    const sg = ctx.createRadialGradient(bx, by, 1, bx, by, size * 0.05);
-    sg.addColorStop(0, 'rgba(6,8,12,0.88)');
-    sg.addColorStop(0.62, 'rgba(24,28,34,0.65)');
-    sg.addColorStop(0.84, 'rgba(240,244,250,0.35)');
-    sg.addColorStop(1, 'rgba(188,194,202,0)');
-    ctx.fillStyle = sg;
-    ctx.beginPath();
-    ctx.arc(bx, by, size * 0.05, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  ctx.strokeStyle = '#5a6270';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cx, cx * 0.85, 0, Math.PI * 2);
+  ctx.stroke();
+  const baseTex = new THREE.CanvasTexture(c);
+  baseTex.colorSpace = THREE.SRGBColorSpace;
+  return { baseTex, glowTex: baseTex, bumpTex: baseTex };
 }
 
 function createGlowSpriteTexture(size = 256, coreAlpha = 0.92) {
@@ -318,9 +300,9 @@ function createGlowSpriteTexture(size = 256, coreAlpha = 0.92) {
   const cx = size / 2;
   const g = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx);
   g.addColorStop(0.0, `rgba(255,255,255,${coreAlpha})`);
-  g.addColorStop(0.24, `rgba(238,245,255,${(coreAlpha * 0.65).toFixed(2)})`);
-  g.addColorStop(0.54, `rgba(218,228,245,${(coreAlpha * 0.22).toFixed(2)})`);
-  g.addColorStop(1.0, 'rgba(218,228,245,0)');
+  g.addColorStop(0.24, `rgba(230,240,255,${(coreAlpha * 0.62).toFixed(2)})`);
+  g.addColorStop(0.56, `rgba(182,206,240,${(coreAlpha * 0.18).toFixed(2)})`);
+  g.addColorStop(1.0, 'rgba(182,206,240,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
@@ -345,10 +327,81 @@ function createContactShadowTexture(size = 256) {
 }
 
 /**
- * Pure monochrome museum-studio PMREM environment:
- * sharp white vertical softbox strips + broad overhead key + dark negative fill.
- * Gives brushed aluminum crisp silver chiaroscuro reflections matching Reference #1.
+ * Custom GLSL shader driving sequential radial ignition across the real photographed
+ * hero-reactor-mark1.jpg plasma apertures:
+ * - Center turbine core (r < 0.34) -> uCoreP
+ * - 20 perforated circular holes (0.34..0.64) -> uStatorP
+ * - 10 recessed quartz arc slots between the copper coils (r >= 0.64) -> uSlots[0..9]
+ * Color palette stays restrained: pure crisp white with only a whisper of cool ice-blue fringe.
  */
+function createMark1PlasmaShaderMaterial(glowTex) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uGlowMap: { value: glowTex },
+      uCoreP: { value: 0 },
+      uStatorP: { value: 0 },
+      uSlots: { value: new Array(10).fill(0) },
+      uBreath: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uGlowMap;
+      uniform float uCoreP;
+      uniform float uStatorP;
+      uniform float uSlots[10];
+      uniform float uBreath;
+      varying vec2 vUv;
+
+      void main() {
+        float mask = texture2D(uGlowMap, vUv).r;
+        if (mask < 0.01) discard;
+
+        vec2 p = vUv - vec2(0.5);
+        float rNorm = length(p) / 0.468;
+
+        // Angle starting straight up (12 o'clock) clockwise 0..2PI
+        // Coils sit at 0, 36, 72... so the 10 glowing quartz slots sit centered at 18, 54, 90...
+        float ang = atan(p.x, p.y);
+        if (ang < 0.0) ang += 6.2831853;
+        float sectorWidth = 0.62831853;
+        int sIdx = int(clamp(floor(ang / sectorWidth), 0.0, 9.0));
+
+        float slotLevel = 0.0;
+        for (int i = 0; i < 10; i++) {
+          if (i == sIdx) slotLevel = uSlots[i];
+        }
+
+        // Smooth radial zone blend (eliminates hard seams!)
+        float coreZone = 1.0 - smoothstep(0.28, 0.36, rNorm);
+        float holeZone = smoothstep(0.28, 0.36, rNorm) * (1.0 - smoothstep(0.58, 0.68, rNorm));
+        float slotZone = smoothstep(0.58, 0.68, rNorm);
+
+        float power = coreZone * uCoreP * 1.45
+                    + holeZone * uStatorP * 1.15
+                    + slotZone * slotLevel * 1.18;
+        power *= (1.0 + uBreath * 0.06);
+
+        float intensity = mask * power;
+        // Restrained palette: crisp pure white core with only a whisper of cold ice-sapphire edge
+        vec3 iceTint = vec3(0.54, 0.72, 0.94);
+        vec3 pureWhite = vec3(0.96, 0.98, 1.0);
+        vec3 col = mix(iceTint, pureWhite, smoothstep(0.22, 0.85, mask));
+
+        gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
+      }
+    `,
+  });
+}
+
 function buildMuseumMetalEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -370,26 +423,13 @@ function buildMuseumMetalEnvironment(renderer) {
     panels.push(m);
   };
 
-  // Sculpted overhead silver gallery softbox (restrained for rich metallic chiaroscuro)
-  addPanel(1.65, [-1.4, 6.0, 2.2], [7.5, 2.4]);
-  // Crisp narrow vertical left & right museum light strips (carve brushed aluminum edges)
-  addPanel(2.3, [-6.5, 1.4, 1.8], [1.1, 6.8]);
-  addPanel(1.9, [6.5, 0.8, 1.6], [1.0, 6.2]);
-  // Rear halo ring bounce behind reactor (crisp silhouette rim without washing front!)
-  addPanel(2.4, [0, 1.4, -6.2], [6.4, 6.4]);
-  // Subtle cool-silver lower table kick so baseplate slots & gussets stay crisp
-  addPanel(0.55, [0, -5.0, 3.4], [7.2, 2.0]);
-  // Slight satin front-fill softbox so C-yoke, knobs & gussets read unmistakably as brushed aluminum
-  const frontSatin = new THREE.Mesh(
-    geo,
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 0.60, 0.64), side: THREE.DoubleSide })
-  );
-  frontSatin.position.set(0.8, 0.6, 6.2);
-  frontSatin.lookAt(0, 0, 0);
-  frontSatin.scale.set(7.2, 4.4, 1);
-  envScene.add(frontSatin);
-  panels.push(frontSatin);
-  // Dark side negative fill preserves rich sculptural chiaroscuro
+  addPanel(1.75, [-1.4, 6.0, 2.2], [7.5, 2.4]);
+  addPanel(2.35, [-6.5, 1.4, 1.8], [1.1, 6.8]);
+  addPanel(1.95, [6.5, 0.8, 1.6], [1.0, 6.2]);
+  addPanel(2.45, [0, 1.4, -6.2], [6.4, 6.4]);
+  addPanel(0.58, [0, -5.0, 3.4], [7.2, 2.0]);
+  addPanel(0.62, [0.8, 0.6, 6.2], [7.2, 4.4]);
+
   const darkMat = new THREE.MeshBasicMaterial({ color: 0x020204, side: THREE.DoubleSide });
   const negL = new THREE.Mesh(geo, darkMat);
   negL.position.set(-4.8, -1.2, 4.2);
@@ -406,278 +446,187 @@ function buildMuseumMetalEnvironment(renderer) {
 }
 
 /**
- * Builds the precision machined Mark I Arc Reactor Head with:
- * - Stepped outer cylindrical bezel & 12 notched rim lugs
- * - 10 grooved radial brushed-metal clamp caps
- * - 10 individually addressable frosted-white emitter slots
- * - Perforated 24-slot inner stator ring + stator white backlight ring
- * - Central woven stainless-steel mesh grille over deep glowing core filament
- * - Fluted vertical barrel cooling ribs + matte-black O-ring gasket collar
+ * Builds the ultra-realistic Mark I Arc Reactor head fusing the authentic photographed
+ * `hero-reactor-mark1.jpg` face (split into dark base + radial white plasma mask + bump)
+ * with REAL 3D extruded relief:
+ * - 10 raised muted bronze-copper wire-wound coil bobbins (`hero-copper-coil.jpg`)
+ * - 20 steel U-clamp side straps + 30 hex socket fasteners (InstancedMesh)
+ * - Raised machined inner titanium core bezel + domed sapphire anti-reflective glass lens
+ * - 24 fluted barrel ribs + matte-black elastomeric O-ring collar + lower turbine fins
  */
-function buildReactorHead(mats, lowEnd) {
+function buildMark1PhotorealHead(mats, lowEnd) {
   const head = new THREE.Group();
-  const segs = lowEnd ? 28 : 44;
+  const segs = lowEnd ? 32 : 56;
+  const dummy = new THREE.Object3D();
 
-  // 1) Stepped Outer CNC Housing Barrel (LatheGeometry silhouette matching Reference #2)
+  // 1) Heavy Machined Gunmetal Cylindrical Barrel Housing
   const shellPts = [
     new THREE.Vector2(0.01, -0.56),
     new THREE.Vector2(0.68, -0.56),
     new THREE.Vector2(0.84, -0.44),
     new THREE.Vector2(0.94, -0.32),
     new THREE.Vector2(1.06, -0.24),
-    new THREE.Vector2(1.04, -0.18), // O-ring groove inner seat
+    new THREE.Vector2(1.04, -0.18), // O-ring seat groove
     new THREE.Vector2(1.13, -0.12),
     new THREE.Vector2(1.16, 0.16),
-    new THREE.Vector2(1.24, 0.34),
-    new THREE.Vector2(1.27, 0.44),
-    new THREE.Vector2(1.27, 0.54),
-    new THREE.Vector2(1.19, 0.57),
-    new THREE.Vector2(1.09, 0.57),
-    new THREE.Vector2(1.07, 0.43), // inner frosted quartz channel outer wall
-    new THREE.Vector2(0.60, 0.43), // channel floor outer
-    new THREE.Vector2(0.58, 0.49),
-    new THREE.Vector2(0.28, 0.49),
-    new THREE.Vector2(0.26, 0.33), // central deep core well wall
-    new THREE.Vector2(0.01, 0.33),
+    new THREE.Vector2(1.25, 0.34),
+    new THREE.Vector2(1.28, 0.44),
+    new THREE.Vector2(1.28, 0.55),
+    new THREE.Vector2(1.19, 0.585),
+    new THREE.Vector2(1.13, 0.585),
+    new THREE.Vector2(1.13, 0.49),
+    new THREE.Vector2(0.01, 0.49),
   ];
-  const shellGeo = new THREE.LatheGeometry(shellPts, segs);
-  const shellMesh = new THREE.Mesh(shellGeo, mats.machinedSilver);
+  const shellMesh = new THREE.Mesh(new THREE.LatheGeometry(shellPts, segs), mats.gunmetalDark);
   head.add(shellMesh);
 
-  // Clean outer top bevel rim lip catching razor-bright specular highlight
-  const topLipRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.18, 0.022, lowEnd ? 8 : 12, segs),
+  // Outer machined steel bevel bezel framing the photographed Mark I face
+  const outerRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.185, 0.042, lowEnd ? 10 : 14, segs),
     mats.chromeEdge
   );
-  topLipRing.rotation.x = Math.PI / 2;
-  topLipRing.position.y = 0.565;
-  head.add(topLipRing);
+  outerRim.rotation.x = Math.PI / 2;
+  outerRim.position.y = 0.575;
+  head.add(outerRim);
 
-  // Brushed radial faceplate ring framing the outer quartz channel
-  const faceOuterRing = new THREE.Mesh(
-    new THREE.RingGeometry(1.065, 1.245, segs),
-    mats.radialSilver
-  );
-  faceOuterRing.rotation.x = -Math.PI / 2;
-  faceOuterRing.position.y = 0.572;
-  head.add(faceOuterRing);
+  // 2) Authentic Photographed Mark I Face Plate (baseTex + bumpTex relief!)
+  // CircleGeometry faces +Z; rotating -PI/2 around X makes UV (0.5, 1.0) point toward -Z (12 o'clock top!)
+  const facePlateGeo = new THREE.CircleGeometry(1.18, segs);
+  const facePlate = new THREE.Mesh(facePlateGeo, mats.mark1Base);
+  facePlate.rotation.x = -Math.PI / 2;
+  facePlate.position.y = 0.548;
+  head.add(facePlate);
 
-  // 2) 12 Perimeter Notched Rim Lugs (InstancedMesh -> 1 draw call!)
-  const lugGeo = new THREE.BoxGeometry(0.16, 0.085, 0.14);
-  const lugMesh = new THREE.InstancedMesh(lugGeo, mats.chromeEdge, BEZEL_LUGS);
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < BEZEL_LUGS; i += 1) {
-    const a = (i * Math.PI * 2) / BEZEL_LUGS;
-    dummy.position.set(Math.cos(a) * 1.23, 0.545, Math.sin(a) * 1.23);
-    dummy.rotation.set(0, -a + Math.PI / 2, 0);
+  // 3) Sequential Radial White/Ice Plasma Glow Layer (custom GLSL ShaderMaterial!)
+  const glowOverlayGeo = new THREE.CircleGeometry(1.18, segs);
+  const glowOverlay = new THREE.Mesh(glowOverlayGeo, mats.mark1Plasma);
+  glowOverlay.rotation.x = -Math.PI / 2;
+  glowOverlay.position.y = 0.556;
+  head.add(glowOverlay);
+
+  // 4) Real 3D Raised Wound Bronze-Copper Coil Bobbins + Steel U-Clamp Straps!
+  // Measured pixel-aligned to hero-reactor-mark1.jpg coil stations (0°, 36°, 72°...)
+  const spoolGeo = new THREE.BoxGeometry(0.265, 0.115, 0.215);
+  const spoolMesh = new THREE.InstancedMesh(spoolGeo, mats.copperCoil3D, COIL_COUNT);
+  const strapGeo = new THREE.BoxGeometry(0.026, 0.138, 0.242);
+  const strapMesh = new THREE.InstancedMesh(strapGeo, mats.chromeEdge, COIL_COUNT * 2);
+  const capStripGeo = new THREE.BoxGeometry(0.302, 0.022, 0.036);
+  const capStripMesh = new THREE.InstancedMesh(capStripGeo, mats.gunmetalDark, COIL_COUNT * 2);
+
+  for (let i = 0; i < COIL_COUNT; i += 1) {
+    // 12 o'clock (-Z) clockwise around Y: x = sin(a)*r, z = -cos(a)*r
+    const a = (i * Math.PI * 2) / COIL_COUNT;
+    const rCoil = 0.925;
+    const cx = Math.sin(a) * rCoil;
+    const cz = -Math.cos(a) * rCoil;
+    const rotY = -a;
+
+    dummy.position.set(cx, 0.568, cz);
+    dummy.rotation.set(0, rotY, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    lugMesh.setMatrixAt(i, dummy.matrix);
-  }
-  lugMesh.instanceMatrix.needsUpdate = true;
-  head.add(lugMesh);
+    spoolMesh.setMatrixAt(i, dummy.matrix);
 
-  // 3) Translucent Frosted Milky Quartz Diffuser Channel Ring
-  const channelGeo = new THREE.RingGeometry(0.605, 1.075, segs);
-  const channelMesh = new THREE.Mesh(channelGeo, mats.frostedQuartz);
-  channelMesh.rotation.x = -Math.PI / 2;
-  channelMesh.position.y = 0.495;
-  head.add(channelMesh);
-
-  // 4) 10 Independently Addressable White Lighting Emitter Slots!
-  // Wedged cleanly between the 10 brushed-metal clamp caps so turning on reads vividly!
-  const slotMaterials = [];
-  const slotGlowSprites = [];
-  const arcSpan = (Math.PI * 2) / SLOT_COUNT;
-  const slotArc = arcSpan * 0.52;
-  const slotShape = new THREE.Shape();
-  slotShape.absarc(0, 0, 1.035, -slotArc / 2, slotArc / 2, false);
-  slotShape.absarc(0, 0, 0.645, slotArc / 2, -slotArc / 2, true);
-  slotShape.closePath();
-
-  const slotGeo = new THREE.ExtrudeGeometry(slotShape, {
-    depth: 0.032,
-    bevelEnabled: true,
-    bevelThickness: 0.005,
-    bevelSize: 0.005,
-    bevelSegments: 1,
-    curveSegments: lowEnd ? 5 : 8,
-  });
-  slotGeo.rotateX(-Math.PI / 2);
-
-  for (let i = 0; i < SLOT_COUNT; i += 1) {
-    const a = i * arcSpan;
-    const sMat = new THREE.MeshStandardMaterial({
-      color: COLOR_SLOT_OFF.clone(),
-      emissive: COLOR_WHITE_COOL.clone(),
-      emissiveIntensity: 0,
-      roughness: 0.30,
-      metalness: 0.08,
+    // Side steel U-clamp straps hugging each wound bobbin
+    [-0.138, 0.138].forEach((sideOffset, sIdx) => {
+      const cosR = Math.cos(rotY);
+      const sinR = Math.sin(rotY);
+      dummy.position.set(
+        cx + cosR * sideOffset,
+        0.576,
+        cz - sinR * sideOffset
+      );
+      dummy.rotation.set(0, rotY, 0);
+      dummy.updateMatrix();
+      strapMesh.setMatrixAt(i * 2 + sIdx, dummy.matrix);
     });
-    slotMaterials.push(sMat);
 
-    const slotMesh = new THREE.Mesh(slotGeo, sMat);
-    slotMesh.position.y = 0.482;
-    slotMesh.rotation.y = a;
-    head.add(slotMesh);
-
-    // Subtle crisp optical halo sprite per white slot (zero fullscreen blur cost!)
-    const sprMat = new THREE.SpriteMaterial({
-      map: mats.slotGlowTex,
-      color: COLOR_WHITE_COOL,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
+    // Inner & outer retaining bracket bars
+    [-0.106, 0.106].forEach((radOff, rIdx) => {
+      dummy.position.set(
+        Math.sin(a) * (rCoil + radOff),
+        0.628,
+        -Math.cos(a) * (rCoil + radOff)
+      );
+      dummy.rotation.set(0, rotY, 0);
+      dummy.updateMatrix();
+      capStripMesh.setMatrixAt(i * 2 + rIdx, dummy.matrix);
     });
-    const spr = new THREE.Sprite(sprMat);
-    const rMid = 0.84;
-    spr.position.set(Math.cos(-a) * rMid, 0.555, Math.sin(-a) * rMid);
-    spr.scale.set(0.56, 0.56, 1);
-    head.add(spr);
-    slotGlowSprites.push(spr);
   }
+  spoolMesh.instanceMatrix.needsUpdate = true;
+  strapMesh.instanceMatrix.needsUpdate = true;
+  capStripMesh.instanceMatrix.needsUpdate = true;
+  head.add(spoolMesh, strapMesh, capStripMesh);
 
-  // 5) 10 Radial Brushed-Aluminum Clamp Caps with Parallel Heatsink Grooves (InstancedMesh)
-  const capShape = new THREE.Shape();
-  capShape.moveTo(-0.115, 0.62);
-  capShape.lineTo(0.115, 0.62);
-  capShape.lineTo(0.155, 1.07);
-  capShape.lineTo(-0.155, 1.07);
-  capShape.closePath();
-  const capGeo = new THREE.ExtrudeGeometry(capShape, {
-    depth: 0.072,
-    bevelEnabled: true,
-    bevelThickness: 0.011,
-    bevelSize: 0.009,
-    bevelSegments: 1,
-  });
-  capGeo.rotateX(Math.PI / 2);
-
-  const capMesh = new THREE.InstancedMesh(capGeo, mats.groovedSilver, SLOT_COUNT);
-  for (let i = 0; i < SLOT_COUNT; i += 1) {
-    // capGeo (+Z after +PI/2 X-rot) naturally bisects slots (oriented via -PI/2 X-rot) at i * arcSpan
-    dummy.position.set(0, 0.576, 0);
-    dummy.rotation.set(0, i * arcSpan, 0);
+  // 5) Real 3D Socket-Head Hex Fasteners (20 outer rim + 10 inner flange = just 2 draw calls!)
+  const boltGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.028, 6);
+  const outerBolts = new THREE.InstancedMesh(boltGeo, mats.chromeEdge, OUTER_BOLTS);
+  for (let i = 0; i < OUTER_BOLTS; i += 1) {
+    const a = (i * Math.PI * 2) / OUTER_BOLTS + Math.PI / 20;
+    dummy.position.set(Math.sin(a) * 1.095, 0.580, -Math.cos(a) * 1.095);
+    dummy.rotation.set(0, -a, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    capMesh.setMatrixAt(i, dummy.matrix);
+    outerBolts.setMatrixAt(i, dummy.matrix);
   }
-  capMesh.instanceMatrix.needsUpdate = true;
-  head.add(capMesh);
+  outerBolts.instanceMatrix.needsUpdate = true;
+  head.add(outerBolts);
 
-  // Small stepped retainer plate bridging the inner ring seam beneath each clamp
-  const innerRetainer = new THREE.Mesh(
-    new THREE.TorusGeometry(0.61, 0.024, lowEnd ? 8 : 12, segs),
+  const innerBolts = new THREE.InstancedMesh(boltGeo, mats.chromeEdge, INNER_BOLTS);
+  for (let i = 0; i < INNER_BOLTS; i += 1) {
+    const a = (i * Math.PI * 2) / INNER_BOLTS;
+    dummy.position.set(Math.sin(a) * 0.725, 0.568, -Math.cos(a) * 0.725);
+    dummy.rotation.set(0, -a, 0);
+    dummy.scale.set(1.12, 1.0, 1.12);
+    dummy.updateMatrix();
+    innerBolts.setMatrixAt(i, dummy.matrix);
+  }
+  innerBolts.instanceMatrix.needsUpdate = true;
+  head.add(innerBolts);
+
+  // 6) Raised Machined Brushed-Titanium Inner Turbine Collar (real 3D step catching rim light!)
+  const innerCollar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.455, 0.044, lowEnd ? 10 : 14, segs),
     mats.chromeEdge
   );
-  innerRetainer.rotation.x = Math.PI / 2;
-  innerRetainer.position.y = 0.542;
-  head.add(innerRetainer);
+  innerCollar.rotation.x = Math.PI / 2;
+  innerCollar.position.y = 0.568;
+  head.add(innerCollar);
 
-  // 6) Perforated Inner Stator Ring (Backlit white slot glow + radial machined vanes!)
-  const statorGlowMat = new THREE.MeshStandardMaterial({
-    color: 0x262b33,
-    emissive: COLOR_WHITE_COOL.clone(),
-    emissiveIntensity: 0,
-    roughness: 0.36,
-    metalness: 0.12,
-  });
-  const statorGlowRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.28, 0.59, segs),
-    statorGlowMat
+  const coreTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.022, lowEnd ? 8 : 12, segs),
+    mats.machinedSilver
   );
-  statorGlowRing.rotation.x = -Math.PI / 2;
-  statorGlowRing.position.y = 0.498;
-  head.add(statorGlowRing);
+  coreTrim.rotation.x = Math.PI / 2;
+  coreTrim.position.y = 0.564;
+  head.add(coreTrim);
 
-  // Outer circle of 24 crisp radial stator teeth
-  const vaneGeo = new THREE.BoxGeometry(0.032, 0.042, 0.14);
-  const statorVanes = new THREE.InstancedMesh(vaneGeo, mats.darkSilver, STATOR_VANES);
-  for (let i = 0; i < STATOR_VANES; i += 1) {
-    const a = (i * Math.PI * 2) / STATOR_VANES;
-    dummy.position.set(Math.cos(a) * 0.515, 0.525, Math.sin(a) * 0.515);
-    dummy.rotation.set(0, -a + Math.PI / 2, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    statorVanes.setMatrixAt(i, dummy.matrix);
-  }
-  statorVanes.instanceMatrix.needsUpdate = true;
-  head.add(statorVanes);
-
-  // Stepped mid ring separating stator outer & inner ventilation slots
-  const midStatorRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.39, 0.45, segs),
-    mats.radialSilver
+  // Subtle curved sapphire lens cap catching sleek gallery speculars (single pass, zero transmission)
+  const glassCap = new THREE.Mesh(
+    new THREE.SphereGeometry(2.15, lowEnd ? 24 : 36, 12, 0, Math.PI * 2, 0, 0.52),
+    mats.sapphireLens
   );
-  midStatorRing.rotation.x = -Math.PI / 2;
-  midStatorRing.position.y = 0.542;
-  head.add(midStatorRing);
+  glassCap.position.y = -1.55;
+  head.add(glassCap);
 
-  // Inner circle of 18 radial spoke vanes
-  const iVaneGeo = new THREE.BoxGeometry(0.026, 0.036, 0.105);
-  const innerVanes = new THREE.InstancedMesh(iVaneGeo, mats.darkSilver, INNER_VANES);
-  for (let i = 0; i < INNER_VANES; i += 1) {
-    const a = (i * Math.PI * 2) / INNER_VANES;
-    dummy.position.set(Math.cos(a) * 0.34, 0.522, Math.sin(a) * 0.34);
-    dummy.rotation.set(0, -a + Math.PI / 2, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    innerVanes.setMatrixAt(i, dummy.matrix);
-  }
-  innerVanes.instanceMatrix.needsUpdate = true;
-  head.add(innerVanes);
-
-  // 7) Central Woven Stainless-Steel Mesh Grille over Deep Glowing White Core Filament
-  const coreDiscMat = new THREE.MeshStandardMaterial({
-    color: 0x16191f,
-    emissive: COLOR_WHITE_PURE.clone(),
-    emissiveIntensity: 0,
-    roughness: 0.28,
-    metalness: 0.15,
-  });
-  const coreDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.275, lowEnd ? 24 : 40),
-    coreDiscMat
-  );
-  coreDisc.rotation.x = -Math.PI / 2;
-  coreDisc.position.y = 0.46;
-  head.add(coreDisc);
-
-  const meshGrille = new THREE.Mesh(
-    new THREE.CircleGeometry(0.272, lowEnd ? 24 : 40),
-    mats.wovenMesh
-  );
-  meshGrille.rotation.x = -Math.PI / 2;
-  meshGrille.position.y = 0.525;
-  head.add(meshGrille);
-
-  const meshCollar = new THREE.Mesh(
-    new THREE.TorusGeometry(0.275, 0.022, lowEnd ? 8 : 12, lowEnd ? 24 : 40),
-    mats.chromeEdge
-  );
-  meshCollar.rotation.x = Math.PI / 2;
-  meshCollar.position.y = 0.532;
-  head.add(meshCollar);
-
-  // Broad soft white center bloom sprite (ramps smoothly during ignition)
+  // Broad soft central optical halo sprite (no fullscreen blur pass cost)
   const coreGlowSprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: mats.coreGlowTex,
-      color: COLOR_WHITE_COOL,
+      color: 0xeef5ff,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
-  coreGlowSprite.position.set(0, 0.62, 0);
-  coreGlowSprite.scale.set(1.65, 1.65, 1);
+  coreGlowSprite.position.set(0, 0.64, 0);
+  coreGlowSprite.scale.set(1.48, 1.48, 1);
   head.add(coreGlowSprite);
 
-  // 8) Fluted Upper Drum Cooling Ribs (InstancedMesh -> 1 draw call!)
+  // 7) Fluted Vertical Barrel Cooling Ribs (InstancedMesh)
   const fluteGeo = new THREE.BoxGeometry(0.056, 0.34, 0.052);
-  const flutes = new THREE.InstancedMesh(fluteGeo, mats.darkSilver, BARREL_FLUTES);
+  const flutes = new THREE.InstancedMesh(fluteGeo, mats.gunmetalDark, BARREL_FLUTES);
   for (let i = 0; i < BARREL_FLUTES; i += 1) {
     const a = (i * Math.PI * 2) / BARREL_FLUTES;
     dummy.position.set(Math.cos(a) * 1.155, 0.08, Math.sin(a) * 1.155);
@@ -689,7 +638,7 @@ function buildReactorHead(mats, lowEnd) {
   flutes.instanceMatrix.needsUpdate = true;
   head.add(flutes);
 
-  // 9) Matte-Black Elastomeric O-Ring Gasket Collar (iconic Reference #2 contrast!)
+  // 8) Signature Matte-Black Elastomeric O-Ring Gasket Collar
   const oRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.135, 0.072, lowEnd ? 12 : 20, segs),
     mats.matteRubber
@@ -698,7 +647,6 @@ function buildReactorHead(mats, lowEnd) {
   oRing.position.y = -0.185;
   head.add(oRing);
 
-  // Subtle metallic seat rings clamping the rubber gasket
   [-0.105, -0.265].forEach((ry) => {
     const seamRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.09, 0.018, 8, segs),
@@ -709,9 +657,9 @@ function buildReactorHead(mats, lowEnd) {
     head.add(seamRing);
   });
 
-  // 10) Lower Turbine Basket & Recessed Mounting Flange (baked countersunk detail map)
+  // 9) Lower Turbine Basket & Pivot Trunnion Bosses
   const finGeo = new THREE.BoxGeometry(0.036, 0.24, 0.12);
-  const lowerFins = new THREE.InstancedMesh(finGeo, mats.darkSilver, LOWER_FINS);
+  const lowerFins = new THREE.InstancedMesh(finGeo, mats.gunmetalDark, LOWER_FINS);
   for (let i = 0; i < LOWER_FINS; i += 1) {
     const a = (i * Math.PI * 2) / LOWER_FINS;
     dummy.position.set(Math.cos(a) * 0.90, -0.37, Math.sin(a) * 0.90);
@@ -725,12 +673,11 @@ function buildReactorHead(mats, lowEnd) {
 
   const lowerPlate = new THREE.Mesh(
     new THREE.CylinderGeometry(0.84, 0.72, 0.14, segs),
-    mats.flangeDetail
+    mats.gunmetalDark
   );
   lowerPlate.position.y = -0.58;
   head.add(lowerPlate);
 
-  // Twin side pivot trunnion bosses uniting the reactor drum cleanly with the C-yoke arms
   [-1.18, 1.18].forEach((sx) => {
     const boss = new THREE.Mesh(
       new THREE.CylinderGeometry(0.14, 0.14, 0.22, lowEnd ? 12 : 20),
@@ -741,47 +688,34 @@ function buildReactorHead(mats, lowEnd) {
     head.add(boss);
   });
 
-  // Dynamic internal white PointLight riding directly on the reactor face (lights C-yoke & knobs!)
-  const faceLight = new THREE.PointLight(0xf6f9ff, 0, 8.2, 1.7);
-  faceLight.position.set(0, 0.85, 0.15);
+  // Dynamic internal white PointLight kissing the 3D copper coils, C-yoke & knobs
+  const faceLight = new THREE.PointLight(0xf2f7ff, 0, 8.5, 1.7);
+  faceLight.position.set(0, 0.90, 0.16);
   head.add(faceLight);
 
   return {
     head,
-    slotMaterials,
-    slotGlowSprites,
-    statorGlowMat,
-    coreDiscMat,
+    plasmaMat: mats.mark1Plasma,
     coreGlowSprite,
     faceLight,
   };
 }
 
-/**
- * Builds the articulated machined aluminum pedestal stand/frame matching Reference #2:
- * - Heavy turned central column
- * - Twin curved C-yoke pivot brackets hugging the reactor drum
- * - Twin horizontal diamond-knurled tuning knobs
- * - 3 skeletal triangular-cutout truss gusset buttresses
- * - Matte-black rubber isolation pad ring
- * - Concentric multi-ring slotted circular baseplate + 4 rounded corner lugs
- */
 function buildPedestalFrame(mats, lowEnd) {
   const frame = new THREE.Group();
   const segs = lowEnd ? 26 : 42;
 
-  // 1) Central Stepped Vertical Column (y = -1.56 up to -0.10)
   const colPts = [
     new THREE.Vector2(0.01, -1.60),
     new THREE.Vector2(0.46, -1.60),
     new THREE.Vector2(0.42, -1.48),
     new THREE.Vector2(0.32, -1.40),
     new THREE.Vector2(0.30, -0.78),
-    new THREE.Vector2(0.44, -0.70), // lower collar flange
+    new THREE.Vector2(0.44, -0.70),
     new THREE.Vector2(0.44, -0.58),
     new THREE.Vector2(0.36, -0.52),
     new THREE.Vector2(0.36, -0.22),
-    new THREE.Vector2(0.56, -0.14), // upper yoke hub flange
+    new THREE.Vector2(0.56, -0.14),
     new THREE.Vector2(0.56, -0.02),
     new THREE.Vector2(0.48, 0.08),
     new THREE.Vector2(0.01, 0.08),
@@ -789,18 +723,16 @@ function buildPedestalFrame(mats, lowEnd) {
   const column = new THREE.Mesh(new THREE.LatheGeometry(colPts, segs), mats.machinedSilver);
   frame.add(column);
 
-  // Subtle dark machined ring grooves on the column neck
   [-0.74, -0.38].forEach((gy) => {
     const groove = new THREE.Mesh(
       new THREE.TorusGeometry(0.37, 0.016, 8, segs),
-      mats.darkSilver
+      mats.gunmetalDark
     );
     groove.rotation.x = Math.PI / 2;
     groove.position.y = gy;
     frame.add(groove);
   });
 
-  // 2) Twin Curved C-Yoke Pivot Brackets sweeping up left & right (x = ±1.28, top ear y = 0.88)
   const armShape = new THREE.Shape();
   armShape.moveTo(0.34, -0.18);
   armShape.lineTo(0.86, -0.12);
@@ -828,7 +760,6 @@ function buildPedestalFrame(mats, lowEnd) {
     arm.scale.x = dir;
     frame.add(arm);
 
-    // Side pivot ear collar & recessed pin cap
     const ear = new THREE.Mesh(
       new THREE.CylinderGeometry(0.145, 0.145, 0.30, lowEnd ? 14 : 22),
       mats.chromeEdge
@@ -846,7 +777,6 @@ function buildPedestalFrame(mats, lowEnd) {
     frame.add(earPin);
   });
 
-  // Curved under-belly U-cradle ribs visible flanking the column in Reference #2
   const bellyShape = new THREE.Shape();
   bellyShape.moveTo(0.30, -0.58);
   bellyShape.quadraticCurveTo(0.84, -0.52, 0.96, -0.02);
@@ -864,13 +794,12 @@ function buildPedestalFrame(mats, lowEnd) {
   });
   bellyGeo.translate(0, 0, -0.08);
   [-1, 1].forEach((dir) => {
-    const rib = new THREE.Mesh(bellyGeo, mats.darkSilver);
+    const rib = new THREE.Mesh(bellyGeo, mats.gunmetalDark);
     rib.scale.x = dir;
     rib.position.z = -0.02;
     frame.add(rib);
   });
 
-  // 3) Twin Horizontal Diamond-Knurled Tuning/Tension Knobs (protruding left & right!)
   const knobGeo = new THREE.CylinderGeometry(0.20, 0.20, 0.34, lowEnd ? 20 : 32);
   knobGeo.rotateZ(Math.PI / 2);
   const knobCapGeo = new THREE.CylinderGeometry(0.145, 0.175, 0.06, lowEnd ? 16 : 24);
@@ -892,7 +821,6 @@ function buildPedestalFrame(mats, lowEnd) {
     frame.add(cap);
   });
 
-  // Front-mounted angled twin suspension clevis loops under the neck (distinctive Reference #2 detail)
   const loopShape = new THREE.Shape();
   loopShape.moveTo(-0.14, 0);
   loopShape.lineTo(0.14, 0);
@@ -919,7 +847,6 @@ function buildPedestalFrame(mats, lowEnd) {
     frame.add(loop);
   });
 
-  // 4) 3 Skeletal Triangular-Cutout Truss Gusset Buttresses (exact Reference #2 cutout silhouette!)
   const gussetShape = new THREE.Shape();
   gussetShape.moveTo(0.28, -1.56);
   gussetShape.lineTo(1.16, -1.56);
@@ -944,25 +871,21 @@ function buildPedestalFrame(mats, lowEnd) {
   });
   gussetGeo.translate(0, 0, -0.05);
 
-  // Clean 3-point radial stance framing left, front-right, and rear cleanly
   [Math.PI * 0.08, Math.PI * 0.74, Math.PI * 1.42].forEach((angle) => {
     const gMesh = new THREE.Mesh(gussetGeo, mats.machinedSilver);
     gMesh.rotation.y = angle;
     frame.add(gMesh);
   });
 
-  // 5) Matte-Black Elastomeric Isolation Ring (hollow ring reveals concentric baseplate slots!)
+  // Hollow matte-black rubber isolation ring revealing the concentric slotted baseplate!
   const padGeo = new THREE.TorusGeometry(1.16, 0.048, lowEnd ? 10 : 14, segs);
   const padMesh = new THREE.Mesh(padGeo, mats.matteRubber);
   padMesh.rotation.x = Math.PI / 2;
   padMesh.position.y = -1.615;
   frame.add(padMesh);
 
-  // 6) Multi-Ring Concentric Slotted Circular Baseplate + 4 Corner Mounting Lugs
   const baseShape = new THREE.Shape();
   baseShape.absarc(0, 0, 1.38, 0, Math.PI * 2, false);
-
-  // Cut 2 concentric rings of arc slots cleanly out of the solid base disc!
   for (let i = 0; i < 3; i += 1) {
     const a0 = i * ((Math.PI * 2) / 3) + 0.18;
     const a1 = a0 + ((Math.PI * 2) / 3) - 0.36;
@@ -988,11 +911,10 @@ function buildPedestalFrame(mats, lowEnd) {
     curveSegments: lowEnd ? 12 : 20,
   });
   baseGeo.rotateX(Math.PI / 2);
-  const baseMesh = new THREE.Mesh(baseGeo, mats.darkSilver);
+  const baseMesh = new THREE.Mesh(baseGeo, mats.gunmetalDark);
   baseMesh.position.y = -1.65;
   frame.add(baseMesh);
 
-  // 4 rounded perimeter mounting lugs hugging the baseplate lip
   const bLugGeo = new THREE.CylinderGeometry(0.18, 0.19, 0.125, lowEnd ? 12 : 18);
   const bLugMesh = new THREE.InstancedMesh(bLugGeo, mats.machinedSilver, 4);
   const dummy = new THREE.Object3D();
@@ -1007,7 +929,6 @@ function buildPedestalFrame(mats, lowEnd) {
   bLugMesh.instanceMatrix.needsUpdate = true;
   frame.add(bLugMesh);
 
-  // Soft baked radial contact AO disc grounding the stand into the dark metallic floor
   const shadowGeo = new THREE.PlaneGeometry(4.6, 4.6);
   const shadowPlane = new THREE.Mesh(shadowGeo, mats.contactAO);
   shadowPlane.rotation.x = -Math.PI / 2;
@@ -1018,14 +939,19 @@ function buildPedestalFrame(mats, lowEnd) {
 }
 
 /**
- * Initializes the ultra-realistic procedural PBR Mark I Arc Reactor + Pedestal Frame.
- *
- * Cold-boot power-on contract:
- * - Starts completely dark (slots = 0, core = 0, ringRim = 0) with only a faint gallery
- *   rim revealing the machined aluminum silhouette.
- * - `setPowerState({ slotLevels, coreP, statorP, ringRimP })` lights the 10 white slots,
- *   woven center grille, stator ring, and backlight rim in frame-exact sync with the DOM ring light.
+ * Loads an image cleanly with fallback tolerance.
  */
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   if (!container || typeof window === 'undefined') return null;
   const lowEnd = isLowEndDevice();
@@ -1045,7 +971,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.02;
   renderer.domElement.className = 'mr-canvas';
   container.appendChild(renderer.domElement);
 
@@ -1057,104 +983,58 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   camera.position.set(0, 0.42, 10.6);
   camera.lookAt(0, -0.05, 0);
 
-  // Build shared procedural PBR texture suites
   const texSize = lowEnd ? 256 : 512;
   const linear = createLinearBrushedMaps(texSize);
-  const radial = createRadialLatheMaps(texSize);
-  const clampGroove = createClampGrooveBump(256);
   const knurlBump = createKnurlBump(256);
-  const woven = createWovenMeshMaps(256);
-  const flangeMap = createFlangeDetailMap(256);
-  const slotGlowTex = createGlowSpriteTexture(128, 0.85);
-  const coreGlowTex = createGlowSpriteTexture(256, 0.96);
+  const coreGlowTex = createGlowSpriteTexture(256, 0.92);
   const contactAOTex = createContactShadowTexture(256);
+  const fallbackFace = createProceduralFallbackFace(256);
 
   const textures = [
     linear.map,
     linear.bumpMap,
-    radial.map,
-    radial.bumpMap,
-    clampGroove,
     knurlBump,
-    woven.map,
-    woven.alphaMap,
-    woven.bumpMap,
-    flangeMap,
-    slotGlowTex,
     coreGlowTex,
     contactAOTex,
+    fallbackFace.baseTex,
   ];
+
+  const mark1Plasma = createMark1PlasmaShaderMaterial(fallbackFace.glowTex);
 
   const mats = {
     machinedSilver: new THREE.MeshStandardMaterial({
-      color: 0x8e96a2,
-      map: linear.map,
-      roughnessMap: linear.roughnessMap,
-      bumpMap: linear.bumpMap,
-      bumpScale: 0.020,
-      metalness: 0.90,
-      roughness: 0.34,
-      envMapIntensity: 0.56,
-    }),
-    darkSilver: new THREE.MeshStandardMaterial({
-      color: 0x525a66,
+      color: 0x7c8490,
       map: linear.map,
       roughnessMap: linear.roughnessMap,
       bumpMap: linear.bumpMap,
       bumpScale: 0.022,
+      metalness: 0.91,
+      roughness: 0.35,
+      envMapIntensity: 0.56,
+    }),
+    gunmetalDark: new THREE.MeshStandardMaterial({
+      color: 0x454c57,
+      map: linear.map,
+      roughnessMap: linear.roughnessMap,
+      bumpMap: linear.bumpMap,
+      bumpScale: 0.024,
       metalness: 0.88,
-      roughness: 0.38,
+      roughness: 0.40,
       envMapIntensity: 0.48,
     }),
     chromeEdge: new THREE.MeshStandardMaterial({
-      color: 0xbac2ce,
+      color: 0xb2bac6,
       metalness: 0.96,
-      roughness: 0.20,
-      envMapIntensity: 0.72,
-    }),
-    radialSilver: new THREE.MeshStandardMaterial({
-      color: 0x7a828e,
-      map: radial.map,
-      bumpMap: radial.bumpMap,
-      bumpScale: 0.022,
-      metalness: 0.91,
-      roughness: 0.30,
-      envMapIntensity: 0.54,
-    }),
-    groovedSilver: new THREE.MeshStandardMaterial({
-      color: 0x9098a4,
-      bumpMap: clampGroove,
-      bumpScale: 0.068,
-      metalness: 0.92,
-      roughness: 0.28,
-      envMapIntensity: 0.58,
+      roughness: 0.22,
+      envMapIntensity: 0.68,
     }),
     knurledSilver: new THREE.MeshStandardMaterial({
-      color: 0x858d99,
+      color: 0x7e8692,
       bumpMap: knurlBump,
       bumpScale: 0.082,
       metalness: 0.90,
       roughness: 0.36,
       envMapIntensity: 0.62,
-    }),
-    flangeDetail: new THREE.MeshStandardMaterial({
-      color: 0x5c626c,
-      map: flangeMap,
-      metalness: 0.88,
-      roughness: 0.42,
-      envMapIntensity: 0.38,
-    }),
-    wovenMesh: new THREE.MeshStandardMaterial({
-      color: 0x666d78,
-      map: woven.map,
-      alphaMap: woven.alphaMap,
-      bumpMap: woven.bumpMap,
-      bumpScale: 0.032,
-      transparent: true,
-      alphaTest: 0.18,
-      side: THREE.DoubleSide,
-      metalness: 0.94,
-      roughness: 0.30,
     }),
     matteRubber: new THREE.MeshStandardMaterial({
       color: 0x0e0f12,
@@ -1162,45 +1042,57 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       roughness: 0.86,
       envMapIntensity: 0.18,
     }),
-    // Single-pass frosted quartz (NO fullscreen transmission pass = 2x fewer draw calls & instant compile!)
-    frostedQuartz: new THREE.MeshStandardMaterial({
-      color: 0x2d323b,
-      metalness: 0.10,
-      roughness: 0.36,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
+    mark1Base: new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: fallbackFace.baseTex,
+      bumpMap: fallbackFace.bumpTex,
+      bumpScale: 0.032,
+      metalness: 0.82,
+      roughness: 0.38,
+      envMapIntensity: 0.54,
     }),
+    copperCoil3D: new THREE.MeshStandardMaterial({
+      color: 0x9b6e52,
+      metalness: 0.84,
+      roughness: 0.34,
+      bumpScale: 0.045,
+      envMapIntensity: 0.52,
+    }),
+    sapphireLens: new THREE.MeshStandardMaterial({
+      color: 0xdde6f2,
+      metalness: 0.12,
+      roughness: 0.08,
+      transparent: true,
+      opacity: 0.09,
+      depthWrite: false,
+      envMapIntensity: 1.15,
+    }),
+    mark1Plasma,
     contactAO: new THREE.MeshBasicMaterial({
       map: contactAOTex,
       transparent: true,
       depthWrite: false,
       opacity: 0.92,
     }),
-    slotGlowTex,
     coreGlowTex,
   };
 
   // Museum chiaroscuro lighting rig
-  const ambient = new THREE.AmbientLight(0x181c24, 0.38);
+  const ambient = new THREE.AmbientLight(0x181c24, 0.42);
   scene.add(ambient);
 
-  // Overhead cold grazing key (keeps brushed-aluminum stand & bevels sculpted during Phase 0 cold dark!)
-  const overheadKey = new THREE.DirectionalLight(0xeef2f8, 0.62);
+  const overheadKey = new THREE.DirectionalLight(0xeef2f8, 0.68);
   overheadKey.position.set(-1.8, 6.4, 3.2);
   scene.add(overheadKey);
 
-  // Cool studio fill revealing C-yoke curves, knurled knobs & slotted baseplate cleanly
-  const sideFill = new THREE.DirectionalLight(0xc8d2e2, 0.42);
+  const sideFill = new THREE.DirectionalLight(0xc8d2e2, 0.46);
   sideFill.position.set(4.8, 1.8, 4.8);
   scene.add(sideFill);
 
-  // Soft lower-front table bounce lifting the gusset cutouts & baseplate slots
-  const lowFill = new THREE.DirectionalLight(0x9ca8bc, 0.34);
+  const lowFill = new THREE.DirectionalLight(0x9ca8bc, 0.36);
   lowFill.position.set(-2.2, -3.8, 5.4);
   scene.add(lowFill);
 
-  // Backlight Ring Rim lights — driven 1:1 by #mrRingLight flicker curve!
   const backRimTop = new THREE.DirectionalLight(0xf8faff, 0);
   backRimTop.position.set(0.2, 2.8, -5.2);
   scene.add(backRimTop);
@@ -1209,11 +1101,10 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   backRimLow.position.set(0, 0.35, -3.4);
   scene.add(backRimLow);
 
-  // Assemble the full physical Mk-I Arc Reactor mounted in its C-yoke pedestal frame
   const rootGroup = new THREE.Group();
-  const baseYaw = -0.34; // sculpted 3/4 view matching Reference #2 silhouette!
+  const baseYaw = -0.34;
   const basePitch = 0.05;
-  rootGroup.position.set(0.04, -0.22, 0);
+  rootGroup.position.set(0.24, -0.16, 0);
   rootGroup.rotation.set(basePitch, baseYaw, 0);
   scene.add(rootGroup);
 
@@ -1221,25 +1112,38 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   rootGroup.add(frameGroup);
 
   const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.90, 0); // matches C-yoke ear centers exactly!
-  // Tilted ~41 deg forward so BOTH glowing white top slots AND sculpted barrel/O-ring/stand read heroically
+  headPivot.position.set(0, 0.90, 0);
   headPivot.rotation.x = 0.72;
   rootGroup.add(headPivot);
 
   const {
     head,
-    slotMaterials,
-    slotGlowSprites,
-    statorGlowMat,
-    coreDiscMat,
+    plasmaMat,
     coreGlowSprite,
     faceLight,
-  } = buildReactorHead(mats, lowEnd);
+  } = buildMark1PhotorealHead(mats, lowEnd);
   headPivot.add(head);
 
-  // Subtle responsive sizing so the full pedestal + reactor sit heroically inside the white ring
   let width = 1;
   let height = 1;
+  let isActive = true;
+  let disposed = false;
+  let rafId = 0;
+  let needsRender = true;
+  let targetPx = 0;
+  let targetPy = 0;
+  let curPx = 0;
+  let curPy = 0;
+  let scrollExitT = 0;
+
+  const powerState = {
+    slotLevels: new Array(COIL_COUNT).fill(0),
+    coreP: 0,
+    statorP: 0,
+    ringRimP: 0,
+    breath: 0,
+  };
+
   const resize = () => {
     const rect = container.getBoundingClientRect();
     width = Math.max(1, Math.round(rect.width));
@@ -1247,7 +1151,6 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
 
-    // Fit cleanly on desktop, laptop, and narrow portrait mobile with full ring light visible behind!
     const aspect = width / height;
     if (aspect < 0.72) {
       camera.position.z = 13.4;
@@ -1270,65 +1173,41 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
     needsRender = true;
   };
 
-  let isActive = true;
-  let disposed = false;
-  let rafId = 0;
-  let needsRender = true;
-  let targetPx = 0;
-  let targetPy = 0;
-  let curPx = 0;
-  let curPy = 0;
-  let scrollExitT = 0;
-
-  const powerState = {
-    slotLevels: new Array(SLOT_COUNT).fill(0),
-    coreP: 0,
-    statorP: 0,
-    ringRimP: 0,
-    breath: 0,
-  };
-
   const applyPowerToScene = () => {
     let avgSlot = 0;
-    for (let i = 0; i < SLOT_COUNT; i += 1) {
+    const uSlots = plasmaMat.uniforms.uSlots.value;
+    for (let i = 0; i < COIL_COUNT; i += 1) {
       const lvl = clamp(powerState.slotLevels[i] || 0, 0, 1.35);
+      uSlots[i] = lvl;
       avgSlot += lvl;
-      const mat = slotMaterials[i];
-      mat.emissiveIntensity = lvl * 1.48;
-      mat.color.lerpColors(COLOR_SLOT_OFF, COLOR_WHITE_PURE, clamp(lvl, 0, 1));
-      slotGlowSprites[i].material.opacity = clamp(lvl * 0.24, 0, 0.34);
     }
-    avgSlot /= SLOT_COUNT;
+    avgSlot /= COIL_COUNT;
 
     const coreP = clamp(powerState.coreP, 0, 1.35);
     const statorP = clamp(powerState.statorP, 0, 1.25);
     const ringRimP = clamp(powerState.ringRimP, 0, 1.35);
     const breath = powerState.breath;
 
-    coreDiscMat.emissiveIntensity = (coreP * 2.15) * (1 + breath * 0.08);
-    coreGlowSprite.material.opacity = clamp(coreP * 0.42 * (1 + breath * 0.06), 0, 0.56);
-    coreGlowSprite.scale.setScalar(1.05 + coreP * 0.45 + breath * 0.04);
+    plasmaMat.uniforms.uCoreP.value = coreP;
+    plasmaMat.uniforms.uStatorP.value = statorP;
+    plasmaMat.uniforms.uBreath.value = breath;
 
-    statorGlowMat.emissiveIntensity = statorP * 1.02;
-    statorGlowMat.color.lerpColors(COLOR_SLOT_OFF, COLOR_WHITE_COOL, clamp(statorP, 0, 1));
+    coreGlowSprite.material.opacity = clamp(coreP * 0.34 * (1 + breath * 0.06), 0, 0.45);
+    coreGlowSprite.scale.setScalar(1.0 + coreP * 0.44 + breath * 0.04);
 
-    // Internal white face light gently kisses aluminum clamps, O-ring & pedestal without washing out
-    const internalPower = avgSlot * 0.68 + coreP * 0.32;
-    faceLight.intensity = internalPower * 4.8 * (1 + breath * 0.05);
+    const internalPower = avgSlot * 0.65 + coreP * 0.35;
+    faceLight.intensity = internalPower * 5.6 * (1 + breath * 0.05);
 
-    // Backlight ring flicker drives real-time metallic edge flashes across the reactor!
     backRimTop.intensity = ringRimP * 2.5;
     backRimLow.intensity = ringRimP * 8.2;
-    overheadKey.intensity = 0.54 + ringRimP * 0.58 + internalPower * 0.18;
-    sideFill.intensity = 0.34 + ringRimP * 0.36 + internalPower * 0.24;
-    ambient.intensity = 0.34 + ringRimP * 0.22 + internalPower * 0.12;
+    overheadKey.intensity = 0.62 + ringRimP * 0.52 + internalPower * 0.16;
+    sideFill.intensity = 0.40 + ringRimP * 0.34 + internalPower * 0.24;
+    ambient.intensity = 0.38 + ringRimP * 0.20 + internalPower * 0.12;
     mats.chromeEdge.envMapIntensity = 0.56 + ringRimP * 0.54;
-    mats.machinedSilver.envMapIntensity = 0.44 + ringRimP * 0.38 + internalPower * 0.16;
-    mats.radialSilver.envMapIntensity = 0.46 + ringRimP * 0.38 + internalPower * 0.16;
-    mats.groovedSilver.envMapIntensity = 0.48 + ringRimP * 0.42 + internalPower * 0.16;
-    mats.darkSilver.envMapIntensity = 0.38 + ringRimP * 0.34;
+    mats.machinedSilver.envMapIntensity = 0.46 + ringRimP * 0.38 + internalPower * 0.16;
+    mats.gunmetalDark.envMapIntensity = 0.38 + ringRimP * 0.34;
+    mats.mark1Base.envMapIntensity = 0.48 + ringRimP * 0.36 + internalPower * 0.22;
 
-    // Gentle scroll-exit depth sink into About
     const exit = clamp(scrollExitT, 0, 1);
     const baseY = height <= 740 ? -0.14 : width / Math.max(1, height) < 0.72 ? 0.46 : -0.16;
     rootGroup.position.y = baseY + exit * 0.48;
@@ -1355,7 +1234,6 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       needsRender = false;
     }
 
-    // Keep animating gently while pointer settles
     if (Math.abs(targetPx - curPx) > 0.0008 || Math.abs(targetPy - curPy) > 0.0008) {
       schedule();
     }
@@ -1370,27 +1248,52 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   applyPowerToScene();
   renderer.render(scene, camera);
 
-  // Pre-compile shaders synchronously before signaling loader ready so frame 0 never stutters
-  try {
-    renderer.compile(scene, camera);
-  } catch {
-    // Ignore compile errors on older WebGL contexts
-  }
-
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
     resize();
     schedule();
   }) : null;
   ro?.observe(container);
 
-  if (typeof onReady === 'function') {
-    onReady();
-  }
+  // Load real photographed Mark I face & copper wire texture in parallel, then unveil cleanly!
+  Promise.all([
+    loadImage('/assets/hero-reactor-mark1.jpg'),
+    loadImage('/assets/hero-copper-coil.jpg'),
+  ]).then(([mark1Img, copperImg]) => {
+    if (disposed) return;
+
+    if (mark1Img) {
+      const split = splitMark1PhotoMaps(mark1Img, lowEnd ? 512 : 1024);
+      mats.mark1Base.map = split.baseTex;
+      mats.mark1Base.bumpMap = split.bumpTex;
+      mats.mark1Base.needsUpdate = true;
+      plasmaMat.uniforms.uGlowMap.value = split.glowTex;
+      textures.push(split.baseTex, split.glowTex, split.bumpTex);
+    }
+
+    if (copperImg) {
+      const mutedCopper = buildMutedCopperMaps(copperImg, lowEnd ? 256 : 512);
+      mats.copperCoil3D.color.set(0xffffff);
+      mats.copperCoil3D.map = mutedCopper.map;
+      mats.copperCoil3D.bumpMap = mutedCopper.bumpMap;
+      mats.copperCoil3D.needsUpdate = true;
+      textures.push(mutedCopper.map, mutedCopper.bumpMap);
+    }
+
+    needsRender = true;
+    applyPowerToScene();
+    renderer.render(scene, camera);
+    try {
+      renderer.compile(scene, camera);
+    } catch {
+      // Ignore compile errors on older contexts
+    }
+    if (typeof onReady === 'function') onReady();
+  });
 
   return {
     setPowerState(next = {}) {
       if (Array.isArray(next.slotLevels)) {
-        for (let i = 0; i < SLOT_COUNT; i += 1) {
+        for (let i = 0; i < COIL_COUNT; i += 1) {
           powerState.slotLevels[i] = next.slotLevels[i] ?? 0;
         }
       }
