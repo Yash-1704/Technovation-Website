@@ -596,7 +596,7 @@ export default function AdminPage() {
               <input type="text" required placeholder="e.g. Hardware Night" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} />
             </label>
             <label className="admin-field">
-              <span>Edition / Subtitle</span>
+              <span>Edition / subtitle</span>
               <input type="text" placeholder="e.g. Buildathon · Block B" value={evSub} onChange={(e) => setEvSub(e.target.value)} />
             </label>
             <label className="admin-field">
