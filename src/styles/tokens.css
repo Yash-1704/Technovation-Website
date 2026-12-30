@@ -25,6 +25,14 @@
 
     @font-face {
       font-family: 'Instrument Serif';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/fonts/instrument-serif-latin-400-normal.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'Instrument Serif';
       font-style: italic;
       font-weight: 400;
       font-display: swap;
@@ -58,6 +66,17 @@
       --sh-ink-soft: rgba(255, 255, 255, 0.86);
       --sh-ink-muted: #b5b0a8;
       --sh-border: rgba(255, 255, 255, 0.22);
+      /* Dark Metallic Monochrome Editorial System (Phase 1+ foundation) */
+      --metal-void: #050507;
+      --metal-plate: #0b0c10;
+      --metal-surface: #111318;
+      --metal-edge: rgba(255, 255, 255, 0.14);
+      --metal-hairline: rgba(255, 255, 255, 0.055);
+      --metal-ink: #f4f6f9;
+      --metal-ink-muted: #989da6;
+      --metal-silver: #cfd5df;
+      --ring-white: #f7f9fc;
+      --editorial-cobalt: #2563eb;
       --fx-noise: url('/assets/film-grain.png');
       --studio-grain-size: 128px 128px;
       --studio-grain-opacity: 0.34;

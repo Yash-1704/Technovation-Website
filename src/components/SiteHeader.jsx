@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 ];
 
 const TAB_ITEMS = [
-  { href: '#mainSite', label: 'Home', kind: 'home' },
+  { href: '#introTrack', label: 'Home', kind: 'home' },
   { href: '#aboutSection', label: 'About', kind: 'about' },
   { href: '#departmentsSection', label: 'Depts', kind: 'depts' },
   { href: '#projectsSection', label: 'Projects', kind: 'projects' },
@@ -108,8 +108,13 @@ export default function SiteHeader() {
     <>
       <header className="site-header" id="siteHeader" aria-label="Primary navigation">
         <div className="tv-nav-inner">
+          {/* Minimal editorial desktop wordmark (shown strictly in metallic hero mode) */}
+          <a href="#introTrack" className="tv-nav-minimal-brand" aria-label="Technovation home">
+            Technovation
+          </a>
+
           {/* Mobile-only compact brand mark (hidden on desktop > 768px) */}
-          <a href="#mainSite" className="tv-mobile-brand" aria-label="Technovation home">
+          <a href="#introTrack" className="tv-mobile-brand" aria-label="Technovation home">
             <img
               src="/assets/technovation-crest.png"
               alt=""
@@ -124,7 +129,7 @@ export default function SiteHeader() {
           {/* Centered Apple-style Dynamic Island Floating Pill (Brand + Links + CTA in ONE capsule!) */}
           <div className="tv-nav-capsule-wrap">
             <nav className="tv-nav-capsule" aria-label="Sections">
-              <a href="#mainSite" className="tv-island-brand" aria-label="Technovation home">
+              <a href="#introTrack" className="tv-island-brand" aria-label="Technovation home">
                 <img
                   src="/assets/technovation-crest.png"
                   alt=""
@@ -165,6 +170,17 @@ export default function SiteHeader() {
           </div>
 
           <div className="tv-nav-right">
+            <button
+              type="button"
+              className={`tv-dots-trigger${mobileOpen ? ' is-open' : ''}`}
+              aria-expanded={mobileOpen}
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMobileOpen((prev) => !prev)}
+            >
+              {Array.from({ length: 9 }).map((_, i) => (
+                <span key={i} aria-hidden="true" />
+              ))}
+            </button>
             <button
               type="button"
               className={`tv-hamburger${mobileOpen ? ' is-open' : ''}`}

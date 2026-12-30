@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
-import ReactorHeroStage from './components/ReactorHeroStage.jsx';
+import MetallicReactorHero from './components/MetallicReactorHero.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
@@ -21,7 +21,7 @@ export default function App() {
     let introApi = null;
 
     const loadOrigami = () => {
-      if (document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
+      if (document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
       if (origamiLoading || origamiLoaded) return;
       origamiLoading = true;
       import('./engine/origamiCanvas')
@@ -75,8 +75,8 @@ export default function App() {
       loadOrigami();
     };
 
-    // Immediately mount 3D product-launch Hero on next animation frame
-    if (document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
+    // Immediately mount 3D Hero on next animation frame
+    if (document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
       requestAnimationFrame(() => bootScrollIntro());
       if (pendingClickEl) loadOrigami();
     } else {
@@ -91,9 +91,9 @@ export default function App() {
       <SiteHeader />
 
       <main>
-        <section className="intro-track is-reactor-hero" id="introTrack" aria-label="Technovation 2026 Hero">
+        <section className="intro-track is-metallic-hero" id="introTrack" aria-label="Technovation — The Networking Club">
           <div className="stage" id="stage">
-            <ReactorHeroStage />
+            <MetallicReactorHero />
           </div>
         </section>
 

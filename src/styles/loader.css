@@ -1,5 +1,7 @@
 /* ============================================================
-   COMPACT IRON MAN ARC REACTOR LOADING OVERLAY
+   MINIMAL MONOCHROME DARK-METALLIC LOADING OVERLAY
+   Inspired by gallery-grade obsidian + faint architectural grid
+   + razor-thin white orbital ring (zero orange, zero heavy blur).
    ============================================================ */
 .tv-loader {
   position: fixed;
@@ -8,17 +10,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 7, 10, 0.58);
-  backdrop-filter: blur(24px) saturate(0.9);
-  -webkit-backdrop-filter: blur(24px) saturate(0.9);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 50%, #0d0f13 0%, #050507 72%);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: scale(1);
-  will-change: opacity, transform;
+  will-change: opacity;
   transition:
-    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
@@ -26,35 +25,42 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: scale(0.96);
   transition:
-    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.32s;
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.42s;
+}
+
+/* Faint architectural column hairlines matching the hero stage */
+.tv-loader-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  pointer-events: none;
+}
+
+.tv-loader-grid span {
+  border-right: 1px solid rgba(255, 255, 255, 0.045);
+}
+
+.tv-loader-grid span:last-child {
+  border-right: none;
 }
 
 .tv-loader-core {
   position: relative;
-  width: clamp(44px, 4.2vw, 54px);
-  height: clamp(44px, 4.2vw, 54px);
+  width: clamp(56px, 5.4vw, 76px);
+  height: clamp(56px, 5.4vw, 76px);
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
+  transform: scale(1);
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tv-loader-core::before {
-  content: '';
-  position: absolute;
-  inset: -42%;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 154, 69, 0.28) 0%,
-    rgba(232, 96, 46, 0.12) 45%,
-    rgba(7, 6, 6, 0) 72%
-  );
-  pointer-events: none;
+.tv-loader.is-ready .tv-loader-core {
+  transform: scale(0.94);
 }
 
 .tv-loader-svg {
@@ -65,23 +71,13 @@
 }
 
 .tv-loader-orbit-arc {
-  transform-origin: 60px 60px;
-  animation: tvLoaderSpin 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: 44px 44px;
+  animation: tvLoaderSpin 1.18s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
-.tv-loader-coils {
-  transform-origin: 60px 60px;
-  animation: tvLoaderSpin 7s linear infinite;
-}
-
-.tv-loader-aperture {
-  transform-origin: 60px 60px;
-  animation: tvLoaderSpinRev 3.6s linear infinite;
-}
-
-.tv-loader-plasma {
-  transform-origin: 60px 60px;
-  animation: tvLoaderPulse 1.6s ease-in-out infinite alternate;
+.tv-loader-dot {
+  transform-origin: 44px 44px;
+  animation: tvLoaderDotPulse 1.5s ease-in-out infinite alternate;
 }
 
 @keyframes tvLoaderSpin {
@@ -90,39 +86,30 @@
   }
 }
 
-@keyframes tvLoaderSpinRev {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes tvLoaderPulse {
+@keyframes tvLoaderDotPulse {
   0% {
-    opacity: 0.78;
-    transform: scale(0.95);
+    opacity: 0.32;
+    transform: scale(0.84);
   }
   100% {
-    opacity: 1;
-    transform: scale(1.04);
+    opacity: 0.92;
+    transform: scale(1.08);
   }
 }
 
 .tv-loader.is-ready .tv-loader-orbit-arc,
-.tv-loader.is-ready .tv-loader-coils,
-.tv-loader.is-ready .tv-loader-aperture,
-.tv-loader.is-ready .tv-loader-plasma {
+.tv-loader.is-ready .tv-loader-dot {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tv-loader,
-  .tv-loader.is-ready {
+  .tv-loader.is-ready,
+  .tv-loader-core {
     transition-duration: 0.01ms !important;
   }
   .tv-loader-orbit-arc,
-  .tv-loader-coils,
-  .tv-loader-aperture,
-  .tv-loader-plasma {
+  .tv-loader-dot {
     animation: none !important;
   }
 }

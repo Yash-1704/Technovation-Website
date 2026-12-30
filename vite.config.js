@@ -33,6 +33,7 @@ function ssrPrerenderAndInlineCssPlugin() {
           fs.readFileSync(path.resolve('src/styles/loader.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/intro.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/hero.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/metallicHero.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/reactorHero.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/about.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/departments.css'), 'utf8'),

@@ -71,6 +71,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
 
+  // Dark Metallic Editorial Hero Stage (Phase 1)
+  const mrStage = document.getElementById('metallicReactorHero');
   // 5-Scene Reactor Interior → Detach → Dock in TECHNOVATION Hero refs
   const rhStage = document.getElementById('reactorHeroStage');
   const rhCanvasWrap = document.getElementById('reactor3DCanvas');
@@ -406,7 +408,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   window.addEventListener('keydown', (e) => {
-    if (hrStage || rhStage) return;
+    if (hrStage || rhStage || mrStage) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
 
@@ -465,6 +467,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       ? clamp(forcedP, 0, 1)
       : clamp((scrollY - cachedTrackTop) / scrollable, 0, 1);
     currentProgress = p;
+
+    if (mrStage) return;
 
     const showCue = p <= 0.025;
     if (!rhStage && scrollCue && showCue !== lastShowCue) {
@@ -1026,7 +1030,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const heroEndY = track
       ? track.offsetTop + Math.max(0, track.offsetHeight - window.innerHeight)
       : 0;
-    const pastHeroTrack = Boolean(rhStage && track && track.getBoundingClientRect().bottom <= window.innerHeight + 4);
+    const pastHeroTrack = Boolean((rhStage || mrStage) && track && track.getBoundingClientRect().bottom <= window.innerHeight + 4);
     const isBelowHero = (y > heroEndY + 16) || pastHeroTrack || (currentExitT > 0.06 && currentProgress >= 0.94);
     const isMobileViewport = window.innerWidth <= 768;
     siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
@@ -1092,7 +1096,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   function applyHeroExit(t) {
     currentExitT = clamp(t, 0, 1);
     updateHeaderScrollState();
-    if (rhStage) {
+    if (rhStage || mrStage) {
       if (reactor3D) {
         reactor3D.setActive(currentExitT < 0.94);
       }
@@ -1188,7 +1192,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function startAutoUnzip() {
-    if (autoZipTween || heroBypassDwell || reducedMotionIntro || hrStage || rhStage) return;
+    if (autoZipTween || heroBypassDwell || reducedMotionIntro || hrStage || rhStage || mrStage) return;
     updateLayoutCache();
     const targetY = Math.max(0, Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P));
     const startY = window.scrollY || window.pageYOffset || 0;
@@ -1238,20 +1242,25 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       invalidateOnRefresh: true,
       onLeave: () => {
         scrollState.p = 1;
-        if (rhStage) {
-          renderFrame(1);
+        if (rhStage || mrStage) {
+          if (rhStage) renderFrame(1);
           applyHeroExit(1);
         }
       },
       onRefresh: (self) => {
-        if (rhStage && self.progress >= 0.99) {
+        if ((rhStage || mrStage) && self.progress >= 0.99) {
           scrollState.p = 1;
-          renderFrame(1);
+          if (rhStage) renderFrame(1);
           applyHeroExit(1);
         }
       },
     },
     onUpdate: () => {
+      if (mrStage) {
+        const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
+        applyHeroExit(pastEnd ? 1 : scrollState.p * 0.85);
+        return;
+      }
       if (rhStage) {
         const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
         const sp = pastEnd ? 1 : scrollState.p;
@@ -1277,13 +1286,13 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
   // Safety guard: if a jump/fling bypasses Lenis or Scrub lag past #introTrack's end,
   // immediately hide the sticky Hero stage so it never overlaps AboutSection.
-  if (rhStage && track) {
+  if ((rhStage || mrStage) && track) {
     const syncPastHero = () => {
       const r = track.getBoundingClientRect();
       if (r.bottom <= window.innerHeight + 2 && currentExitT < 1) {
         heroTrigger.scrollTrigger?.update();
         scrollState.p = 1;
-        renderFrame(1);
+        if (rhStage) renderFrame(1);
         applyHeroExit(1);
       }
     };
@@ -1299,7 +1308,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (heroBypassDwell) return;
       const now = performance.now();
 
-      if (hrStage || rhStage) return;
+      if (hrStage || rhStage || mrStage) return;
       if (autoZipTween) {
         if (e.deltaY < -14) {
           cancelAutoUnzip();
@@ -1414,6 +1423,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   }
 
   function scrollToHomepage(smooth = true) {
+    if (mrStage) {
+      scrollToTarget(0, smooth);
+      return;
+    }
     const restP = rhStage ? 0.71 : HERO_REST_P;
     scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * restP)), smooth);
   }

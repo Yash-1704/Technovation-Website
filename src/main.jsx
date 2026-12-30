@@ -101,6 +101,7 @@ if (isAdminRoute) {
 } else if (
   window.scrollY > 4 ||
   window.location.hash ||
+  document.getElementById('metallicReactorHero') ||
   document.getElementById('reactorHeroStage')
 ) {
   mountApp();

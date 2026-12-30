@@ -2,63 +2,92 @@ let activeToken = 0;
 let delayTimer = 0;
 let minHideTimer = 0;
 let visibleSince = 0;
+let heroBootDispatched = false;
+let heroReadyResolver = null;
+let heroReadyPromise = null;
 
 function getLoaderEl() {
   return typeof document !== 'undefined' ? document.getElementById('tvBootLoader') : null;
 }
 
-function waitCriticalHeroImage() {
-  const img = document.querySelector('.tw-front');
-  if (!img) return Promise.resolve();
-  if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => {
-      img.removeEventListener('load', done);
-      img.removeEventListener('error', done);
-      resolve();
-    };
-    img.addEventListener('load', done, { once: true });
-    img.addEventListener('error', done, { once: true });
-  });
+function ensureHeroReadyPromise() {
+  if (!heroReadyPromise) {
+    heroReadyPromise = new Promise((resolve) => {
+      heroReadyResolver = resolve;
+    });
+  }
+  return heroReadyPromise;
+}
+
+export function signalHeroReady() {
+  if (typeof heroReadyResolver === 'function') {
+    const fn = heroReadyResolver;
+    heroReadyResolver = null;
+    fn();
+  }
+}
+
+function dispatchHeroBootOnce() {
+  if (heroBootDispatched || typeof window === 'undefined') return;
+  heroBootDispatched = true;
+  window.__tvHeroBooted = true;
+  window.dispatchEvent(new CustomEvent('technovation:hero-boot'));
 }
 
 /**
- * Only displays the overlay when genuine initial resource/route loading
- * exceeds the grace window (`180ms` on `/`, `80ms` on `/admin`), so fast
- * cached visits render directly with zero unnecessary loading interruption.
+ * Coordinates the minimal monochrome dark-metallic loader overlay.
+ * On `/`, keeps the screen calmly veiled until fonts & 3D Mk-I reactor compile
+ * (with a tight 1800ms safety cap and 420ms minimum beat so the reveal never flashes),
+ * then emits `technovation:hero-boot` so the cold-dark -> ignition -> ring-flicker
+ * power-on sequence always runs cleanly from frame 0.
  */
 export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {}) {
   if (typeof document === 'undefined') return;
   const root = getLoaderEl();
-  if (!root) return;
+  if (!root) {
+    dispatchHeroBootOnce();
+    return;
+  }
 
-  // For deep-scrolled reloads or /admin route hydration, cover immediately so unsettled layouts never bleed through
-  const token = showDataLoader(isAdmin || hasScrollBoot ? 0 : 180);
-
+  // Deep-linked /admin or scrolled reload: hide loader cleanly once hydration finishes
   if (isAdmin || hasScrollBoot) {
+    const token = showDataLoader(0);
     window.__tvFinishRouteBoot = () => {
       hideDataLoader(token);
+      dispatchHeroBootOnce();
       delete window.__tvFinishRouteBoot;
     };
     window.setTimeout(() => {
       if (typeof window.__tvFinishRouteBoot === 'function') {
         window.__tvFinishRouteBoot();
       }
-    }, 3000);
+    }, 2600);
     return;
   }
 
+  // Standard `/` arrival: loader starts visible in index.html so WebGL compiles behind it cleanly
+  const token = ++activeToken;
+  visibleSince = performance.now();
+  root.classList.remove('is-ready');
+
   const fontPromise =
     document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
-  const finish = () => hideDataLoader(token);
+  const readyPromise = ensureHeroReadyPromise();
 
-  Promise.all([fontPromise, waitCriticalHeroImage()]).then(finish);
-  window.setTimeout(finish, 2600);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    hideDataLoader(token, { minMs: 420, onDismiss: dispatchHeroBootOnce });
+  };
+
+  Promise.all([fontPromise, readyPromise]).then(finish);
+  // Safety cap so slow GPUs or headless environments never hang
+  window.setTimeout(finish, 1800);
 }
 
 /**
- * Shows the compact Arc Reactor overlay if an async operation stays pending
- * past `delayMs` (defaults to `160ms` so fast local reads never flash).
+ * Shows the minimal monochrome loader if an async operation stays pending past `delayMs`.
  */
 export function showDataLoader(delayMs = 160) {
   if (typeof document === 'undefined') return 0;
@@ -82,21 +111,27 @@ export function showDataLoader(delayMs = 160) {
   return token;
 }
 
-export function hideDataLoader(token) {
+export function hideDataLoader(token, { minMs = 260, onDismiss } = {}) {
   if (typeof document === 'undefined') return;
   if (token !== undefined && token !== activeToken) return;
   activeToken++;
   window.clearTimeout(delayTimer);
 
   const root = getLoaderEl();
-  if (!root || root.classList.contains('is-ready')) return;
+  if (!root || root.classList.contains('is-ready')) {
+    if (typeof onDismiss === 'function') onDismiss();
+    return;
+  }
 
-  // Avoid sub-260ms flicker only if the loader already became visible
-  const elapsed = visibleSince ? performance.now() - visibleSince : 300;
-  const remaining = Math.max(0, 260 - elapsed);
+  const elapsed = visibleSince ? performance.now() - visibleSince : minMs;
+  const remaining = Math.max(0, minMs - elapsed);
   const dismiss = () => {
     root.classList.add('is-ready');
     visibleSince = 0;
+    if (typeof onDismiss === 'function') {
+      // Trigger cold-boot hero right as the loader opens up (instant cinematic handoff)
+      requestAnimationFrame(onDismiss);
+    }
   };
 
   if (remaining > 16) {
