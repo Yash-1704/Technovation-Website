@@ -98,7 +98,6 @@ function ssrPrerenderAndInlineCssPlugin() {
         const cssAsset = bundle[cssKey];
         if (cssAsset && typeof cssAsset.source === 'string') {
           html = html.replace(linkMatch[0], `<style>${cssAsset.source}</style>`);
-          delete bundle[cssKey];
         }
       }
       htmlAsset.source = html;
@@ -108,6 +107,17 @@ function ssrPrerenderAndInlineCssPlugin() {
 
 export default defineConfig({
   plugins: [react(), ssrPrerenderAndInlineCssPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        assetFileNames: (assetInfo) => {
+          // Move the inlined entry CSS to a fresh URL after its previous URL served a cached 404.
+          const generation = assetInfo.name === 'index.css' ? '-cssfix1' : '';
+          return `assets/[name]-[hash]${generation}[extname]`;
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,
