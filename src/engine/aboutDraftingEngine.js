@@ -40,12 +40,6 @@ function deg(rad) {
   return (rad * 180) / Math.PI;
 }
 
-function normDeg(rad) {
-  let d = ((deg(rad) % 360) + 360) % 360;
-  if (d === 360) d = 0;
-  return d.toFixed(1);
-}
-
 /** Analytical 2-bone 2D IK solver. */
 export function solveIK(bx, by, tx, ty, L1, L2, bendDir = 1) {
   const dx = tx - bx;
@@ -63,9 +57,9 @@ export function solveIK(bx, by, tx, ty, L1, L2, bendDir = 1) {
 }
 
 export function getAboutPhaseMeta(p) {
-  if (p < 0.24) return { code: '01', label: 'Writing Headline', slide: 0 };
-  if (p < 0.34) return { code: '02', label: 'Opening Laptop Frame', slide: 0 };
-  if (p < 0.72) return { code: '03', label: 'Who We Are', slide: 1 };
+  if (p < 0.27) return { code: '01', label: 'Writing Headline', slide: 0 };
+  if (p < 0.40) return { code: '02', label: 'Opening Laptop Frame', slide: 0 };
+  if (p < 0.86) return { code: '03', label: 'Who We Are', slide: 1 };
   return { code: '04', label: 'Opening Optical Bay', slide: 1 };
 }
 
@@ -85,11 +79,6 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     foreGroup,
     wristGroup,
     elbowJoint,
-    baseHudGroup,
-    elbowHudGroup,
-    wristHudGroup,
-    baseAngleText,
-    elbowAngleText,
     upperLenEls,
     foreLenEls,
     nibGlow,
@@ -375,18 +364,18 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     smoothPX += (pointerNX * pMult - smoothPX) * Math.min(1, dt * 6.5);
     smoothPY += (pointerNY * pMult - smoothPY) * Math.min(1, dt * 6.5);
 
-    // Core normalized phase transitions (620vh desktop — plush, unhurried zoom in/hold/out!):
-    // 0.00-0.20: Kinova writes headline | 0.20-0.28: Laptop unfolds
-    // 0.27-0.35: Slide 1 glides in -> 0.35-0.50: SLOW silky ZOOM IN (~78vh)
-    // 0.50-0.62: Story 1 hold (~62vh) -> 0.62-0.82: SLOW buttery ZOOM OUT (~104vh!)
-    // 0.81-0.99: Slide cleanly into Departments optical bay (~94vh)
-    const openT = easeInOutCubic(smooth(0.20, 0.28, p));
-    const armExitT = easeInOutCubic(smooth(0.19, 0.27, p));
-    // Scroll the story vertically within the laptop display, like one webpage.
-    const queuePos = smooth(0.27, 0.35, p);
+    // Core normalized phase transitions (640vh desktop — plush zoom-in/hold/zoom-out, zero double-text ghost):
+    // 0.00-0.24: Kinova writes headline | 0.24-0.27: Arm lingers while letters cool
+    // 0.27-0.34: Arm exits cleanly | 0.31-0.40: Laptop unfolds around SOLID headline
+    // 0.39-0.46: Slide 1 scrolls smoothly up | 0.46-0.48: Calm read beat
+    // 0.48-0.61: Plush ZOOM IN (~70vh) -> 0.61-0.70: Full-screen hold (~49vh) -> 0.70-0.84: Plush ZOOM OUT (~76vh!)
+    // 0.84-0.86: Calm beat on restored laptop | 0.86-0.99: Slide smoothly into #deptDriveSlot (~70vh)
+    const armExitT = easeInOutCubic(smooth(0.27, 0.34, p));
+    const openT = easeInOutCubic(smooth(0.31, 0.40, p));
+    const queuePos = smooth(0.39, 0.46, p);
 
-    const story1Z = easeInOutCubic(smooth(0.35, 0.50, p)) * (1 - easeInOutCubic(smooth(0.62, 0.82, p)));
-    const bayT = easeInOutCubic(smooth(0.81, 0.99, p));
+    const story1Z = easeInOutCubic(smooth(0.48, 0.61, p)) * (1 - easeInOutCubic(smooth(0.70, 0.84, p)));
+    const bayT = easeInOutCubic(smooth(0.86, 0.99, p));
     const trayT = easeInOutCubic(trayLinT);
     const discInsertT = easeInOutCubic(discLinT);
     const isDiscPlaying = deptReady && discInsertT >= 0.96 && swapT <= 0.05;
@@ -416,8 +405,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const lineTs = [];
     let activeIdx = 0;
     let activeLineT = 0;
-    const writeStart = 0.02;
-    const writeEnd = 0.195;
+    const writeStart = 0.025;
+    const writeEnd = 0.24;
     const totalSpan = writeEnd - writeStart;
     const segSpan = totalSpan / headCount;
     const gapSpan = headCount > 1 ? 0.012 : 0;
@@ -442,17 +431,17 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       }
     });
     if (sparkWord) {
-      sparkWord.style.setProperty('--spark-t', smooth(0.135, 0.21, p).toFixed(4));
-      sparkWord.classList.toggle('is-cooled', openT > 0.2 || (p > 0.24 && maxActiveHeat < 0.05));
+      sparkWord.style.setProperty('--spark-t', smooth(0.137, 0.214, p).toFixed(4));
+      sparkWord.classList.toggle('is-cooled', openT > 0.15 || (p > 0.25 && maxActiveHeat < 0.05));
     }
 
     // Update per-character molten red reveal + real wall-clock thermal cooling to black!
     maxActiveHeat = 0;
     const nowMs = performance.now();
-    if (dp > 0.00025 || Math.abs(targetP - curP) > 0.0004) {
+    if (dp > 0.00018 || Math.abs(targetP - curP) > 0.0004) {
       lastMoveTime = nowMs;
     }
-    const isWritingActive = p > writeStart && p < writeEnd + 0.01 && (nowMs - lastMoveTime) < 260;
+    const isWritingActive = p > writeStart && p < writeEnd + 0.015 && (nowMs - lastMoveTime) < 320;
     charMeta.forEach((meta) => {
       const lt = lineTs[meta.lineIdx] ?? 0;
       const revealAlpha = lt <= 0.001 ? 0 : clamp01((lt - (meta.normPos - 0.045)) / 0.065);
@@ -474,7 +463,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
           wakeHeat = lerp(0.42, 0, (trail - 0.34) / 0.28);
         }
       }
-      const coolRate = isWritingActive ? 0.68 : 0.92;
+      const coolRate = isWritingActive ? 0.55 : 0.85;
       const nextHeat = Math.max(wakeHeat, meta.heat - dt * coolRate);
       meta.heat = nextHeat > 0.015 ? nextHeat : 0;
       if (meta.heat > maxActiveHeat) maxActiveHeat = meta.heat;
@@ -537,14 +526,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     elbowJoint?.setAttribute('transform', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)})`);
     wristGroup?.setAttribute('transform', `translate(${ik.tx.toFixed(1)}, ${ik.ty.toFixed(1)}) rotate(${deg(gripAngle).toFixed(2)})`);
 
-    // Hair-thin circular CAD tracking HUD rings + live degree readouts centered on joints!
-    baseHudGroup?.setAttribute('transform', `translate(${ik.bx.toFixed(1)}, ${(ik.by - 58).toFixed(1)})`);
-    elbowHudGroup?.setAttribute('transform', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)})`);
-    wristHudGroup?.setAttribute('transform', `translate(${ik.tx.toFixed(1)}, ${ik.ty.toFixed(1)})`);
-    if (baseAngleText) baseAngleText.textContent = normDeg(ik.shoulder);
-    if (elbowAngleText) elbowAngleText.textContent = normDeg(ik.elbow - ik.shoulder);
-
-    const isWriting = p > 0.02 && p < 0.235 && dp > 0.0003;
+    const isWriting = p > writeStart && p < writeEnd && dp > 0.00018;
     if (nibGlow) {
       nibGlow.style.opacity = isWriting ? '1' : armExitT > 0.2 ? '0' : '0.68';
     }
@@ -563,9 +545,9 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const tiltX = lerp(baseTiltX, 0, flatFactor);
     const tiltZ = lerp(baseTiltZ, 0, flatFactor);
 
-    // Camera zooms onto the TOP-RIGHT overhead angle of the keyboard matching DepartmentsSection's optic-bay slot!
+    // Camera zooms smoothly onto the screen without oversizing the GPU layer!
     const restScale = lerp(1.0, 0.90, openT);
-    const zoomTargetScale = isMobile ? 2.15 : 2.65;
+    const zoomTargetScale = isMobile ? 1.95 : 2.35;
     const bayScale = m.bayScale;
     const scaleAfterZoom = lerp(restScale, zoomTargetScale, maxZoomT);
     const scaleLap = lerp(scaleAfterZoom, bayScale, bayT);
@@ -577,11 +559,15 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const shiftX = lerp(0, bayShiftX, bayT) + smoothPX * (isMobile ? 0 : -4) * bayT;
     const shiftY = lerp(0, bayShiftY, bayT) + smoothPY * (isMobile ? 0 : -2) * bayT;
 
-    const floatY = Math.sin(performance.now() * 0.0014) * 4.5 * openT * (1 - maxZoomT) * (1 - bayT);
-    const laptopOpacity = 1 - smooth(0.22, 0.88, maxZoomT);
-    laptopStage.style.opacity = laptopOpacity.toFixed(3);
-    laptopStage.style.visibility = laptopOpacity <= 0.01 ? 'hidden' : 'visible';
-    laptopStage.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(1)}px, ${(shiftY + floatY).toFixed(1)}px, 0) scale(${scaleLap.toFixed(3)}) rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
+    // Dampen ambient float cleanly to 0 before zoom begins so zoom-out never bobs erratically
+    const floatWeight = openT * (1 - smooth(0.0, 0.25, maxZoomT)) * (1 - smooth(0.0, 0.25, bayT));
+    const floatY = Math.sin(performance.now() * 0.0014) * 3.8 * floatWeight;
+    // Crossfade laptop bezel, card & full-screen story cleanly (no blank gap, no wide double-ghost!)
+    const laptopOpacity = 1 - smooth(0.24, 0.56, maxZoomT);
+    // Clear inline opacity at 1 so transform-style: preserve-3d never flattens the 3D keyboard deck
+    laptopStage.style.opacity = laptopOpacity >= 0.999 ? '' : laptopOpacity.toFixed(4);
+    laptopStage.style.visibility = laptopOpacity <= 0.005 ? 'hidden' : 'visible';
+    laptopStage.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(2)}px, ${(shiftY + floatY).toFixed(2)}px, 0) scale(${scaleLap.toFixed(4)}) rotateY(${tiltY.toFixed(3)}deg) rotateX(${tiltX.toFixed(3)}deg) rotateZ(${tiltZ.toFixed(3)}deg)`;
 
     // Keep display lid PHYSICALLY ATTACHED to the hinge & keyboard (never detached!)
     // while showing its dark glossy lower glass + bottom-right "Our Departments." title.
@@ -640,28 +626,30 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       }
 
       const ad = Math.abs(delta);
-      const storyFade = 1 - smooth(0.22, 0.84, maxZoomT);
+      const storyFade = 1 - smooth(0.18, 0.50, maxZoomT);
       const bayFade = 1 - smooth(0.05, 0.55, bayT);
-      card.style.transform = `translate3d(0, ${(delta * 100).toFixed(2)}%, 0px)`;
-      card.style.opacity = (storyFade * bayFade * openT).toFixed(3);
+      // Keep the headline card (k === 0) SOLID continuously during laptop unfold (no grey 1.0 -> 0.05 cliff flash!)
+      const cardReveal = k === 0 ? 1 : smooth(0.28, 0.82, openT);
+      card.style.transform = `translate3d(0, ${(delta * 100).toFixed(3)}%, 0px)`;
+      card.style.opacity = (storyFade * bayFade * cardReveal).toFixed(4);
       card.style.zIndex = String(20 - k);
       card.style.pointerEvents = ad < 0.5 && maxZoomT < 0.3 && bayT < 0.2 ? 'auto' : 'none';
       card.style.filter = 'none';
     });
 
-    // ---- Phase 4: Crisp Native-Res Full-Viewport Story Visuals Inside Each Zoomed Screen! ----
+    // ---- Phase 4: Crisp Native-Res Full-Viewport Story Visuals (sequenced AFTER card fade — zero double text!) ----
     storyLayers.forEach((layer, idx) => {
       if (!layer) return;
       const w = zoomWeights[idx] ?? 0;
-      const visOp = smooth(0.18, 0.86, w);
-      const lScale = lerp(0.76, 1.0, easeOutCubic(smooth(0.08, 0.96, w)));
+      const visOp = smooth(0.32, 0.66, w);
+      const lScale = lerp(0.92, 1.0, easeInOutCubic(smooth(0.26, 0.90, w)));
       const parX = smoothPX * (isMobile ? 0 : 10) * visOp;
       const parY = smoothPY * (isMobile ? 0 : 8) * visOp;
       layer.style.setProperty('--story-t', visOp.toFixed(4));
-      layer.style.opacity = visOp.toFixed(3);
-      layer.style.visibility = visOp <= 0.01 ? 'hidden' : 'visible';
+      layer.style.opacity = visOp.toFixed(4);
+      layer.style.visibility = visOp <= 0.005 ? 'hidden' : 'visible';
       layer.style.pointerEvents = visOp > 0.55 ? 'auto' : 'none';
-      layer.style.transform = `translate3d(${parX.toFixed(1)}px, ${parY.toFixed(1)}px, 0) scale(${lScale.toFixed(3)})`;
+      layer.style.transform = `translate3d(${parX.toFixed(2)}px, ${parY.toFixed(2)}px, 0) scale(${lScale.toFixed(4)})`;
     });
 
     const meta = getAboutPhaseMeta(p);
@@ -682,12 +670,12 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
-    // Plush weighted cinematic interpolation; snap only on big anchor jumps
+    // Plush weighted scroll interpolation tightly coupled to Lenis smooth wheel
     const deltaP = targetP - curP;
     if (Math.abs(deltaP) > 0.42) {
       curP = targetP;
     } else {
-      curP += deltaP * Math.min(1, dt * 6.5);
+      curP += deltaP * Math.min(1, dt * 8.0);
     }
 
     // Automatic mechanical open -> disc drop -> play sequence (never stuck half-open!)

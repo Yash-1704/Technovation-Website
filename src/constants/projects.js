@@ -38,6 +38,7 @@ export function normalizeProject(raw, idx) {
     peekAccent: raw.peekAccent || preset.rim,
     image: sanitizeMediaUrl(raw.imageDataUrl) || sanitizeMediaUrl(raw.image) || '/assets/proj-dsavation.jpg',
     url: sanitizeSafeUrl(raw.url || raw.projectUrl || ''),
+    allowIframe: raw.allowIframe !== false,
     summary: raw.summary || raw.tagline || 'Student engineering build from Technovation labs.',
     impact: raw.impact || 'Shipped as part of the Technovation open showcase.',
     stack: stack.length ? stack : ['Technovation'],
@@ -84,6 +85,8 @@ export const PROJECTS = [
     peekTag: 'WINTER EDITION',
     image: '/assets/proj-secret-santa.jpg',
     url: 'https://technovation-secretsanta.vercel.app/#home',
+    // Remote deployment sends X-Frame-Options: DENY & CSP frame-ancestors 'none'
+    allowIframe: false,
     summary:
       'Built for Technovation club members to celebrate Christmas together — featuring private Secret Santa recipient matching, personal and recipient wishlists, department badges, and a shared Memory Wall for holiday gift notes.',
     impact:

@@ -1264,7 +1264,7 @@ function buildStudioRing3D(lowEnd) {
   const ringGroup = new THREE.Group();
   const tubSegs = lowEnd ? 10 : 18;
   const radSegs = lowEnd ? 64 : 112;
-  const R = 2.48;
+  const R = 2.42;
 
   const coreMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
@@ -1306,9 +1306,15 @@ function buildStudioRing3D(lowEnd) {
         float broadBloom = exp(-d * 3.4) * 0.14;
         float chamberFill = (1.0 - smoothstep(0.0, uRingR * 1.48, dist)) * 0.085;
 
+        // Whisper-faint precision optical dial ticks etched just outside the halo core
+        float ang = atan(p.y, p.x);
+        float minorTick = smoothstep(0.965, 0.995, abs(sin(ang * 24.0))) * (1.0 - smoothstep(0.0, 0.012, abs(dist - uRingR * 1.12)));
+        float majorTick = smoothstep(0.988, 0.999, abs(sin(ang * 6.0))) * (1.0 - smoothstep(0.0, 0.022, abs(dist - uRingR * 1.132)));
+        float dialTicks = (minorTick * 0.16 + majorTick * 0.26);
+
         // Clean edge feather so glow never clips the quad boundary
         float edgeMask = 1.0 - smoothstep(0.76, 1.0, dist);
-        float glow = (tightGlow + midHalo + broadBloom + chamberFill) * edgeMask * uOpacity;
+        float glow = (tightGlow + midHalo + broadBloom + chamberFill + dialTicks) * edgeMask * uOpacity;
         if (glow < 0.002) discard;
 
         vec3 tint = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 1.0, 1.0), clamp(tightGlow * 1.35, 0.0, 1.0));
@@ -1323,13 +1329,41 @@ function buildStudioRing3D(lowEnd) {
 
   const coreRing = new THREE.Mesh(new THREE.TorusGeometry(R, 0.062, tubSegs, radSegs), coreMat);
 
-  ringGroup.add(haloPlane, coreRing);
+  // Subtle concentric metallic hairline ring & segmented outer calibration arcs
+  const outerHairMat = new THREE.MeshBasicMaterial({
+    color: 0xd8e4f6,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const outerHairRing = new THREE.Mesh(new THREE.TorusGeometry(R * 1.12, 0.0085, 6, radSegs), outerHairMat);
+  outerHairRing.position.z = -0.01;
+
+  const arcMat = new THREE.MeshBasicMaterial({
+    color: 0xc2d4f0,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const arcGeo = new THREE.TorusGeometry(R * 1.18, 0.011, 6, lowEnd ? 20 : 32, Math.PI * 0.34);
+  const arcs = [0.22, 2.32, 4.42].map((rotZ) => {
+    const m = new THREE.Mesh(arcGeo, arcMat);
+    m.rotation.z = rotZ;
+    m.position.z = -0.01;
+    return m;
+  });
+
+  ringGroup.add(haloPlane, coreRing, outerHairRing, ...arcs);
 
   return {
     ringGroup,
     setOpacity(op) {
       const a = clamp(op, 0, 1);
       coreMat.opacity = a;
+      outerHairMat.opacity = a * 0.24;
+      arcMat.opacity = a * 0.22;
       haloMat.uniforms.uOpacity.value = a;
       ringGroup.visible = a > 0.004;
     },
@@ -1590,7 +1624,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   // ACT 2 (p=0.34..0.52): Calm left-facing side profile anchored RIGHT on pure dark obsidian; "The Networking Club" wipes L->R left side, then scrolls straight UP off top!
   // ACT 3 (p=0.64..0.90): Reactor pitches forward/closer into monumental 3/4 view, white halo ring glides BACK IN from right edge framing behind reactor!
   const KF_DESKTOP = [
-    { p: 0.00, cx:  0.00, cy: 0.56, cz: 9.80, lx: 0.00, ly: -0.02, gx: 0.00, gy: -0.08, gyaw: -0.22, gpitch:  0.04, htilt: 0.66, scale: 1.02, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 0.38, ry: 0.24, rz: -1.70, rYaw: 0.00, rPitch:  0.00, rOp: 1.00 },
+    { p: 0.00, cx:  0.00, cy: 0.56, cz: 9.80, lx: 0.00, ly: -0.02, gx: 0.00, gy: -0.08, gyaw: -0.22, gpitch:  0.04, htilt: 0.66, scale: 1.02, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 1.48, ry: -0.18, rz: -1.78, rYaw: 0.00, rPitch:  0.00, rOp: 1.00 },
     { p: 0.14, cx: -0.35, cy: 0.48, cz: 9.15, lx: 0.08, ly: -0.02, gx: 0.72, gy: -0.05, gyaw: -0.52, gpitch:  0.02, htilt: 0.52, scale: 1.05, rimX: 3.0, rimY: 2.6, rimZ: -4.6, rx: 3.10, ry: 0.36, rz: -1.72, rYaw: 0.14, rPitch:  0.00, rOp: 1.00 },
     { p: 0.24, cx: -0.68, cy: 0.40, cz: 8.55, lx: 0.16, ly: -0.05, gx: 1.55, gy: -0.06, gyaw: -0.82, gpitch:  0.00, htilt: 0.44, scale: 1.06, rimX: 5.2, rimY: 2.2, rimZ: -3.6, rx: 6.10, ry: 0.42, rz: -1.75, rYaw: 0.26, rPitch:  0.00, rOp: 0.85 },
     { p: 0.34, cx: -0.82, cy: 0.42, cz: 8.80, lx: 0.20, ly: -0.08, gx: 2.22, gy: -0.10, gyaw: -1.10, gpitch: -0.01, htilt: 0.34, scale: 1.00, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.80, ry: 0.50, rz: -1.80, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
@@ -1661,9 +1695,9 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
 
     rootGroup.position.set(kf.gx * gxScale, kf.gy, 0);
     rootGroup.scale.setScalar(kf.scale * (isTablet ? 0.92 : isCompactLaptop ? 0.95 : 1.0));
-    rootGroup.rotation.y = kf.gyaw + curPx * 0.12;
-    rootGroup.rotation.x = kf.gpitch + curPy * 0.05;
-    headPivot.rotation.x = kf.htilt + curPy * 0.04;
+    rootGroup.rotation.y = kf.gyaw;
+    rootGroup.rotation.x = kf.gpitch;
+    headPivot.rotation.x = kf.htilt;
 
     backRimTop.position.set(kf.rimX, kf.rimY, kf.rimZ);
 
@@ -1683,8 +1717,8 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
 
     // Position and rotate the true 3D white halo ring seamlessly with the camera orbit!
     studioRing.ringGroup.position.set(kf.rx * gxScale, kf.ry, kf.rz);
-    studioRing.ringGroup.rotation.set(kf.rPitch + curPy * 0.03, kf.rYaw + curPx * 0.05, 0);
-    studioRing.ringGroup.scale.setScalar(isPortrait ? 0.80 : (isTablet ? 0.88 : 1.0));
+    studioRing.ringGroup.rotation.set(kf.rPitch, kf.rYaw, 0);
+    studioRing.ringGroup.scale.setScalar(isPortrait ? 0.78 : (isTablet ? 0.88 : 1.0));
     studioRing.setOpacity(ringRimP * kf.rOp);
 
     plasmaMat.uniforms.uCoreP.value = coreP;
@@ -1729,7 +1763,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       moving = true;
     }
     if (Math.abs(dp) > 0.0003) {
-      curScrollP += dp * 0.17;
+      curScrollP += dp * 0.095;
       needsRender = true;
       moving = true;
     } else if (curScrollP !== targetScrollP) {

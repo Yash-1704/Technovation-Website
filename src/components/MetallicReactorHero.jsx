@@ -78,6 +78,7 @@ function MetallicReactorHero() {
   const act3RuleRef = useRef(null);
   const act3Line2Ref = useRef(null);
   const scrollCueRef = useRef(null);
+  const detailsRef = useRef(null);
   const engineRef = useRef(null);
 
   useEffect(() => {
@@ -155,11 +156,14 @@ function MetallicReactorHero() {
         act3Line2Ref.current.style.setProperty('--wipe', smoothstep(0.72, 0.83, sp).toFixed(4));
       }
 
-      // Bottom scroll cue only visible on initial Frame 1 arrival
+      // Bottom scroll cue & whisper-minimal corner metadata only visible on Frame 1
       const cueOp = curUiPower * (1 - smoothstep(0.02, 0.08, sp)) * 0.78;
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
         scrollCueRef.current.style.pointerEvents = cueOp > 0.12 ? 'auto' : 'none';
+      }
+      if (detailsRef.current) {
+        detailsRef.current.style.opacity = (curUiPower * (1 - smoothstep(0.02, 0.08, sp))).toFixed(3);
       }
 
       // Keep chrome eligible once booted or scrolled (auto-hide on scroll down / show on scroll up handled by .is-hidden)
@@ -292,14 +296,6 @@ function MetallicReactorHero() {
       window.addEventListener('technovation:hero-boot', onBoot, { once: true });
     }
 
-    const onPointerMove = (e) => {
-      if (!isVisible || !engineRef.current) return;
-      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
-      engineRef.current.setPointer(nx, ny);
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-
     const onScroll = () => {
       curScrollP = readScrollProgress();
       // If user scrolls before cold-boot completes, reveal chrome/lighting cleanly
@@ -338,7 +334,6 @@ function MetallicReactorHero() {
       disposed = true;
       document.body.classList.remove('has-metallic-hero');
       window.removeEventListener('technovation:hero-boot', onBoot);
-      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       io?.disconnect();
@@ -392,6 +387,25 @@ function MetallicReactorHero() {
         <p className="mr-act3-title mr-wipe-line" ref={act3Line1Ref}>Technovation</p>
         <span className="mr-act3-rule" ref={act3RuleRef} aria-hidden="true" />
         <p className="mr-act3-sub mr-wipe-line" ref={act3Line2Ref}>The Networking Club</p>
+      </div>
+
+      {/* Whisper-minimal architectural frame ticks & corner micro-metadata (Frame 1 only) */}
+      <div className="mr-details-layer" ref={detailsRef} aria-hidden="true">
+        <span className="mr-corner-tick mr-corner-tick--tl" />
+        <span className="mr-corner-tick mr-corner-tick--tr" />
+        <span className="mr-corner-tick mr-corner-tick--bl" />
+        <span className="mr-corner-tick mr-corner-tick--br" />
+        <div className="mr-meta mr-meta--left">
+          <span className="mr-meta-primary">ABES · EST. 2019</span>
+          <span className="mr-meta-sub">THE NETWORKING CLUB</span>
+        </div>
+        <div className="mr-meta mr-meta--right">
+          <span className="mr-meta-primary">
+            <i className="mr-status-dot" />
+            MK-I · CORE ONLINE
+          </span>
+          <span className="mr-meta-sub">SECTOR 01 · HERO</span>
+        </div>
       </div>
 
       {/* Whisper-minimal bottom hairline scroll cue (Frame 1 only) */}
