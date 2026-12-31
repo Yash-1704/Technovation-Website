@@ -6,9 +6,9 @@ const BAR_SHADES = [
   '#94a3b8',
   '#64748b',
   '#475569',
-  '#7c8798',
-  '#7c8798',
-  '#7c8798',
+  '#3b82f6',
+  '#2563eb',
+  '#1d4ed8',
   '#0f172a',
 ];
 
@@ -56,9 +56,6 @@ function DeptCassetteList({ departments, selectedIdx, onSelect, onOpenActive }) 
             <span className="dept-jewel-spine">
               <span className="dept-jewel-cap dept-jewel-cap--top" aria-hidden="true" />
               <span className="dept-spine-card">
-                <span className="dept-spine-mark" aria-hidden="true">
-                  {dept.num}
-                </span>
                 <span className="dept-spine-title">{dept.name}</span>
                 <span className="dept-spine-diamond" aria-hidden="true" />
               </span>
@@ -77,7 +74,6 @@ function DeptCassetteList({ departments, selectedIdx, onSelect, onOpenActive }) 
                         <span key={sIdx} style={{ background: shade }} />
                       ))}
                     </span>
-                    <span className="dept-jcard-code">{dept.code}</span>
                   </span>
                   <span className="dept-jcard-focus">{dept.focusLine}</span>
                 </span>
@@ -91,11 +87,6 @@ function DeptCassetteList({ departments, selectedIdx, onSelect, onOpenActive }) 
                     loading="eager"
                     decoding="async"
                   />
-                  <span className="dept-jcard-advisory">
-                    <span>TNV</span>
-                    <span>ARCHIVE</span>
-                  </span>
-                  <span className="dept-jcard-num">{dept.num}</span>
                 </span>
               </span>
               <span className="dept-jewel-glass" aria-hidden="true" />

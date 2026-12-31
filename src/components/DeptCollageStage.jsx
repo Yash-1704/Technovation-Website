@@ -602,18 +602,9 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
                   {/* Clean Architectural Header Zone */}
                   <header className="dept-wall-phead">
                     <div className="dept-wall-phead-left">
-                      <span className="dept-wall-ch">
-                        <span className="dept-wall-live-dot" aria-hidden="true" />
-                        CH {item.num} / {totalLabel} &middot; {item.code}
-                      </span>
                       <h3 className="dept-wall-title">{item.name}</h3>
                       <p className="dept-wall-sub">{item.focusLine}</p>
                     </div>
-                    <span className="dept-wall-eq" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
                   </header>
                   <span className="dept-wall-rule" aria-hidden="true" />
 
@@ -641,7 +632,6 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
                           <path d="M7 17L17 7M9 7h8v8" />
                         </svg>
                       </span>
-                      <span className="dept-wall-tile-tag">{item.polaroidCaption || item.name}</span>
                     </button>
 
                     {/* Elevated Frosted Glass Brief Panel */}
@@ -653,7 +643,6 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
                       aria-label={isActive ? `Read ${item.name} overview` : `Select ${item.name}`}
                     >
                       <div className="dept-wall-glass-top">
-                        <span className="dept-wall-glass-kicker">Brief</span>
                         <p className="dept-wall-glass-copy">{item.tagline}</p>
                       </div>
                       <span className="dept-wall-glass-foot">

@@ -41,7 +41,7 @@
 .ft-showcase-band {
   position: relative;
   width: 100%;
-  background: var(--bg-dark);
+  background: transparent;
   padding-top: clamp(12px, 1.6vw, 22px);
 }
 
@@ -1158,7 +1158,8 @@
 
 /* FOOTER — graphite colophon with a monochrome photo shelf and architectural rules. */
 #siteFooter {
-  background: var(--bg-dark);
+  background: #030304;
+  border-top: 0;
   color: #f3f3f1;
   --ft-bg-shelf: #141518;
   --ft-bg-card-dark: #202226;
@@ -1173,7 +1174,7 @@
 }
 
 #siteFooter .ft-lower-shelf {
-  background: var(--bg-dark);
+  background: linear-gradient(180deg, #16181e 0%, #111318 55%, #0d0f13 100%);
   border-top-color: transparent;
 }
 
@@ -1198,18 +1199,20 @@
 
 /* Rounded obsidian footer treatment */
 #siteFooter {
-  padding: 0 clamp(12px, 2.8vw, 44px) 24px;
-  background: var(--bg-dark);
+  margin-top: -12px;
+  padding: 12px clamp(12px, 2.8vw, 44px) 24px;
+  background: #030304;
+  border-top: 0;
 }
 
-#siteFooter .ft-showcase-band { padding-top: 0; }
+#siteFooter .ft-showcase-band { padding-top: 0; background: transparent; }
 #siteFooter .ft-lower-shelf {
   margin-top: 0;
-  border: 1px solid rgba(255,255,255,.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0 0 30px 30px;
-  background: var(--bg-dark);
+  background: linear-gradient(180deg, #16181e 0%, #111318 55%, #0d0f13 100%);
   overflow: hidden;
-  box-shadow: 0 28px 70px rgba(0,0,0,.34);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
 }
 #siteFooter .ft-lower-inner { padding: clamp(36px,5vw,76px) clamp(24px,5vw,80px) 22px; }
 #siteFooter .ft-lower-inner { padding-bottom:0; }
