@@ -80,6 +80,9 @@ function ArcRocketHero() {
   const engineRef = useRef(null);
   const [wordInteractive, setWordInteractive] = useState(false);
   const wordInteractiveRef = useRef(false);
+  const [showEnterBtn, setShowEnterBtn] = useState(true);
+  const showEnterBtnRef = useRef(true);
+  const startForwardRef = useRef(() => {});
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -218,6 +221,11 @@ function ArcRocketHero() {
       if (nextInteractive !== wordInteractiveRef.current) {
         wordInteractiveRef.current = nextInteractive;
         setWordInteractive(nextInteractive);
+      }
+      const nextShowEnter = sp <= 0.015;
+      if (nextShowEnter !== showEnterBtnRef.current) {
+        showEnterBtnRef.current = nextShowEnter;
+        setShowEnterBtn(nextShowEnter);
       }
       if (leftTextRef.current) {
         leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -22).toFixed(1)}px, 0, 0)`;
@@ -412,6 +420,145 @@ function ArcRocketHero() {
       syncTargetORect();
       onScroll();
     };
+
+    // Smooth one-shot bidirectional auto-scroll controller (Start <-> Settled TECHN[O]VATION)
+    const FULL_DURATION_MS = 14000;
+    // Responsive gentle ease-out blended with linear: immediate motion from t=0, smooth landing at end
+    const easeOutGentle = (t) => 0.45 * t + 0.55 * (1 - Math.pow(1 - t, 2));
+    const autoScroll = {
+      isAnimating: false,
+      dir: 0,
+      rafId: 0,
+      startY: 0,
+      targetY: 0,
+      startTs: 0,
+      duration: FULL_DURATION_MS,
+      touchStartY: null,
+      touchTriggered: false,
+    };
+
+    const getHeroEndY = () => {
+      const el = document.getElementById('introTrack') || stageEl;
+      const isMobile = window.innerWidth <= 768;
+      const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
+      const span = Math.max(1, el.offsetHeight - window.innerHeight - holdPx);
+      return Math.max(0, Math.round(el.offsetTop + span));
+    };
+
+    const stopAutoScroll = () => {
+      if (autoScroll.rafId) {
+        cancelAnimationFrame(autoScroll.rafId);
+        autoScroll.rafId = 0;
+      }
+      autoScroll.isAnimating = false;
+      autoScroll.dir = 0;
+    };
+
+    const startAutoScroll = (dir, endY) => {
+      const startY = window.scrollY;
+      const targetY = dir === 1 ? endY : 0;
+      if (Math.abs(targetY - startY) < 2) {
+        window.scrollTo(0, targetY);
+        stopAutoScroll();
+        return;
+      }
+
+      if (reducedMotion) {
+        stopAutoScroll();
+        window.scrollTo(0, targetY);
+        return;
+      }
+
+      if (autoScroll.rafId) {
+        cancelAnimationFrame(autoScroll.rafId);
+        autoScroll.rafId = 0;
+      }
+
+      autoScroll.isAnimating = true;
+      autoScroll.dir = dir;
+      autoScroll.startY = startY;
+      autoScroll.targetY = targetY;
+      autoScroll.startTs = performance.now() - 16;
+      autoScroll.duration = Math.max(
+        400,
+        Math.round((Math.abs(targetY - startY) / Math.max(1, endY)) * FULL_DURATION_MS)
+      );
+
+      const step = (now) => {
+        if (disposed || !autoScroll.isAnimating) return;
+        const u = clamp((now - autoScroll.startTs) / Math.max(1, autoScroll.duration), 0, 1);
+        const eased = easeOutGentle(u);
+        const nextY = autoScroll.startY + (autoScroll.targetY - autoScroll.startY) * eased;
+        window.scrollTo(0, u >= 1 ? autoScroll.targetY : nextY);
+        if (u < 1) {
+          autoScroll.rafId = requestAnimationFrame(step);
+        } else {
+          stopAutoScroll();
+        }
+      };
+
+      autoScroll.rafId = requestAnimationFrame(step);
+    };
+
+    startForwardRef.current = () => {
+      if (disposed) return;
+      showEnterBtnRef.current = false;
+      setShowEnterBtn(false);
+      startAutoScroll(1, getHeroEndY());
+    };
+
+    const handleScrollIntent = (dir, e) => {
+      if (disposed || !dir) return;
+      const curY = window.scrollY;
+      const endY = getHeroEndY();
+
+      if (autoScroll.isAnimating) {
+        e.preventDefault();
+        if (dir !== autoScroll.dir) {
+          startAutoScroll(dir, endY);
+        }
+        return;
+      }
+
+      // Only intercept within the Hero's animated scroll range; leave About and hold scrolling untouched
+      if (curY > endY + 4) return;
+      if (dir === 1 && curY >= endY - 4) return;
+      if (dir === -1 && curY <= 2) return;
+
+      e.preventDefault();
+      startAutoScroll(dir, endY);
+    };
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      const dir = e.deltaY > 0 ? 1 : e.deltaY < 0 ? -1 : 0;
+      handleScrollIntent(dir, e);
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) {
+        autoScroll.touchStartY = null;
+        return;
+      }
+      autoScroll.touchStartY = e.touches[0].clientY;
+      autoScroll.touchTriggered = false;
+    };
+
+    const onTouchMove = (e) => {
+      if (autoScroll.touchStartY === null || e.touches.length !== 1) return;
+      const dy = autoScroll.touchStartY - e.touches[0].clientY;
+      if (autoScroll.isAnimating) {
+        e.preventDefault();
+      }
+      if (autoScroll.touchTriggered || Math.abs(dy) < 18) return;
+      const dir = dy > 0 ? 1 : -1;
+      autoScroll.touchTriggered = true;
+      handleScrollIntent(dir, e);
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     window.visualViewport?.addEventListener('resize', onResize, { passive: true });
@@ -442,9 +589,14 @@ function ArcRocketHero() {
       document.body.classList.remove('has-metallic-hero', 'has-arc-rocket-hero');
       window.removeEventListener('technovation:hero-boot', onBoot);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       window.visualViewport?.removeEventListener('resize', onResize);
+      stopAutoScroll();
+      startForwardRef.current = () => {};
       io?.disconnect();
       clearGreetTimers();
       if (bootRaf) cancelAnimationFrame(bootRaf);
@@ -512,6 +664,18 @@ function ArcRocketHero() {
 
       {/* 3D Aerospace WebGL Canvas (renders above text so rocket & diamond reactor physically land into "O" + smoke billows in front!) */}
       <div className="ar-canvas-wrap" ref={canvasHostRef} aria-hidden="true" />
+
+      {/* Minimal bottom-right ENTER CTA for visitors who prefer clicking over scrolling */}
+      <button
+        type="button"
+        className={`ar-enter-btn${showEnterBtn ? ' is-visible' : ''}`}
+        onClick={() => startForwardRef.current()}
+        aria-label="Enter Technovation"
+        tabIndex={showEnterBtn ? 0 : -1}
+      >
+        <span>ENTER</span>
+        <span className="ar-enter-arrow" aria-hidden="true">→</span>
+      </button>
     </section>
   );
 }
