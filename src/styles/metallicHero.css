@@ -389,22 +389,46 @@ html.is-low-end .mr-metal-grain {
    ============================================================ */
 .tv-persist-rail {
   position: fixed;
-  left: clamp(14px, 2.1vw, 32px);
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 58;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 13px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 28px;
+  box-sizing: border-box;
+  padding: 12px 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgba(245, 247, 250, 0.86);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
+  .tv-persist-rail { background: rgba(15, 15, 18, 0.82); }
+  .tv-persist-rail.is-on-light { background: rgba(255, 255, 255, 0.9); }
 }
 
 body.is-rail-ready .tv-persist-rail:not(.is-suppressed) {
-  opacity: 1;
+  opacity: 0.5;
   pointer-events: auto;
+}
+
+body.is-rail-ready .tv-persist-rail:not(.is-suppressed):hover,
+body.is-rail-ready .tv-persist-rail:not(.is-suppressed):focus-within {
+  opacity: 1;
 }
 
 .tv-persist-rail.is-suppressed {
@@ -414,50 +438,53 @@ body.is-rail-ready .tv-persist-rail:not(.is-suppressed) {
 
 .tv-persist-dot {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 10px 5px 0;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
   text-decoration: none;
   cursor: pointer;
 }
 
 .tv-persist-mark {
   display: block;
-  width: 4.5px;
-  height: 4.5px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.36);
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+  background: rgba(235, 240, 248, 0.82);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.38);
   transition:
     width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     height 0.22s ease,
     border-radius 0.22s ease,
-    background-color 0.22s ease,
-    box-shadow 0.22s ease;
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .tv-persist-dot.is-active .tv-persist-mark {
-  width: 26px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--editorial-cobalt, #2563eb);
-  box-shadow: 0 0 12px rgba(37, 99, 235, 0.58);
+  width: 4px;
+  height: 20px;
+  border-radius: 999px;
+  background: #f4f6f9;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.24);
 }
 
 .tv-persist-dot:hover .tv-persist-mark,
 .tv-persist-dot:focus-visible .tv-persist-mark {
-  background: #f4f6f9;
+  background: #ffffff;
 }
 
 .tv-persist-dot.is-active:hover .tv-persist-mark {
-  background: #3b82f6;
+  background: #ffffff;
 }
 
 /* Automatic dark-ink contrast when scrolling over light off-white sections */
 .tv-persist-rail.is-on-light .tv-persist-mark {
-  background: rgba(15, 18, 24, 0.34);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+  background: rgba(25, 29, 36, 0.62);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.32);
 }
 
 .tv-persist-rail.is-on-light .tv-persist-dot:hover .tv-persist-mark,
@@ -466,8 +493,14 @@ body.is-rail-ready .tv-persist-rail:not(.is-suppressed) {
 }
 
 .tv-persist-rail.is-on-light .tv-persist-dot.is-active .tv-persist-mark {
-  background: var(--editorial-cobalt, #2563eb);
-  box-shadow: 0 0 10px rgba(37, 99, 235, 0.42);
+  background: #181b20;
+  box-shadow: 0 0 7px rgba(0, 0, 0, 0.16);
+}
+
+.tv-persist-rail.is-on-light {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #181b20;
 }
 
 .tv-persist-tip {
