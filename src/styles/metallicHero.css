@@ -22,7 +22,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #050507;
+  background: var(--bg-dark);
   color: var(--metal-ink, #f4f6f9);
   font-family: var(--font-sans);
   isolation: isolate;

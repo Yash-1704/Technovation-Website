@@ -3017,7 +3017,7 @@
         margin-top: 0;
         height: auto;
         min-height: 0;
-        background: #070606;
+        background: var(--bg-dark);
         pointer-events: auto;
       }
       .dept-section {
@@ -3387,7 +3387,7 @@
 #departmentsSection .dept-collage-board,
 #departmentsSection .dept-page,
 #departmentsSection .dept-cf-folder {
-  filter: grayscale(1);
+  filter: none;
 }
 
 #departmentsSection .dept-cassette-shelf,
@@ -3405,9 +3405,9 @@
 }
 
 #departmentsSection .dept-proj-arm-img {
-  filter: grayscale(0.72);
+  filter: none;
 }
 
 #deptPage {
-  filter: grayscale(1);
+  filter: none;
 }

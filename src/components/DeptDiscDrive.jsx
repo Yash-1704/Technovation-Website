@@ -223,9 +223,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
                 />
               </div>
               <div className="dept-disc-label-ring">
-                <span className="dept-disc-top-code">DISC · {dept.num}</span>
                 <span className="dept-disc-title">{dept.name}</span>
-                <span className="dept-disc-sub">{dept.code}</span>
               </div>
               {/* Center Spindle Clamping Hub */}
               <div className="dept-disc-spindle" aria-hidden="true">

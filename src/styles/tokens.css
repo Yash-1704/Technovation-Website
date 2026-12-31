@@ -59,8 +59,8 @@
       --sh-ink-muted: #b5b0a8;
       --sh-border: rgba(255, 255, 255, 0.22);
       /* Dark Metallic Monochrome Editorial System (Phase 1+ foundation) */
-      --metal-void: #050507;
-      --bg-dark: var(--metal-void);
+      --metal-void: #090a0d;
+      --bg-dark: radial-gradient(ellipse 76% 62% at 50% 46%, #14171c 0%, #090a0d 52%, #030304 100%);
       --heading-metal-muted: #b7beca;
       --heading-metal-bright: #ffffff;
       --heading-metal-dot: #8f97a4;
