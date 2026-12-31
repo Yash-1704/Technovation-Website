@@ -43,7 +43,7 @@ export default function TeamSection() {
   const transitionTimerRef = useRef(0);
   const centeredIndexRef = useRef(0);
   const lockRef = useRef(false);
-  const dragRef = useRef({ x: 0, y: 0, moved: false });
+  const dragRef = useRef({ active: false, x: 0, y: 0, startLeft: 0, moved: false, suppressClickUntil: 0 });
   const momentumRef = useRef({ frame: 0, velocity: 0 });
 
   const filteredMembers = useMemo(() => {
@@ -363,13 +363,6 @@ export default function TeamSection() {
       <div className="team-shell">
         {/* Header */}
         <header className="team-header">
-          <div className="team-header-top">
-            <span className="team-eyebrow">
-              <span className="team-eyebrow-dot" aria-hidden="true" />
-              TECHNOVATION · ROSTER 2026
-            </span>
-          </div>
-
           <h2 className="team-headline">
             The People <span className="team-headline-muted">Behind the Build</span>
           </h2>
@@ -436,8 +429,47 @@ export default function TeamSection() {
             aria-roledescription="carousel"
             aria-label={`${activeGroup} member spotlight carousel`}
             tabIndex={0}
+            onPointerDown={(e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              const vp = viewportRef.current;
+              if (!vp) return;
+              dragRef.current = { active: true, x: e.clientX, y: e.clientY, startLeft: vp.scrollLeft, moved: false, suppressClickUntil: 0 };
+            }}
             onPointerMove={(e) => {
-              if (dragRef.current.x && Math.hypot(e.clientX - dragRef.current.x, e.clientY - dragRef.current.y) > 6) dragRef.current.moved = true;
+              const d = dragRef.current;
+              if (!d.active) return;
+              const dx = e.clientX - d.x;
+              const dy = e.clientY - d.y;
+              if (Math.hypot(dx, dy) > 6) d.moved = true;
+              if (d.moved && viewportRef.current) {
+                const vp = viewportRef.current;
+                const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
+                vp.scrollLeft = Math.max(0, Math.min(maxScroll, d.startLeft - dx * 1.15));
+                if (!hasInteracted) setHasInteracted(true);
+                scheduleSync();
+              }
+            }}
+            onPointerUp={() => {
+              const d = dragRef.current;
+              if (d.active && d.moved) {
+                d.suppressClickUntil = performance.now() + 80;
+                scrollToIndex(centeredIndexRef.current, 'smooth');
+              }
+              d.active = false;
+              d.moved = false;
+            }}
+            onPointerCancel={() => {
+              dragRef.current.active = false;
+              dragRef.current.moved = false;
+            }}
+            onPointerLeave={() => {
+              const d = dragRef.current;
+              if (d.active && d.moved) {
+                d.suppressClickUntil = performance.now() + 80;
+                scrollToIndex(centeredIndexRef.current, 'smooth');
+              }
+              d.active = false;
+              d.moved = false;
             }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight') {
@@ -465,15 +497,23 @@ export default function TeamSection() {
                     aria-current={isCentered ? 'true' : undefined}
                     aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
                     onPointerDown={(e) => {
-                      dragRef.current = { x: e.clientX, y: e.clientY, moved: false };
-                    }}
-                    onPointerMove={(e) => {
-                      if (Math.hypot(e.clientX - dragRef.current.x, e.clientY - dragRef.current.y) > 6) dragRef.current.moved = true;
+                      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                      const vp = viewportRef.current;
+                      dragRef.current = {
+                        active: true,
+                        x: e.clientX,
+                        y: e.clientY,
+                        startLeft: vp ? vp.scrollLeft : 0,
+                        moved: false,
+                        suppressClickUntil: 0,
+                      };
                     }}
                     onClick={(e) => {
-                      const dragged = dragRef.current.moved;
-                      dragRef.current.moved = false;
-                      dragRef.current.x = 0;
+                      const d = dragRef.current;
+                      const dragged = d.moved || performance.now() < d.suppressClickUntil;
+                      d.moved = false;
+                      d.active = false;
+                      d.suppressClickUntil = 0;
                       if (!dragged) handleCardClick(member.id, idx, e.currentTarget);
                     }}
                   >

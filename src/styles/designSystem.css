@@ -49,12 +49,73 @@
   letter-spacing: -0.04em;
 }
 
+/* Unified Site-Wide Eyebrow / Kicker System (Manrope Variable, uppercase, monochrome) */
 .about-eyebrow,
+#aboutSection .about-eyebrow,
+.about-lid-dept-eyebrow,
+.about-typo-kicker,
+.about-story-eyebrow,
+.dept-eyebrow,
+#departmentsSection .dept-eyebrow,
+.dept-cf-scrap-kicker,
+.leg-eyebrow,
 #legacySection .leg-eyebrow,
-.team-eyebrow {
+#legacySection .leg-continue-eyebrow,
+.proj-add-kicker,
+#projectsSection .proj-preview-kicker,
+.proj-holo-eyebrow,
+.team-eyebrow,
+.ft-address-card-eyebrow {
+  font-family: var(--font-sans);
   font-size: var(--text-eyebrow);
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Compact inline eyebrows inside cards, dials, and laptop screen preview */
+.about-typo-card-kicker,
+.dept-wall-glass-kicker,
+.leg-dial-hub-eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Surface-matched monochrome eyebrow colors */
+#aboutSection .about-eyebrow,
+.about-lid-dept-eyebrow,
+.about-typo-kicker,
+.about-typo-card-kicker {
+  color: #4f5561;
+}
+
+#aboutSection .about-eyebrow::before {
+  content: none;
+}
+
+.about-story-eyebrow,
+.about-story-eyebrow--blue,
+.dept-eyebrow,
+#departmentsSection .dept-eyebrow,
+.dept-cf-scrap-kicker,
+.dept-wall-glass-kicker,
+.leg-eyebrow,
+#legacySection .leg-eyebrow,
+#legacySection .leg-continue-eyebrow,
+.leg-dial-hub-eyebrow,
+.proj-add-kicker,
+.team-eyebrow,
+.ft-address-card-eyebrow {
   color: var(--color-text-muted);
+}
+
+#projectsSection .proj-preview-kicker,
+.proj-holo-eyebrow {
+  color: rgba(235, 240, 246, 0.78);
 }
 
 .leg-lower-title,

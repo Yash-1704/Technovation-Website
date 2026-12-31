@@ -403,12 +403,10 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     section.style.setProperty('--about-par-y', smoothPY.toFixed(4));
     section.classList.toggle('is-disc-playing', isDiscPlaying);
 
-    // Opposing Ghost Parallax Wordmarks
-    ghostRows.forEach((row, idx) => {
+    // Keep ghost marquee rows full-bleed; inner CSS tracks handle seamless infinite loop
+    ghostRows.forEach((row) => {
       if (!row) return;
-      const dir = idx % 2 === 0 ? -1 : 1;
-      const drift = (p - 0.5) * dir * (isMobile ? 95 : 220);
-      row.style.transform = `translate3d(${(drift + smoothPX * dir * 18).toFixed(1)}px, ${(smoothPY * 8).toFixed(1)}px, 0)`;
+      row.style.transform = `translate3d(0, ${(smoothPY * 6).toFixed(1)}px, 0)`;
     });
 
     // ---- Phase 1: ONLY Heading Written by Sculpted Kinova Arm (Hot Red Molten -> Cooled Black!) ----

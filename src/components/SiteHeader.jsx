@@ -95,7 +95,7 @@ function SilverGlassNLogo() {
  * Concave tangent fillets (r=14) flow smoothly off the 44px capsule bottom edge (y=43.5)
  * into a rounded cup cradle (R=28, center 56,26, bottom apex y=54) below the N medallion.
  */
-function NotchCradleShell() {
+function NotchCradleShell({ isOnLight = false }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const cupFill = `tvCupFill-${uid}`;
   const cupRim = `tvCupRim-${uid}`;
@@ -109,23 +109,48 @@ function NotchCradleShell() {
     >
       <defs>
         <linearGradient id={cupFill} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#0f1218" stopOpacity="0" />
-          <stop offset="22%" stopColor="#0e1116" stopOpacity="0.92" />
-          <stop offset="56%" stopColor="#141820" stopOpacity="0.97" />
-          <stop offset="100%" stopColor="#1c212c" stopOpacity="0.98" />
+          {isOnLight ? (
+            <>
+              <stop offset="0%" stopColor="#e8ecf2" stopOpacity="0" />
+              <stop offset="22%" stopColor="#e2e6ed" stopOpacity="0.88" />
+              <stop offset="56%" stopColor="#d8dde6" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#cfd5df" stopOpacity="0.98" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#0f1218" stopOpacity="0" />
+              <stop offset="22%" stopColor="#0e1116" stopOpacity="0.92" />
+              <stop offset="56%" stopColor="#141820" stopOpacity="0.97" />
+              <stop offset="100%" stopColor="#1c212c" stopOpacity="0.98" />
+            </>
+          )}
         </linearGradient>
         <linearGradient id={cupRim} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="16%" stopColor="#d8e1ef" stopOpacity="0.13" />
-          <stop offset="32%" stopColor="#dce5f2" stopOpacity="0.22" />
-          <stop offset="50%" stopColor="#eef4ff" stopOpacity="0.40" />
-          <stop offset="68%" stopColor="#dce5f2" stopOpacity="0.22" />
-          <stop offset="84%" stopColor="#d8e1ef" stopOpacity="0.13" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          {isOnLight ? (
+            <>
+              <stop offset="0%" stopColor="#141518" stopOpacity="0" />
+              <stop offset="16%" stopColor="#141518" stopOpacity="0.10" />
+              <stop offset="32%" stopColor="#141518" stopOpacity="0.16" />
+              <stop offset="50%" stopColor="#141518" stopOpacity="0.24" />
+              <stop offset="68%" stopColor="#141518" stopOpacity="0.16" />
+              <stop offset="84%" stopColor="#141518" stopOpacity="0.10" />
+              <stop offset="100%" stopColor="#141518" stopOpacity="0" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="16%" stopColor="#d8e1ef" stopOpacity="0.13" />
+              <stop offset="32%" stopColor="#dce5f2" stopOpacity="0.22" />
+              <stop offset="50%" stopColor="#eef4ff" stopOpacity="0.40" />
+              <stop offset="68%" stopColor="#dce5f2" stopOpacity="0.22" />
+              <stop offset="84%" stopColor="#d8e1ef" stopOpacity="0.13" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </>
+          )}
         </linearGradient>
         <radialGradient id={cupInnerGlow} cx="50%" cy="68%" r="48%">
-          <stop offset="0%" stopColor="#c8d8f2" stopOpacity="0.14" />
-          <stop offset="60%" stopColor="#7a8ba8" stopOpacity="0.04" />
+          <stop offset="0%" stopColor={isOnLight ? '#ffffff' : '#c8d8f2'} stopOpacity={isOnLight ? '0.45' : '0.14'} />
+          <stop offset="60%" stopColor={isOnLight ? '#ffffff' : '#7a8ba8'} stopOpacity={isOnLight ? '0.14' : '0.04'} />
           <stop offset="100%" stopColor="#000000" stopOpacity="0" />
         </radialGradient>
       </defs>
@@ -158,6 +183,7 @@ export default function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#introTrack');
   const [hoveredHref, setHoveredHref] = useState(null);
+  const [isOnLight, setIsOnLight] = useState(false);
 
   const headerRef = useRef(null);
   const capsuleRef = useRef(null);
@@ -262,6 +288,35 @@ export default function SiteHeader() {
         }
       }
       setActiveHref((prev) => (prev === chosen ? prev : chosen));
+
+      // Detect whether the section directly behind the top header bar is light/silver or dark
+      const hdrProbeY = 48;
+      const footerEl = document.getElementById('siteFooter');
+      const teamEl = document.getElementById('teamSection');
+      const legEl = document.getElementById('legacyTrack') || document.getElementById('legacySection');
+      const projEl = document.getElementById('projectsTrack') || document.getElementById('projectsSection');
+      const deptEl = document.getElementById('deptTrack') || document.getElementById('departmentsSection');
+      const aboutTrackEl = document.getElementById('aboutTrack') || document.getElementById('aboutSection');
+      const aboutSecEl = document.getElementById('aboutSection');
+
+      let nextLight = false;
+      if (footerEl && footerEl.getBoundingClientRect().top <= hdrProbeY) {
+        nextLight = false;
+      } else if (teamEl && teamEl.getBoundingClientRect().top <= hdrProbeY) {
+        nextLight = false;
+      } else if (legEl && legEl.getBoundingClientRect().top <= hdrProbeY) {
+        nextLight = false;
+      } else if (projEl && projEl.getBoundingClientRect().top <= hdrProbeY) {
+        nextLight = true;
+      } else if (deptEl && deptEl.getBoundingClientRect().top <= hdrProbeY) {
+        nextLight = false;
+      } else if (aboutTrackEl && aboutTrackEl.getBoundingClientRect().top <= hdrProbeY) {
+        const bayT = aboutSecEl ? parseFloat(aboutSecEl.style.getPropertyValue('--about-bay-t') || '0') : 0;
+        nextLight = !(Number.isFinite(bayT) && bayT > 0.45);
+      } else {
+        nextLight = false;
+      }
+      setIsOnLight((prev) => (prev === nextLight ? prev : nextLight));
     };
 
     const onScroll = () => {
@@ -321,7 +376,7 @@ export default function SiteHeader() {
   return (
     <>
       <header
-        className="site-header"
+        className={`site-header${isOnLight ? ' is-on-light' : ''}`}
         id="siteHeader"
         ref={headerRef}
         aria-label="Primary navigation"
@@ -367,7 +422,7 @@ export default function SiteHeader() {
 
               {/* Sculpted Center Glass Notch cradling the silver-glass N medallion */}
               <div className="tv-pill-notch">
-                <NotchCradleShell />
+                <NotchCradleShell isOnLight={isOnLight} />
                 <a
                   href="#introTrack"
                   className="tv-pill-logo"
