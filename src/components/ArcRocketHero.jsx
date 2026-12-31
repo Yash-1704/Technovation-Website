@@ -175,81 +175,45 @@ function ArcRocketHero() {
       advance(0);
     };
 
-    let lastRippleState = '';
-    const applyShockwaveMask = ({ active, completed, cx, cy, radiusPx, dp } = {}) => {
-      const wrap = wordmarkWrapRef.current;
-      const wm = wordmarkRef.current;
-      if (!wrap || !wm) return;
-
-      if (reducedMotion || completed) {
-        if (lastRippleState === 'done') return;
-        lastRippleState = 'done';
-        wrap.style.opacity = '1';
-        wrap.style.visibility = 'visible';
-        wm.style.webkitMaskImage = 'none';
-        wm.style.maskImage = 'none';
+    const applyShockwaveMask = ({ active, completed, dp } = {}) => {
+      if (completed || (dp ?? 0) >= 0.55) {
         if (!greetStarted) startGreetingSequence();
-        // Ensure navbar pill & persistent dot rail reveal cleanly even when auto-landing stopped at p = 0.88!
         const hdr = document.getElementById('siteHeader');
-        if (hdr) {
+        if (hdr && completed) {
           hdr.classList.add('is-visible');
           if (!hdr.classList.contains('is-below-hero')) hdr.classList.remove('is-hidden');
           document.body.classList.toggle('is-header-active', !hdr.classList.contains('is-hidden'));
+          document.body.classList.add('is-rail-ready');
         }
-        document.body.classList.add('is-rail-ready');
-        if (subTextRef.current) {
-          subTextRef.current.style.opacity = '1';
-          subTextRef.current.style.setProperty('--ar-sub-y', '0px');
-        }
-        return;
+      } else if (!active && (dp ?? 0) < 0.15 && (greetStarted || greetDone)) {
+        resetGreetingSequence();
       }
-
-      if (!active || radiusPx <= 0.5) {
-        if (lastRippleState === 'hidden') return;
-        lastRippleState = 'hidden';
-        wrap.style.opacity = '0';
-        wrap.style.visibility = 'hidden';
-        wm.style.setProperty('--ar-rip-r', '0px');
-        wm.style.webkitMaskImage = '';
-        wm.style.maskImage = '';
-        if (greetStarted || greetDone) resetGreetingSequence();
-        if (subTextRef.current) {
-          subTextRef.current.style.opacity = '0';
-          subTextRef.current.style.setProperty('--ar-sub-y', '14px');
-        }
-        return;
-      }
-
-      const nextKey = `${Math.round(radiusPx)}`;
-      if (nextKey === lastRippleState) return;
-      lastRippleState = nextKey;
-      const wmRect = wm.getBoundingClientRect();
-      const hostRect = canvasHost.getBoundingClientRect();
-      const localX = (hostRect.left + cx) - wmRect.left;
-      const localY = (hostRect.top + cy) - wmRect.top;
-      wrap.style.opacity = '1';
-      wrap.style.visibility = 'visible';
-      wm.style.setProperty('--ar-rip-x', `${localX.toFixed(1)}px`);
-      wm.style.setProperty('--ar-rip-y', `${localY.toFixed(1)}px`);
-      wm.style.setProperty('--ar-rip-r', `${radiusPx.toFixed(1)}px`);
-      wm.style.webkitMaskImage = '';
-      wm.style.maskImage = '';
-
-      // Trigger multilingual greetings right as ripple clears past the outer letters; reset cleanly once rewound back inside!
-      const halfWm = Math.max(120, wmRect.width * 0.5);
-      if (radiusPx >= halfWm * 0.92 && !greetStarted) startGreetingSequence();
-      else if (radiusPx < halfWm * 0.45 && (greetStarted || greetDone)) resetGreetingSequence();
-      if (subTextRef.current) {
-        const subOp = smoothstep(halfWm * 0.72, halfWm * 1.15, radiusPx);
-        subTextRef.current.style.opacity = subOp.toFixed(3);
-        subTextRef.current.style.setProperty('--ar-sub-y', `${((1 - subOp) * 14).toFixed(1)}px`);
-      }
-      void dp;
     };
 
     const applyVisualState = () => {
       const sp = curScrollP;
-      if (reducedMotion && sp >= 0.875) applyShockwaveMask({ completed: true });
+
+      // Reverted: "TECHNOVATION" emerges smoothly during the void journey (already written!), dust ripple acts strictly around the "O"
+      const wordIn = smoothstep(0.56, 0.74, sp);
+      const wordY = (1 - wordIn) * 28;
+      const wordScale = 0.88 + wordIn * 0.12;
+      if (wordmarkWrapRef.current) {
+        wordmarkWrapRef.current.style.opacity = wordIn.toFixed(3);
+        wordmarkWrapRef.current.style.visibility = wordIn > 0.01 ? 'visible' : 'hidden';
+        wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0) scale(${wordScale.toFixed(4)})`;
+      }
+      if (leftTextRef.current) {
+        leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -22).toFixed(1)}px, 0, 0)`;
+      }
+      if (rightTextRef.current) {
+        rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 22).toFixed(1)}px, 0, 0)`;
+      }
+      if (sp < 0.84 && (greetStarted || greetDone)) resetGreetingSequence();
+      const subIn = smoothstep(0.86, 0.91, sp);
+      if (subTextRef.current) {
+        subTextRef.current.style.opacity = subIn.toFixed(3);
+        subTextRef.current.style.setProperty('--ar-sub-y', `${((1 - subIn) * 14).toFixed(1)}px`);
+      }
 
       // Dynamic pastHero threshold matching responsive 1020vh desktop / 760vh mobile track heights!
       const trackEl = document.getElementById('introTrack') || stageEl;
@@ -494,13 +458,23 @@ function ArcRocketHero() {
       {/* TECHN[O]VATION wordmark with pixel-measured circular landing slot for the Arc Reactor */}
       <div className="ar-wordmark-wrap" ref={wordmarkWrapRef}>
         <h1 className="ar-wordmark" ref={wordmarkRef} aria-label="Technovation">
-          <span className="ar-word-seg ar-word-seg--left" ref={leftTextRef} aria-hidden="true">
+          <span
+            className="ar-word-seg ar-word-seg--left"
+            ref={leftTextRef}
+            data-text="TECHN"
+            aria-hidden="true"
+          >
             TECHN
           </span>
           <span className="ar-o-slot" id="arOSlot" ref={oSlotRef} aria-hidden="true">
             O
           </span>
-          <span className="ar-word-seg ar-word-seg--right" ref={rightTextRef} aria-hidden="true">
+          <span
+            className="ar-word-seg ar-word-seg--right"
+            ref={rightTextRef}
+            data-text="VATION"
+            aria-hidden="true"
+          >
             VATION
           </span>
         </h1>

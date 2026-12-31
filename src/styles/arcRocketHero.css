@@ -42,7 +42,7 @@ body:has(.ar-stage) .hud-sound {
   pointer-events: none;
   contain: layout style paint;
   background:
-    radial-gradient(ellipse 80% 66% at 50% 48%, #10141c 0%, #07090e 48%, #020305 100%);
+    radial-gradient(ellipse 74% 60% at 50% 48%, #090a0c 0%, #040406 48%, #010102 100%);
 }
 
 .ar-space-sheen {
@@ -129,8 +129,8 @@ html.is-low-end .ar-space-grain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.015em;
-  /* Exact footer Space Grotesk 700 enlarged to full hero scale with brushed titanium-silver finish */
+  gap: 0.02em;
+  /* Heavy sculptural Space Grotesk 700 with machined 3D steel extrusion & beveled titanium face */
   font-family: 'Space Grotesk', var(--font-sans);
   font-weight: 700;
   font-size: clamp(30px, 9.5vw, 146px);
@@ -139,30 +139,59 @@ html.is-low-end .ar-space-grain {
   text-transform: uppercase;
   color: #f4f7fb;
   text-shadow: none;
-  /* Remove heavy filter: drop-shadow + keep crisp radial dust-ripple boundary mask */
   filter: none;
-  -webkit-mask-image: radial-gradient(
-    circle at var(--ar-rip-x, 50%) var(--ar-rip-y, 50%),
-    #000 0px,
-    #000 max(0px, calc(var(--ar-rip-r, 0px) - 5px)),
-    rgba(0, 0, 0, 0) calc(var(--ar-rip-r, 0px) + 5px)
-  );
-  mask-image: radial-gradient(
-    circle at var(--ar-rip-x, 50%) var(--ar-rip-y, 50%),
-    #000 0px,
-    #000 max(0px, calc(var(--ar-rip-r, 0px) - 5px)),
-    rgba(0, 0, 0, 0) calc(var(--ar-rip-r, 0px) + 5px)
-  );
+  isolation: isolate;
 }
 
 .ar-word-seg {
+  position: relative;
   display: inline-block;
-  background: linear-gradient(180deg, #ffffff 0%, #e4ecf6 54%, #9aa8bc 100%);
+  z-index: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6fd 28%, #cfd9e8 54%, #9aa8bc 76%, #d8e2ef 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.018em rgba(240, 246, 255, 0.36);
+  paint-order: stroke fill;
   text-shadow: none;
+}
+
+/* Chiseled bevel rim layer (adds solid weight/boldness + crisp machined shoulder around every letter) */
+.ar-word-seg::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: #dfe8f4;
+  -webkit-text-fill-color: #dfe8f4;
+  -webkit-text-stroke: 0.036em #92a0b4;
+  background: none;
+  pointer-events: none;
+}
+
+/* 8-step solid steel 3D extrusion slab + grounded depth shadow (zero blur filter cost!) */
+.ar-word-seg::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  color: #36404f;
+  -webkit-text-fill-color: #36404f;
+  -webkit-text-stroke: 0.038em #3a4454;
+  background: none;
+  pointer-events: none;
+  text-shadow:
+    0 1px 0 #7a889d,
+    0 2px 0 #657286,
+    0 3px 0 #525e70,
+    0 4px 0 #414b5b,
+    0 5px 0 #333c49,
+    0 6px 0 #262e39,
+    0 7px 0 #1c222b,
+    0 8px 0 #13171e,
+    0 10px 14px rgba(0, 0, 0, 0.72),
+    0 20px 34px rgba(0, 0, 0, 0.90);
 }
 
 .ar-word-seg--right {
@@ -174,9 +203,9 @@ html.is-low-end .ar-space-grain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0.88em;
-  height: 0.88em;
-  margin: 0 0.045em 0 0.01em;
+  width: 0.92em;
+  height: 0.92em;
+  margin: 0 0.048em 0 0.012em;
   color: transparent;
   user-select: none;
   position: relative;
@@ -184,7 +213,7 @@ html.is-low-end .ar-space-grain {
 
 .ar-greeting-slot {
   min-height: clamp(34px, 4.2vw, 52px);
-  margin-top: clamp(20px, 2.8vw, 34px);
+  margin-top: clamp(24px, 3.2vw, 38px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -258,10 +287,19 @@ html.is-low-end .ar-space-grain {
     letter-spacing: 0.052em;
   }
 
+  .ar-word-seg::before {
+    text-shadow:
+      0 1px 0 #7a889d,
+      0 2px 0 #5b677a,
+      0 3px 0 #3a4454,
+      0 4px 0 #202731,
+      0 8px 16px rgba(0, 0, 0, 0.88);
+  }
+
   .ar-o-slot {
-    width: 0.90em;
-    height: 0.90em;
-    margin: 0 0.036em 0 0.01em;
+    width: 0.94em;
+    height: 0.94em;
+    margin: 0 0.038em 0 0.012em;
   }
 
   .ar-greeting-slot {
