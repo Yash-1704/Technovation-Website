@@ -1,14 +1,55 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DEPARTMENTS } from '../constants/departments';
-import DeptCollageStage, {
-  BarcodeSvg,
-  ChromeStarSvg,
-  DeptStickerEmblem,
-  PaperclipSvg,
-} from './DeptCollageStage';
+import DeptCollageStage, { DeptStickerEmblem } from './DeptCollageStage';
 import DeptCassetteList from './DeptCassetteList';
 import DeptDiscDrive from './DeptDiscDrive';
+
+function DepartmentProfileBody({ department }) {
+  const images = useRef(new Map());
+  const [visibleId, setVisibleId] = useState(department.id);
+
+  useEffect(() => {
+    let cancelled = false;
+    const image = images.current.get(department.id);
+    // Keep the previous layer visible until the requested cutout can be painted.
+    const show = () => {
+      if (!cancelled) setVisibleId(department.id);
+    };
+    image.decode().then(show, show);
+    return () => { cancelled = true; };
+  }, [department.id]);
+
+  return (
+    <div className="division-body" aria-live="polite" aria-atomic="true">
+      {DEPARTMENTS.map(dept => (
+        <div key={dept.id} className="division-art" data-dept={dept.id}
+          data-visible={visibleId === dept.id} aria-hidden="true">
+          <img
+            ref={node => {
+              if (node) images.current.set(dept.id, node);
+              else images.current.delete(dept.id);
+            }}
+            src={`/assets/departments/${dept.id}.png`}
+            decoding="async"
+            alt=""
+          />
+        </div>
+      ))}
+      {DEPARTMENTS.map(dept => (
+        <div className="division-copy" key={dept.id} aria-hidden={visibleId !== dept.id}>
+          <span className="division-number">Division {dept.num}</span>
+          <h2 id={visibleId === dept.id ? 'deptPageTitle' : undefined}>{dept.name}</h2>
+          <p>{dept.summary}</p>
+          <h3>Focus areas</h3>
+          <ul>
+            {dept.focusLine.split(' · ').map(area => <li key={area}>{area}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function DepartmentsSection() {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -20,7 +61,7 @@ export default function DepartmentsSection() {
   const sectionRef = useRef(null);
   const armShellRef = useRef(null);
   const beamRef = useRef(null);
-  const backBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
   const openerRef = useRef(null);
   const discTriggerRef = useRef(null);
   const lastScrollStepRef = useRef(0);
@@ -182,8 +223,9 @@ export default function DepartmentsSection() {
   }, [isPaused, activeIndex]);
 
   // Modal keyboard & focus management
+  const isProfileOpen = activeIndex !== null;
   useEffect(() => {
-    if (activeIndex === null) {
+    if (!isProfileOpen) {
       document.body.style.overflow = '';
       if (openerRef.current && typeof openerRef.current.focus === 'function') {
         openerRef.current.focus();
@@ -193,8 +235,8 @@ export default function DepartmentsSection() {
     }
 
     document.body.style.overflow = 'hidden';
-    if (backBtnRef.current) {
-      backBtnRef.current.focus();
+    if (closeBtnRef.current) {
+      closeBtnRef.current.focus();
     }
 
     const onKeyDown = (e) => {
@@ -212,19 +254,7 @@ export default function DepartmentsSection() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeIndex, closeDepartment, stepDepartment]);
-
-  const handleGoToTeam = (e) => {
-    e.preventDefault();
-    setActiveIndex(null);
-    const teamEl = document.getElementById('teamSection');
-    if (teamEl) {
-      requestAnimationFrame(() => {
-        teamEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        history.replaceState(null, '', '#teamSection');
-      });
-    }
-  };
+  }, [isProfileOpen, closeDepartment, stepDepartment]);
 
   // Fixed viewport-top robotic projector arm + exact beam-to-screen-top height calibration!
   // Keeps the ribbed ceiling drum bolted to y=0, right=0 across EVERY scroll frame (never floats mid-air),
@@ -493,188 +523,59 @@ export default function DepartmentsSection() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="deptPageTitle"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDepartment();
+          }}
           data-lenis-prevent
         >
-          <div className="dept-page-spread">
-            <header className="dept-page-topbar">
-              <div className="dept-page-bar-left">
-                <button
-                  ref={backBtnRef}
-                  type="button"
-                  className="tv-pill tv-pill--dark tv-pill--icon"
-                  aria-label="Back to departments"
-                  onClick={closeDepartment}
-                >
-                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M11 18l-6-6 6-6" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach"
-                  onClick={closeDepartment}
-                >
-                  Departments
-                </button>
-              </div>
-
-              <div className="dept-page-nav">
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach tv-pill--icon"
-                  aria-label="Previous department"
-                  onClick={() => stepDepartment(-1)}
-                >
-                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M19 12H5M11 18l-6-6 6-6" />
-                  </svg>
-                </button>
-                <span className="dept-page-index">{activeDept.index}</span>
-                <button
-                  type="button"
-                  className="tv-pill tv-pill--peach tv-pill--icon"
-                  aria-label="Next department"
-                  onClick={() => stepDepartment(1)}
-                >
-                  <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
-                </button>
-              </div>
+          <article className="division-profile">
+            <header>
+              <svg className="division-tab" viewBox="0 0 540 126" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="divisionSilver" x2="0" y2="1">
+                    <stop stopColor="#d6d7d9" />
+                    <stop offset=".08" stopColor="#a5a6a8" />
+                    <stop offset=".42" stopColor="#c3c4c6" />
+                    <stop offset=".75" stopColor="#86878a" />
+                    <stop offset="1" stopColor="#57585b" />
+                  </linearGradient>
+                  <linearGradient id="divisionGraphite" x2="0" y2="1">
+                    <stop stopColor="#5c5d60" />
+                    <stop offset=".025" stopColor="#414245" />
+                    <stop offset=".65" stopColor="#242527" />
+                    <stop offset="1" stopColor="#0f0f10" />
+                  </linearGradient>
+                </defs>
+                <path fill="url(#divisionSilver)" d="M260 34H442Q505 34 505 99V126H260Z" />
+                <path fill="url(#divisionGraphite)" d="M0 126V78Q0 0 78 0H272C346 0 318 94 412 94H480V126Z" />
+              </svg>
+              <span className="division-label">
+                <span aria-hidden="true"><DeptStickerEmblem deptId={activeDept.id} /></span>
+                Departments
+              </span>
+              <button ref={closeBtnRef} type="button" onClick={closeDepartment} aria-label="Close department overview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M6 18 18 6" />
+                </svg>
+              </button>
             </header>
-
-            <article
-              className="dept-cf-stage"
-              key={activeDept.id}
-              style={{ '--dept-accent': activeDept.accent }}
-            >
-              <p className="dept-pop-sidestamp" aria-hidden="true">{activeDept.sideStamp}</p>
-
-              {/* Cobalt-Blue Archival Back-Folder Liner Peeking Behind Top Notch */}
-              <div className="dept-cf-back-liner" aria-hidden="true" />
-
-              {/* Left Rim Metallic Paperclip */}
-              <PaperclipSvg className="dept-cf-paperclip" />
-
-              {/* Die-Cut Dark 3D Dossier */}
-              <div className="dept-cf-folder">
-                {/* Clean Top Wing Header */}
-                <div className="dept-cf-top-row">
-                  <span className="dept-cf-wing-tag">DIVISION // {activeDept.num}</span>
-
-                  <div className="dept-cf-class-box">
-                    <div className="dept-cf-class-copy">
-                      <span className="dept-cf-class-id">CASE FILE · TNV-{activeDept.num}</span>
-                      <span className="dept-cf-class-dept">{activeDept.code}</span>
-                    </div>
-                    <div className="dept-cf-class-emblem" aria-hidden="true">
-                      <DeptStickerEmblem deptId={activeDept.id} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Primary 3-Part Case-File Showcase: Taped Polaroid | Center Plate | Wing Profile */}
-                <div className="dept-cf-hero-row">
-                  {/* Left: Taped-On Real Department Polaroid */}
-                  <div className="dept-cf-polaroid-col">
-                    <div className="dept-cf-polaroid" style={{ '--polaroid-tilt': activeDept.polaroidTilt }}>
-                      <span className="dept-cf-tape dept-cf-tape--tl" aria-hidden="true" />
-                      <span className="dept-cf-tape dept-cf-tape--br" aria-hidden="true" />
-                      <div className="dept-cf-photo-frame">
-                        <img
-                          src={activeDept.image}
-                          alt={activeDept.imageAlt}
-                          width="540"
-                          height="960"
-                          className="dept-cf-photo-img"
-                        />
-                      </div>
-                      <div className="dept-cf-photo-cap">
-                        <span>{activeDept.num}</span>
-                        <span>{activeDept.polaroidCaption}</span>
-                      </div>
-                    </div>
-
-                    <div className="dept-cf-prop-mini" aria-hidden="true">
-                      {activeDept.prop.kind === 'chrome-star' ? (
-                        <ChromeStarSvg className="dept-pop-prop-star" />
-                      ) : (
-                        <img src={activeDept.prop.src} alt="" className="dept-pop-prop-img" />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Center: 3D Machined Case File Header Card */}
-                  <div className="dept-cf-center-col">
-                    <span className="dept-cf-tape dept-cf-tape--scrap" aria-hidden="true" />
-                    <div className="dept-cf-center-scrap">
-                      <span className="dept-cf-scrap-kicker">CASE FILE</span>
-                      <h2 className="dept-cf-title" id="deptPageTitle">{activeDept.name}</h2>
-                      <div className="dept-cf-double-rule" aria-hidden="true" />
-                      <p className="dept-cf-tagline">{activeDept.tagline}</p>
-                    </div>
-                  </div>
-
-                  {/* Right: Taped Wing Profile Card */}
-                  <aside className="dept-cf-note-col" aria-label="Wing focus areas">
-                    <span className="dept-cf-tape dept-cf-tape--note" aria-hidden="true" />
-                    <div className="dept-cf-sticky">
-                      <h3 className="dept-cf-sticky-title">Wing Profile</h3>
-                      <ul className="dept-cf-sticky-list">
-                        {activeDept.focusLine
-                          .split('·')
-                          .map((item) => item.trim())
-                          .filter(Boolean)
-                          .map((item) => (
-                            <li key={item}>
-                              <span className="dept-cf-check" aria-hidden="true">✓</span>
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                      </ul>
-                      <div className="dept-cf-sticky-foot">
-                        <span className="dept-cf-sticky-oval">{activeDept.code}</span>
-                      </div>
-                    </div>
-                  </aside>
-                </div>
-
-                {/* Concise 4 Department Pillar Cards */}
-                <div className="dept-cf-evidence-grid">
-                  {activeDept.comicPanels.map((panel, idx) => (
-                    <section key={panel.tag} className="dept-cf-pillar">
-                      <div className="dept-cf-pillar-head">
-                        <span className="dept-cf-pillar-tag">0{idx + 1} · {panel.tag}</span>
-                      </div>
-                      <h3 className="dept-cf-pillar-title">{panel.title}</h3>
-                      <p className="dept-cf-pillar-body">{panel.body}</p>
-                    </section>
-                  ))}
-                </div>
-              </div>
-
-              <footer className="dept-pop-footer">
-                <div className="dept-pop-actions-row">
-                  <div className="dept-cf-foot-serial" aria-hidden="true">
-                    <BarcodeSvg className="dept-cf-foot-barcode" />
-                    <span>TV-2026-{activeDept.num}</span>
-                  </div>
-                  <div className="dept-page-actions">
-                    <a href="#teamSection" className="tv-pill tv-pill--dark" onClick={handleGoToTeam}>
-                      Meet the Team
-                    </a>
-                    <button
-                      type="button"
-                      className="tv-pill tv-pill--peach"
-                      onClick={() => setActiveIndex((prev) => (prev + 1) % DEPARTMENTS.length)}
-                    >
-                      Next Department
-                    </button>
-                  </div>
-                </div>
-              </footer>
-            </article>
-          </div>
+            <nav className="division-switcher" aria-label="Switch department">
+              {DEPARTMENTS.map((dept, index) => (
+                <button
+                  key={dept.id}
+                  type="button"
+                  aria-pressed={index === activeIndex}
+                  onClick={() => {
+                    selectDivision(index);
+                    setActiveIndex(index);
+                  }}
+                >
+                  {dept.name}
+                </button>
+              ))}
+            </nav>
+            <DepartmentProfileBody department={activeDept} />
+          </article>
         </div>,
         document.body
       )}
