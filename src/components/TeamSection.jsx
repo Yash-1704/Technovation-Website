@@ -119,7 +119,6 @@ export default function TeamSection() {
         const translateY = 0;
         const brightness = Math.max(0.42, 1.06 - absDelta * 0.24);
         const saturate = Math.max(0.68, 1.04 - absDelta * 0.14);
-        const blur = absDelta <= 1.25 ? 0 : Math.min(5, (absDelta - 1.25) * 3.2);
 
         card.style.setProperty('--scale', scale.toFixed(3));
         card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
@@ -128,7 +127,7 @@ export default function TeamSection() {
         card.style.setProperty('--ty', `${translateY}px`);
         card.style.setProperty('--card-bright', brightness.toFixed(3));
         card.style.setProperty('--card-sat', saturate.toFixed(3));
-        card.style.setProperty('--card-blur', `${blur.toFixed(2)}px`);
+        card.style.setProperty('--card-blur', '0px');
         card.style.setProperty('--z-idx', String(Math.round(90 - absDelta * 20)));
         card.classList.toggle('is-centered', absDelta < 0.42);
       }
