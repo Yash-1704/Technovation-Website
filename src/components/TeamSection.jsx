@@ -6,14 +6,16 @@ import TeamConsoleScanner from './TeamConsoleScanner';
 const DEPARTMENTS = [
   { id: 'ALL', label: 'ALL' },
   { id: 'Core Team', label: 'CORE TEAM' },
-  { id: 'Advisory Board', label: 'ADVISORY BOARD' },
   { id: 'Technical', label: 'TECHNICAL' },
   { id: 'Graphics', label: 'GRAPHICS' },
   { id: 'Production', label: 'PRODUCTION' },
-  { id: 'PR & Outreach', label: 'PR & OUTREACH' },
   { id: 'Events', label: 'EVENTS' },
   { id: 'Content', label: 'CONTENT' },
+  { id: 'PR & Outreach', label: 'PR & OUTREACH' },
+  { id: 'Advisory Board', label: 'ADVISORY BOARD' },
 ];
+
+const DEPARTMENT_ORDER = ['Core Team', 'Technical', 'Graphics', 'Production', 'Events', 'Content', 'PR & Outreach', 'Advisory Board'];
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -41,20 +43,21 @@ export default function TeamSection() {
   const transitionTimerRef = useRef(0);
   const centeredIndexRef = useRef(0);
   const lockRef = useRef(false);
-
-  const departmentCounts = useMemo(() => {
-    const counts = { ALL: TEAM_MEMBERS.length };
-    DEPARTMENTS.forEach((dept) => {
-      if (dept.id === 'ALL') return;
-      counts[dept.id] = TEAM_MEMBERS.filter(
-        (m) => m.group === dept.id || m.department === dept.id
-      ).length;
-    });
-    return counts;
-  }, []);
+  const dragRef = useRef({ x: 0, y: 0, moved: false });
+  const momentumRef = useRef({ frame: 0, velocity: 0 });
 
   const filteredMembers = useMemo(() => {
-    if (activeGroup === 'ALL') return TEAM_MEMBERS;
+    if (activeGroup === 'ALL') {
+      return TEAM_MEMBERS.map((member, index) => ({ member, index }))
+        .sort((a, b) => {
+          const rank = (member) => {
+            if (member.group === 'Core Team') return 0;
+            return DEPARTMENT_ORDER.indexOf(member.department || member.group);
+          };
+          return rank(a.member) - rank(b.member) || a.index - b.index;
+        })
+        .map(({ member }) => member);
+    }
     return TEAM_MEMBERS.filter(
       (m) => m.group === activeGroup || m.department === activeGroup
     );
@@ -112,13 +115,13 @@ export default function TeamSection() {
         card.style.setProperty('--z-idx', String(Math.round(60 - absDelta * 12)));
         card.classList.toggle('is-centered', isCenter);
       } else {
-        const scale = Math.max(0.76, 1.08 - absDelta * 0.16);
-        const rotateY = Math.max(-28, Math.min(28, clampedDelta * -18));
+        const scale = Math.max(0.76, 1 - absDelta * 0.12);
+        const rotateY = Math.max(-28, Math.min(28, clampedDelta * 18));
         const rotateZ = 0;
-        const translateZ = Math.max(-180, 65 - absDelta * 95);
+        const translateZ = Math.min(0, -absDelta * 34);
         const translateY = 0;
-        const brightness = Math.max(0.42, 1.06 - absDelta * 0.24);
-        const saturate = Math.max(0.68, 1.04 - absDelta * 0.14);
+        const brightness = Math.max(0.48, 1 - absDelta * 0.22);
+        const saturate = Math.max(0.68, 1 - absDelta * 0.14);
 
         card.style.setProperty('--scale', scale.toFixed(3));
         card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
@@ -129,6 +132,7 @@ export default function TeamSection() {
         card.style.setProperty('--card-sat', saturate.toFixed(3));
         card.style.setProperty('--card-blur', '0px');
         card.style.setProperty('--z-idx', String(Math.round(90 - absDelta * 20)));
+        card.style.setProperty('--card-opacity', Math.max(0.58, 1 - absDelta * 0.12).toFixed(3));
         card.classList.toggle('is-centered', absDelta < 0.42);
       }
     }
@@ -188,28 +192,37 @@ export default function TeamSection() {
 
     // Horizontal wheel scrolling strictly inside the expanded interactive zone
     const onWheel = (e) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        if (!hasInteracted) setHasInteracted(true);
-        return;
-      }
-
-      const deltaY = e.deltaY;
-      if (Math.abs(deltaY) < 0.5) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (Math.abs(e.deltaX) < 0.5) return;
 
       const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
       if (maxScroll <= 4) return;
 
       const atLeft = vp.scrollLeft <= 2;
       const atRight = vp.scrollLeft >= maxScroll - 2;
-
-      if ((deltaY < 0 && atLeft) || (deltaY > 0 && atRight)) {
-        return;
-      }
+      const deltaX = e.deltaX;
+      if ((deltaX < 0 && atLeft) || (deltaX > 0 && atRight)) return;
 
       e.preventDefault();
-      e.stopPropagation();
       if (!hasInteracted) setHasInteracted(true);
-      vp.scrollLeft = Math.max(0, Math.min(maxScroll, vp.scrollLeft + deltaY * 0.92));
+      vp.scrollLeft = Math.max(0, Math.min(maxScroll, vp.scrollLeft + deltaX));
+      const momentum = momentumRef.current;
+      momentum.velocity += deltaX * 0.72;
+      if (momentum.frame) cancelAnimationFrame(momentum.frame);
+      const glide = () => {
+        const state = momentumRef.current;
+        state.velocity *= 0.9;
+        if (Math.abs(state.velocity) < 0.35) {
+          state.frame = 0;
+          scrollToIndex(centeredIndexRef.current, 'smooth');
+          return;
+        }
+        const limit = Math.max(0, vp.scrollWidth - vp.clientWidth);
+        vp.scrollLeft = Math.max(0, Math.min(limit, vp.scrollLeft + state.velocity));
+        scheduleSync();
+        state.frame = requestAnimationFrame(glide);
+      };
+      momentum.frame = requestAnimationFrame(glide);
       scheduleSync();
     };
 
@@ -232,6 +245,7 @@ export default function TeamSection() {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = 0;
       }
+      if (momentumRef.current.frame) cancelAnimationFrame(momentumRef.current.frame);
     };
   }, [scheduleSync, hasInteracted]);
 
@@ -340,6 +354,7 @@ export default function TeamSection() {
   }, [dossierPhase]);
 
   const focusedMember = filteredMembers[centeredIndex] || filteredMembers[0] || null;
+  const focusedDepartment = focusedMember?.department || focusedMember?.group;
 
   return (
     <section className="team-section" id="teamSection" aria-label="Meet the Team">
@@ -353,9 +368,6 @@ export default function TeamSection() {
               <span className="team-eyebrow-dot" aria-hidden="true" />
               TECHNOVATION · ROSTER 2026
             </span>
-            <span className="team-count-readout" aria-live="polite">
-              {String(Math.min(centeredIndex + 1, filteredMembers.length)).padStart(2, '0')} / {String(filteredMembers.length).padStart(2, '0')}
-            </span>
           </div>
 
           <h2 className="team-headline">
@@ -365,15 +377,9 @@ export default function TeamSection() {
 
         {/* Department Navigation */}
         <nav className="team-dept-nav" aria-label="Filter members by department">
-          <div
-            ref={navScrollRef}
-            className="team-dept-track"
-            role="tablist"
-            aria-label="Departments"
-          >
+          <div ref={navScrollRef} className="team-dept-track" role="tablist" aria-label="Departments">
             {DEPARTMENTS.map((dept) => {
-              const isActive = activeGroup === dept.id;
-              const count = departmentCounts[dept.id] ?? 0;
+              const isActive = activeGroup === dept.id || (activeGroup === 'ALL' && dept.id === focusedDepartment);
               return (
                 <button
                   key={dept.id}
@@ -384,7 +390,6 @@ export default function TeamSection() {
                   onClick={(e) => handleGroupChange(dept.id, e.currentTarget)}
                 >
                   <span className="team-dept-label">{dept.label}</span>
-                  <span className="team-dept-count">{String(count).padStart(2, '0')}</span>
                 </button>
               );
             })}
@@ -394,7 +399,6 @@ export default function TeamSection() {
         {/* Expanded Interactive Semi-Circular Exhibition Zone */}
         <div
           className={`team-inner-zone${isZoneActive ? ' is-active-zone' : ''}${isTransitioning ? ' is-switching' : ''}${dossierPhase !== 'idle' ? ' is-isolating' : ''}`}
-          data-lenis-prevent-wheel
           onPointerEnter={() => setIsZoneActive(true)}
           onPointerLeave={() => setIsZoneActive(false)}
         >
@@ -432,6 +436,9 @@ export default function TeamSection() {
             aria-roledescription="carousel"
             aria-label={`${activeGroup} member spotlight carousel`}
             tabIndex={0}
+            onPointerMove={(e) => {
+              if (dragRef.current.x && Math.hypot(e.clientX - dragRef.current.x, e.clientY - dragRef.current.y) > 6) dragRef.current.moved = true;
+            }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight') {
                 e.preventDefault();
@@ -457,7 +464,18 @@ export default function TeamSection() {
                     style={isSelected ? { visibility: 'hidden' } : undefined}
                     aria-current={isCentered ? 'true' : undefined}
                     aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
-                    onClick={(e) => handleCardClick(member.id, idx, e.currentTarget)}
+                    onPointerDown={(e) => {
+                      dragRef.current = { x: e.clientX, y: e.clientY, moved: false };
+                    }}
+                    onPointerMove={(e) => {
+                      if (Math.hypot(e.clientX - dragRef.current.x, e.clientY - dragRef.current.y) > 6) dragRef.current.moved = true;
+                    }}
+                    onClick={(e) => {
+                      const dragged = dragRef.current.moved;
+                      dragRef.current.moved = false;
+                      dragRef.current.x = 0;
+                      if (!dragged) handleCardClick(member.id, idx, e.currentTarget);
+                    }}
                   >
                     <div className="team-spot-topbar">
                       <span className="team-spot-dept">{member.department || member.group}</span>
@@ -478,7 +496,6 @@ export default function TeamSection() {
                       ) : (
                         <TeamAvatar member={member} />
                       )}
-                      <div className="team-spot-sheen" aria-hidden="true" />
                     </div>
 
                     <div className="team-spot-footer">
@@ -486,15 +503,6 @@ export default function TeamSection() {
                         <span className="team-spot-name">{member.name}</span>
                         <span className="team-spot-role">{member.role}</span>
                       </div>
-                      <span className="team-spot-scan-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M4 8V6a2 2 0 0 1 2-2h2" />
-                          <path d="M16 4h2a2 2 0 0 1 2 2v2" />
-                          <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
-                          <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
-                          <line x1="7" y1="12" x2="17" y2="12" />
-                        </svg>
-                      </span>
                     </div>
                   </button>
                 );
@@ -502,23 +510,9 @@ export default function TeamSection() {
             </div>
           </div>
 
-          {/* Zone Footer Caption & Scroll Indicator */}
-          {focusedMember && (
-            <div className="team-carousel-caption" aria-live="polite">
-              <div className="team-carousel-caption-left">
-                <span className="team-carousel-caption-dept">
-                  {activeGroup === 'ALL' ? (focusedMember.department || focusedMember.group) : activeGroup}
-                </span>
-                <span className="team-carousel-caption-sep" aria-hidden="true">/</span>
-                <span className="team-carousel-caption-name">{focusedMember.name}</span>
-              </div>
-              <div className={`team-carousel-hint${hasInteracted ? ' is-hidden' : ''}`}>
-                <span>SCROLL TO EXPLORE</span>
-                <span className="team-carousel-hint-arrow" aria-hidden="true">→</span>
-              </div>
-            </div>
-          )}
+          {!hasInteracted && <div className="team-carousel-hint team-carousel-hint--stage"><span>SCROLL TO EXPLORE →</span></div>}
         </div>
+
       </div>
 
       {/* TV-26 ARC-DECK Mechanical Card Scanner & Unlocked Member Dossier */}
