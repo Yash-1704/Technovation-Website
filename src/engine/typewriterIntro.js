@@ -1605,7 +1605,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
-      const teamEl = document.getElementById('teamSection');
+      const teamEl = document.getElementById('teamTrack') || document.getElementById('teamSection');
       if (teamEl) {
         const teamTarget =
           window.innerWidth <= 768
@@ -1636,7 +1636,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const projObserverEl = document.getElementById('projectsSection');
   const legacyTrackEl = document.getElementById('legacyTrack');
   const legacyObserverEl = document.getElementById('legacySection');
+  const teamTrackEl = document.getElementById('teamTrack');
   const teamObserverEl = document.getElementById('teamSection');
+  const footerObserverEl = document.getElementById('siteFooter');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
@@ -1822,11 +1824,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
 
     // Continuous handoff: Our Legacy dissolves upward while Meet The Team glides seamlessly in
-    if (teamObserverEl) {
+    if ((teamTrackEl || teamObserverEl) && teamObserverEl) {
       const teamTl = gsap.timeline({
         defaults: { force3D: true },
         scrollTrigger: {
-          trigger: teamObserverEl,
+          trigger: teamTrackEl || teamObserverEl,
           start: 'top bottom',
           end: 'top top',
           scrub: scrubMode,
@@ -1860,6 +1862,36 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           { y: 18, opacity: 0.5 },
           { y: 0, opacity: 1, stagger: 0.06, duration: 0.48, ease: 'power2.out' },
           0.50
+        );
+      }
+    }
+
+    // Continuous handoff: Meet The Team settles inside .team-track, then dissolves upward while Footer glides seamlessly in
+    if (teamObserverEl && footerObserverEl) {
+      const footerPanels = footerObserverEl.querySelectorAll('.ft-showcase-band, .ft-lower-shelf');
+      const footerTl = gsap.timeline({
+        defaults: { force3D: true },
+        scrollTrigger: {
+          trigger: footerObserverEl,
+          start: 'top bottom',
+          end: () => `top ${Math.max(0, Math.round(window.innerHeight - footerObserverEl.offsetHeight))}px`,
+          scrub: scrubMode,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (teamShell) {
+        footerTl.fromTo(teamShell,
+          { y: 0, scale: 1, autoAlpha: 1 },
+          { y: -56, scale: 0.945, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
+          0
+        );
+      }
+      if (footerPanels.length) {
+        footerTl.fromTo(footerPanels,
+          { y: 54, autoAlpha: 0.01 },
+          { y: 0, autoAlpha: 1, duration: 0.70, ease: 'power3.out' },
+          0.24
         );
       }
     }

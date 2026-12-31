@@ -761,12 +761,13 @@ function TeamSection() {
   const isIsolating = dossierPhase !== 'idle' && scannerMounted;
 
   return (
-    <section
-      ref={sectionRef}
-      className="team-section"
-      id="teamSection"
-      aria-label="Meet the Team"
-    >
+    <div className="team-track" id="teamTrack">
+      <section
+        ref={sectionRef}
+        className="team-section"
+        id="teamSection"
+        aria-label="Meet the Team"
+      >
       <div className="team-ambient-grid" aria-hidden="true" />
 
       <div className="team-shell">
@@ -883,7 +884,8 @@ function TeamSection() {
           />
         </Suspense>
       )}
-    </section>
+      </section>
+    </div>
   );
 }
 

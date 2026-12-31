@@ -241,7 +241,8 @@ export default function ProjectsSection() {
                                 title={`${previewProject.title} live preview`}
                                 className="proj-preview-iframe"
                                 loading="eager"
-                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
                               />
                               <div className="proj-live-controls">
                                 <button
@@ -396,8 +397,9 @@ export default function ProjectsSection() {
                           title={`${activeProject.title} live preview`}
                           className={`proj-modal-iframe${iframeLoaded ? ' is-loaded' : ''}`}
                           loading="eager"
+                          referrerPolicy="strict-origin-when-cross-origin"
                           onLoad={() => setIframeLoaded(true)}
-                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
                         />
                       )}
                       {activeProject.url && (

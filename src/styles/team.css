@@ -4,6 +4,13 @@
    + Gaming-Console Card-Reader Scanning + Landscape Dossier
    ============================================================ */
 
+.team-track {
+  position: relative;
+  z-index: 16;
+  width: 100%;
+  background: var(--bg-dark);
+}
+
 .team-section {
   position: relative;
   z-index: 16;
@@ -26,7 +33,13 @@
 }
 
 @media (min-width: 769px) {
+  .team-track {
+    height: 148vh;
+  }
+
   .team-section {
+    position: sticky;
+    top: 0;
     height: 100vh;
     height: 100dvh;
     max-height: 100dvh;
@@ -1291,6 +1304,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .team-track {
+    height: auto;
+  }
+
+  .team-section {
+    position: relative;
+  }
+
   .team-spot-card,
   .team-spot-img,
   .team-inner-zone,
