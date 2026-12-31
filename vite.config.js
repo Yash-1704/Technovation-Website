@@ -40,6 +40,7 @@ function ssrPrerenderAndInlineCssPlugin() {
           fs.readFileSync(path.resolve('src/styles/projects.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/legacy.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/team.css'), 'utf8'),
+          fs.readFileSync(path.resolve('src/styles/teamConsole.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/footer.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/designSystem.css'), 'utf8'),
         ].join('\n');

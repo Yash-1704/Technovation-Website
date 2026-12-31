@@ -1265,7 +1265,7 @@ function buildModularRocketStages(rMats, lowEnd) {
 }
 
 function buildStarfield(lowEnd) {
-  const count = lowEnd ? 560 : 1350;
+  const count = lowEnd ? 400 : 820;
   const rng = makeRng(4411);
   const positions = new Float32Array(count * 3);
   const seeds = new Float32Array(count);
@@ -1323,7 +1323,7 @@ function buildStarfield(lowEnd) {
         float twinkle = 0.72 + 0.28 * sin(uTime * 1.9 + aSeed * 12.0);
         vAlpha = uOpacity * twinkle * smoothstep(-45.0, -28.0, p.z) * smoothstep(-3.0, -9.0, p.z);
         vColor = aTint;
-        gl_PointSize = aSize * uPixelRatio * (46.0 / max(4.0, -mv.z));
+        gl_PointSize = min(6.0 * uPixelRatio, aSize * uPixelRatio * (46.0 / max(4.0, -mv.z)));
       }
     `,
     fragmentShader: `
@@ -1477,51 +1477,122 @@ function createCraterMoonTexture(size = 256) {
 function buildSpaceJourneyEnvironment(lowEnd) {
   const group = new THREE.Group();
 
-  // 1) Milky Way galactic dust arch (FBM star-clouds + dark rift + warm galactic core)
-  const milkyMat = new THREE.ShaderMaterial({
+  // 0 & 1) Pre-baked velvet cosmic Nebula + Milky Way CanvasTextures (ZERO per-frame FBM noise -> 60 FPS everywhere!)
+  const bakeNebulaTexture = (w = 512, h = 256) => {
+    const rng = makeRng(4099);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'screen';
+    const blobs = [
+      // Indigo deep cosmic clouds
+      { cx: 0.24, cy: 0.42, rx: 0.34, col: 'rgba(32,68,162,0.44)' },
+      { cx: 0.72, cy: 0.56, rx: 0.36, col: 'rgba(30,62,152,0.40)' },
+      { cx: 0.50, cy: 0.26, rx: 0.32, col: 'rgba(26,56,142,0.34)' },
+      // Cosmic teal pillars
+      { cx: 0.38, cy: 0.60, rx: 0.28, col: 'rgba(20,128,150,0.36)' },
+      { cx: 0.68, cy: 0.34, rx: 0.25, col: 'rgba(20,136,154,0.32)' },
+      // Restrained ionized rose & amber dust knots
+      { cx: 0.18, cy: 0.64, rx: 0.20, col: 'rgba(138,56,112,0.28)' },
+      { cx: 0.80, cy: 0.42, rx: 0.22, col: 'rgba(142,60,114,0.26)' },
+      { cx: 0.46, cy: 0.52, rx: 0.18, col: 'rgba(176,94,64,0.20)' },
+    ];
+    blobs.forEach(({ cx, cy, rx, col }) => {
+      const x = cx * w, y = cy * h, r = rx * w;
+      const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+      g.addColorStop(0, col);
+      g.addColorStop(0.55, col.replace(/[\d.]+\)$/, '0.14)'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+    for (let i = 0; i < 34; i += 1) {
+      const x = (0.12 + rng() * 0.76) * w;
+      const y = (0.16 + rng() * 0.68) * h;
+      const r = (0.04 + rng() * 0.11) * w;
+      const pick = i % 3 === 0 ? 'rgba(38,140,164,0.16)' : i % 3 === 1 ? 'rgba(48,78,174,0.18)' : 'rgba(148,68,118,0.14)';
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, pick); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'destination-in';
+    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.12, w * 0.5, h * 0.5, w * 0.50);
+    vg.addColorStop(0, 'rgba(255,255,255,1)');
+    vg.addColorStop(0.72, 'rgba(255,255,255,0.78)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  const bakeMilkyWayTexture = (w = 512, h = 256) => {
+    const rng = makeRng(7331);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.rotate(-0.34);
+    ctx.globalCompositeOperation = 'screen';
+    const bg = ctx.createLinearGradient(0, -h * 0.28, 0, h * 0.28);
+    bg.addColorStop(0, 'rgba(0,0,0,0)');
+    bg.addColorStop(0.32, 'rgba(64,104,198,0.22)');
+    bg.addColorStop(0.50, 'rgba(176,158,142,0.34)');
+    bg.addColorStop(0.68, 'rgba(72,58,148,0.22)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bg; ctx.fillRect(-w * 0.65, -h * 0.28, w * 1.3, h * 0.56);
+    const cg = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 0.24);
+    cg.addColorStop(0, 'rgba(220,196,172,0.40)');
+    cg.addColorStop(0.55, 'rgba(92,124,204,0.18)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.28, h * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 42; i += 1) {
+      const px = (rng() - 0.5) * w * 0.96;
+      const py = (rng() - 0.5) * h * 0.22;
+      const rr = (0.03 + rng() * 0.08) * w;
+      const g = ctx.createRadialGradient(px, py, 1, px, py, rr);
+      g.addColorStop(0, i % 2 === 0 ? 'rgba(96,136,220,0.16)' : 'rgba(130,96,184,0.14)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalCompositeOperation = 'destination-in';
+    const eg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.10, w * 0.5, h * 0.5, w * 0.48);
+    eg.addColorStop(0, 'rgba(255,255,255,1)');
+    eg.addColorStop(0.75, 'rgba(255,255,255,0.72)');
+    eg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = eg; ctx.fillRect(0, 0, w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  const nebulaTex = bakeNebulaTexture(lowEnd ? 256 : 512, lowEnd ? 128 : 256);
+  const milkyTex = bakeMilkyWayTexture(lowEnd ? 256 : 512, lowEnd ? 128 : 256);
+
+  const nebulaMat = new THREE.MeshBasicMaterial({
+    map: nebulaTex,
     transparent: true,
+    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: `
-      uniform float uOpacity;
-      uniform float uTime;
-      varying vec2 vUv;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p); vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0; float a = 0.5;
-        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-        return v;
-      }
-      void main() {
-        if (uOpacity < 0.005) discard;
-        vec2 p = vUv - 0.5;
-        float diag = p.y * 0.86 + p.x * 0.36;
-        float band = exp(-pow(diag * 5.0, 2.0));
-        float n = fbm(vUv * vec2(5.2, 3.0) + vec2(uTime * 0.012, 0.0));
-        float rift = smoothstep(0.32, 0.72, fbm(vUv * vec2(9.0, 5.5) + 3.1));
-        float edgeFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
-        float glow = band * (0.28 + n * 0.92) * (0.55 + rift * 0.45) * edgeFade * uOpacity;
-        vec3 colCool = vec3(0.24, 0.44, 0.86);
-        vec3 colCore = vec3(0.84, 0.74, 0.64);
-        vec3 colViolet = vec3(0.32, 0.22, 0.60);
-        float centerCore = exp(-pow(length(p * vec2(2.2, 4.0)), 2.0));
-        vec3 col = mix(colViolet, colCool, n);
-        col = mix(col, colCore, centerCore * 0.52);
-        gl_FragColor = vec4(col * glow * 0.78, glow * 0.72);
-      }
-    `,
   });
-  const milkyMesh = new THREE.Mesh(new THREE.PlaneGeometry(76, 36), milkyMat);
+  const milkyMat = new THREE.MeshBasicMaterial({
+    map: milkyTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const nebulaMesh = new THREE.Mesh(new THREE.PlaneGeometry(136, 68), nebulaMat);
+  nebulaMesh.position.set(0, 0.6, -50);
+  group.add(nebulaMesh);
+
+  const milkyMesh = new THREE.Mesh(new THREE.PlaneGeometry(114, 56), milkyMat);
   milkyMesh.position.set(0, 1.5, -46);
   group.add(milkyMesh);
 
@@ -1716,7 +1787,12 @@ function buildSpaceJourneyEnvironment(lowEnd) {
 
   return {
     group,
+    nebulaMesh,
+    nebulaMat,
+    milkyMesh,
     milkyMat,
+    auroraL,
+    auroraR,
     auroraUniforms,
     auroraMat,
     planetGroup,
@@ -1724,8 +1800,91 @@ function buildSpaceJourneyEnvironment(lowEnd) {
     ringMat,
     moonMesh,
     moonMat,
-    textures: [gasTex, moonTex],
+    textures: [gasTex, moonTex, nebulaTex, milkyTex],
   };
+}
+
+/**
+ * 3D cylindrical radial Hyperdrive / Light-Year warp streaks rushing past the camera!
+ * Continuous uWarpZ eliminates any sudden jump or jitter.
+ */
+function buildHyperdriveStreaks(lowEnd) {
+  const count = lowEnd ? 130 : 280;
+  const rng = makeRng(8842);
+  const pos = new Float32Array(count * 2 * 3);
+  const seeds = new Float32Array(count * 2 * 3); // x: baseZ, y: isTail (0/1), z: lenScale
+  const colors = new Float32Array(count * 2 * 3);
+
+  for (let i = 0; i < count; i += 1) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 2.6 + Math.pow(rng(), 0.72) * 19.5;
+    const x = Math.cos(ang) * rad;
+    const y = Math.sin(ang) * rad;
+    const baseZ = -48 + rng() * 52;
+    const lenScale = 0.55 + rng() * 1.15;
+    const blueTint = rng();
+
+    for (let v = 0; v < 2; v += 1) {
+      const idx = (i * 2 + v) * 3;
+      pos[idx] = x;
+      pos[idx + 1] = y;
+      pos[idx + 2] = baseZ;
+      seeds[idx] = baseZ;
+      seeds[idx + 1] = v; // 0 = bright head toward viewer, 1 = stretched trailing tail
+      seeds[idx + 2] = lenScale;
+      if (v === 0) {
+        colors[idx] = 0.94; colors[idx + 1] = 0.98; colors[idx + 2] = 1.0;
+      } else {
+        colors[idx] = 0.24 + blueTint * 0.28;
+        colors[idx + 1] = 0.56 + blueTint * 0.22;
+        colors[idx + 2] = 1.0;
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    uniforms: { uOpacity: { value: 0 }, uWarpZ: { value: 0 }, uStretch: { value: 0.4 } },
+    vertexShader: `
+      attribute vec3 aSeed;
+      attribute vec3 aColor;
+      uniform float uWarpZ;
+      uniform float uStretch;
+      varying vec3 vColor;
+      varying float vFade;
+      void main() {
+        vec3 p = position;
+        float zWrapped = mod(aSeed.x + uWarpZ + 48.0, 52.0) - 48.0;
+        p.z = zWrapped - aSeed.y * uStretch * aSeed.z;
+        vColor = aColor;
+        float nearFade = smoothstep(4.0, -3.5, zWrapped);
+        float farFade = smoothstep(-48.0, -30.0, zWrapped);
+        vFade = (1.0 - aSeed.y * 0.88) * nearFade * farFade;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vFade;
+      void main() {
+        float a = uOpacity * vFade;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vColor * a * 1.45, clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+  const lines = new THREE.LineSegments(geo, mat);
+  lines.visible = false;
+  return { lines, mat };
 }
 
 /**
@@ -1830,7 +1989,7 @@ function buildVolumetricPlume(lowEnd, exitGlowMat) {
   const sleeveMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 0.58, 4.6, segs, 1, true), sleeveMat);
   sleeveMesh.position.y = -10.48;
 
-  // Real dynamic firelight illuminating the 5 engine bells & lower S-IC fins!
+  // Real dynamic firelight illuminating the 5 engine bells & lower S-IC fins! (Reverted to exact v13 flame)
   const plumeLight = new THREE.PointLight(0x6ac8ff, 0, 12, 1.5);
   plumeLight.position.set(0, -8.8, 0.4);
 
@@ -1874,7 +2033,7 @@ function buildLandingDustRipple() {
         float ang = atan(p.y, p.x);
         float wispy = fbm(vec2(cos(ang) * 9.0 + 3.2, sin(ang) * 9.0 - uProgress * 2.6));
         float fine = noise(vec2(ang * 24.0, r * 26.0 - uProgress * 5.0));
-        float front = 0.07 + uProgress * 0.85;
+        float front = 0.06 + uProgress * 0.88;
         // Razor-crisp thin concentric shockwave front + subtle secondary harmonic + delicate mist tail
         float wave1 = exp(-pow((r - front) * 34.0, 2.0)) * (0.68 + 0.52 * wispy);
         float wave2 = exp(-pow((r - front * 0.76) * 44.0, 2.0)) * 0.30 * (0.6 + 0.4 * wispy);
@@ -1922,7 +2081,7 @@ function buildSmokePool(smokeTex, lowEnd) {
   return { group, puffs };
 }
 
-export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
+export function initArcRocketHero3D(container, { onReady, getORect, onShockwave } = {}) {
   if (!container || typeof window === 'undefined') return null;
   const lowEnd = isLowEndDevice();
 
@@ -1937,7 +2096,7 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     return null;
   }
 
-  const maxDpr = lowEnd ? 1.25 : 1.75;
+  const maxDpr = lowEnd ? 1.2 : 1.5;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2431,7 +2590,10 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   head.add(verticalCage);
 
   // Exact navbar silver geometric "N" mark sealed physically BEHIND the curved sapphire glass dome!
-  // Note local Y heights in buildMark1PhotorealHead: facePlate=0.548, glowOverlay=0.556, coreTrim=0.564 (r=0.32), glassCap apex=0.600
+  // Mounted on headPivot (NOT rotating `head`) so the outer Arc Reactor revolves slowly while "N" stays locked upright!
+  const nCenterGroup = new THREE.Group();
+  headPivot.add(nCenterGroup);
+
   const nLogoTex = createNLogoTexture(512);
   textures.push(nLogoTex);
   const nGlassBack = new THREE.Mesh(
@@ -2500,12 +2662,15 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   nCrystalSheen.renderOrder = 5;
 
   coreGlowSprite.renderOrder = 1;
-  head.add(nGlassBack, nInnerHalo, nLogoMesh, nCrystalSheen);
+  nCenterGroup.add(nGlassBack, nInnerHalo, nLogoMesh, nCrystalSheen);
 
-  // Milky Way, Aurora Borealis, Ringed Gas Giant & Cratered Moon + temporary touchdown Dust Ripple!
+  // Cosmic Nebula + Milky Way + Aurora Borealis + Planets + Hyperdrive light-year streaks + Dust Ripple!
   const spaceJourney = buildSpaceJourneyEnvironment(lowEnd);
   scene.add(spaceJourney.group);
   textures.push(...spaceJourney.textures);
+
+  const hyperdrive = buildHyperdriveStreaks(lowEnd);
+  scene.add(hyperdrive.lines);
 
   const dustRipple = buildLandingDustRipple();
   scene.add(dustRipple.mesh);
@@ -2522,7 +2687,8 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     stages.s1Group,
     stages.engineGroup
   );
-  stages.finAssemblies.forEach((f) => rocketVehicle.add(f.wrap));
+  // Weld all 4 stabilizer fins directly onto S-IC booster so they roll & tumble flush with it during horizontal separation!
+  stages.finAssemblies.forEach((f) => stages.s1Group.add(f.wrap));
 
   const smokePool = buildSmokePool(smokeTex, lowEnd);
   scene.add(smokePool.group);
@@ -2540,10 +2706,16 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   let curPy = 0;
   let simTime = 0;
   let lastFrameTs = performance.now();
-  let landingTriggered = false;
-  let landingElapsed = 99;
+  let starTravelZ = 0;
+  let warpTravelZ = 0;
+  let reactorSpinAngle = 0;
+  let autoLandP = 0;
+  let rippleP = 0;
   let lastHeatBlend = 0;
   let lastPitchIn = 0;
+  let lastHyper = 0;
+  let lastHorizRoll = 0;
+  let lastDismantle = 0;
 
   const oTarget = { cx: 0, cy: 0, size: 64, valid: false };
   const ndcVec = new THREE.Vector3();
@@ -2572,6 +2744,15 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (typeof getORect === 'function' && rect.width > 0 && rect.height > 0) {
+      const liveRect = getORect();
+      if (liveRect && liveRect.width > 0 && liveRect.height > 0) {
+        oTarget.cx = liveRect.left - rect.left + liveRect.width * 0.5;
+        oTarget.cy = liveRect.top - rect.top + liveRect.height * 0.5;
+        oTarget.size = Math.min(liveRect.width, liveRect.height);
+        oTarget.valid = true;
+      }
+    }
   };
 
   const rMatList = Object.values(rMats);
@@ -2594,93 +2775,118 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   };
 
   const applyFrame = (nowSec) => {
-    const hostRect = container.getBoundingClientRect();
-    if (hostRect.width > 0 && hostRect.height > 0 && (Math.abs(hostRect.width - width) > 1 || Math.abs(hostRect.height - height) > 1)) {
-      resize();
-    }
-    if (typeof getORect === 'function') {
-      const liveRect = getORect();
-      if (liveRect && liveRect.width > 0 && liveRect.height > 0 && hostRect.width > 0) {
-        oTarget.cx = liveRect.left - hostRect.left + liveRect.width * 0.5;
-        oTarget.cy = liveRect.top - hostRect.top + liveRect.height * 0.5;
-        oTarget.size = Math.min(liveRect.width, liveRect.height);
-        oTarget.valid = true;
-      }
-    }
-
+    // Use cached width/height & oTarget updated by resize() / setTargetORect() — ZERO per-frame layout reflow!
     const aspect = width / Math.max(1, height);
     const isPortrait = aspect < 0.72;
     const p = curScrollP;
 
-    // ── MASTERPIECE 680vh CHOREOGRAPHY ──
-    // Beat 0 (0.00..0.07): Front-facing Arc Reactor with behind-glass "N" mark inside white halo ring
-    // Beat 1 (0.06..0.18): Tilt UP vertically -> reveal solid opaque vertical turbine cage
-    // Beat 2 (0.14..0.44): Staggered 9-piece solid 360° Saturn V builds onto vertical spine
-    // Beat 3 (0.42..0.68): Rocket pitches AWAY INTO SCREEN (-Z, thrusters facing us!) through Milky Way, aurora & planets
-    // Beat 4 (0.68..0.80): Rocket glides near & stands upright vertically; roaring flame morphs to ULTRA-REALISTIC ORANGE
-    // Beat 5 (0.78..0.88): Rocket dismantles smoothly; lone Arc Reactor emerges
-    // Beat 6 (0.84..0.96): Reactor pitches front-facing ("N" emblem behind glass!), lands 0.0px in "O", plays 2.6s dust ripple!
+    // Auto-complete reactor placement into "O" once scrolled into final approach (p >= 0.875)
+    // so if a visitor stops scrolling early, the reactor STILL glides flush into "O" before rippling!
+    const effP = Math.max(p, autoLandP > 0.001 ? 0.875 + autoLandP * 0.075 : 0);
+
+    // ── 1020vh CINEMATIC CHOREOGRAPHY (Slower pacing + Auto-Land + Reversible Ripple!) ──
     const tiltUpT = easeInOutCubic((p - 0.06) / 0.12);
     const assembleCamT = smoothstep01((p - 0.12) / 0.22);
-    const pitchIntoScreenT = easeInOutCubic((p - 0.42) / 0.14);
-    const journeyT = smoothstep01((p - 0.44) / 0.26);
-    const standBackUpT = easeInOutCubic((p - 0.66) / 0.13);
-    const shellExitT = smoothstep01((p - 0.77) / 0.11);
-    const frontReturnT = easeInOutCubic((p - 0.83) / 0.10);
-    const landT = easeInOutCubic((p - 0.84) / 0.10);
+    const pitchIntoScreenT = easeInOutCubic((p - 0.42) / 0.12);
+    const journeyT = smoothstep01((p - 0.44) / 0.24);
+    const hyperFactor = smoothstep01((p - 0.43) / 0.07) * (1 - smoothstep01((p - 0.61) / 0.06));
+    lastHyper = hyperFactor;
+    const standBackUpT = easeInOutCubic((p - 0.65) / 0.09);
+    // Hold rocket stages clear off-screen while the dust ripple is visibly opening or rewinding!
+    const effDismantleP = Math.max(p, autoLandP > 0.001 || rippleP > 0.02 ? 0.89 : 0);
+    const horizRollT = easeInOutCubic((p - 0.74) / 0.07);
+    lastHorizRoll = horizRollT;
+    const dismantleT = smoothstep01((effDismantleP - 0.79) / 0.085);
+    lastDismantle = dismantleT;
+    const frontReturnT = easeInOutCubic((effP - 0.85) / 0.075);
+    const landT = easeInOutCubic((effP - 0.86) / 0.085);
 
-    // 1. Camera choreography: tight Beat 0 front arrival -> wide assembly -> forward rush -> unclipped orange burn -> "O" lock
+    // 1. Camera choreography + Hyperdrive FOV punch (34° -> 43° -> 34°!)
+    const targetFov = 34 + hyperFactor * 9.0;
+    if (Math.abs(camera.fov - targetFov) > 0.02) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
     const baseCamZ = isPortrait ? 10.6 : 8.2;
     const flightZoom = isPortrait ? 14.8 : 11.4;
-    const burnFrame = standBackUpT * (1 - frontReturnT);
+    const burnFrame = standBackUpT * (1 - horizRollT);
     const camZ =
       baseCamZ +
       assembleCamT * flightZoom -
       Math.sin(journeyT * Math.PI) * 2.2 +
-      burnFrame * (isPortrait ? 3.2 : 2.8) -
+      burnFrame * (isPortrait ? 3.0 : 2.6) -
       frontReturnT * (flightZoom - 1.8) -
       landT * 0.2;
-    const camX = Math.sin(journeyT * Math.PI) * (isPortrait ? 0.35 : 0.9) * (1 - frontReturnT) + curPx * 0.14 * (1 - landT);
+    const camX = Math.sin(journeyT * Math.PI) * (isPortrait ? 0.35 : 0.9) * (1 - horizRollT) + curPx * 0.14 * (1 - landT);
     const camY =
       0.04 -
-      Math.sin(journeyT * Math.PI) * 0.55 * (1 - frontReturnT) +
+      Math.sin(journeyT * Math.PI) * 0.55 * (1 - horizRollT) +
       curPy * 0.08 * (1 - landT);
 
     camera.position.set(camX, camY, camZ);
     camera.lookAt(camX * 0.16, 0, 0);
     camera.updateMatrixWorld(true);
 
-    // 2. Crisp tight 3D white halo ring frames front reactor at Beat 0, expands & fades on tilt-up
+    // 2. Minimal single white glowing halo ring frames front reactor at Beat 0, expands & fades on tilt-up
     const ringFade = 1 - smoothstep01((p - 0.06) / 0.12);
     studioRing.ringGroup.position.set(0, 0.0, -1.75 - tiltUpT * 2.6);
     studioRing.ringGroup.scale.setScalar((isPortrait ? 0.78 : 0.98) * (1 + tiltUpT * 0.38));
     studioRing.setOpacity(powerState.ringRimP * ringFade);
 
-    // 3. Stars forward Z-warp + Milky Way + Aurora Borealis + Photoreal Ringed Gas Giant & Moon!
-    const spaceEnvIn = smoothstep01((p - 0.36) / 0.14);
-    const spaceEnvOut = 1 - smoothstep01((p - 0.64) / 0.12);
-    const journeyVis = spaceEnvIn * spaceEnvOut;
-    const starsIn = 0.25 + smoothstep01((p - 0.08) / 0.16) * 0.75;
-    const starsOut = 1 - smoothstep01((p - 0.80) / 0.14);
-    starfield.mat.uniforms.uOpacity.value = starsIn * starsOut * 0.94;
+    // 3. Stars, Nebula, Milky Way & Aurora Borealis LIVE throughout entire hero (ZERO jitter via continuous accumulators!)
+    const spaceEnvIn = 0.28 + smoothstep01((p - 0.08) / 0.28) * 0.72;
+    const planetsVis = smoothstep01((p - 0.36) / 0.14) * (1 - smoothstep01((p - 0.64) / 0.11));
+    // Aurora & Nebula stay gracefully luminous behind TECHNOVATION!
+    const auroraVis = smoothstep01((p - 0.10) / 0.28) * (1 - 0.38 * smoothstep01((p - 0.68) / 0.16));
+    const nebulaVis = spaceEnvIn * (1 - 0.42 * smoothstep01((p - 0.68) / 0.16));
+    const milkyVis = smoothstep01((p - 0.28) / 0.18) * (1 - 0.48 * smoothstep01((p - 0.68) / 0.16));
+
+    starfield.mat.uniforms.uOpacity.value = 0.86 + hyperFactor * 0.14;
     starfield.mat.uniforms.uTime.value = nowSec;
-    starfield.mat.uniforms.uTravelZ.value = Math.max(0, p - 0.38) * 140.0;
-    horizonMat.uniforms.uOpacity.value = journeyVis * 0.28;
+    starfield.mat.uniforms.uTravelZ.value = starTravelZ;
+    horizonPlane.visible = planetsVis > 0.01;
+    horizonMat.uniforms.uOpacity.value = planetsVis * 0.24;
 
-    spaceJourney.group.visible = journeyVis > 0.01;
-    spaceJourney.milkyMat.uniforms.uOpacity.value = journeyVis * 0.96;
-    spaceJourney.milkyMat.uniforms.uTime.value = nowSec;
-    spaceJourney.auroraUniforms.uOpacity.value = journeyVis * 0.92;
+    // Hyperdrive radial light-year streak tunnel rushing past rocket & camera!
+    hyperdrive.lines.visible = hyperFactor > 0.01;
+    hyperdrive.mat.uniforms.uOpacity.value = hyperFactor * 0.82;
+    hyperdrive.mat.uniforms.uWarpZ.value = warpTravelZ;
+    hyperdrive.mat.uniforms.uStretch.value = 0.35 + hyperFactor * 16.0;
+
+    spaceJourney.group.visible = true;
+    spaceJourney.nebulaMesh.visible = nebulaVis > 0.01;
+    spaceJourney.nebulaMat.opacity = nebulaVis * 0.42;
+    spaceJourney.nebulaMesh.position.x = Math.sin(nowSec * 0.06) * 1.6;
+    spaceJourney.milkyMesh.visible = milkyVis > 0.01;
+    spaceJourney.milkyMat.opacity = milkyVis * 0.44;
+    spaceJourney.milkyMesh.position.x = Math.cos(nowSec * 0.05) * 1.2;
+    const auroraShow = auroraVis > 0.01;
+    spaceJourney.auroraL.visible = auroraShow;
+    spaceJourney.auroraR.visible = auroraShow;
+    spaceJourney.auroraUniforms.uOpacity.value = auroraVis * 0.88;
     spaceJourney.auroraUniforms.uTime.value = nowSec;
-    spaceJourney.planetMat.uniforms.uOpacity.value = journeyVis * 0.96;
-    spaceJourney.ringMat.uniforms.uOpacity.value = journeyVis * 0.92;
-    spaceJourney.planetGroup.position.set(-16.8 + journeyT * 1.4, 7.6 - journeyT * 0.4, -42 + journeyT * 12);
-    spaceJourney.planetGroup.rotation.y = nowSec * 0.04;
-    spaceJourney.moonMat.uniforms.uOpacity.value = journeyVis * 0.96;
-    spaceJourney.moonMesh.position.set(12.2 - journeyT * 1.2, -3.8 + journeyT * 0.7, -30 + journeyT * 12);
-    spaceJourney.moonMesh.rotation.y = nowSec * 0.08;
+    spaceJourney.planetGroup.visible = planetsVis > 0.01;
+    spaceJourney.moonMesh.visible = planetsVis > 0.01;
+    spaceJourney.planetMat.uniforms.uOpacity.value = planetsVis * 0.96;
+    spaceJourney.ringMat.uniforms.uOpacity.value = planetsVis * 0.92;
+    // Hyperdrive planet flyby: BOTH ringed gas giant & cratered moon rush past camera & flare outward radially!
+    const flybyT = smoothstep01((p - 0.42) / 0.24);
+    const flybyBoost = flybyT * flybyT;
+    spaceJourney.planetGroup.position.set(
+      -14.2 - flybyBoost * 15.5,
+      6.4 + flybyBoost * 5.2,
+      -44 + flybyT * 36
+    );
+    spaceJourney.planetGroup.rotation.y = nowSec * 0.04 + flybyT * 0.35;
+    spaceJourney.moonMat.uniforms.uOpacity.value = planetsVis * 0.96;
+    spaceJourney.moonMesh.position.set(
+      10.6 + flybyBoost * 12.8,
+      -3.2 - flybyBoost * 4.8,
+      -32 + flybyT * 30
+    );
+    spaceJourney.moonMesh.rotation.y = nowSec * 0.08 + flybyT * 0.45;
 
-    // 4. Exact pixel-projected "O" landing coordinates inside enlarged Space Grotesk TECHN[◎]VATION
+    // 4. Exact pixel-projected "O" landing coordinates inside enlarged brushed-titanium Space Grotesk TECHN[◎]VATION
     let worldOX = 0;
     let worldOY = 0;
     let worldOScale = 0.3;
@@ -2703,33 +2909,39 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const hoverScale = startScale * (1 - assembleCamT) + buildScale * assembleCamT;
     const finalScale = hoverScale * (1 - landT) + worldOScale * landT;
 
-    // Rocket pitches FORWARD INTO SCREEN (-Z) so the 5 blazing F-1 thrusters face US, then stands vertically upright again!
+    // Rocket pitches INTO -Z (5 thrusters facing us!) -> stands upright -> rolls HORIZONTAL (nose right, engines left!) -> unwinds for "O"!
     const pitchInto = pitchIntoScreenT * (1 - standBackUpT);
     lastPitchIn = pitchInto;
     const pitch = -pitchInto * (Math.PI * 0.43) + curPy * 0.03 * (1 - landT);
     const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI * 0.95;
     const journeyYaw = Math.sin(journeyT * Math.PI) * 0.28;
-    const yaw = (buildYaw + journeyYaw) * (1 - landT) + curPx * 0.10 * (1 - landT);
-    const roll = floatRoll + Math.sin(journeyT * Math.PI) * -0.14 * (1 - standBackUpT);
+    const yaw = (buildYaw + journeyYaw) * (1 - horizRollT) + curPx * 0.10 * (1 - landT);
+    const roll =
+      floatRoll +
+      Math.sin(journeyT * Math.PI) * -0.14 * (1 - standBackUpT) -
+      horizRollT * (Math.PI * 0.5) * (1 - frontReturnT);
 
-    // Move deeper INTO the screen (-Z) during Milky Way / aurora flight, then glide smoothly back near camera!
+    // Move deeper INTO -Z during Hyperdrive, glide back near camera, center cleanly when horizontal dismantle begins!
     const vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
-    const burnLift = burnFrame * (1 - shellExitT) * (isPortrait ? 2.1 : 1.75);
-    const centerLift = (buildScale * 1.48 * assembleCamT * (1 - pitchInto * 0.85) + burnLift) * (1 - frontReturnT);
-    const vx = Math.sin(journeyT * Math.PI) * (isPortrait ? -0.2 : -0.6) * (1 - landT) + worldOX * landT;
+    const burnLift = burnFrame * (isPortrait ? 2.0 : 1.65);
+    const centerLift = (buildScale * 1.48 * assembleCamT * (1 - pitchInto * 0.85) * (1 - horizRollT) + burnLift) * (1 - frontReturnT);
+    const vx = Math.sin(journeyT * Math.PI) * (isPortrait ? -0.2 : -0.6) * (1 - horizRollT) + worldOX * landT;
     const vy = (centerLift + floatBob) * (1 - landT) + worldOY * landT;
 
     rocketVehicle.position.set(vx, vy, vz);
     rocketVehicle.rotation.set(pitch, yaw, roll);
     rocketVehicle.scale.setScalar(finalScale);
 
-    // Beat 0: Front face straight at us (PI/2)! Beat 1: Tilt up vertically (0.00)! Beat 6: Pitch forward to us (PI/2)!
+    // Beat 0: Front face straight at us (PI/2)! Beat 1..6: Vertical along rocket spine (0)! Beat 7: Front face into "O" (PI/2)!
     const baseHeadTilt = (Math.PI / 2) * (1 - tiltUpT);
     headPivot.rotation.x = baseHeadTilt + frontReturnT * (Math.PI / 2) + curPy * 0.025 * (1 - tiltUpT);
 
-    // Solid concrete vertical turbine cage deploys strictly as reactor tilts vertical (0.09..0.17) and retracts before "O" pitch (0.78..0.85)
+    // Arc Reactor rotates ONLY when showing its face standalone (p < 0.07 OR landed p >= 0.89), 100% LOCKED RIGID inside rocket!
+    head.rotation.y = reactorSpinAngle;
+
+    // Solid concrete vertical turbine cage deploys as reactor tilts vertical (0.09..0.17), retracts cleanly after horizontal separation (0.83..0.88)
     const cageDeploy = easeOutQuart((p - 0.09) / 0.08);
-    const cageRetract = easeInOutCubic((p - 0.78) / 0.07);
+    const cageRetract = easeInOutCubic((p - 0.83) / 0.05);
     const cageFactor = clamp(cageDeploy * (1 - cageRetract), 0, 1);
     const cageVis = cageFactor > 0.04;
     verticalCage.visible = cageVis;
@@ -2737,7 +2949,8 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     verticalCage.position.y = (1 - cageFactor) * 0.18;
     cageMats.glow.uniforms.uOpacity.value = cageVis ? clamp(powerState.coreP * 0.98, 0, 1.0) : 0;
 
-    // 6. SILKY STAGGERED 9-PIECE SATURN V ASSEMBLY along vertical spine (p = 0.14..0.44)
+    // 6. STAGGERED 9-PIECE ASSEMBLY (0.14..0.44) + REALISTIC HORIZONTAL SEPARATION & FALL-AWAY (0.79..0.88)!
+    // When rocketVehicle.rotation.z = -PI/2: local +Y = WORLD RIGHT (+X), local -Y = WORLD LEFT (-X), local +X = WORLD DOWN (-Y)!
     const s2AdIn = easeInOutCubic((p - 0.14) / 0.10);
     const s4In = easeInOutCubic((p - 0.17) / 0.10);
     const s2In = easeInOutCubic((p - 0.20) / 0.10);
@@ -2749,30 +2962,47 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const slaIn = easeInOutCubic((p - 0.34) / 0.09);
     const cmIn = easeInOutCubic((p - 0.36) / 0.08);
 
-    const partsVis = p > 0.12 && shellExitT < 0.99;
-    const exitPush = shellExitT * 3.0;
+    const partsVis = p > 0.12 && dismantleT < 0.99;
+    // Strong horizontal ejection + gravity drop so EVERY piece physically clears viewport edges before hiding (zero mid-screen fade!)
+    const sepFront = dismantleT * 19.5;
+    const sepBack = dismantleT * 20.5;
+    const dropGravity = dismantleT * dismantleT * 18.0;
 
-    stages.s2AdapterGroup.position.set(0, -(1 - s2AdIn) * 3.8 - exitPush * 0.6, 0);
-    stages.s4Group.position.set(0, (1 - s4In) * 4.4 + exitPush * 0.7, 0);
-    stages.s2Group.position.set(0, -(1 - s2In) * 5.6 - exitPush * 1.1, 0);
-    stages.interstageGroup.position.set(0, -(1 - isIn) * 6.4 - exitPush * 1.4, 0);
-    stages.s1Group.position.set(0, -(1 - s1In) * 7.8 - exitPush * 1.8, 0);
-    stages.lmCore.position.set(0, (1 - lmIn) * 3.6 + exitPush * 1.1, 0);
-    stages.lmAdapterSub.position.set(0, (1 - slaIn) * 5.2 + exitPush * 1.6, 0);
-    stages.cmLesSub.position.set(0, (1 - cmIn) * 6.6 + exitPush * 2.2, 0);
-    stages.engineGroup.position.set(0, -(1 - engIn) * 6.2 - exitPush * 2.4, 0);
+    // FRONT NOSE HALF separates RIGHT (+Y) & tumbles/drops DOWN (+X)!
+    stages.s4Group.position.set(dropGravity * 0.72, (1 - s4In) * 4.4 + sepFront * 0.72, 0);
+    stages.s4Group.rotation.z = -dismantleT * 0.24;
+    stages.lmCore.position.set(dropGravity * 0.85, (1 - lmIn) * 3.6 + sepFront * 0.92, 0);
+    stages.lmCore.rotation.z = -dismantleT * 0.34;
+    stages.lmAdapterSub.position.set(dropGravity * 0.96, (1 - slaIn) * 5.2 + sepFront * 1.12, 0);
+    stages.lmAdapterSub.rotation.z = -dismantleT * 0.40;
+    stages.cmLesSub.position.set(dropGravity * 1.08, (1 - cmIn) * 6.6 + sepFront * 1.38, 0);
+    stages.cmLesSub.rotation.z = -dismantleT * 0.48;
+
+    // REAR BOOSTER HALF separates LEFT (-Y) & tumbles/drops DOWN (+X)!
+    stages.s2AdapterGroup.position.set(dropGravity * 0.72, -(1 - s2AdIn) * 3.8 - sepBack * 0.68, 0);
+    stages.s2AdapterGroup.rotation.z = dismantleT * 0.22;
+    stages.s2Group.position.set(dropGravity * 0.84, -(1 - s2In) * 5.6 - sepBack * 0.88, 0);
+    stages.s2Group.rotation.z = dismantleT * 0.30;
+    stages.interstageGroup.position.set(dropGravity * 0.94, -(1 - isIn) * 6.4 - sepBack * 1.02, 0);
+    stages.interstageGroup.rotation.z = dismantleT * 0.36;
+    stages.s1Group.position.set(dropGravity * 1.08, -(1 - s1In) * 7.8 - sepBack * 1.24, 0);
+    stages.s1Group.rotation.z = dismantleT * 0.44;
+    stages.engineGroup.position.set(dropGravity * 1.16, -(1 - engIn) * 6.2 - sepBack * 1.38, 0);
+    stages.engineGroup.rotation.z = dismantleT * 0.48;
     stages.finAssemblies.forEach((f) => {
-      f.inner.position.set(1.20 + (1 - finIn) * 3.2 + exitPush * 1.2, -6.92 - (1 - finIn) * 1.4, 0);
+      f.wrap.position.set(0, 0, 0);
+      f.wrap.rotation.z = 0;
+      f.inner.position.set(1.20 + (1 - finIn) * 3.2, -6.92 - (1 - finIn) * 1.4, 0);
     });
-    const legsDeploy = easeInOutCubic((p - 0.70) / 0.08);
+    const legsDeploy = easeInOutCubic((p - 0.68) / 0.06) * (1 - horizRollT);
     stages.legPivots.forEach((lp) => { lp.rotation.z = -legsDeploy * 1.02; });
 
-    const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.06) * (1 - shellExitT) : 0;
+    const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.06) : 0;
     updateRocketOpacity(bodyAlpha);
 
-    // ULTRA-REALISTIC DUAL-MODE FLAME: Blue-white cryo (0.40..0.63) -> Roaring ORANGE fire (0.64..0.82)!
-    const plumePower = smoothstep01((p - 0.40) / 0.06) * (1 - smoothstep01((p - 0.79) / 0.05));
-    const heatBlend = smoothstep01((p - 0.62) / 0.10);
+    // ULTRA-REALISTIC DUAL-MODE FLAME (exact v13 flame — cuts out cleanly before horizontal roll!)
+    const plumePower = smoothstep01((p - 0.40) / 0.06) * (1 - smoothstep01((p - 0.74) / 0.04));
+    const heatBlend = smoothstep01((p - 0.62) / 0.09);
     lastHeatBlend = heatBlend;
     stages.plumeRig.innerMat.uniforms.uPower.value = plumePower;
     stages.plumeRig.innerMat.uniforms.uTime.value = nowSec;
@@ -2790,8 +3020,8 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     stages.plumeRig.plumeLight.intensity = plumePower * (5.2 + heatBlend * 4.0) * plumeFlicker;
     stages.plumeRig.plumeLight.color.setHex(heatBlend > 0.45 ? 0xff7b1f : 0x6ac8ff);
 
-    // 7. Subtle exhaust wake strictly during active rocket burn (ZERO lingering smoke after touchdown!)
-    const smokeAscent = smoothstep01((p - 0.44) / 0.07) * (1 - smoothstep01((p - 0.79) / 0.05));
+    // 7. Subtle exhaust wake strictly during active rocket burn (exact v13 wake, zero lingering smoke!)
+    const smokeAscent = smoothstep01((p - 0.44) / 0.07) * (1 - smoothstep01((p - 0.74) / 0.04));
     smokePool.group.visible = smokeAscent > 0.01;
     if (smokeAscent > 0.01) {
       smokePool.puffs.forEach((pf) => {
@@ -2807,26 +3037,44 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
       });
     }
 
-    // 8. TEMPORARY SHOCKWAVE DUST RIPPLE — triggers ONLY on "O" landing (p >= 0.90), vanishes after 2.65s!
-    if (p >= 0.90 && !landingTriggered) {
-      landingTriggered = true;
-      landingElapsed = 0;
-    } else if (p < 0.85 && landingTriggered) {
-      landingTriggered = false;
-      landingElapsed = 99;
-    }
-    const dustDur = 2.65;
-    if (landingTriggered && landingElapsed < dustDur) {
-      const dp = landingElapsed / dustDur;
-      const dustOp = Math.sin(Math.min(1, dp / 0.18) * Math.PI * 0.5) * (1 - smoothstep01((dp - 0.32) / 0.68));
-      dustRipple.mesh.visible = dustOp > 0.004;
+    // 8. BI-DIRECTIONAL AUTO-COMPLETING SHOCKWAVE DUST RIPPLE!
+    // Forward (p >= 0.875): reactor auto-places flush into "O", ripple expands (0 -> 1) unmasking TECHNOVATION strictly inside ring.
+    // Backward (p < 0.865): ripple REWINDS smoothly (1 -> 0), contracting the circular boundary back into the "O" (zero snap pop!).
+    const dustScale = isPortrait ? 0.65 : 1.05;
+    const dp = clamp(rippleP, 0, 1);
+    const waveCompleted = dp >= 0.999 && p >= 0.865;
+    const dustOp = waveCompleted || dp <= 0.004
+      ? 0
+      : Math.sin(Math.min(1, dp / 0.14) * Math.PI * 0.5) * (1 - smoothstep01((dp - 0.58) / 0.42));
+
+    const frontNorm = 0.06 + dp * 0.88;
+    const worldRippleR = 5.75 * dustScale * frontNorm;
+
+    if (dustOp > 0.004) {
+      dustRipple.mesh.visible = true;
       dustRipple.mesh.position.set(worldOX, worldOY, -0.15);
-      dustRipple.mesh.scale.setScalar(isPortrait ? 0.65 : 1.05);
+      dustRipple.mesh.scale.setScalar(dustScale);
       dustRipple.mat.uniforms.uProgress.value = dp;
       dustRipple.mat.uniforms.uOpacity.value = dustOp;
     } else {
       dustRipple.mesh.visible = false;
       dustRipple.mat.uniforms.uOpacity.value = 0;
+    }
+
+    if (typeof onShockwave === 'function') {
+      if (waveCompleted) {
+        onShockwave({ active: false, completed: true, cx: oTarget.cx, cy: oTarget.cy, radiusPx: 9999, dp: 1 });
+      } else if (dp > 0.004) {
+        // Project exact 3D shockwave circle crest -> CSS px so letters appear/retract STRICTLY inside the dust ripple ring!
+        const pCenter = new THREE.Vector3(worldOX, worldOY, -0.15).project(camera);
+        const pEdge = new THREE.Vector3(worldOX + worldRippleR, worldOY, -0.15).project(camera);
+        const cxPx = ((pCenter.x + 1) * 0.5) * width;
+        const cyPx = ((-pCenter.y + 1) * 0.5) * height;
+        const rPx = Math.max(0, Math.abs((((pEdge.x + 1) * 0.5) * width) - cxPx));
+        onShockwave({ active: true, completed: false, cx: cxPx, cy: cyPx, radiusPx: rPx, dp });
+      } else {
+        onShockwave({ active: false, completed: false, cx: oTarget.cx, cy: oTarget.cy, radiusPx: 0, dp: 0 });
+      }
     }
 
     // 8. EXACT photoreal Mk-I ignition & lighting curve from mk1PedestalReactor3D.js!
@@ -2858,7 +3106,7 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     rearGlowRing.material.opacity = internalPower * (cageVis ? 0 : 0.25);
 
     const activeRim = Math.max(ringRimP * ringFade, smoothstep01((p - 0.10) / 0.24) * 0.30);
-    const rocketLit = smoothstep01((p - 0.08) / 0.16) * (1 - shellExitT);
+    const rocketLit = smoothstep01((p - 0.08) / 0.16) * (1 - smoothstep01((p - 0.84) / 0.05));
     rocketRimRight.intensity = rocketLit * 1.48;
     rocketRimLeft.intensity = rocketLit * 1.02;
     backRimTop.intensity = activeRim * 2.4;
@@ -2879,12 +3127,43 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTs) * 0.001));
     lastFrameTs = now;
     simTime += dt;
-    if (landingTriggered && landingElapsed < 5) landingElapsed += dt;
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
-    curScrollP += (targetScrollP - curScrollP) * 0.085;
+    // Slew-capped damping governor: prevents wild flicks from blinking past the rocket while staying responsive!
+    const rawStep = (targetScrollP - curScrollP) * 0.11;
+    const maxStep = dt * 0.58;
+    curScrollP += clamp(rawStep, -maxStep, maxStep);
     if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
+
+    // Auto-place Arc Reactor flush into "O" once visitor enters landing zone (p >= 0.875) & reversibly rewind on scroll-back (< 0.865)!
+    if (curScrollP >= 0.875) {
+      autoLandP = Math.min(1, autoLandP + dt / 0.58);
+      if (autoLandP >= 0.86 || curScrollP >= 0.91) {
+        rippleP = Math.min(1, rippleP + dt / 2.40);
+      }
+    } else if (curScrollP < 0.865) {
+      rippleP = Math.max(0, rippleP - dt * 1.45);
+      // Wait for ripple to mostly close before pulling the Arc Reactor back out of the "O"!
+      if (rippleP < 0.25) {
+        autoLandP = Math.max(0, autoLandP - dt * 2.2);
+      }
+    }
+
+    // Continuous velocity-integrated star & hyperdrive drift (zero jump, zero jitter across entire scroll!)
+    const hVel = smoothstep01((curScrollP - 0.43) / 0.07) * (1 - smoothstep01((curScrollP - 0.61) / 0.06));
+    starTravelZ += dt * (0.55 + hVel * 38.0);
+    warpTravelZ += dt * (2.0 + hVel * 68.0);
+
+    // Rotate Arc Reactor face ONLY once placed inside the "O" slot (autoLandP >= 0.95); strictly locked everywhere else!
+    const isPlacedInO = autoLandP >= 0.95 && curScrollP >= 0.87;
+    if (isPlacedInO) {
+      reactorSpinAngle += dt * ((Math.PI * 2) / 16.0);
+    } else {
+      const stepSym = (Math.PI * 2) / COIL_COUNT;
+      const snapped = Math.round(reactorSpinAngle / stepSym) * stepSym;
+      reactorSpinAngle += (snapped - reactorSpinAngle) * Math.min(1, dt * 8.0);
+    }
 
     applyFrame(simTime);
     renderer.render(scene, camera);
@@ -2989,9 +3268,19 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
         cw: width,
         ch: height,
         dustActive: dustRipple.mesh.visible,
-        dustElapsed: Number(Math.min(99, landingElapsed).toFixed(2)),
+        dustProgress: Number(rippleP.toFixed(3)),
+        autoLandP: Number(autoLandP.toFixed(3)),
         heatBlend: Number(lastHeatBlend.toFixed(2)),
         pitchInto: Number(lastPitchIn.toFixed(2)),
+        reactorSpinDeg: Number(((head.rotation.y * 180) / Math.PI % 360).toFixed(1)),
+        nLogoRotDeg: Number(((nCenterGroup.rotation.y * 180) / Math.PI).toFixed(1)),
+        auroraOpacity: Number(spaceJourney.auroraUniforms.uOpacity.value.toFixed(2)),
+        nebulaOpacity: Number(spaceJourney.nebulaMat.opacity.toFixed(2)),
+        starsOpacity: Number(starfield.mat.uniforms.uOpacity.value.toFixed(2)),
+        hyperFactor: Number(lastHyper.toFixed(2)),
+        horizRoll: Number(lastHorizRoll.toFixed(2)),
+        dismantle: Number(lastDismantle.toFixed(2)),
+        fov: Number(camera.fov.toFixed(1)),
         lowEnd,
       };
     },
@@ -3010,11 +3299,13 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
       textures.forEach((t) => t.dispose());
       horizonMat.dispose();
       starfield.mat.dispose();
+      spaceJourney.nebulaMat.dispose();
       spaceJourney.milkyMat.dispose();
       spaceJourney.auroraMat.dispose();
       spaceJourney.planetMat.dispose();
       spaceJourney.ringMat.dispose();
       spaceJourney.moonMat.dispose();
+      hyperdrive.mat.dispose();
       nCrystalSheenMat.dispose();
       stages.plumeRig.exitGlowMat?.dispose();
       dustRipple.mat.dispose();

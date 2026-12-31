@@ -366,7 +366,7 @@
   width: max-content;
   gap: clamp(14px, 1.8vw, 24px);
   padding: 0 calc(50% - clamp(124px, min(11.75vw, 18.5vh), 168px));
-  transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 /* Soft, Rounded Apple-Inspired Collectible Character Card */
@@ -384,7 +384,7 @@
   color: var(--metal-ink, #f4f6f9);
   text-align: left;
   cursor: pointer;
-  transform-style: preserve-3d;
+  pointer-events: auto;
   transform:
     translate3d(0, calc(var(--ty, 0px) + var(--hover-lift)), var(--tz, 0px))
     rotateY(var(--ry, 0deg))
