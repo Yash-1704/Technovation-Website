@@ -4,7 +4,12 @@ const COIL_ANGLES = Array.from({ length: 10 }, (_, i) => i * 36);
 const LUG_ANGLES = Array.from({ length: 12 }, (_, i) => i * 30);
 const TICK_ANGLES = Array.from({ length: 36 }, (_, i) => i * 10);
 
-function ArcReactor({ idPrefix = 'tvReactor', disableShockwave = false, silverTheme = false }) {
+function ArcReactor({
+  idPrefix = 'tvReactor',
+  disableShockwave = false,
+  silverTheme = false,
+  useNLogo = false,
+}) {
   const [overdrive, setOverdrive] = useState(false);
   const timerRef = useRef(0);
 
@@ -190,33 +195,50 @@ function ArcReactor({ idPrefix = 'tvReactor', disableShockwave = false, silverTh
         {/* Radiant Plasma Core */}
         <circle className="tv-reactor-core" cx="60" cy="60" r="17.5" fill={`url(#${idPrefix}Core)`} />
 
-        {/* 3 Emitter Struts & Central Triangle Aperture */}
-        <g stroke="#1b1d24" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M60 41.5 V48.5" />
-          <path d="M44 69.2 L50.1 65.7" />
-          <path d="M76 69.2 L69.9 65.7" />
-        </g>
-        <g stroke="rgba(28, 31, 38, 0.55)" strokeWidth="0.8" strokeLinecap="round">
-          <path d="M60 72 V77.5" />
-          <path d="M49.5 53.5 L45 50.8" />
-          <path d="M70.5 53.5 L75 50.8" />
-        </g>
-        <polygon
-          points="60,48.5 70,65.8 50,65.8"
-          fill="rgba(207, 213, 223, 0.28)"
-          stroke="#f4f6f9"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-        <polygon
-          points="60,52.8 66.2,63.5 53.8,63.5"
-          fill="none"
-          stroke="rgba(30, 34, 42, 0.45)"
-          strokeWidth="0.7"
-          strokeLinejoin="round"
-        />
-        <circle cx="60" cy="60" r="5.2" fill="#ffffff" />
-        <circle cx="60" cy="60" r="2.2" fill="#dce2ec" />
+        {useNLogo ? (
+          <>
+            {/* Dark Recessed Seat & Machined Inner Reticle Behind Upright N Core */}
+            <circle cx="60" cy="60" r="16.4" fill="#0d0f14" stroke="rgba(220, 226, 236, 0.5)" strokeWidth="0.9" />
+            <circle cx="60" cy="60" r="14.6" fill="none" stroke="rgba(165, 174, 188, 0.3)" strokeWidth="0.6" strokeDasharray="3 3" />
+            <circle cx="60" cy="60" r="12.2" fill="none" stroke="rgba(225, 232, 242, 0.24)" strokeWidth="0.5" />
+            <g stroke="rgba(210, 218, 228, 0.42)" strokeWidth="0.7" strokeLinecap="round">
+              <line x1="60" y1="43.8" x2="60" y2="46.2" />
+              <line x1="60" y1="73.8" x2="60" y2="76.2" />
+              <line x1="43.8" y1="60" x2="46.2" y2="60" />
+              <line x1="73.8" y1="60" x2="76.2" y2="60" />
+            </g>
+          </>
+        ) : (
+          <>
+            {/* 3 Emitter Struts & Central Triangle Aperture */}
+            <g stroke="#1b1d24" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M60 41.5 V48.5" />
+              <path d="M44 69.2 L50.1 65.7" />
+              <path d="M76 69.2 L69.9 65.7" />
+            </g>
+            <g stroke="rgba(28, 31, 38, 0.55)" strokeWidth="0.8" strokeLinecap="round">
+              <path d="M60 72 V77.5" />
+              <path d="M49.5 53.5 L45 50.8" />
+              <path d="M70.5 53.5 L75 50.8" />
+            </g>
+            <polygon
+              points="60,48.5 70,65.8 50,65.8"
+              fill="rgba(207, 213, 223, 0.28)"
+              stroke="#f4f6f9"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="60,52.8 66.2,63.5 53.8,63.5"
+              fill="none"
+              stroke="rgba(30, 34, 42, 0.45)"
+              strokeWidth="0.7"
+              strokeLinejoin="round"
+            />
+            <circle cx="60" cy="60" r="5.2" fill="#ffffff" />
+            <circle cx="60" cy="60" r="2.2" fill="#dce2ec" />
+          </>
+        )}
 
         {/* Specular Glass Glint */}
         <path
@@ -226,6 +248,81 @@ function ArcReactor({ idPrefix = 'tvReactor', disableShockwave = false, silverTh
           strokeLinecap="round"
         />
       </svg>
+
+      {/* Stationary Detailed Chrome-Glass Technovation N Medallion */}
+      {useNLogo && (
+        <svg
+          className="tv-reactor-n-overlay"
+          viewBox="0 0 100 100"
+          fill="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={`${idPrefix}NBacking`} cx="35%" cy="28%" r="72%">
+              <stop offset="0%" stopColor="#353b46" />
+              <stop offset="55%" stopColor="#14171d" />
+              <stop offset="100%" stopColor="#07080b" />
+            </radialGradient>
+            <linearGradient id={`${idPrefix}NMetal`} x1="10%" y1="0%" x2="90%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="22%" stopColor="#e8edf5" />
+              <stop offset="50%" stopColor="#9aa5b8" />
+              <stop offset="76%" stopColor="#f2f6fc" />
+              <stop offset="100%" stopColor="#778296" />
+            </linearGradient>
+            <linearGradient id={`${idPrefix}NSheen`} x1="0%" y1="0%" x2="100%" y2="85%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.76" />
+              <stop offset="32%" stopColor="#ffffff" stopOpacity="0.16" />
+              <stop offset="54%" stopColor="#d4deee" stopOpacity="0.04" />
+              <stop offset="78%" stopColor="#ffffff" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.48" />
+            </linearGradient>
+            <linearGradient id={`${idPrefix}NRim`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+              <stop offset="50%" stopColor="#cfd8e6" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.76" />
+            </linearGradient>
+          </defs>
+
+          {/* Machined Recessed Medallion Dome */}
+          <circle cx="50" cy="50" r="46" fill={`url(#${idPrefix}NBacking)`} stroke="rgba(226, 232, 240, 0.52)" strokeWidth="2.4" />
+          <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255, 255, 255, 0.14)" strokeWidth="1" />
+
+          {/* Exact Navbar Technovation N Logo — Centered & Scaled */}
+          <g transform="translate(22 22) scale(0.56)">
+            <path
+              d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+              fill={`url(#${idPrefix}NMetal)`}
+              stroke={`url(#${idPrefix}NRim)`}
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+              fill={`url(#${idPrefix}NSheen)`}
+            />
+            <path
+              d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+              fill={`url(#${idPrefix}NMetal)`}
+              stroke={`url(#${idPrefix}NRim)`}
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+              fill={`url(#${idPrefix}NSheen)`}
+            />
+          </g>
+
+          {/* Subtle Top Specular Arc on Glass Medallion */}
+          <path
+            d="M22 30 A 34 34 0 0 1 70 20"
+            stroke="rgba(255, 255, 255, 0.36)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
     </span>
   );
 }
