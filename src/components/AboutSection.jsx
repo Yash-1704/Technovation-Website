@@ -1,5 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEPARTMENTS } from '../constants/departments';
+import AboutParticleTitle from './AboutParticleTitle.jsx';
+import AboutRunnerGame from './AboutRunnerGame.jsx';
+import { AboutParticleDino, AboutParticleEarth } from './AboutSideParticles.jsx';
 
 const SLIDE_PROGRESS_STOPS = [0.16, 0.40, 0.88];
 
@@ -81,7 +84,18 @@ const KEYBOARD_ROWS = [
   ],
 ];
 
-function MacKeyGlyph({ name }) {
+const VALID_KEY_CODES = (() => {
+  const set = new Set(['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+  for (let r = 0; r < KEYBOARD_ROWS.length; r += 1) {
+    const row = KEYBOARD_ROWS[r];
+    for (let k = 0; k < row.length; k += 1) {
+      if (row[k].code) set.add(row[k].code);
+    }
+  }
+  return set;
+})();
+
+const MacKeyGlyph = memo(function MacKeyGlyph({ name }) {
   switch (name) {
     case 'ctrl':
       return (
@@ -110,9 +124,9 @@ function MacKeyGlyph({ name }) {
     default:
       return null;
   }
-}
+});
 
-function MacFnIcon({ name }) {
+const MacFnIcon = memo(function MacFnIcon({ name }) {
   switch (name) {
     case 'dim':
       return (
@@ -202,7 +216,7 @@ function MacFnIcon({ name }) {
     default:
       return null;
   }
-}
+});
 
 function renderMoltenWords(text, lineIdx, isAccent, charCounter, moltenCharRefs) {
   const words = text.split(' ');
@@ -227,6 +241,559 @@ function renderMoltenWords(text, lineIdx, isAccent, charCounter, moltenCharRefs)
     </span>
   ));
 }
+
+const pingRunner = (label, color = '#d94618') => {
+  window.dispatchEvent(new CustomEvent('technovation:runner-ping', { detail: { label, color } }));
+};
+
+const emitAboutPulse = () => {
+  window.dispatchEvent(new Event('technovation:about-pulse'));
+};
+
+const AboutEditorialCopy = memo(function AboutEditorialCopy({ revealed = false, compact = false }) {
+  const kw = (text, ping, cls = 'about-accent-ink', color = '#141518') => {
+    if (compact) return <span className={cls}>{text}</span>;
+    return (
+      <span
+        className={`${cls} about-kw`}
+        onPointerEnter={() => pingRunner(ping, color)}
+        onClick={() => {
+          pingRunner(ping, color);
+          emitAboutPulse();
+        }}
+      >
+        {text}
+      </span>
+    );
+  };
+
+  return (
+    <div className={`about-ed${compact ? ' is-compact' : ''}${revealed ? ' is-revealed' : ''}`}>
+      <div className="about-ed-head">
+        {compact ? (
+          <h3 className="about-ed-title-static">
+            <span className="about-ed-title-muted">About</span>{' '}
+            <span className="about-ed-title-ink">Us</span>
+            <span className="about-ed-dot">.</span>
+          </h3>
+        ) : (
+          <AboutParticleTitle revealed={revealed} />
+        )}
+      </div>
+
+      <div className="about-ed-body">
+        <span className="about-ed-mask">
+          <p className="about-ed-p" style={{ '--rev-i': '0' }}>
+            We&apos;re {kw('Technovation', 'SYN // TV', 'about-accent-orange', '#d94618')}, the Networking Club of{' '}
+            {kw('ABES Engineering College', 'ASN: ABESEC', 'about-accent-ink', '#141518')}, where connections{' '}
+            {kw('spark ideas', 'TX +1', 'about-accent-orange', '#d94618')} and ideas turn into{' '}
+            {kw('opportunities', '200 OK', 'about-accent-orange', '#d94618')}.
+          </p>
+        </span>
+
+        <span className="about-ed-mask">
+          <p className="about-ed-p" style={{ '--rev-i': '1' }}>
+            With a focus on {kw('Networking', 'BGP READY', 'about-accent-ink', '#234b8a')},{' '}
+            {kw('Cybersecurity', 'TLS 1.3', 'about-accent-ink', '#141518')},{' '}
+            {kw('Cloud Computing', 'K8S UP', 'about-accent-ink', '#234b8a')}, and{' '}
+            {kw('AWS', 'us-east-1', 'about-accent-orange', '#d94618')}, we bring together curious minds to
+            explore technology, build skills, collaborate, and grow beyond the classroom.
+          </p>
+        </span>
+
+        <span className="about-ed-mask">
+          <p className="about-ed-p" style={{ '--rev-i': '2' }}>
+            More than just a club, we&apos;re a community driven by{' '}
+            {kw('learning', 'BUILD OK', 'about-accent-ink', '#141518')},{' '}
+            {kw('innovation', 'SHIP v2', 'about-accent-orange', '#d94618')}, and the people who make it happen.
+          </p>
+        </span>
+      </div>
+
+      <p className="about-ed-close">
+        <span className="about-ed-mask about-ed-mask--inline">
+          <span
+            className="about-ed-word"
+            style={{ '--rev-i': '3' }}
+            onClick={() => { pingRunner('CONNECT', '#141518'); emitAboutPulse(); }}
+          >
+            Connect.
+          </span>
+        </span>
+        <span className="about-ed-mask about-ed-mask--inline">
+          <span
+            className="about-ed-word about-ed-word--orange"
+            style={{ '--rev-i': '4' }}
+            onClick={() => { pingRunner('COLLAB', '#d94618'); emitAboutPulse(); }}
+          >
+            Collaborate.
+          </span>
+        </span>
+        <span className="about-ed-mask about-ed-mask--inline">
+          <span
+            className="about-ed-word"
+            style={{ '--rev-i': '5' }}
+            onClick={() => { pingRunner('CREATE', '#141518'); emitAboutPulse(); }}
+          >
+            Create.
+          </span>
+        </span>
+        <span className="about-ed-mask about-ed-mask--inline">
+          <span className="about-ed-signoff" style={{ '--rev-i': '6' }}>That&apos;s Technovation.</span>
+        </span>
+      </p>
+
+      <AboutRunnerGame active={revealed} compact={compact} />
+    </div>
+  );
+});
+
+const ABOUT_TRAY_SVG = (
+  <svg className="about-tray-svg" viewBox="0 0 280 248" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="abTrayDark" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#08090c" />
+        <stop offset="65%" stopColor="#121419" />
+        <stop offset="100%" stopColor="#1b1e24" />
+      </linearGradient>
+      <radialGradient id="abWellShade" cx="50%" cy="46%" r="58%">
+        <stop offset="0%" stopColor="#14161c" />
+        <stop offset="64%" stopColor="#0b0c10" />
+        <stop offset="100%" stopColor="#050608" />
+      </radialGradient>
+      <linearGradient id="abRailMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#e2e6ec" />
+        <stop offset="50%" stopColor="#717782" />
+        <stop offset="100%" stopColor="#a7adb8" />
+      </linearGradient>
+      <linearGradient id="abBezelMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#101216" />
+        <stop offset="45%" stopColor="#1c1f26" />
+        <stop offset="100%" stopColor="#0c0d10" />
+      </linearGradient>
+      <radialGradient id="abLensGlow" cx="40%" cy="40%" r="65%">
+        <stop offset="0%" stopColor="#f8fafc" />
+        <stop offset="48%" stopColor="#949ca8" />
+        <stop offset="100%" stopColor="#262930" />
+      </radialGradient>
+      <clipPath id="abWellClip">
+        <circle cx="126" cy="124" r="95" />
+      </clipPath>
+    </defs>
+
+    {/* Outer anodized Space-Black tray housing */}
+    <rect x="0" y="12" width="246" height="224" rx="8" fill="url(#abTrayDark)" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
+    <line x1="2" y1="13.5" x2="241" y2="13.5" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+    <line x1="2" y1="234.5" x2="241" y2="234.5" stroke="rgba(0,0,0,0.75)" strokeWidth="1" />
+    {/* Minimal brushed anodized guide rails */}
+    <rect x="0" y="6" width="232" height="6" rx="2" fill="#181b21" stroke="rgba(214,220,230,0.18)" strokeWidth="0.8" />
+    <rect x="0" y="236" width="232" height="6" rx="2" fill="#111317" stroke="rgba(214,220,230,0.14)" strokeWidth="0.8" />
+
+    {/* Deep circular disc recess cavity */}
+    <circle cx="126" cy="124" r="98" fill="#050608" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
+    <circle cx="126" cy="124" r="95" fill="url(#abWellShade)" />
+
+    {/* Clipped internal precision Space-Black & silver bay hardware */}
+    <g clipPath="url(#abWellClip)">
+      <circle cx="126" cy="124" r="88" stroke="rgba(226,232,240,0.11)" strokeWidth="0.9" />
+      <circle cx="126" cy="124" r="68" stroke="rgba(226,232,240,0.08)" strokeWidth="0.9" strokeDasharray="3 5" />
+      <circle cx="126" cy="124" r="42" fill="rgba(12,13,17,0.8)" stroke="rgba(226,232,240,0.13)" strokeWidth="0.9" />
+
+      {/* Recessed brushed-silver laser sled slot */}
+      <g transform="rotate(34 126 124)">
+        <rect x="122" y="108" width="96" height="32" rx="8" fill="#07080a" stroke="rgba(214,220,230,0.16)" strokeWidth="1" />
+        <line x1="132" y1="115" x2="210" y2="115" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
+        <line x1="132" y1="133" x2="210" y2="133" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="148" y="112" width="24" height="24" rx="4" fill="#17191f" stroke="rgba(214,220,230,0.28)" strokeWidth="1" />
+        <circle cx="160" cy="124" r="5.8" fill="url(#abLensGlow)" stroke="rgba(255,255,255,0.58)" strokeWidth="0.9" />
+        <circle cx="158.4" cy="122.4" r="1.6" fill="#ffffff" fillOpacity="0.92" />
+      </g>
+
+      {/* Center machined Space-Black + silver spindle motor hub */}
+      <circle cx="126" cy="124" r="22" fill="#0a0b0e" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
+      <circle cx="126" cy="124" r="16" fill="#171a20" stroke="rgba(255,255,255,0.24)" strokeWidth="0.9" />
+      <circle cx="126" cy="124" r="7.5" fill="#050608" stroke="rgba(226,232,240,0.48)" strokeWidth="0.9" />
+      <circle cx="126" cy="112.5" r="1.5" fill="#d8dde6" />
+      <circle cx="136" cy="129.8" r="1.5" fill="#d8dde6" />
+      <circle cx="116" cy="129.8" r="1.5" fill="#d8dde6" />
+
+      {/* Micro hex mounting screws */}
+      <circle cx="76" cy="64" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
+      <circle cx="186" cy="68" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
+      <circle cx="74" cy="184" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
+    </g>
+
+    {/* Outer Space-Black anodized bezel faceplate matching laptop chassis */}
+    <rect x="242" y="2" width="32" height="244" rx="6" fill="url(#abBezelMetal)" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
+    <line x1="244" y1="7" x2="244" y2="241" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
+    <rect x="248" y="10" width="3" height="228" rx="1.5" fill="#050608" />
+  </svg>
+);
+
+const ARM_SVG_DEFS = (
+  <defs>
+    <linearGradient id="kinovaSilver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#f2f5fa" />
+      <stop offset="28%" stopColor="#cbd3e0" />
+      <stop offset="68%" stopColor="#687285" />
+      <stop offset="100%" stopColor="#262b35" />
+    </linearGradient>
+    <linearGradient id="kinovaCarbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#3c424f" />
+      <stop offset="48%" stopColor="#1c2028" />
+      <stop offset="100%" stopColor="#0d1015" />
+    </linearGradient>
+    <linearGradient id="kinovaCollar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#dbe3f0" />
+      <stop offset="50%" stopColor="#7a8498" />
+      <stop offset="100%" stopColor="#1f242e" />
+    </linearGradient>
+    <radialGradient id="kinovaNibGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#fff7d6" stopOpacity="1" />
+      <stop offset="28%" stopColor="#ff7426" stopOpacity="0.92" />
+      <stop offset="64%" stopColor="#e8300e" stopOpacity="0.38" />
+      <stop offset="100%" stopColor="#e8300e" stopOpacity="0" />
+    </radialGradient>
+    <filter id="cobaltLedGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+);
+
+const GhostLayer = memo(function GhostLayer({ ghostLayerRef, ghostRowRefs, ghostFillRefs }) {
+  return (
+    <div className="about-ghost-layer" aria-hidden="true" ref={ghostLayerRef}>
+      <div className="about-ghost-row about-ghost-row--top" ref={(el) => { ghostRowRefs.current[0] = el; }}>
+        <div className="about-ghost-track about-ghost-track--left">
+          {[0, 1].map((copy) => (
+            <span key={copy} className="about-ghost-copy">
+              <span className="about-ghost-outline">NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
+              <span className="about-ghost-fill" ref={(el) => { ghostFillRefs.current[copy] = el; }}>NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="about-ghost-row about-ghost-row--bot" ref={(el) => { ghostRowRefs.current[1] = el; }}>
+        <div className="about-ghost-track about-ghost-track--right">
+          {[0, 1].map((copy) => (
+            <span key={copy} className="about-ghost-copy">
+              <span className="about-ghost-outline">SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
+              <span className="about-ghost-fill" ref={(el) => { ghostFillRefs.current[2 + copy] = el; }}>SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+const HeroSlide = memo(function HeroSlide({ queueCardRefs, headlineLineRefs, moltenCharRefs, sparkWordRef, onJump }) {
+  const charCounter = { value: 0 };
+  const handleClick = useCallback(() => onJump(0), [onJump]);
+  return (
+    <article
+      ref={(el) => { queueCardRefs.current[0] = el; }}
+      className="about-slide about-slide--hero"
+      onClick={handleClick}
+    >
+      <p className="about-eyebrow">ABOUT TECHNOVATION</p>
+      <h2 className="about-heading" aria-label="Where Connections Spark Innovation.">
+        <span
+          className="about-etch-line"
+          aria-hidden="true"
+          ref={(el) => { headlineLineRefs.current[0] = el; }}
+        >
+          {renderMoltenWords('Where Connections', 0, false, charCounter, moltenCharRefs)}
+        </span>
+        <span
+          className="about-etch-line"
+          aria-hidden="true"
+          ref={(el) => { headlineLineRefs.current[1] = el; }}
+        >
+          <em className="about-heading-italic" ref={sparkWordRef} data-text="Spark">
+            {renderMoltenWords('Spark', 1, true, charCounter, moltenCharRefs)}
+          </em>
+          <span className="about-mspace">&nbsp;</span>
+          {renderMoltenWords('Innovation', 1, false, charCounter, moltenCharRefs)}
+          <span className="about-heading-dot">
+            {renderMoltenWords('.', 1, true, charCounter, moltenCharRefs)}
+          </span>
+        </span>
+      </h2>
+    </article>
+  );
+});
+
+const KeyboardWell = memo(function KeyboardWell({ registerKeyRef, onTriggerKey }) {
+  return (
+    <div className="about-keyboard-well" role="group" aria-label="Interactive mechanical department keyboard">
+      {KEYBOARD_ROWS.map((row, rIdx) => (
+        <div key={rIdx} className={`about-kbd-row${rIdx === 0 ? ' about-kbd-row--fn' : ''}`}>
+          {row.map((key, kIdx) => {
+            if (key.t === 'arrows-t') {
+              return (
+                <div
+                  key={kIdx}
+                  className="about-arrows-cluster"
+                  style={{ flexGrow: key.w }}
+                  role="group"
+                  aria-label="Arrow keys"
+                >
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Previous department"
+                    ref={(el) => registerKeyRef('ArrowLeft', el)}
+                    className="about-key about-key--mac about-key--half"
+                    onClick={() => onTriggerKey('ArrowLeft', true, true)}
+                  >
+                    <span className="about-key-cap">
+                      <span className="about-key-tri about-key-tri--l" aria-hidden="true" />
+                    </span>
+                  </button>
+                  <div className="about-arrows-stack">
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-label="Previous department"
+                      ref={(el) => registerKeyRef('ArrowUp', el)}
+                      className="about-key about-key--mac about-key--half"
+                      onClick={() => onTriggerKey('ArrowUp', true, true)}
+                    >
+                      <span className="about-key-cap">
+                        <span className="about-key-tri about-key-tri--u" aria-hidden="true" />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-label="Next department"
+                      ref={(el) => registerKeyRef('ArrowDown', el)}
+                      className="about-key about-key--mac about-key--half"
+                      onClick={() => onTriggerKey('ArrowDown', true, true)}
+                    >
+                      <span className="about-key-cap">
+                        <span className="about-key-tri about-key-tri--d" aria-hidden="true" />
+                      </span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Next department"
+                    ref={(el) => registerKeyRef('ArrowRight', el)}
+                    className="about-key about-key--mac about-key--half"
+                    onClick={() => onTriggerKey('ArrowRight', true, true)}
+                  >
+                    <span className="about-key-cap">
+                      <span className="about-key-tri about-key-tri--r" aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
+              );
+            }
+            const isAccent = key.code === 'Enter' || key.code === 'Space' || key.code === 'Knob';
+            const typeCls = key.t ? ` about-key--${key.t}` : '';
+            const alignCls = key.align ? ` about-key--${key.align}` : '';
+            return (
+              <button
+                key={kIdx}
+                type="button"
+                tabIndex={-1}
+                ref={(el) => registerKeyRef(key.code, el)}
+                aria-label={
+                  key.code === 'Knob'
+                    ? 'Power button: switch department disc'
+                    : key.code === 'Enter'
+                    ? 'Return: next department disc'
+                    : key.code === 'Space'
+                    ? 'Space: open department dossier'
+                    : undefined
+                }
+                className={`about-key about-key--mac${typeCls}${alignCls}`}
+                style={{ flexGrow: key.w }}
+                onClick={() => onTriggerKey(key.code, isAccent, true)}
+              >
+                <span className={`about-key-cap${key.sub ? ' is-dual-cap' : ''}`}>
+                  {key.capsDot ? <span className="about-caps-dot" aria-hidden="true" /> : null}
+                  {key.icon ? <MacFnIcon name={key.icon} /> : null}
+                  {key.sub ? <span className="about-key-sub">{key.sub}</span> : null}
+                  {key.sym ? <MacKeyGlyph name={key.sym} /> : null}
+                  {key.enterGlyph ? <MacKeyGlyph name="ret" /> : null}
+                  {key.label ? (
+                    <span
+                      className={`about-key-legend${key.icon ? ' is-fn' : ''}${key.sub ? ' is-dual' : ''}`}
+                    >
+                      {key.label}
+                    </span>
+                  ) : null}
+                  {key.home ? <span className="about-key-homebar" aria-hidden="true" /> : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+});
+
+const ArmSvg = memo(function ArmSvg({
+  armSvgRef,
+  armGroupRef,
+  upperGroupRef,
+  foreGroupRef,
+  baseGroupRef,
+  elbowJointRef,
+  wristGroupRef,
+  upperLenRefs,
+  foreLenRefs,
+  nibGlowRef,
+}) {
+  return (
+    <svg className="about-arm-svg" ref={armSvgRef} aria-hidden="true">
+      {ARM_SVG_DEFS}
+      <g ref={armGroupRef} className="about-kinova-arm">
+        {/* Upper Arm (Base -> Elbow): Sculpted cylindrical silver + dark-carbon coupling */}
+        <g ref={upperGroupRef}>
+          <rect
+            ref={(el) => { upperLenRefs.current[0] = el; }}
+            data-role="body"
+            x="0"
+            y="-26"
+            width="340"
+            height="52"
+            rx="26"
+            fill="url(#kinovaSilver)"
+          />
+          <rect
+            ref={(el) => { upperLenRefs.current[1] = el; }}
+            data-role="carbon"
+            x="150"
+            y="-25"
+            width="150"
+            height="50"
+            rx="16"
+            fill="url(#kinovaCarbon)"
+          />
+          <rect
+            ref={(el) => { upperLenRefs.current[2] = el; }}
+            data-role="collar"
+            x="148"
+            y="-26"
+            width="9"
+            height="52"
+            rx="3"
+            fill="url(#kinovaCollar)"
+          />
+          <rect
+            ref={(el) => { upperLenRefs.current[3] = el; }}
+            data-role="shine"
+            x="10"
+            y="-19"
+            width="320"
+            height="6"
+            rx="3"
+            fill="rgba(255,255,255,0.34)"
+          />
+          <text
+            ref={(el) => { upperLenRefs.current[4] = el; }}
+            data-role="label"
+            x="68"
+            y="4"
+            className="about-arm-brand"
+          >
+            TECHNOVATION
+          </text>
+        </g>
+
+        {/* Forearm (Elbow -> Wrist): Tapered silver + carbon cuff */}
+        <g ref={foreGroupRef}>
+          <rect
+            ref={(el) => { foreLenRefs.current[0] = el; }}
+            data-role="body"
+            x="0"
+            y="-21"
+            width="290"
+            height="42"
+            rx="21"
+            fill="url(#kinovaSilver)"
+          />
+          <rect
+            ref={(el) => { foreLenRefs.current[1] = el; }}
+            data-role="carbon"
+            x="120"
+            y="-20"
+            width="148"
+            height="40"
+            rx="14"
+            fill="url(#kinovaCarbon)"
+          />
+          <rect
+            ref={(el) => { foreLenRefs.current[2] = el; }}
+            data-role="collar"
+            x="114"
+            y="-21"
+            width="8"
+            height="42"
+            rx="2"
+            fill="url(#kinovaCollar)"
+          />
+          <rect
+            ref={(el) => { foreLenRefs.current[3] = el; }}
+            data-role="shine"
+            x="8"
+            y="-15"
+            width="274"
+            height="5"
+            rx="2.5"
+            fill="rgba(255,255,255,0.30)"
+          />
+        </g>
+
+        {/* Base Pedestal Mount + Glowing Cobalt LED Ring */}
+        <g ref={baseGroupRef}>
+          <rect x="-42" y="-76" width="84" height="72" rx="18" fill="url(#kinovaSilver)" />
+          <rect x="-48" y="-12" width="96" height="16" rx="4" fill="#181c24" />
+          <rect x="-46" y="-22" width="92" height="6" rx="3" fill="#3b82f6" filter="url(#cobaltLedGlow)" />
+          <circle cx="0" cy="0" r="28" fill="#1c2029" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
+          <circle cx="0" cy="0" r="18" fill="url(#kinovaCarbon)" />
+        </g>
+
+        {/* Elbow Rotary Actuator Housing */}
+        <g ref={elbowJointRef}>
+          <circle cx="0" cy="0" r="26" fill="#1b1f27" stroke="rgba(255,255,255,0.20)" strokeWidth="1.2" />
+          <circle cx="0" cy="0" r="17" fill="url(#kinovaCarbon)" />
+        </g>
+
+        {/* Articulated Wrist + Cobalt LED Collar + Dual-Jaw Micro-Gripper Holding Orange Stylus! */}
+        <g ref={wristGroupRef}>
+          <circle cx="0" cy="0" r="21" fill="#191d25" stroke="rgba(255,255,255,0.18)" strokeWidth="1.1" />
+          <rect x="6" y="-19" width="38" height="38" rx="9" fill="url(#kinovaCarbon)" />
+          <rect x="40" y="-18" width="5" height="36" rx="2" fill="#60a5fa" filter="url(#cobaltLedGlow)" />
+          {/* Twin Chamfered Gripper Jaws */}
+          <path d="M 45 -16 L 68 -13 L 84 -6 L 80 -2 L 64 -7 L 45 -9 Z" fill="url(#kinovaSilver)" />
+          <path d="M 45 16 L 68 13 L 84 6 L 80 2 L 64 7 L 45 9 Z" fill="url(#kinovaSilver)" />
+          {/* Glowing Burnt-Orange Precision Stylus Tip */}
+          <line x1="56" y1="0" x2="92" y2="0" stroke="#e8602e" strokeWidth="3.2" strokeLinecap="round" />
+          <circle
+            ref={nibGlowRef}
+            cx="92"
+            cy="0"
+            r="26"
+            fill="url(#kinovaNibGlow)"
+            style={{ transformOrigin: '92px 0' }}
+          />
+          <circle cx="92" cy="0" r="3.4" fill="#fff5e4" />
+        </g>
+      </g>
+    </svg>
+  );
+});
 
 function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -272,6 +839,7 @@ function AboutSection() {
   const storyLayerRefs = useRef([]);
   const ghostLayerRef = useRef(null);
   const ghostRowRefs = useRef([]);
+  const ghostFillRefs = useRef([]);
   const ghostSpotRef = useRef({
     curX: 0,
     curY: 0,
@@ -284,80 +852,116 @@ function AboutSection() {
 
   const engineRef = useRef(null);
   const inViewRef = useRef(false);
+  const aboutInViewRef = useRef(false);
+  const tabHiddenRef = useRef(false);
 
   const [reduced, setReduced] = useState(false);
+  const [storyRevealed, setStoryRevealed] = useState(false);
   const [loadedDept, setLoadedDept] = useState(DEPARTMENTS[0]);
   const [loadedIdx, setLoadedIdx] = useState(0);
+  const loadedIdxRef = useRef(0);
+  loadedIdxRef.current = loadedIdx;
   const [sliderDragging, setSliderDragging] = useState(false);
   const sliderTrackRef = useRef(null);
+  const sliderRectRef = useRef(null);
   const sliderDragRef = useRef({ active: false, moved: false, startY: 0, lastIdx: 0 });
-  const [pressedCodes, setPressedCodes] = useState({});
+  const keyBtnRefs = useRef({});
   const pressTimersRef = useRef({});
   const kbdAudioRef = useRef(null);
+  const deckRectRef = useRef(null);
+  const deckCacheRef = useRef({ mx: '', my: '', op: '' });
 
-  const selectDeptByIdx = (nextIdx) => {
+  const registerKeyRef = useCallback((code, el) => {
+    if (!code) return;
+    if (el) keyBtnRefs.current[code] = el;
+    else delete keyBtnRefs.current[code];
+  }, []);
+
+  const selectDeptByIdx = useCallback((nextIdx) => {
     const clamped = Math.max(0, Math.min(DEPARTMENTS.length - 1, nextIdx));
     if (clamped === sliderDragRef.current.lastIdx && sliderDragRef.current.moved) return;
     sliderDragRef.current.lastIdx = clamped;
     window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: clamped } }));
-  };
+  }, []);
 
-  const idxFromSliderClientY = (clientY) => {
+  const idxFromSliderClientY = useCallback((clientY) => {
     const el = sliderTrackRef.current;
-    if (!el) return loadedIdx;
-    const r = el.getBoundingClientRect();
+    if (!el) return loadedIdxRef.current;
+    const r = sliderRectRef.current || el.getBoundingClientRect();
+    sliderRectRef.current = r;
     const frac = Math.max(0, Math.min(1, (clientY - r.top) / Math.max(1, r.height)));
     return Math.round(frac * (DEPARTMENTS.length - 1));
-  };
+  }, []);
 
-  const handleSliderPointerDown = (e) => {
+  const handleSliderPointerDown = useCallback((e) => {
     e.stopPropagation();
+    const curIdx = loadedIdxRef.current;
+    if (sliderTrackRef.current) {
+      sliderRectRef.current = sliderTrackRef.current.getBoundingClientRect();
+    }
     sliderDragRef.current = {
       active: true,
       moved: false,
       startY: e.clientY,
-      lastIdx: loadedIdx,
+      lastIdx: curIdx,
     };
     setSliderDragging(true);
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     const nextIdx = idxFromSliderClientY(e.clientY);
-    if (nextIdx !== loadedIdx) {
+    if (nextIdx !== curIdx) {
       sliderDragRef.current.moved = true;
       selectDeptByIdx(nextIdx);
     }
-  };
+  }, [idxFromSliderClientY, selectDeptByIdx]);
 
-  const handleSliderPointerMove = (e) => {
+  const handleSliderPointerMove = useCallback((e) => {
     if (!sliderDragRef.current.active) return;
     if (Math.abs(e.clientY - sliderDragRef.current.startY) > 4) {
       sliderDragRef.current.moved = true;
     }
     selectDeptByIdx(idxFromSliderClientY(e.clientY));
-  };
+  }, [idxFromSliderClientY, selectDeptByIdx]);
 
-  const handleSliderPointerUp = (e) => {
+  const handleSliderPointerUp = useCallback((e) => {
     if (!sliderDragRef.current.active) return;
     const wasMoved = sliderDragRef.current.moved;
     sliderDragRef.current.active = false;
+    sliderRectRef.current = null;
     setSliderDragging(false);
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
     if (!wasMoved && e.target.closest('.about-tray-eject')) {
       window.dispatchEvent(new CustomEvent('technovation:dept-next'));
     }
-  };
+  }, []);
 
-  const handleSliderWheel = (e) => {
+  const handleSliderWheel = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
     if (Math.abs(e.deltaY) < 4) return;
+    const curIdx = loadedIdxRef.current;
     const delta = e.deltaY > 0 ? 1 : -1;
-    const next = Math.max(0, Math.min(DEPARTMENTS.length - 1, loadedIdx + delta));
-    if (next !== loadedIdx) {
+    const next = Math.max(0, Math.min(DEPARTMENTS.length - 1, curIdx + delta));
+    if (next !== curIdx) {
       window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: next } }));
     }
-  };
+  }, []);
 
-  const playSoftKeyClick = (isAccent = false) => {
+  const handleSliderKeyDown = useCallback((e) => {
+    const curIdx = loadedIdxRef.current;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.min(DEPARTMENTS.length - 1, curIdx + 1) } }));
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.max(0, curIdx - 1) } }));
+    }
+  }, []);
+
+  const handleTrayDiscClick = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('technovation:dept-inspect'));
+  }, []);
+
+  const playSoftKeyClick = useCallback((isAccent = false) => {
     try {
       const btn = document.getElementById('soundToggle');
       const muted = btn ? btn.getAttribute('aria-pressed') === 'false' : false;
@@ -384,37 +988,59 @@ function AboutSection() {
     } catch {
       // ignore Web Audio block
     }
-  };
+  }, []);
 
-  const handleDeckPointerMove = (e) => {
+  const handleDeckPointerEnter = useCallback(() => {
+    const el = laptopBaseRef.current;
+    if (el && window.innerWidth > 900) {
+      deckRectRef.current = el.getBoundingClientRect();
+    }
+  }, []);
+
+  const handleDeckPointerMove = useCallback((e) => {
     const el = laptopBaseRef.current;
     if (!el || window.innerWidth <= 900) return;
-    const r = el.getBoundingClientRect();
-    const mx = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
-    const my = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
-    el.style.setProperty('--kbd-mx', `${mx.toFixed(1)}%`);
-    el.style.setProperty('--kbd-my', `${my.toFixed(1)}%`);
-    el.style.setProperty('--kbd-spec-op', '1');
-  };
+    const r = deckRectRef.current || el.getBoundingClientRect();
+    deckRectRef.current = r;
+    const mx = `${(((e.clientX - r.left) / Math.max(1, r.width)) * 100).toFixed(1)}%`;
+    const my = `${(((e.clientY - r.top) / Math.max(1, r.height)) * 100).toFixed(1)}%`;
+    const cache = deckCacheRef.current;
+    if (cache.mx !== mx) {
+      cache.mx = mx;
+      el.style.setProperty('--kbd-mx', mx);
+    }
+    if (cache.my !== my) {
+      cache.my = my;
+      el.style.setProperty('--kbd-my', my);
+    }
+    if (cache.op !== '1') {
+      cache.op = '1';
+      el.style.setProperty('--kbd-spec-op', '1');
+    }
+  }, []);
 
-  const handleDeckPointerLeave = () => {
+  const handleDeckPointerLeave = useCallback(() => {
     const el = laptopBaseRef.current;
+    deckRectRef.current = null;
     if (!el) return;
-    el.style.setProperty('--kbd-spec-op', '0');
-  };
+    if (deckCacheRef.current.op !== '0') {
+      deckCacheRef.current.op = '0';
+      el.style.setProperty('--kbd-spec-op', '0');
+    }
+  }, []);
 
-  const triggerKeyVisual = (code, isAccent = false, fireAction = false) => {
-    if (!code) return;
-    setPressedCodes((prev) => ({ ...prev, [code]: true }));
-    if (pressTimersRef.current[code]) clearTimeout(pressTimersRef.current[code]);
-    pressTimersRef.current[code] = setTimeout(() => {
-      setPressedCodes((prev) => {
-        if (!prev[code]) return prev;
-        const next = { ...prev };
-        delete next[code];
-        return next;
-      });
-    }, 240);
+  // Direct DOM class toggle for .is-pressed (zero React re-renders on physical/virtual keystrokes!)
+  const triggerKeyVisual = useCallback((code, isAccent = false, fireAction = false) => {
+    if (!code || !VALID_KEY_CODES.has(code)) return;
+    const btnEl = keyBtnRefs.current[code];
+    if (btnEl) {
+      btnEl.classList.add('is-pressed');
+      if (pressTimersRef.current[code]) clearTimeout(pressTimersRef.current[code]);
+      pressTimersRef.current[code] = setTimeout(() => {
+        btnEl.classList.remove('is-pressed');
+        delete pressTimersRef.current[code];
+      }, 240);
+    }
     if (fireAction) {
       playSoftKeyClick(isAccent);
       if (code === 'Knob') {
@@ -431,7 +1057,7 @@ function AboutSection() {
         window.dispatchEvent(new CustomEvent('technovation:dept-inspect'));
       }
     }
-  };
+  }, [playSoftKeyClick]);
 
   // Sync physical keyboard presses live to the glowing mechanical deck!
   useEffect(() => {
@@ -447,19 +1073,29 @@ function AboutSection() {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       Object.values(pressTimersRef.current).forEach(clearTimeout);
+      pressTimersRef.current = {};
+      if (kbdAudioRef.current && typeof kbdAudioRef.current.close === 'function') {
+        kbdAudioRef.current.close().catch(() => {});
+        kbdAudioRef.current = null;
+      }
     };
-  }, []);
+  }, [triggerKeyVisual]);
 
   // Sync the single persistent optical disc with DepartmentsSection selection / scroll steps
   useEffect(() => {
     const onDeptActive = (e) => {
       if (e.detail && e.detail.dept) {
-        if (typeof e.detail.idx === 'number') setLoadedIdx(e.detail.idx);
-        setLoadedDept((prev) => {
-          if (prev.id !== e.detail.dept.id) {
-            engineRef.current?.triggerDiscSwap?.();
+        startTransition(() => {
+          if (typeof e.detail.idx === 'number') {
+            setLoadedIdx((prev) => (prev === e.detail.idx ? prev : e.detail.idx));
           }
-          return e.detail.dept;
+          setLoadedDept((prev) => {
+            if (prev.id !== e.detail.dept.id) {
+              engineRef.current?.triggerDiscSwap?.();
+              return e.detail.dept;
+            }
+            return prev;
+          });
         });
       }
     };
@@ -486,22 +1122,50 @@ function AboutSection() {
     }
 
     let disposed = false;
+    tabHiddenRef.current = Boolean(document.hidden);
+
+    let vw = window.innerWidth;
+    let vh = Math.max(1, window.innerHeight);
+    let endPx = Math.max(vh, track.offsetHeight - vh);
+    let sectionRect = section.getBoundingClientRect();
+    let deptTrackEl = document.getElementById('deptTrack');
+    const ghostRects = [];
+    const ghostMxCache = [];
+    const ghostMyCache = [];
+
+    const cacheMetrics = () => {
+      vw = window.innerWidth;
+      vh = Math.max(1, window.innerHeight);
+      endPx = Math.max(vh, track.offsetHeight - vh);
+      sectionRect = section.getBoundingClientRect();
+      deckRectRef.current = null;
+      if (!deptTrackEl || !deptTrackEl.isConnected) {
+        deptTrackEl = document.getElementById('deptTrack');
+      }
+    };
 
     const computeState = () => {
       const rect = track.getBoundingClientRect();
-      const vh = Math.max(1, window.innerHeight);
-      const endPx = Math.max(vh, track.offsetHeight - vh);
       const p = clamp01(-rect.top / Math.max(1, endPx));
 
       // Trigger smooth automatic tray open -> Technical disc insert -> play
       // the moment Our Departments settles into view (never stuck half-open!).
       let deptReady = false;
-      const deptTrack = document.getElementById('deptTrack');
-      if (deptTrack && window.innerWidth > 768) {
-        const dRect = deptTrack.getBoundingClientRect();
+      if (!deptTrackEl || !deptTrackEl.isConnected) {
+        deptTrackEl = document.getElementById('deptTrack');
+      }
+      if (deptTrackEl && vw > 768) {
+        const dRect = deptTrackEl.getBoundingClientRect();
         deptReady = dRect.top <= vh * 0.14;
       }
       return { p, deptReady };
+    };
+
+    const syncOffscreenClasses = () => {
+      const comboOff = !inViewRef.current || tabHiddenRef.current;
+      const aboutOff = !aboutInViewRef.current || tabHiddenRef.current;
+      section.classList.toggle('is-combo-offscreen', comboOff);
+      section.classList.toggle('is-about-offscreen', aboutOff);
     };
 
     import('../engine/aboutDraftingEngine')
@@ -538,20 +1202,77 @@ function AboutSection() {
         if (!api) return;
         engineRef.current = api;
         const st = computeState();
-        api.update({ p: st.p, deptReady: st.deptReady, isActive: inViewRef.current });
+        api.update({
+          p: st.p,
+          deptReady: st.deptReady,
+          isActive: inViewRef.current,
+          isTabHidden: tabHiddenRef.current,
+        });
       })
       .catch(() => {
         if (!disposed) setReduced(true);
       });
+
+    // Batched read-then-write spotlight updater (eliminates forced synchronous layout thrash!)
+    const applyGhostSpot = () => {
+      const s = ghostSpotRef.current;
+      const fills = ghostFillRefs.current;
+      const len = fills.length;
+      if (!len) return;
+      for (let i = 0; i < len; i += 1) {
+        const el = fills[i];
+        ghostRects[i] = el ? el.getBoundingClientRect() : null;
+      }
+      for (let i = 0; i < len; i += 1) {
+        const el = fills[i];
+        const r = ghostRects[i];
+        if (!el || !r) continue;
+        const mx = `${(s.curX - r.left).toFixed(1)}px`;
+        const my = `${(s.curY - r.top).toFixed(1)}px`;
+        if (ghostMxCache[i] !== mx) {
+          ghostMxCache[i] = mx;
+          el.style.setProperty('--mx', mx);
+        }
+        if (ghostMyCache[i] !== my) {
+          ghostMyCache[i] = my;
+          el.style.setProperty('--my', my);
+        }
+      }
+    };
+
+    const tickGhostSpot = () => {
+      const s = ghostSpotRef.current;
+      if (!s.active || !aboutInViewRef.current || tabHiddenRef.current || section.classList.contains('is-bay-docked')) {
+        s.rafId = 0;
+        return;
+      }
+      const dx = s.targetX - s.curX;
+      const dy = s.targetY - s.curY;
+      s.curX += dx * 0.065;
+      s.curY += dy * 0.065;
+      applyGhostSpot();
+      // Keep syncing while visible & lit so spotlight stays pinned as marquee glides underneath
+      s.rafId = requestAnimationFrame(tickGhostSpot);
+    };
 
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
+        deckRectRef.current = null;
         const st = computeState();
         engineRef.current?.update({ p: st.p, deptReady: st.deptReady });
+        const s = ghostSpotRef.current;
+        if (s.active && s.initialized && aboutInViewRef.current && !tabHiddenRef.current && !section.classList.contains('is-bay-docked')) {
+          applyGhostSpot();
+        }
       });
+    };
+
+    const onResize = () => {
+      cacheMetrics();
+      onScroll();
     };
 
     const visibleTargets = new Set();
@@ -563,51 +1284,39 @@ function AboutSection() {
         });
         const vis = visibleTargets.size > 0;
         inViewRef.current = vis;
+        aboutInViewRef.current = visibleTargets.has(track);
+        syncOffscreenClasses();
         const st = computeState();
         engineRef.current?.update({ p: st.p, deptReady: st.deptReady, isActive: vis });
+        const s = ghostSpotRef.current;
+        if (aboutInViewRef.current && s.active && !tabHiddenRef.current && !s.rafId) {
+          s.rafId = requestAnimationFrame(tickGhostSpot);
+        }
       },
       { rootMargin: '220px 0px 220px 0px', threshold: 0.01 }
     );
     io.observe(track);
-    const deptTrackForIo = document.getElementById('deptTrack');
-    if (deptTrackForIo) io.observe(deptTrackForIo);
+    if (deptTrackEl) io.observe(deptTrackEl);
 
-    const applyGhostSpot = () => {
+    const onVisibility = () => {
+      tabHiddenRef.current = Boolean(document.hidden);
+      syncOffscreenClasses();
+      engineRef.current?.update({ isTabHidden: tabHiddenRef.current });
       const s = ghostSpotRef.current;
-      const layer = ghostLayerRef.current;
-      if (!layer) return;
-      const fills = layer.querySelectorAll('.about-ghost-fill');
-      for (let i = 0; i < fills.length; i += 1) {
-        const el = fills[i];
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', `${(s.curX - r.left).toFixed(1)}px`);
-        el.style.setProperty('--my', `${(s.curY - r.top).toFixed(1)}px`);
+      if (!tabHiddenRef.current && aboutInViewRef.current && s.active && !s.rafId) {
+        s.rafId = requestAnimationFrame(tickGhostSpot);
       }
-    };
-
-    const tickGhostSpot = () => {
-      const s = ghostSpotRef.current;
-      if (!s.active || !inViewRef.current) {
-        s.rafId = 0;
-        return;
-      }
-      const dx = s.targetX - s.curX;
-      const dy = s.targetY - s.curY;
-      s.curX += dx * 0.065;
-      s.curY += dy * 0.065;
-      applyGhostSpot();
-      // Keep syncing while active so the spotlight stays pinned to the cursor as the marquee glides underneath
-      s.rafId = requestAnimationFrame(tickGhostSpot);
     };
 
     const onPointerMove = (e) => {
-      if (window.innerWidth <= 900 || !inViewRef.current) return;
+      if (vw <= 900 || !inViewRef.current || tabHiddenRef.current) return;
       if (engineRef.current) {
-        const r = section.getBoundingClientRect();
+        const r = sectionRect;
         const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
         const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
         engineRef.current.update({ pointerX: nx, pointerY: ny });
       }
+      if (!aboutInViewRef.current || section.classList.contains('is-bay-docked')) return;
       const s = ghostSpotRef.current;
       s.targetX = e.clientX;
       s.targetY = e.clientY;
@@ -630,21 +1339,32 @@ function AboutSection() {
       if (ghostLayerRef.current) ghostLayerRef.current.classList.remove('is-lit');
     };
 
-    const onGhostScrollUpdate = () => {
-      const s = ghostSpotRef.current;
-      if (s.active && s.initialized && inViewRef.current) {
-        applyGhostSpot();
-      }
-    };
-
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('scroll', onGhostScrollUpdate, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // Observe zoomed Story 01 visibility so the particle title & masked text reveal play cleanly on arrival
+    let lastStoryVis = false;
+    const storyEl = storyLayerRefs.current[0];
+    const storyObs = storyEl
+      ? new MutationObserver(() => {
+          const op = parseFloat(storyEl.style.opacity || '0');
+          const nextVis = storyEl.style.visibility === 'visible' && op > 0.25;
+          if (nextVis !== lastStoryVis) {
+            lastStoryVis = nextVis;
+            setStoryRevealed(nextVis);
+          }
+        })
+      : null;
+    if (storyObs && storyEl) {
+      storyObs.observe(storyEl, { attributes: true, attributeFilter: ['style'] });
+    }
 
     return () => {
       disposed = true;
+      storyObs?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       if (ghostSpotRef.current.rafId) {
         cancelAnimationFrame(ghostSpotRef.current.rafId);
@@ -652,16 +1372,16 @@ function AboutSection() {
       }
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('scroll', onGhostScrollUpdate);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
       engineRef.current?.dispose();
       engineRef.current = null;
     };
   }, []);
 
-  const jumpToSlide = (idx) => {
+  const jumpToSlide = useCallback((idx) => {
     const track = trackRef.current;
     if (!track) return;
     const p = SLIDE_PROGRESS_STOPS[idx] ?? 0.57;
@@ -669,9 +1389,26 @@ function AboutSection() {
     const endPx = Math.max(vh, track.offsetHeight - vh);
     const y = Math.max(0, Math.round(track.offsetTop + p * endPx));
     window.scrollTo({ top: y, behavior: 'smooth' });
-  };
+  }, []);
 
-  const charCounter = { value: 0 };
+  const handleSlide1Click = useCallback(() => jumpToSlide(1), [jumpToSlide]);
+
+  const sliderPct = useMemo(
+    () => `${(loadedIdx / Math.max(1, DEPARTMENTS.length - 1)) * 100}%`,
+    [loadedIdx]
+  );
+
+  const sliderTicks = useMemo(
+    () =>
+      DEPARTMENTS.map((dept, i) => (
+        <span
+          key={dept.id}
+          className={`about-slider-tick${i === loadedIdx ? ' is-active' : ''}`}
+          style={{ top: `${(i / Math.max(1, DEPARTMENTS.length - 1)) * 100}%` }}
+        />
+      )),
+    [loadedIdx]
+  );
 
   return (
     <>
@@ -686,28 +1423,11 @@ function AboutSection() {
         <div className="about-ambient-wells" aria-hidden="true" />
 
         {/* Infinite Opposing Marquee Ghost Wordmarks (with Footer-style lagging metallic spotlight reveal) */}
-        <div className="about-ghost-layer" aria-hidden="true" ref={ghostLayerRef}>
-          <div className="about-ghost-row about-ghost-row--top" ref={(el) => { ghostRowRefs.current[0] = el; }}>
-            <div className="about-ghost-track about-ghost-track--left">
-              {[0, 1].map((copy) => (
-                <span key={copy} className="about-ghost-copy">
-                  <span className="about-ghost-outline">NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
-                  <span className="about-ghost-fill">NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="about-ghost-row about-ghost-row--bot" ref={(el) => { ghostRowRefs.current[1] = el; }}>
-            <div className="about-ghost-track about-ghost-track--right">
-              {[0, 1].map((copy) => (
-                <span key={copy} className="about-ghost-copy">
-                  <span className="about-ghost-outline">SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
-                  <span className="about-ghost-fill">SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+        <GhostLayer
+          ghostLayerRef={ghostLayerRef}
+          ghostRowRefs={ghostRowRefs}
+          ghostFillRefs={ghostFillRefs}
+        />
 
         {/* Floating Zoomed Opened Laptop Stage (morphs directly out of headline frame!) */}
         <div className="about-laptop-viewport">
@@ -727,62 +1447,21 @@ function AboutSection() {
                 {/* Floating 3D Card Queue Passing Straight Through Screen Center */}
                 <div className="about-queue-viewport">
                   {/* Slide 0 — Headline ONLY (Written Live by Kinova Arm with Molten Red Cooling!) */}
-                  <article
-                    ref={(el) => { queueCardRefs.current[0] = el; }}
-                    className="about-slide about-slide--hero"
-                    onClick={() => jumpToSlide(0)}
-                  >
-                    <p className="about-eyebrow">ABOUT TECHNOVATION</p>
-                    <h2 className="about-heading" aria-label="Where Connections Spark Innovation.">
-                      <span
-                        className="about-etch-line"
-                        aria-hidden="true"
-                        ref={(el) => { headlineLineRefs.current[0] = el; }}
-                      >
-                        {renderMoltenWords('Where Connections', 0, false, charCounter, moltenCharRefs)}
-                      </span>
-                      <span
-                        className="about-etch-line"
-                        aria-hidden="true"
-                        ref={(el) => { headlineLineRefs.current[1] = el; }}
-                      >
-                        <em className="about-heading-italic" ref={sparkWordRef} data-text="Spark">
-                          {renderMoltenWords('Spark', 1, true, charCounter, moltenCharRefs)}
-                        </em>
-                        <span className="about-mspace">&nbsp;</span>
-                        {renderMoltenWords('Innovation', 1, false, charCounter, moltenCharRefs)}
-                        <span className="about-heading-dot">
-                          {renderMoltenWords('.', 1, true, charCounter, moltenCharRefs)}
-                        </span>
-                      </span>
-                    </h2>
-                  </article>
+                  <HeroSlide
+                    queueCardRefs={queueCardRefs}
+                    headlineLineRefs={headlineLineRefs}
+                    moltenCharRefs={moltenCharRefs}
+                    sparkWordRef={sparkWordRef}
+                    onJump={jumpToSlide}
+                  />
 
-                  {/* Slide 1 — Exact Same Pure Gallery Editorial Typography as Zoomed Story 01 (seamless zoom in/out!) */}
+                  {/* Slide 1 — Clean Particle-Ready About Us Mirroring Zoomed Story 01 */}
                   <article
                     ref={(el) => { queueCardRefs.current[1] = el; }}
                     className="about-slide about-slide--content about-slide--typo"
-                    onClick={() => jumpToSlide(1)}
+                    onClick={handleSlide1Click}
                   >
-                    <span className="about-typo-card-kicker">01 &mdash; WHO WE ARE</span>
-                    <h3 className="about-typo-card-headline">
-                      <span>Where connections</span>
-                      <span>
-                        <em>spark</em> real systems.
-                      </span>
-                    </h3>
-                    <span className="about-typo-card-rule" aria-hidden="true" />
-                    <p className="about-typo-card-sub">
-                      A student collective building resilient networks, security tools,
-                      and cloud infrastructure — side by side.
-                    </p>
-                    <div className="about-typo-card-index" aria-hidden="true">
-                      <span>Networking</span>
-                      <i />
-                      <span>Security</span>
-                      <i />
-                      <span>Cloud</span>
-                    </div>
+                    <AboutEditorialCopy revealed compact />
                   </article>
                 </div>
               </div>
@@ -804,6 +1483,7 @@ function AboutSection() {
               <div
                 className="about-laptop-base"
                 ref={laptopBaseRef}
+                onPointerEnter={handleDeckPointerEnter}
                 onPointerMove={handleDeckPointerMove}
                 onPointerLeave={handleDeckPointerLeave}
               >
@@ -811,111 +1491,10 @@ function AboutSection() {
                 <div className="about-deck-specular" aria-hidden="true" />
                 <div className="about-deck-sheen" aria-hidden="true" />
                 <div className="about-deck-upper">
-                  <div className="about-keyboard-well" role="group" aria-label="Interactive mechanical department keyboard">
-                    {KEYBOARD_ROWS.map((row, rIdx) => (
-                      <div key={rIdx} className={`about-kbd-row${rIdx === 0 ? ' about-kbd-row--fn' : ''}`}>
-                        {row.map((key, kIdx) => {
-                          if (key.t === 'arrows-t') {
-                            return (
-                              <div
-                                key={kIdx}
-                                className="about-arrows-cluster"
-                                style={{ flexGrow: key.w }}
-                                role="group"
-                                aria-label="Arrow keys"
-                              >
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  aria-label="Previous department"
-                                  className={`about-key about-key--mac about-key--half${pressedCodes.ArrowLeft ? ' is-pressed' : ''}`}
-                                  onClick={() => triggerKeyVisual('ArrowLeft', true, true)}
-                                >
-                                  <span className="about-key-cap">
-                                    <span className="about-key-tri about-key-tri--l" aria-hidden="true" />
-                                  </span>
-                                </button>
-                                <div className="about-arrows-stack">
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    aria-label="Previous department"
-                                    className={`about-key about-key--mac about-key--half${pressedCodes.ArrowUp ? ' is-pressed' : ''}`}
-                                    onClick={() => triggerKeyVisual('ArrowUp', true, true)}
-                                  >
-                                    <span className="about-key-cap">
-                                      <span className="about-key-tri about-key-tri--u" aria-hidden="true" />
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    aria-label="Next department"
-                                    className={`about-key about-key--mac about-key--half${pressedCodes.ArrowDown ? ' is-pressed' : ''}`}
-                                    onClick={() => triggerKeyVisual('ArrowDown', true, true)}
-                                  >
-                                    <span className="about-key-cap">
-                                      <span className="about-key-tri about-key-tri--d" aria-hidden="true" />
-                                    </span>
-                                  </button>
-                                </div>
-                                <button
-                                  type="button"
-                                  tabIndex={-1}
-                                  aria-label="Next department"
-                                  className={`about-key about-key--mac about-key--half${pressedCodes.ArrowRight ? ' is-pressed' : ''}`}
-                                  onClick={() => triggerKeyVisual('ArrowRight', true, true)}
-                                >
-                                  <span className="about-key-cap">
-                                    <span className="about-key-tri about-key-tri--r" aria-hidden="true" />
-                                  </span>
-                                </button>
-                              </div>
-                            );
-                          }
-                          const isAccent = key.code === 'Enter' || key.code === 'Space' || key.code === 'Knob';
-                          const typeCls = key.t ? ` about-key--${key.t}` : '';
-                          const alignCls = key.align ? ` about-key--${key.align}` : '';
-                          const pressedCls = pressedCodes[key.code] ? ' is-pressed' : '';
-                          return (
-                            <button
-                              key={kIdx}
-                              type="button"
-                              tabIndex={-1}
-                              aria-label={
-                                key.code === 'Knob'
-                                  ? 'Power button: switch department disc'
-                                  : key.code === 'Enter'
-                                  ? 'Return: next department disc'
-                                  : key.code === 'Space'
-                                  ? 'Space: open department dossier'
-                                  : undefined
-                              }
-                              className={`about-key about-key--mac${typeCls}${alignCls}${pressedCls}`}
-                              style={{ flexGrow: key.w }}
-                              onClick={() => triggerKeyVisual(key.code, isAccent, true)}
-                            >
-                              <span className={`about-key-cap${key.sub ? ' is-dual-cap' : ''}`}>
-                                {key.capsDot ? <span className="about-caps-dot" aria-hidden="true" /> : null}
-                                {key.icon ? <MacFnIcon name={key.icon} /> : null}
-                                {key.sub ? <span className="about-key-sub">{key.sub}</span> : null}
-                                {key.sym ? <MacKeyGlyph name={key.sym} /> : null}
-                                {key.enterGlyph ? <MacKeyGlyph name="ret" /> : null}
-                                {key.label ? (
-                                  <span
-                                    className={`about-key-legend${key.icon ? ' is-fn' : ''}${key.sub ? ' is-dual' : ''}`}
-                                  >
-                                    {key.label}
-                                  </span>
-                                ) : null}
-                                {key.home ? <span className="about-key-homebar" aria-hidden="true" /> : null}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
+                  <KeyboardWell
+                    registerKeyRef={registerKeyRef}
+                    onTriggerKey={triggerKeyVisual}
+                  />
                 </div>
                 <div className="about-trackpad-zone" aria-hidden="true">
                   <div className="about-trackpad">
@@ -930,85 +1509,7 @@ function AboutSection() {
                 {/* Sliding Optical Disc Bay clipped flush to chassis right seam (zero overlap!) */}
                 <div className="about-optic-bay-mask">
                   <div className="about-optic-tray" ref={opticTrayRef}>
-                    <svg className="about-tray-svg" viewBox="0 0 280 248" fill="none" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="abTrayDark" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#08090c" />
-                          <stop offset="65%" stopColor="#121419" />
-                          <stop offset="100%" stopColor="#1b1e24" />
-                        </linearGradient>
-                        <radialGradient id="abWellShade" cx="50%" cy="46%" r="58%">
-                          <stop offset="0%" stopColor="#14161c" />
-                          <stop offset="64%" stopColor="#0b0c10" />
-                          <stop offset="100%" stopColor="#050608" />
-                        </radialGradient>
-                        <linearGradient id="abRailMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#e2e6ec" />
-                          <stop offset="50%" stopColor="#717782" />
-                          <stop offset="100%" stopColor="#a7adb8" />
-                        </linearGradient>
-                        <linearGradient id="abBezelMetal" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#101216" />
-                          <stop offset="45%" stopColor="#1c1f26" />
-                          <stop offset="100%" stopColor="#0c0d10" />
-                        </linearGradient>
-                        <radialGradient id="abLensGlow" cx="40%" cy="40%" r="65%">
-                          <stop offset="0%" stopColor="#f8fafc" />
-                          <stop offset="48%" stopColor="#949ca8" />
-                          <stop offset="100%" stopColor="#262930" />
-                        </radialGradient>
-                        <clipPath id="abWellClip">
-                          <circle cx="126" cy="124" r="95" />
-                        </clipPath>
-                      </defs>
-
-                      {/* Outer anodized Space-Black tray housing */}
-                      <rect x="0" y="12" width="246" height="224" rx="8" fill="url(#abTrayDark)" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
-                      <line x1="2" y1="13.5" x2="241" y2="13.5" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
-                      <line x1="2" y1="234.5" x2="241" y2="234.5" stroke="rgba(0,0,0,0.75)" strokeWidth="1" />
-                      {/* Minimal brushed anodized guide rails */}
-                      <rect x="0" y="6" width="232" height="6" rx="2" fill="#181b21" stroke="rgba(214,220,230,0.18)" strokeWidth="0.8" />
-                      <rect x="0" y="236" width="232" height="6" rx="2" fill="#111317" stroke="rgba(214,220,230,0.14)" strokeWidth="0.8" />
-
-                      {/* Deep circular disc recess cavity */}
-                      <circle cx="126" cy="124" r="98" fill="#050608" stroke="rgba(214,220,230,0.22)" strokeWidth="1.2" />
-                      <circle cx="126" cy="124" r="95" fill="url(#abWellShade)" />
-
-                      {/* Clipped internal precision Space-Black & silver bay hardware */}
-                      <g clipPath="url(#abWellClip)">
-                        <circle cx="126" cy="124" r="88" stroke="rgba(226,232,240,0.11)" strokeWidth="0.9" />
-                        <circle cx="126" cy="124" r="68" stroke="rgba(226,232,240,0.08)" strokeWidth="0.9" strokeDasharray="3 5" />
-                        <circle cx="126" cy="124" r="42" fill="rgba(12,13,17,0.8)" stroke="rgba(226,232,240,0.13)" strokeWidth="0.9" />
-
-                        {/* Recessed brushed-silver laser sled slot */}
-                        <g transform="rotate(34 126 124)">
-                          <rect x="122" y="108" width="96" height="32" rx="8" fill="#07080a" stroke="rgba(214,220,230,0.16)" strokeWidth="1" />
-                          <line x1="132" y1="115" x2="210" y2="115" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
-                          <line x1="132" y1="133" x2="210" y2="133" stroke="url(#abRailMetal)" strokeWidth="1.9" strokeLinecap="round" />
-                          <rect x="148" y="112" width="24" height="24" rx="4" fill="#17191f" stroke="rgba(214,220,230,0.28)" strokeWidth="1" />
-                          <circle cx="160" cy="124" r="5.8" fill="url(#abLensGlow)" stroke="rgba(255,255,255,0.58)" strokeWidth="0.9" />
-                          <circle cx="158.4" cy="122.4" r="1.6" fill="#ffffff" fillOpacity="0.92" />
-                        </g>
-
-                        {/* Center machined Space-Black + silver spindle motor hub */}
-                        <circle cx="126" cy="124" r="22" fill="#0a0b0e" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
-                        <circle cx="126" cy="124" r="16" fill="#171a20" stroke="rgba(255,255,255,0.24)" strokeWidth="0.9" />
-                        <circle cx="126" cy="124" r="7.5" fill="#050608" stroke="rgba(226,232,240,0.48)" strokeWidth="0.9" />
-                        <circle cx="126" cy="112.5" r="1.5" fill="#d8dde6" />
-                        <circle cx="136" cy="129.8" r="1.5" fill="#d8dde6" />
-                        <circle cx="116" cy="129.8" r="1.5" fill="#d8dde6" />
-
-                        {/* Micro hex mounting screws */}
-                        <circle cx="76" cy="64" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
-                        <circle cx="186" cy="68" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
-                        <circle cx="74" cy="184" r="2.6" fill="#1e2128" stroke="rgba(214,220,230,0.34)" strokeWidth="0.7" />
-                      </g>
-
-                      {/* Outer Space-Black anodized bezel faceplate matching laptop chassis */}
-                      <rect x="242" y="2" width="32" height="244" rx="6" fill="url(#abBezelMetal)" stroke="rgba(214,220,230,0.28)" strokeWidth="1.2" />
-                      <line x1="244" y1="7" x2="244" y2="241" stroke="rgba(255,255,255,0.16)" strokeWidth="0.9" />
-                      <rect x="248" y="10" width="3" height="228" rx="1.5" fill="#050608" />
-                    </svg>
+                    {ABOUT_TRAY_SVG}
                     <div
                       className={`about-tray-slider${sliderDragging ? ' is-dragging' : ''}`}
                       ref={sliderTrackRef}
@@ -1025,30 +1526,16 @@ function AboutSection() {
                       onPointerUp={handleSliderPointerUp}
                       onPointerCancel={handleSliderPointerUp}
                       onWheel={handleSliderWheel}
-                      onKeyDown={(e) => {
-                        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                          e.preventDefault();
-                          window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.min(DEPARTMENTS.length - 1, loadedIdx + 1) } }));
-                        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                          e.preventDefault();
-                          window.dispatchEvent(new CustomEvent('technovation:dept-select', { detail: { idx: Math.max(0, loadedIdx - 1) } }));
-                        }
-                      }}
+                      onKeyDown={handleSliderKeyDown}
                     >
                       <div className="about-slider-ticks" aria-hidden="true">
-                        {DEPARTMENTS.map((dept, i) => (
-                          <span
-                            key={dept.id}
-                            className={`about-slider-tick${i === loadedIdx ? ' is-active' : ''}`}
-                            style={{ top: `${(i / Math.max(1, DEPARTMENTS.length - 1)) * 100}%` }}
-                          />
-                        ))}
+                        {sliderTicks}
                       </div>
                       <button
                         type="button"
                         tabIndex={-1}
                         className="about-tray-eject"
-                        style={{ top: `${(loadedIdx / Math.max(1, DEPARTMENTS.length - 1)) * 100}%` }}
+                        style={{ top: sliderPct }}
                         aria-label={`Slide or scroll to switch department (${loadedDept.name})`}
                       >
                         <span className="about-slider-grip" aria-hidden="true" />
@@ -1061,7 +1548,7 @@ function AboutSection() {
                       className="about-tray-disc"
                       ref={trayDiscRef}
                       aria-label={`Inspect loaded ${loadedDept.name} disc dossier`}
-                      onClick={() => window.dispatchEvent(new CustomEvent('technovation:dept-inspect'))}
+                      onClick={handleTrayDiscClick}
                     >
                       <div className="about-tray-disc-spin">
                         <img src={loadedDept.image} alt="" loading="eager" decoding="async" />
@@ -1087,176 +1574,20 @@ function AboutSection() {
 
         {/* Sculpted Kinova-Inspired Brushed-Titanium Robotic Arm (Writes Heading ONLY!) */}
         <canvas className="about-spark-canvas" ref={sparkCanvasRef} aria-hidden="true" />
-        <svg className="about-arm-svg" ref={armSvgRef} aria-hidden="true">
-          <defs>
-            <linearGradient id="kinovaSilver" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f2f5fa" />
-              <stop offset="28%" stopColor="#cbd3e0" />
-              <stop offset="68%" stopColor="#687285" />
-              <stop offset="100%" stopColor="#262b35" />
-            </linearGradient>
-            <linearGradient id="kinovaCarbon" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3c424f" />
-              <stop offset="48%" stopColor="#1c2028" />
-              <stop offset="100%" stopColor="#0d1015" />
-            </linearGradient>
-            <linearGradient id="kinovaCollar" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dbe3f0" />
-              <stop offset="50%" stopColor="#7a8498" />
-              <stop offset="100%" stopColor="#1f242e" />
-            </linearGradient>
-            <radialGradient id="kinovaNibGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fff7d6" stopOpacity="1" />
-              <stop offset="28%" stopColor="#ff7426" stopOpacity="0.92" />
-              <stop offset="64%" stopColor="#e8300e" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#e8300e" stopOpacity="0" />
-            </radialGradient>
-            <filter id="cobaltLedGlow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
+        <ArmSvg
+          armSvgRef={armSvgRef}
+          armGroupRef={armGroupRef}
+          upperGroupRef={upperGroupRef}
+          foreGroupRef={foreGroupRef}
+          baseGroupRef={baseGroupRef}
+          elbowJointRef={elbowJointRef}
+          wristGroupRef={wristGroupRef}
+          upperLenRefs={upperLenRefs}
+          foreLenRefs={foreLenRefs}
+          nibGlowRef={nibGlowRef}
+        />
 
-          <g ref={armGroupRef} className="about-kinova-arm">
-            {/* Upper Arm (Base -> Elbow): Sculpted cylindrical silver + dark-carbon coupling */}
-            <g ref={upperGroupRef}>
-              <rect
-                ref={(el) => { upperLenRefs.current[0] = el; }}
-                data-role="body"
-                x="0"
-                y="-26"
-                width="340"
-                height="52"
-                rx="26"
-                fill="url(#kinovaSilver)"
-              />
-              <rect
-                ref={(el) => { upperLenRefs.current[1] = el; }}
-                data-role="carbon"
-                x="150"
-                y="-25"
-                width="150"
-                height="50"
-                rx="16"
-                fill="url(#kinovaCarbon)"
-              />
-              <rect
-                ref={(el) => { upperLenRefs.current[2] = el; }}
-                data-role="collar"
-                x="148"
-                y="-26"
-                width="9"
-                height="52"
-                rx="3"
-                fill="url(#kinovaCollar)"
-              />
-              <rect
-                ref={(el) => { upperLenRefs.current[3] = el; }}
-                data-role="shine"
-                x="10"
-                y="-19"
-                width="320"
-                height="6"
-                rx="3"
-                fill="rgba(255,255,255,0.34)"
-              />
-              <text
-                ref={(el) => { upperLenRefs.current[4] = el; }}
-                data-role="label"
-                x="68"
-                y="4"
-                className="about-arm-brand"
-              >
-                TECHNOVATION
-              </text>
-            </g>
-
-            {/* Forearm (Elbow -> Wrist): Tapered silver + carbon cuff */}
-            <g ref={foreGroupRef}>
-              <rect
-                ref={(el) => { foreLenRefs.current[0] = el; }}
-                data-role="body"
-                x="0"
-                y="-21"
-                width="290"
-                height="42"
-                rx="21"
-                fill="url(#kinovaSilver)"
-              />
-              <rect
-                ref={(el) => { foreLenRefs.current[1] = el; }}
-                data-role="carbon"
-                x="120"
-                y="-20"
-                width="148"
-                height="40"
-                rx="14"
-                fill="url(#kinovaCarbon)"
-              />
-              <rect
-                ref={(el) => { foreLenRefs.current[2] = el; }}
-                data-role="collar"
-                x="114"
-                y="-21"
-                width="8"
-                height="42"
-                rx="2"
-                fill="url(#kinovaCollar)"
-              />
-              <rect
-                ref={(el) => { foreLenRefs.current[3] = el; }}
-                data-role="shine"
-                x="8"
-                y="-15"
-                width="274"
-                height="5"
-                rx="2.5"
-                fill="rgba(255,255,255,0.30)"
-              />
-            </g>
-
-            {/* Base Pedestal Mount + Glowing Cobalt LED Ring */}
-            <g ref={baseGroupRef}>
-              <rect x="-42" y="-76" width="84" height="72" rx="18" fill="url(#kinovaSilver)" />
-              <rect x="-48" y="-12" width="96" height="16" rx="4" fill="#181c24" />
-              <rect x="-46" y="-22" width="92" height="6" rx="3" fill="#3b82f6" filter="url(#cobaltLedGlow)" />
-              <circle cx="0" cy="0" r="28" fill="#1c2029" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
-              <circle cx="0" cy="0" r="18" fill="url(#kinovaCarbon)" />
-            </g>
-
-            {/* Elbow Rotary Actuator Housing */}
-            <g ref={elbowJointRef}>
-              <circle cx="0" cy="0" r="26" fill="#1b1f27" stroke="rgba(255,255,255,0.20)" strokeWidth="1.2" />
-              <circle cx="0" cy="0" r="17" fill="url(#kinovaCarbon)" />
-            </g>
-
-            {/* Articulated Wrist + Cobalt LED Collar + Dual-Jaw Micro-Gripper Holding Orange Stylus! */}
-            <g ref={wristGroupRef}>
-              <circle cx="0" cy="0" r="21" fill="#191d25" stroke="rgba(255,255,255,0.18)" strokeWidth="1.1" />
-              <rect x="6" y="-19" width="38" height="38" rx="9" fill="url(#kinovaCarbon)" />
-              <rect x="40" y="-18" width="5" height="36" rx="2" fill="#60a5fa" filter="url(#cobaltLedGlow)" />
-              {/* Twin Chamfered Gripper Jaws */}
-              <path d="M 45 -16 L 68 -13 L 84 -6 L 80 -2 L 64 -7 L 45 -9 Z" fill="url(#kinovaSilver)" />
-              <path d="M 45 16 L 68 13 L 84 6 L 80 2 L 64 7 L 45 9 Z" fill="url(#kinovaSilver)" />
-              {/* Glowing Burnt-Orange Precision Stylus Tip */}
-              <line x1="56" y1="0" x2="92" y2="0" stroke="#e8602e" strokeWidth="3.2" strokeLinecap="round" />
-              <circle
-                ref={nibGlowRef}
-                cx="92"
-                cy="0"
-                r="26"
-                fill="url(#kinovaNibGlow)"
-                style={{ transformOrigin: '92px 0' }}
-              />
-              <circle cx="92" cy="0" r="3.4" fill="#fff5e4" />
-            </g>
-          </g>
-        </svg>
-
-        {/* Full-Screen Zoomed Story 01: Pure Gallery Editorial Kinetic Typography */}
+        {/* Full-Screen Zoomed Story 01: Particle Headline + Copy + Packet Runner + Flank Dino & Earth */}
         <div className="about-stories-stage">
           <div
             className="about-story-layer about-story-layer--typo"
@@ -1264,38 +1595,10 @@ function AboutSection() {
             aria-hidden="true"
           >
             <div className="about-typo-backdrop" />
-            <div className="about-typo-stage">
-              <div className="about-typo-mask">
-                <span className="about-typo-kicker">01 &mdash; WHO WE ARE</span>
-              </div>
-
-              <h3 className="about-typo-headline">
-                <span className="about-typo-mask">
-                  <span className="about-typo-line about-typo-line--1">Where connections</span>
-                </span>
-                <span className="about-typo-mask">
-                  <span className="about-typo-line about-typo-line--2">
-                    <em>spark</em> real systems.
-                  </span>
-                </span>
-              </h3>
-
-              <span className="about-typo-rule" />
-
-              <div className="about-typo-mask">
-                <p className="about-typo-sub">
-                  A student collective building resilient networks, security tools,
-                  and cloud infrastructure — side by side.
-                </p>
-              </div>
-
-              <div className="about-typo-index">
-                <span className="about-typo-idx-item">Networking</span>
-                <span className="about-typo-sep" />
-                <span className="about-typo-idx-item">Security</span>
-                <span className="about-typo-sep" />
-                <span className="about-typo-idx-item">Cloud</span>
-              </div>
+            <AboutParticleDino revealed={storyRevealed} />
+            <AboutParticleEarth revealed={storyRevealed} />
+            <div className="about-typo-stage about-ed-stage">
+              <AboutEditorialCopy revealed={storyRevealed} />
             </div>
           </div>
         </div>

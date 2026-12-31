@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
 import PersistentSectionRail from './components/PersistentSectionRail.jsx';
@@ -10,7 +10,7 @@ import LegacySection from './components/LegacySection.jsx';
 import TeamSection from './components/TeamSection.jsx';
 import Footer from './components/Footer.jsx';
 
-export default function App() {
+function App() {
   const initializedRef = useRef(false);
 
   useEffect(() => {
@@ -21,8 +21,15 @@ export default function App() {
     let origamiLoaded = false;
     let introApi = null;
 
+    const hasModernHero = () =>
+      Boolean(
+        document.getElementById('arcRocketHero') ||
+        document.getElementById('metallicReactorHero') ||
+        document.getElementById('reactorHeroStage')
+      );
+
     const loadOrigami = () => {
-      if (document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
+      if (hasModernHero() || document.getElementById('homeReactorStage')) return;
       if (origamiLoading || origamiLoaded) return;
       origamiLoading = true;
       import('./engine/origamiCanvas')
@@ -76,8 +83,8 @@ export default function App() {
       loadOrigami();
     };
 
-    // Immediately mount 3D Hero on next animation frame
-    if (document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
+    // Immediately mount 3D Hero scroll controller on next animation frame
+    if (hasModernHero() || window.scrollY > 4 || window.location.hash || pendingClickEl) {
       requestAnimationFrame(() => bootScrollIntro());
       if (pendingClickEl) loadOrigami();
     } else {
@@ -112,3 +119,5 @@ export default function App() {
     </>
   );
 }
+
+export default memo(App);

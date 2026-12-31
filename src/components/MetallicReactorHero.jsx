@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { signalHeroReady } from '../engine/appLoader';
 import { clamp, easeOutCubic, smoothstep } from '../utils/device';
+import '../styles/legacyMetallicHero.css';
 
 /**
  * Cold-cathode / studio-tube ballast ignition curve for the rear white ring light.

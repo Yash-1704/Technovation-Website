@@ -1,7 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  memo,
+  Suspense,
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { TEAM_MEMBERS } from '../constants/team';
 import TeamAvatar from './TeamAvatar';
-import TeamConsoleScanner from './TeamConsoleScanner';
+
+const loadTeamConsoleScanner = () => import('./TeamConsoleScanner');
+const LazyTeamConsoleScanner = lazy(loadTeamConsoleScanner);
 
 const DEPARTMENTS = [
   { id: 'ALL', label: 'ALL' },
@@ -15,12 +28,141 @@ const DEPARTMENTS = [
   { id: 'Advisory Board', label: 'ADVISORY BOARD' },
 ];
 
-const DEPARTMENT_ORDER = ['Core Team', 'Technical', 'Graphics', 'Production', 'Events', 'Content', 'PR & Outreach', 'Advisory Board'];
+const DEPARTMENT_ORDER = [
+  'Core Team',
+  'Technical',
+  'Graphics',
+  'Production',
+  'Events',
+  'Content',
+  'PR & Outreach',
+  'Advisory Board',
+];
+
+const DEPARTMENT_RANK = new Map(DEPARTMENT_ORDER.map((dept, idx) => [dept, idx]));
+
+const ALL_MEMBERS_SORTED = TEAM_MEMBERS.map((member, index) => ({ member, index }))
+  .sort((a, b) => {
+    const rank = (member) => {
+      if (member.group === 'Core Team') return 0;
+      const found = DEPARTMENT_RANK.get(member.department || member.group);
+      return found !== undefined ? found : -1;
+    };
+    return rank(a.member) - rank(b.member) || a.index - b.index;
+  })
+  .map(({ member }) => member);
+
+const MEMBERS_BY_GROUP = new Map();
+MEMBERS_BY_GROUP.set('ALL', ALL_MEMBERS_SORTED);
+for (const dept of DEPARTMENTS) {
+  if (dept.id === 'ALL') continue;
+  MEMBERS_BY_GROUP.set(
+    dept.id,
+    TEAM_MEMBERS.filter((m) => m.group === dept.id || m.department === dept.id)
+  );
+}
+
+const PREV_ARROW_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
+
+const NEXT_ARROW_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 18l6-6-6-6" />
+  </svg>
+);
+
+const HIDDEN_CARD_STYLE = { visibility: 'hidden' };
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-export default function TeamSection() {
+const TeamDeptTab = memo(function TeamDeptTab({ dept, isActive, onSelect }) {
+  const handleClick = useCallback(
+    (e) => onSelect(dept.id, e.currentTarget),
+    [dept.id, onSelect]
+  );
+
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={isActive}
+      className={`team-dept-tab${isActive ? ' is-active' : ''}`}
+      onClick={handleClick}
+    >
+      <span className="team-dept-label">{dept.label}</span>
+    </button>
+  );
+});
+
+const TeamMemberCard = memo(function TeamMemberCard({
+  member,
+  idx,
+  isCentered,
+  isSelected,
+  hideForScanner,
+  registerRef,
+  onCardPointerDown,
+  onCardClick,
+}) {
+  const setRef = useCallback(
+    (el) => registerRef(idx, el),
+    [idx, registerRef]
+  );
+
+  const handleClick = useCallback(
+    (e) => onCardClick(member.id, idx, e.currentTarget),
+    [idx, member.id, onCardClick]
+  );
+
+  const departmentLabel = member.department || member.group;
+
+  return (
+    <button
+      ref={setRef}
+      type="button"
+      className={`team-spot-card${isSelected ? ' is-selected-card' : ''}`}
+      style={hideForScanner ? HIDDEN_CARD_STYLE : undefined}
+      aria-current={isCentered ? 'true' : undefined}
+      aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
+      onPointerDown={onCardPointerDown}
+      onClick={handleClick}
+    >
+      <div className="team-spot-topbar">
+        <span className="team-spot-dept">{departmentLabel}</span>
+      </div>
+
+      <div className="team-spot-media">
+        <div className="team-spot-frame" aria-hidden="true" />
+        {member.photo ? (
+          <img
+            src={member.photo}
+            alt={member.name}
+            className="team-spot-img"
+            loading="lazy"
+            decoding="async"
+            width="440"
+            height="520"
+          />
+        ) : (
+          <TeamAvatar member={member} />
+        )}
+      </div>
+
+      <div className="team-spot-footer">
+        <div className="team-spot-identity">
+          <span className="team-spot-name">{member.name}</span>
+          <span className="team-spot-role">{member.role}</span>
+        </div>
+      </div>
+    </button>
+  );
+});
+
+function TeamSection() {
   const [activeGroup, setActiveGroup] = useState('ALL');
   const [centeredIndex, setCenteredIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -33,7 +175,9 @@ export default function TeamSection() {
   const [selectedMemberId, setSelectedMemberId] = useState(null);
   const [sourceRect, setSourceRect] = useState(null);
   const [scanSessionId, setScanSessionId] = useState(0);
+  const [scannerMounted, setScannerMounted] = useState(false);
 
+  const sectionRef = useRef(null);
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const cardRefs = useRef([]);
@@ -42,59 +186,125 @@ export default function TeamSection() {
   const rafRef = useRef(0);
   const transitionTimerRef = useRef(0);
   const centeredIndexRef = useRef(0);
+  const hasInteractedRef = useRef(false);
+  const isInViewRef = useRef(true);
+  const scannerPreloadedRef = useRef(false);
+  const reducedMotionRef = useRef(false);
+  const metricsRef = useRef([]);
+  const vpWidthRef = useRef(0);
+  const cardVisualCacheRef = useRef([]);
+  const overflowLockedRef = useRef(false);
+  const activeGroupRef = useRef(activeGroup);
+  const dossierPhaseRef = useRef(dossierPhase);
   const lockRef = useRef(false);
   const dragRef = useRef({ active: false, x: 0, y: 0, startLeft: 0, moved: false, suppressClickUntil: 0 });
   const momentumRef = useRef({ frame: 0, velocity: 0 });
 
-  const filteredMembers = useMemo(() => {
-    if (activeGroup === 'ALL') {
-      return TEAM_MEMBERS.map((member, index) => ({ member, index }))
-        .sort((a, b) => {
-          const rank = (member) => {
-            if (member.group === 'Core Team') return 0;
-            return DEPARTMENT_ORDER.indexOf(member.department || member.group);
-          };
-          return rank(a.member) - rank(b.member) || a.index - b.index;
-        })
-        .map(({ member }) => member);
+  activeGroupRef.current = activeGroup;
+  dossierPhaseRef.current = dossierPhase;
+
+  const filteredMembers = useMemo(
+    () => MEMBERS_BY_GROUP.get(activeGroup) || ALL_MEMBERS_SORTED,
+    [activeGroup]
+  );
+
+  const memberIndexById = useMemo(() => {
+    const map = new Map();
+    for (let i = 0; i < filteredMembers.length; i += 1) {
+      map.set(filteredMembers[i].id, i);
     }
-    return TEAM_MEMBERS.filter(
-      (m) => m.group === activeGroup || m.department === activeGroup
-    );
-  }, [activeGroup]);
+    return map;
+  }, [filteredMembers]);
 
   const activeIndex = useMemo(
-    () => (selectedMemberId ? filteredMembers.findIndex((m) => m.id === selectedMemberId) : -1),
-    [selectedMemberId, filteredMembers]
+    () => (selectedMemberId && memberIndexById.has(selectedMemberId) ? memberIndexById.get(selectedMemberId) : -1),
+    [selectedMemberId, memberIndexById]
   );
 
   const activeMember = activeIndex >= 0 ? filteredMembers[activeIndex] : null;
 
-  // Semi-circular exhibition curve + continuous spotlight math
-  const syncArcTransforms = useCallback(() => {
+  const preloadScanner = useCallback(() => {
+    if (scannerPreloadedRef.current) return;
+    scannerPreloadedRef.current = true;
+    loadTeamConsoleScanner().catch(() => {
+      scannerPreloadedRef.current = false;
+    });
+  }, []);
+
+  const markInteracted = useCallback(() => {
+    if (hasInteractedRef.current) return;
+    hasInteractedRef.current = true;
+    startTransition(() => setHasInteracted(true));
+  }, []);
+
+  const registerCardRef = useCallback((idx, el) => {
+    cardRefs.current[idx] = el;
+  }, []);
+
+  // Read-only geometry snapshot (prevents interleaved read/write layout thrash per scroll frame)
+  const measureMetrics = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) {
+      vpWidthRef.current = 0;
+      metricsRef.current = [];
+      return false;
+    }
+    const vpWidth = vp.clientWidth;
+    if (!vpWidth) {
+      vpWidthRef.current = 0;
+      metricsRef.current = [];
+      return false;
+    }
+
+    const cards = cardRefs.current;
+    const nextMetrics = new Array(cards.length);
+    for (let i = 0; i < cards.length; i += 1) {
+      const card = cards[i];
+      if (!card) {
+        nextMetrics[i] = null;
+        continue;
+      }
+      const width = card.offsetWidth || 246;
+      nextMetrics[i] = {
+        center: card.offsetLeft + width / 2,
+        step: Math.max(width * 0.94, 200),
+      };
+    }
+
+    vpWidthRef.current = vpWidth;
+    metricsRef.current = nextMetrics;
+    return true;
+  }, []);
+
+  // Semi-circular exhibition curve + continuous spotlight math (zero DOM layout reads inside loop!)
+  const syncArcTransforms = useCallback((forceMeasure = false) => {
     const vp = viewportRef.current;
     if (!vp) return;
-    const vpWidth = vp.clientWidth;
-    if (!vpWidth) return;
 
-    const vpCenter = vp.scrollLeft + vpWidth / 2;
     const cards = cardRefs.current;
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (
+      forceMeasure ||
+      !vpWidthRef.current ||
+      metricsRef.current.length !== cards.length
+    ) {
+      if (!measureMetrics()) return;
+    }
+
+    const vpWidth = vpWidthRef.current;
+    const metrics = metricsRef.current;
+    const cache = cardVisualCacheRef.current;
+    const vpCenter = vp.scrollLeft + vpWidth / 2;
+    const reducedMotion = reducedMotionRef.current;
 
     let closestIdx = 0;
     let closestDist = Infinity;
 
     for (let i = 0; i < cards.length; i += 1) {
       const card = cards[i];
-      if (!card) continue;
+      const metric = metrics[i];
+      if (!card || !metric) continue;
 
-      const cardWidth = card.offsetWidth || 246;
-      const cardCenter = card.offsetLeft + cardWidth / 2;
-      const step = Math.max(cardWidth * 0.94, 200);
-      const rawDelta = (cardCenter - vpCenter) / step;
+      const rawDelta = (metric.center - vpCenter) / metric.step;
       const clampedDelta = Math.max(-3.6, Math.min(3.6, rawDelta));
       const absDelta = Math.abs(clampedDelta);
 
@@ -105,6 +315,11 @@ export default function TeamSection() {
 
       if (reducedMotion) {
         const isCenter = absDelta < 0.45;
+        const key = isCenter ? 'rm-1' : 'rm-0';
+        if (cache[i] === key) {
+          continue;
+        }
+        cache[i] = key;
         card.style.setProperty('--scale', isCenter ? '1.04' : '0.94');
         card.style.setProperty('--ry', '0deg');
         card.style.setProperty('--rz', '0deg');
@@ -115,39 +330,65 @@ export default function TeamSection() {
         card.style.setProperty('--z-idx', String(Math.round(60 - absDelta * 12)));
         card.classList.toggle('is-centered', isCenter);
       } else {
-        const scale = Math.max(0.76, 1 - absDelta * 0.12);
-        const rotateY = Math.max(-28, Math.min(28, clampedDelta * 18));
-        const rotateZ = 0;
-        const translateZ = Math.min(0, -absDelta * 34);
-        const translateY = 0;
-        const brightness = Math.max(0.48, 1 - absDelta * 0.22);
-        const saturate = Math.max(0.68, 1 - absDelta * 0.14);
+        const scale = Math.max(0.76, 1 - absDelta * 0.12).toFixed(3);
+        const rotateY = `${Math.max(-28, Math.min(28, clampedDelta * 18)).toFixed(2)}deg`;
+        const translateZ = `${Math.min(0, -absDelta * 34).toFixed(1)}px`;
+        const brightness = Math.max(0.48, 1 - absDelta * 0.22).toFixed(3);
+        const saturate = Math.max(0.68, 1 - absDelta * 0.14).toFixed(3);
+        const zIdx = String(Math.round(90 - absDelta * 20));
+        const cardOpacity = Math.max(0.58, 1 - absDelta * 0.12).toFixed(3);
+        const isCenter = absDelta < 0.42;
+        const prev = cache[i];
 
-        card.style.setProperty('--scale', scale.toFixed(3));
-        card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
-        card.style.setProperty('--rz', `${rotateZ}deg`);
-        card.style.setProperty('--tz', `${translateZ.toFixed(1)}px`);
-        card.style.setProperty('--ty', `${translateY}px`);
-        card.style.setProperty('--card-bright', brightness.toFixed(3));
-        card.style.setProperty('--card-sat', saturate.toFixed(3));
-        card.style.setProperty('--card-blur', '0px');
-        card.style.setProperty('--z-idx', String(Math.round(90 - absDelta * 20)));
-        card.style.setProperty('--card-opacity', Math.max(0.58, 1 - absDelta * 0.12).toFixed(3));
-        card.classList.toggle('is-centered', absDelta < 0.42);
+        if (prev && prev.s === scale && prev.ry === rotateY && prev.tz === translateZ && prev.c === isCenter && prev.z === zIdx) {
+          continue;
+        }
+
+        if (!prev) {
+          card.style.setProperty('--rz', '0deg');
+          card.style.setProperty('--ty', '0px');
+          card.style.setProperty('--card-blur', '0px');
+        }
+        card.style.setProperty('--scale', scale);
+        card.style.setProperty('--ry', rotateY);
+        card.style.setProperty('--tz', translateZ);
+        card.style.setProperty('--card-bright', brightness);
+        card.style.setProperty('--card-sat', saturate);
+        card.style.setProperty('--z-idx', zIdx);
+        card.style.setProperty('--card-opacity', cardOpacity);
+        if (!prev || prev.c !== isCenter) {
+          card.classList.toggle('is-centered', isCenter);
+        }
+        cache[i] = { s: scale, ry: rotateY, tz: translateZ, z: zIdx, c: isCenter };
       }
     }
 
     if (closestIdx !== centeredIndexRef.current) {
       centeredIndexRef.current = closestIdx;
-      setCenteredIndex(closestIdx);
+      startTransition(() => setCenteredIndex(closestIdx));
+    }
+  }, [measureMetrics]);
+
+  const stopMotionLoops = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    const momentum = momentumRef.current;
+    if (momentum.frame) {
+      cancelAnimationFrame(momentum.frame);
+      momentum.frame = 0;
+      momentum.velocity = 0;
     }
   }, []);
 
   const scheduleSync = useCallback(() => {
     if (rafRef.current) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!isInViewRef.current) return;
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = 0;
-      syncArcTransforms();
+      syncArcTransforms(false);
     });
   }, [syncArcTransforms]);
 
@@ -155,28 +396,96 @@ export default function TeamSection() {
     const vp = viewportRef.current;
     const card = cardRefs.current[idx];
     if (!vp || !card) return;
-    const targetLeft = card.offsetLeft + card.offsetWidth / 2 - vp.clientWidth / 2;
-    const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
+    const metric = metricsRef.current[idx];
+    const vpWidth = vpWidthRef.current || vp.clientWidth;
+    const cardCenter = metric ? metric.center : card.offsetLeft + card.offsetWidth / 2;
+    const targetLeft = cardCenter - vpWidth / 2;
+    const maxScroll = Math.max(0, vp.scrollWidth - vpWidth);
     vp.scrollTo({
       left: Math.max(0, Math.min(maxScroll, targetLeft)),
       behavior,
     });
   }, []);
 
+  // Track prefers-reduced-motion once with listener instead of calling matchMedia per scroll frame
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e) => {
+      reducedMotionRef.current = e.matches;
+      cardVisualCacheRef.current = [];
+      syncArcTransforms(false);
+    };
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    if (typeof mq.addListener === 'function') {
+      mq.addListener(onChange);
+      return () => mq.removeListener(onChange);
+    }
+    return undefined;
+  }, [syncArcTransforms]);
+
+  // Pause rAF work and CSS hints when offscreen or tab is hidden; preload scanner once nearby
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || typeof window === 'undefined') return undefined;
+
+    const applyPauseState = () => {
+      const shouldPause = document.hidden || !isInViewRef.current;
+      section.classList.toggle('is-offscreen', shouldPause);
+      if (shouldPause) {
+        stopMotionLoops();
+      } else {
+        scheduleSync();
+      }
+    };
+
+    let io = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isInViewRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            preloadScanner();
+          }
+          applyPauseState();
+        },
+        { rootMargin: '160px 0px' }
+      );
+      io.observe(section);
+    }
+
+    document.addEventListener('visibilitychange', applyPauseState);
+    return () => {
+      if (io) io.disconnect();
+      document.removeEventListener('visibilitychange', applyPauseState);
+    };
+  }, [preloadScanner, scheduleSync, stopMotionLoops]);
+
   // Always initialize & reset department carousel to the MIDDLE member
   // so members appear on BOTH the left and right sides.
   useIsomorphicLayoutEffect(() => {
     cardRefs.current.length = filteredMembers.length;
+    metricsRef.current = [];
+    cardVisualCacheRef.current = [];
+    vpWidthRef.current = 0;
+
     const middleIdx = Math.floor(filteredMembers.length / 2);
     centeredIndexRef.current = middleIdx;
     setCenteredIndex(middleIdx);
 
     const frameId = requestAnimationFrame(() => {
+      measureMetrics();
       scrollToIndex(middleIdx, 'auto');
-      syncArcTransforms();
+      syncArcTransforms(false);
     });
     return () => cancelAnimationFrame(frameId);
-  }, [activeGroup, filteredMembers.length, scrollToIndex, syncArcTransforms]);
+  }, [activeGroup, filteredMembers.length, measureMetrics, scrollToIndex, syncArcTransforms]);
 
   useEffect(() => {
     const vp = viewportRef.current;
@@ -184,11 +493,15 @@ export default function TeamSection() {
 
     const onScroll = () => {
       scheduleSync();
-      if (!hasInteracted && Math.abs(vp.scrollLeft - (vp.scrollWidth - vp.clientWidth) / 2) > 40) {
-        setHasInteracted(true);
+      if (!hasInteractedRef.current && Math.abs(vp.scrollLeft - (vp.scrollWidth - vp.clientWidth) / 2) > 40) {
+        markInteracted();
       }
     };
-    const onResize = () => scheduleSync();
+
+    const onResize = () => {
+      measureMetrics();
+      scheduleSync();
+    };
 
     // Horizontal wheel scrolling strictly inside the expanded interactive zone
     const onWheel = (e) => {
@@ -204,12 +517,17 @@ export default function TeamSection() {
       if ((deltaX < 0 && atLeft) || (deltaX > 0 && atRight)) return;
 
       e.preventDefault();
-      if (!hasInteracted) setHasInteracted(true);
+      markInteracted();
       vp.scrollLeft = Math.max(0, Math.min(maxScroll, vp.scrollLeft + deltaX));
       const momentum = momentumRef.current;
       momentum.velocity += deltaX * 0.72;
       if (momentum.frame) cancelAnimationFrame(momentum.frame);
       const glide = () => {
+        if (document.hidden || !isInViewRef.current) {
+          momentumRef.current.frame = 0;
+          momentumRef.current.velocity = 0;
+          return;
+        }
         const state = momentumRef.current;
         state.velocity *= 0.9;
         if (Math.abs(state.velocity) < 0.35) {
@@ -228,7 +546,7 @@ export default function TeamSection() {
 
     vp.addEventListener('scroll', onScroll, { passive: true });
     vp.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('resize', onResize);
+    window.addEventListener('resize', onResize, { passive: true });
 
     let ro = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -241,29 +559,29 @@ export default function TeamSection() {
       vp.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = 0;
-      }
-      if (momentumRef.current.frame) cancelAnimationFrame(momentumRef.current.frame);
+      stopMotionLoops();
     };
-  }, [scheduleSync, hasInteracted]);
+  }, [markInteracted, measureMetrics, scheduleSync, scrollToIndex, stopMotionLoops]);
 
   const stepCarousel = useCallback((delta) => {
     if (!filteredMembers.length) return;
-    setHasInteracted(true);
+    markInteracted();
     const nextIdx = Math.max(
       0,
       Math.min(filteredMembers.length - 1, centeredIndexRef.current + delta)
     );
     scrollToIndex(nextIdx, 'smooth');
-  }, [filteredMembers.length, scrollToIndex]);
+  }, [filteredMembers.length, markInteracted, scrollToIndex]);
 
-  const handleGroupChange = (groupId, btnEl) => {
-    if (groupId === activeGroup) return;
+  const handlePrevCarousel = useCallback(() => stepCarousel(-1), [stepCarousel]);
+  const handleNextCarousel = useCallback(() => stepCarousel(1), [stepCarousel]);
+
+  const handleGroupChange = useCallback((groupId, btnEl) => {
+    if (groupId === activeGroupRef.current) return;
     if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
 
     lockRef.current = false;
+    setScannerMounted(false);
     setDossierPhase('idle');
     setSelectedMemberId(null);
     setSourceRect(null);
@@ -274,16 +592,82 @@ export default function TeamSection() {
     }
 
     transitionTimerRef.current = window.setTimeout(() => {
-      setActiveGroup(groupId);
-      setIsTransitioning(false);
+      startTransition(() => {
+        setActiveGroup(groupId);
+        setIsTransitioning(false);
+      });
     }, 140);
-  };
+  }, []);
+
+  const handleZonePointerEnter = useCallback(() => {
+    preloadScanner();
+    startTransition(() => setIsZoneActive(true));
+  }, [preloadScanner]);
+
+  const handleZonePointerLeave = useCallback(() => {
+    startTransition(() => setIsZoneActive(false));
+  }, []);
+
+  const handleViewportPointerDown = useCallback((e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    dragRef.current = {
+      active: true,
+      x: e.clientX,
+      y: e.clientY,
+      startLeft: vp.scrollLeft,
+      moved: false,
+      suppressClickUntil: 0,
+    };
+  }, []);
+
+  const handleViewportPointerMove = useCallback((e) => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Math.hypot(dx, dy) > 6) d.moved = true;
+    if (d.moved && viewportRef.current) {
+      const vp = viewportRef.current;
+      const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
+      vp.scrollLeft = Math.max(0, Math.min(maxScroll, d.startLeft - dx * 1.15));
+      markInteracted();
+      scheduleSync();
+    }
+  }, [markInteracted, scheduleSync]);
+
+  const handleViewportPointerEnd = useCallback(() => {
+    const d = dragRef.current;
+    if (d.active && d.moved) {
+      d.suppressClickUntil = performance.now() + 80;
+      scrollToIndex(centeredIndexRef.current, 'smooth');
+    }
+    d.active = false;
+    d.moved = false;
+  }, [scrollToIndex]);
+
+  const handleViewportPointerCancel = useCallback(() => {
+    dragRef.current.active = false;
+    dragRef.current.moved = false;
+  }, []);
+
+  const handleViewportKeyDown = useCallback((e) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepCarousel(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepCarousel(-1);
+    }
+  }, [stepCarousel]);
 
   // Capture exact clicked card rect immediately (left, center, OR right!) and launch the console reader
-  const handleCardClick = (memberId, idx, triggerEl) => {
-    if (lockRef.current || dossierPhase !== 'idle') return;
+  const openMemberCard = useCallback((memberId, idx, triggerEl) => {
+    if (lockRef.current || dossierPhaseRef.current !== 'idle') return;
     lockRef.current = true;
-    setHasInteracted(true);
+    preloadScanner();
+    markInteracted();
     openerRef.current = triggerEl || document.activeElement;
 
     const r = triggerEl?.getBoundingClientRect();
@@ -292,6 +676,7 @@ export default function TeamSection() {
         ? { left: r.left, top: r.top, width: r.width, height: r.height }
         : null
     );
+    setScannerMounted(false);
     setSelectedMemberId(memberId);
     setScanSessionId((prev) => prev + 1);
     setDossierPhase('card-selected');
@@ -300,7 +685,20 @@ export default function TeamSection() {
     if (idx !== centeredIndexRef.current) {
       scrollToIndex(idx, 'smooth');
     }
-  };
+  }, [markInteracted, preloadScanner, scrollToIndex]);
+
+  const handleCardClick = useCallback((memberId, idx, triggerEl) => {
+    const d = dragRef.current;
+    const dragged = d.moved || performance.now() < d.suppressClickUntil;
+    d.moved = false;
+    d.active = false;
+    d.suppressClickUntil = 0;
+    if (!dragged) openMemberCard(memberId, idx, triggerEl);
+  }, [openMemberCard]);
+
+  const handleScannerMounted = useCallback(() => {
+    setScannerMounted(true);
+  }, []);
 
   const handlePhaseChange = useCallback((nextPhase) => {
     setDossierPhase(nextPhase);
@@ -308,20 +706,21 @@ export default function TeamSection() {
 
   const handleCompleteClose = useCallback(() => {
     lockRef.current = false;
+    setScannerMounted(false);
     setDossierPhase('idle');
     setSelectedMemberId(null);
     setSourceRect(null);
   }, []);
 
   const getReturnRect = useCallback(() => {
-    const idx = selectedMemberId
-      ? filteredMembers.findIndex((m) => m.id === selectedMemberId)
+    const idx = selectedMemberId && memberIndexById.has(selectedMemberId)
+      ? memberIndexById.get(selectedMemberId)
       : centeredIndexRef.current;
     const el = cardRefs.current[idx >= 0 ? idx : centeredIndexRef.current];
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { left: r.left, top: r.top, width: r.width, height: r.height };
-  }, [filteredMembers, selectedMemberId]);
+  }, [memberIndexById, selectedMemberId]);
 
   const stepDossierMember = useCallback((delta) => {
     if (activeIndex < 0 || !filteredMembers.length) return;
@@ -336,8 +735,11 @@ export default function TeamSection() {
 
   useEffect(() => {
     if (dossierPhase === 'idle') {
-      document.body.style.overflow = '';
-      document.documentElement.style.overflow = '';
+      if (overflowLockedRef.current) {
+        overflowLockedRef.current = false;
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+      }
       if (openerRef.current && typeof openerRef.current.focus === 'function') {
         openerRef.current.focus({ preventScroll: true });
         openerRef.current = null;
@@ -345,9 +747,11 @@ export default function TeamSection() {
       return undefined;
     }
 
+    overflowLockedRef.current = true;
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
     return () => {
+      overflowLockedRef.current = false;
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
     };
@@ -355,9 +759,15 @@ export default function TeamSection() {
 
   const focusedMember = filteredMembers[centeredIndex] || filteredMembers[0] || null;
   const focusedDepartment = focusedMember?.department || focusedMember?.group;
+  const isIsolating = dossierPhase !== 'idle' && scannerMounted;
 
   return (
-    <section className="team-section" id="teamSection" aria-label="Meet the Team">
+    <section
+      ref={sectionRef}
+      className="team-section"
+      id="teamSection"
+      aria-label="Meet the Team"
+    >
       <div className="team-ambient-grid" aria-hidden="true" />
 
       <div className="team-shell">
@@ -372,18 +782,15 @@ export default function TeamSection() {
         <nav className="team-dept-nav" aria-label="Filter members by department">
           <div ref={navScrollRef} className="team-dept-track" role="tablist" aria-label="Departments">
             {DEPARTMENTS.map((dept) => {
-              const isActive = activeGroup === dept.id || (activeGroup === 'ALL' && dept.id === focusedDepartment);
+              const isActive =
+                activeGroup === dept.id || (activeGroup === 'ALL' && dept.id === focusedDepartment);
               return (
-                <button
+                <TeamDeptTab
                   key={dept.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`team-dept-tab${isActive ? ' is-active' : ''}`}
-                  onClick={(e) => handleGroupChange(dept.id, e.currentTarget)}
-                >
-                  <span className="team-dept-label">{dept.label}</span>
-                </button>
+                  dept={dept}
+                  isActive={isActive}
+                  onSelect={handleGroupChange}
+                />
               );
             })}
           </div>
@@ -391,9 +798,9 @@ export default function TeamSection() {
 
         {/* Expanded Interactive Semi-Circular Exhibition Zone */}
         <div
-          className={`team-inner-zone${isZoneActive ? ' is-active-zone' : ''}${isTransitioning ? ' is-switching' : ''}${dossierPhase !== 'idle' ? ' is-isolating' : ''}`}
-          onPointerEnter={() => setIsZoneActive(true)}
-          onPointerLeave={() => setIsZoneActive(false)}
+          className={`team-inner-zone${isZoneActive ? ' is-active-zone' : ''}${isTransitioning ? ' is-switching' : ''}${isIsolating ? ' is-isolating' : ''}`}
+          onPointerEnter={handleZonePointerEnter}
+          onPointerLeave={handleZonePointerLeave}
         >
           <div className="team-zone-spotlight" aria-hidden="true" />
 
@@ -403,11 +810,9 @@ export default function TeamSection() {
             className="team-carousel-arrow team-carousel-arrow--prev"
             aria-label="Previous member"
             disabled={centeredIndex <= 0}
-            onClick={() => stepCarousel(-1)}
+            onClick={handlePrevCarousel}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
+            {PREV_ARROW_ICON}
           </button>
 
           <button
@@ -415,11 +820,9 @@ export default function TeamSection() {
             className="team-carousel-arrow team-carousel-arrow--next"
             aria-label="Next member"
             disabled={centeredIndex >= filteredMembers.length - 1}
-            onClick={() => stepCarousel(1)}
+            onClick={handleNextCarousel}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
+            {NEXT_ARROW_ICON}
           </button>
 
           <div
@@ -429,146 +832,60 @@ export default function TeamSection() {
             aria-roledescription="carousel"
             aria-label={`${activeGroup} member spotlight carousel`}
             tabIndex={0}
-            onPointerDown={(e) => {
-              if (e.pointerType !== 'mouse' || e.button !== 0) return;
-              const vp = viewportRef.current;
-              if (!vp) return;
-              dragRef.current = { active: true, x: e.clientX, y: e.clientY, startLeft: vp.scrollLeft, moved: false, suppressClickUntil: 0 };
-            }}
-            onPointerMove={(e) => {
-              const d = dragRef.current;
-              if (!d.active) return;
-              const dx = e.clientX - d.x;
-              const dy = e.clientY - d.y;
-              if (Math.hypot(dx, dy) > 6) d.moved = true;
-              if (d.moved && viewportRef.current) {
-                const vp = viewportRef.current;
-                const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
-                vp.scrollLeft = Math.max(0, Math.min(maxScroll, d.startLeft - dx * 1.15));
-                if (!hasInteracted) setHasInteracted(true);
-                scheduleSync();
-              }
-            }}
-            onPointerUp={() => {
-              const d = dragRef.current;
-              if (d.active && d.moved) {
-                d.suppressClickUntil = performance.now() + 80;
-                scrollToIndex(centeredIndexRef.current, 'smooth');
-              }
-              d.active = false;
-              d.moved = false;
-            }}
-            onPointerCancel={() => {
-              dragRef.current.active = false;
-              dragRef.current.moved = false;
-            }}
-            onPointerLeave={() => {
-              const d = dragRef.current;
-              if (d.active && d.moved) {
-                d.suppressClickUntil = performance.now() + 80;
-                scrollToIndex(centeredIndexRef.current, 'smooth');
-              }
-              d.active = false;
-              d.moved = false;
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                stepCarousel(1);
-              } else if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                stepCarousel(-1);
-              }
-            }}
+            onPointerDown={handleViewportPointerDown}
+            onPointerMove={handleViewportPointerMove}
+            onPointerUp={handleViewportPointerEnd}
+            onPointerCancel={handleViewportPointerCancel}
+            onPointerLeave={handleViewportPointerEnd}
+            onKeyDown={handleViewportKeyDown}
           >
             <div ref={trackRef} className="team-carousel-track" key={activeGroup}>
               {filteredMembers.map((member, idx) => {
-                const isCentered = idx === centeredIndex;
                 const isSelected = selectedMemberId === member.id && dossierPhase !== 'idle';
                 return (
-                  <button
+                  <TeamMemberCard
                     key={member.id}
-                    ref={(el) => {
-                      cardRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    className={`team-spot-card${isSelected ? ' is-selected-card' : ''}`}
-                    style={isSelected ? { visibility: 'hidden' } : undefined}
-                    aria-current={isCentered ? 'true' : undefined}
-                    aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
-                    onPointerDown={(e) => {
-                      if (e.pointerType !== 'mouse' || e.button !== 0) return;
-                      const vp = viewportRef.current;
-                      dragRef.current = {
-                        active: true,
-                        x: e.clientX,
-                        y: e.clientY,
-                        startLeft: vp ? vp.scrollLeft : 0,
-                        moved: false,
-                        suppressClickUntil: 0,
-                      };
-                    }}
-                    onClick={(e) => {
-                      const d = dragRef.current;
-                      const dragged = d.moved || performance.now() < d.suppressClickUntil;
-                      d.moved = false;
-                      d.active = false;
-                      d.suppressClickUntil = 0;
-                      if (!dragged) handleCardClick(member.id, idx, e.currentTarget);
-                    }}
-                  >
-                    <div className="team-spot-topbar">
-                      <span className="team-spot-dept">{member.department || member.group}</span>
-                    </div>
-
-                    <div className="team-spot-media">
-                      <div className="team-spot-frame" aria-hidden="true" />
-                      {member.photo ? (
-                        <img
-                          src={member.photo}
-                          alt={member.name}
-                          className="team-spot-img"
-                          loading={idx < 12 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          width="440"
-                          height="520"
-                        />
-                      ) : (
-                        <TeamAvatar member={member} />
-                      )}
-                    </div>
-
-                    <div className="team-spot-footer">
-                      <div className="team-spot-identity">
-                        <span className="team-spot-name">{member.name}</span>
-                        <span className="team-spot-role">{member.role}</span>
-                      </div>
-                    </div>
-                  </button>
+                    member={member}
+                    idx={idx}
+                    isCentered={idx === centeredIndex}
+                    isSelected={isSelected}
+                    hideForScanner={isSelected && scannerMounted}
+                    registerRef={registerCardRef}
+                    onCardPointerDown={handleViewportPointerDown}
+                    onCardClick={handleCardClick}
+                  />
                 );
               })}
             </div>
           </div>
 
-          {!hasInteracted && <div className="team-carousel-hint team-carousel-hint--stage"><span>SCROLL TO EXPLORE →</span></div>}
+          {!hasInteracted && (
+            <div className="team-carousel-hint team-carousel-hint--stage">
+              <span>SCROLL TO EXPLORE →</span>
+            </div>
+          )}
         </div>
-
       </div>
 
       {/* TV-26 ARC-DECK Mechanical Card Scanner & Unlocked Member Dossier */}
       {activeMember && dossierPhase !== 'idle' && (
-        <TeamConsoleScanner
-          key={scanSessionId}
-          member={activeMember}
-          memberIndex={activeIndex}
-          totalCount={filteredMembers.length}
-          sourceRect={sourceRect}
-          getReturnRect={getReturnRect}
-          onStepMember={stepDossierMember}
-          onPhaseChange={handlePhaseChange}
-          onCompleteClose={handleCompleteClose}
-        />
+        <Suspense fallback={null}>
+          <LazyTeamConsoleScanner
+            key={scanSessionId}
+            member={activeMember}
+            memberIndex={activeIndex}
+            totalCount={filteredMembers.length}
+            sourceRect={sourceRect}
+            getReturnRect={getReturnRect}
+            onStepMember={stepDossierMember}
+            onPhaseChange={handlePhaseChange}
+            onCompleteClose={handleCompleteClose}
+            onMounted={handleScannerMounted}
+          />
+        </Suspense>
       )}
     </section>
   );
 }
+
+export default memo(TeamSection);

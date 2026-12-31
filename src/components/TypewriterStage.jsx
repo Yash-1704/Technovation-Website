@@ -1,3 +1,5 @@
+import '../styles/legacyIntro.css';
+
 const COIL_ANGLES = Array.from({ length: 10 }, (_, i) => i * 36);
 const LUG_ANGLES = Array.from({ length: 12 }, (_, i) => i * 30);
 const METER_SEGMENTS = Array.from({ length: 24 }, (_, i) => i);

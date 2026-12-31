@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -23,11 +23,20 @@ const MOBILE_LINKS = [
   { href: '#projectsSection', label: 'Projects' },
 ];
 
+const DOT_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+const LOGO_MAIN_PATH = 'M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z';
+const LOGO_WING_PATH = 'M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z';
+
+const CUP_MASK_PATH = 'M27.8 41.2 L84.2 41.2 L84.2 43.5 L83.78 43.5 A14 14 0 0 0 74.52 47.00 A28 28 0 0 1 37.48 47.00 A14 14 0 0 0 28.22 43.5 L27.8 43.5 Z';
+const CUP_GLOW_PATH = 'M28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 Z';
+const CUP_RIM_PATH = 'M12 43.5 L28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 L100 43.5';
+
 /**
  * Silver liquid-glass inline SVG traced directly from the uploaded geometric N-mark.
  * Uses a unique React ID per instance so hidden mobile copies never shadow desktop gradients.
  */
-function SilverGlassNLogo() {
+const SilverGlassNLogo = memo(function SilverGlassNLogo() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const gradId = `tvSilverGrad-${uid}`;
   const sheenId = `tvSilverSheen-${uid}`;
@@ -63,39 +72,39 @@ function SilverGlassNLogo() {
 
       {/* Main N body */}
       <path
-        d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+        d={LOGO_MAIN_PATH}
         fill={`url(#${gradId})`}
         stroke={`url(#${rimId})`}
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
-        d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+        d={LOGO_MAIN_PATH}
         fill={`url(#${sheenId})`}
       />
 
       {/* Top-right detached wing triangle */}
       <path
-        d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+        d={LOGO_WING_PATH}
         fill={`url(#${gradId})`}
         stroke={`url(#${rimId})`}
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
-        d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+        d={LOGO_WING_PATH}
         fill={`url(#${sheenId})`}
       />
     </svg>
   );
-}
+});
 
 /**
  * Cup-like bottom notch shell (NO upper surface protrusion — flat top rim stays unbroken).
  * Concave tangent fillets (r=14) flow smoothly off the 44px capsule bottom edge (y=43.5)
  * into a rounded cup cradle (R=28, center 56,26, bottom apex y=54) below the N medallion.
  */
-function NotchCradleShell({ isOnLight = false }) {
+const NotchCradleShell = memo(function NotchCradleShell({ isOnLight = false }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const cupFill = `tvCupFill-${uid}`;
   const cupRim = `tvCupRim-${uid}`;
@@ -157,19 +166,19 @@ function NotchCradleShell({ isOnLight = false }) {
 
       {/* Masks out the straight capsule bottom border directly under the cup so the glass feels continuous */}
       <path
-        d="M27.8 41.2 L84.2 41.2 L84.2 43.5 L83.78 43.5 A14 14 0 0 0 74.52 47.00 A28 28 0 0 1 37.48 47.00 A14 14 0 0 0 28.22 43.5 L27.8 43.5 Z"
+        d={CUP_MASK_PATH}
         fill={`url(#${cupFill})`}
       />
 
       {/* Subtle glass thickness bounce glow inside the cup belly */}
       <path
-        d="M28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 Z"
+        d={CUP_GLOW_PATH}
         fill={`url(#${cupInnerGlow})`}
       />
 
       {/* Single continuous specular bottom hairline curving off the bar into the cup and back */}
       <path
-        d="M12 43.5 L28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 L100 43.5"
+        d={CUP_RIM_PATH}
         fill="none"
         stroke={`url(#${cupRim})`}
         strokeWidth="1"
@@ -177,9 +186,61 @@ function NotchCradleShell({ isOnLight = false }) {
       />
     </svg>
   );
-}
+});
 
-export default function SiteHeader() {
+const DesktopNavLink = memo(function DesktopNavLink({
+  href,
+  label,
+  isActive,
+  isLit,
+  registerRef,
+  onHover,
+  onBlur,
+  onSelect,
+}) {
+  const handleRef = useCallback((el) => {
+    registerRef(href, el);
+  }, [href, registerRef]);
+  const handleEnter = useCallback(() => {
+    onHover(href);
+  }, [href, onHover]);
+  const handleClick = useCallback(() => {
+    onSelect(href);
+  }, [href, onSelect]);
+
+  return (
+    <a
+      ref={handleRef}
+      href={href}
+      aria-current={isActive ? 'location' : undefined}
+      className={`tv-nav-link${isActive ? ' is-active' : ''}${isLit ? ' is-lit' : ''}`}
+      onPointerEnter={handleEnter}
+      onFocus={handleEnter}
+      onBlur={onBlur}
+      onClick={handleClick}
+    >
+      {label}
+    </a>
+  );
+});
+
+const MobileNavTabLink = memo(function MobileNavTabLink({ href, label, isActive, onSelect }) {
+  const handleClick = useCallback(() => {
+    onSelect(href);
+  }, [href, onSelect]);
+  return (
+    <a
+      href={href}
+      aria-current={isActive ? 'location' : undefined}
+      className={`tv-tab-btn${isActive ? ' is-active' : ''}`}
+      onClick={handleClick}
+    >
+      {label}
+    </a>
+  );
+});
+
+function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#introTrack');
   const [hoveredHref, setHoveredHref] = useState(null);
@@ -190,10 +251,12 @@ export default function SiteHeader() {
   const sliderRef = useRef(null);
   const linkRefs = useRef({});
   const sliderReadyRef = useRef(false);
+  const lastSliderRectRef = useRef({ left: -1, width: -1 });
 
   const mobileBarRef = useRef(null);
   const clickLockUntilRef = useRef(0);
   const scrollRafRef = useRef(0);
+  const activeHrefRef = useRef('#introTrack');
 
   const litHref = hoveredHref || activeHref;
 
@@ -211,6 +274,13 @@ export default function SiteHeader() {
     }
     const width = el.offsetWidth;
     if (!width || node !== cap) return;
+
+    const prev = lastSliderRectRef.current;
+    if (!instant && sliderReadyRef.current && Math.abs(prev.left - left) < 0.05 && Math.abs(prev.width - width) < 0.05) {
+      return;
+    }
+    prev.left = left;
+    prev.width = width;
 
     if (instant || !sliderReadyRef.current) {
       slider.style.transition = 'none';
@@ -258,65 +328,114 @@ export default function SiteHeader() {
     };
   }, []);
 
-  // Track active section continuously on scroll
+  // Track active section continuously on scroll with cached DOM refs & single-pass rect reads
   useEffect(() => {
-    const resolveTargets = () =>
-      ALL_LINKS.map((item) => ({
+    let cachedTargets = [];
+    let footerEl = null;
+    let teamEl = null;
+    let legEl = null;
+    let projEl = null;
+    let deptEl = null;
+    let aboutTrackEl = null;
+    let aboutSecEl = null;
+    let lastLight = false;
+    let cachedVH = Math.max(1, window.innerHeight);
+
+    const refreshRefs = () => {
+      cachedVH = Math.max(1, window.innerHeight);
+      cachedTargets = ALL_LINKS.map((item) => ({
         href: item.href,
         el: document.querySelector(item.track) || document.querySelector(item.href),
       })).filter((entry) => entry.el);
+      footerEl = document.getElementById('siteFooter');
+      teamEl = document.getElementById('teamSection');
+      legEl = document.getElementById('legacyTrack') || document.getElementById('legacySection');
+      projEl = document.getElementById('projectsTrack') || document.getElementById('projectsSection');
+      deptEl = document.getElementById('deptTrack') || document.getElementById('departmentsSection');
+      aboutTrackEl = document.getElementById('aboutTrack') || document.getElementById('aboutSection');
+      aboutSecEl = document.getElementById('aboutSection');
+    };
+
+    const ensureRefs = () => {
+      if (
+        cachedTargets.length !== ALL_LINKS.length ||
+        cachedTargets.some((entry) => !entry.el || !entry.el.isConnected) ||
+        (footerEl && !footerEl.isConnected) ||
+        (teamEl && !teamEl.isConnected) ||
+        (legEl && !legEl.isConnected) ||
+        (projEl && !projEl.isConnected) ||
+        (deptEl && !deptEl.isConnected) ||
+        (aboutTrackEl && !aboutTrackEl.isConnected) ||
+        (aboutSecEl && !aboutSecEl.isConnected) ||
+        !footerEl ||
+        !aboutSecEl
+      ) {
+        refreshRefs();
+      }
+    };
+
+    const rectTopMap = new Map();
+    const getTopOnce = (el) => {
+      if (!el) return Infinity;
+      let top = rectTopMap.get(el);
+      if (top === undefined) {
+        top = el.getBoundingClientRect().top;
+        rectTopMap.set(el, top);
+      }
+      return top;
+    };
 
     const updateFromScroll = () => {
       scrollRafRef.current = 0;
       if (performance.now() < clickLockUntilRef.current) return;
 
-      const targets = resolveTargets();
-      if (!targets.length) return;
+      ensureRefs();
+      if (!cachedTargets.length) return;
 
-      const scrollBottom = window.scrollY + window.innerHeight;
+      rectTopMap.clear();
+      const scrollBottom = window.scrollY + cachedVH;
       const docHeight = document.documentElement.scrollHeight;
-      let chosen = targets[0].href;
+      let chosen = cachedTargets[0].href;
       if (docHeight - scrollBottom <= 48) {
         chosen = '#teamSection';
       } else {
-        const probeY = window.innerHeight * 0.36;
-        for (const entry of targets) {
-          const rect = entry.el.getBoundingClientRect();
-          if (rect.top <= probeY) {
+        const probeY = cachedVH * 0.36;
+        for (let i = 0; i < cachedTargets.length; i += 1) {
+          const entry = cachedTargets[i];
+          if (getTopOnce(entry.el) <= probeY) {
             chosen = entry.href;
           }
         }
       }
-      setActiveHref((prev) => (prev === chosen ? prev : chosen));
 
       // Detect whether the section directly behind the top header bar is light/silver or dark
       const hdrProbeY = 48;
-      const footerEl = document.getElementById('siteFooter');
-      const teamEl = document.getElementById('teamSection');
-      const legEl = document.getElementById('legacyTrack') || document.getElementById('legacySection');
-      const projEl = document.getElementById('projectsTrack') || document.getElementById('projectsSection');
-      const deptEl = document.getElementById('deptTrack') || document.getElementById('departmentsSection');
-      const aboutTrackEl = document.getElementById('aboutTrack') || document.getElementById('aboutSection');
-      const aboutSecEl = document.getElementById('aboutSection');
-
       let nextLight = false;
-      if (footerEl && footerEl.getBoundingClientRect().top <= hdrProbeY) {
+      if (footerEl && getTopOnce(footerEl) <= hdrProbeY) {
         nextLight = false;
-      } else if (teamEl && teamEl.getBoundingClientRect().top <= hdrProbeY) {
+      } else if (teamEl && getTopOnce(teamEl) <= hdrProbeY) {
         nextLight = false;
-      } else if (legEl && legEl.getBoundingClientRect().top <= hdrProbeY) {
+      } else if (legEl && getTopOnce(legEl) <= hdrProbeY) {
         nextLight = false;
-      } else if (projEl && projEl.getBoundingClientRect().top <= hdrProbeY) {
+      } else if (projEl && getTopOnce(projEl) <= hdrProbeY) {
         nextLight = true;
-      } else if (deptEl && deptEl.getBoundingClientRect().top <= hdrProbeY) {
+      } else if (deptEl && getTopOnce(deptEl) <= hdrProbeY) {
         nextLight = false;
-      } else if (aboutTrackEl && aboutTrackEl.getBoundingClientRect().top <= hdrProbeY) {
+      } else if (aboutTrackEl && getTopOnce(aboutTrackEl) <= hdrProbeY) {
         const bayT = aboutSecEl ? parseFloat(aboutSecEl.style.getPropertyValue('--about-bay-t') || '0') : 0;
         nextLight = !(Number.isFinite(bayT) && bayT > 0.45);
       } else {
         nextLight = false;
       }
-      setIsOnLight((prev) => (prev === nextLight ? prev : nextLight));
+
+      if (chosen !== activeHrefRef.current || nextLight !== lastLight) {
+        activeHrefRef.current = chosen;
+        lastLight = nextLight;
+        startTransition(() => {
+          setActiveHref((prev) => (prev === chosen ? prev : chosen));
+          setIsOnLight((prev) => (prev === nextLight ? prev : nextLight));
+        });
+      }
     };
 
     const onScroll = () => {
@@ -324,14 +443,20 @@ export default function SiteHeader() {
         scrollRafRef.current = requestAnimationFrame(updateFromScroll);
       }
     };
+    const onResize = () => {
+      cachedVH = Math.max(1, window.innerHeight);
+      refreshRefs();
+      onScroll();
+    };
 
+    refreshRefs();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
     updateFromScroll();
 
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', onResize);
       if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
     };
   }, []);
@@ -345,33 +470,47 @@ export default function SiteHeader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
+  const registerLinkRef = useCallback((href, el) => {
+    linkRefs.current[href] = el;
+  }, []);
+
   const handleNavClick = useCallback((href) => {
     clickLockUntilRef.current = performance.now() + 900;
+    activeHrefRef.current = href;
     setActiveHref(href);
     setHoveredHref(null);
   }, []);
 
-  const renderLink = (item) => {
-    const isActive = activeHref === item.href;
-    const isLit = litHref === item.href;
-    return (
-      <a
-        key={item.href}
-        ref={(el) => {
-          linkRefs.current[item.href] = el;
-        }}
-        href={item.href}
-        aria-current={isActive ? 'location' : undefined}
-        className={`tv-nav-link${isActive ? ' is-active' : ''}${isLit ? ' is-lit' : ''}`}
-        onPointerEnter={() => setHoveredHref(item.href)}
-        onFocus={() => setHoveredHref(item.href)}
-        onBlur={() => setHoveredHref(null)}
-        onClick={() => handleNavClick(item.href)}
-      >
-        {item.label}
-      </a>
-    );
-  };
+  const handleNavClickAndClose = useCallback((href) => {
+    clickLockUntilRef.current = performance.now() + 900;
+    activeHrefRef.current = href;
+    setActiveHref(href);
+    setHoveredHref(null);
+    setMobileOpen(false);
+  }, []);
+
+  const handleHomeClick = useCallback(() => handleNavClick('#introTrack'), [handleNavClick]);
+  const handleJoinClick = useCallback(() => handleNavClickAndClose('#departmentsSection'), [handleNavClickAndClose]);
+  const handleClearHover = useCallback(() => setHoveredHref(null), []);
+  const handleToggleMobile = useCallback(() => setMobileOpen((prev) => !prev), []);
+  const handleCloseMobile = useCallback(() => setMobileOpen(false), []);
+  const handleDrawerBackdropClick = useCallback((e) => {
+    if (e.target === e.currentTarget) setMobileOpen(false);
+  }, []);
+
+  const renderLink = (item) => (
+    <DesktopNavLink
+      key={item.href}
+      href={item.href}
+      label={item.label}
+      isActive={activeHref === item.href}
+      isLit={litHref === item.href}
+      registerRef={registerLinkRef}
+      onHover={setHoveredHref}
+      onBlur={handleClearHover}
+      onSelect={handleNavClick}
+    />
+  );
 
   return (
     <>
@@ -386,7 +525,7 @@ export default function SiteHeader() {
             href="#introTrack"
             className="tv-nav-minimal-brand"
             aria-label="Technovation home"
-            onClick={() => handleNavClick('#introTrack')}
+            onClick={handleHomeClick}
           >
             Technovation
           </a>
@@ -395,7 +534,7 @@ export default function SiteHeader() {
             href="#introTrack"
             className="tv-mobile-brand"
             aria-label="Technovation home"
-            onClick={() => handleNavClick('#introTrack')}
+            onClick={handleHomeClick}
           >
             <span className="tv-mobile-logo-wrap">
               <SilverGlassNLogo />
@@ -409,7 +548,7 @@ export default function SiteHeader() {
               className="tv-nav-capsule"
               ref={capsuleRef}
               aria-label="Sections"
-              onPointerLeave={() => setHoveredHref(null)}
+              onPointerLeave={handleClearHover}
             >
               {/* Clipped frosted glass bar body + sliding white highlight */}
               <div className="tv-pill-bar-clip" aria-hidden="true">
@@ -427,7 +566,7 @@ export default function SiteHeader() {
                   href="#introTrack"
                   className="tv-pill-logo"
                   aria-label="Technovation home"
-                  onClick={() => handleNavClick('#introTrack')}
+                  onClick={handleHomeClick}
                 >
                   <span className="tv-pill-logo-sheen" aria-hidden="true" />
                   <SilverGlassNLogo />
@@ -446,9 +585,9 @@ export default function SiteHeader() {
               className={`tv-dots-trigger${mobileOpen ? ' is-open' : ''}`}
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-              onClick={() => setMobileOpen((prev) => !prev)}
+              onClick={handleToggleMobile}
             >
-              {Array.from({ length: 9 }).map((_, i) => (
+              {DOT_INDICES.map((i) => (
                 <span key={i} aria-hidden="true" />
               ))}
             </button>
@@ -457,7 +596,7 @@ export default function SiteHeader() {
               className={`tv-hamburger${mobileOpen ? ' is-open' : ''}`}
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-              onClick={() => setMobileOpen((prev) => !prev)}
+              onClick={handleToggleMobile}
             >
               <span className="tv-ham-bar tv-ham-bar--top" />
               <span className="tv-ham-bar tv-ham-bar--bot" />
@@ -470,9 +609,7 @@ export default function SiteHeader() {
       <div
         className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
         aria-hidden={!mobileOpen}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setMobileOpen(false);
-        }}
+        onClick={handleDrawerBackdropClick}
       >
         <div className="tv-mobile-sheet" role="dialog" aria-modal="true" aria-label="More navigation">
           <div className="tv-mobile-sheet-head">
@@ -481,7 +618,7 @@ export default function SiteHeader() {
               type="button"
               className="tv-mobile-sheet-close"
               aria-label="Close navigation menu"
-              onClick={() => setMobileOpen(false)}
+              onClick={handleCloseMobile}
             >
               ×
             </button>
@@ -492,10 +629,7 @@ export default function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 className="tv-mobile-link"
-                onClick={() => {
-                  handleNavClick(item.href);
-                  setMobileOpen(false);
-                }}
+                onClick={() => handleNavClickAndClose(item.href)}
               >
                 {item.label}
               </a>
@@ -504,10 +638,7 @@ export default function SiteHeader() {
               <a
                 href="#departmentsSection"
                 className="tv-btn-reactor"
-                onClick={() => {
-                  handleNavClick('#departmentsSection');
-                  setMobileOpen(false);
-                }}
+                onClick={handleJoinClick}
               >
                 Join Us
               </a>
@@ -524,30 +655,22 @@ export default function SiteHeader() {
         aria-label="Quick section tabs"
       >
         <div className="tv-mobile-pill-links">
-          {MOBILE_LINKS.map((item) => {
-            const isActive = !mobileOpen && activeHref === item.href;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? 'location' : undefined}
-                className={`tv-tab-btn${isActive ? ' is-active' : ''}`}
-                onClick={() => {
-                  handleNavClick(item.href);
-                  setMobileOpen(false);
-                }}
-              >
-                {item.label}
-              </a>
-            );
-          })}
+          {MOBILE_LINKS.map((item) => (
+            <MobileNavTabLink
+              key={item.href}
+              href={item.href}
+              label={item.label}
+              isActive={!mobileOpen && activeHref === item.href}
+              onSelect={handleNavClickAndClose}
+            />
+          ))}
         </div>
         <button
           type="button"
           className={`tv-mobile-pill-cta${mobileOpen ? ' is-open' : ''}`}
           aria-expanded={mobileOpen}
           aria-label="More sections"
-          onClick={() => setMobileOpen((prev) => !prev)}
+          onClick={handleToggleMobile}
         >
           More
         </button>
@@ -555,3 +678,5 @@ export default function SiteHeader() {
     </>
   );
 }
+
+export default memo(SiteHeader);
