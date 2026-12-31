@@ -199,36 +199,46 @@ export default function ProjectsSection() {
 
             <div className="proj-col-divider" aria-hidden="true" />
 
-            {/* Right Column: Clean Project Image Card with Name & About Project Inside */}
+            {/* Right Column: Live Project Iframe Preview Card with Name & About Project Inside */}
             {previewProject && (
               <div className="proj-right-col">
                 <div className="proj-preview-card">
                   <div className="proj-preview-stage" key={previewProject.id}>
-                    <button
-                      type="button"
-                      className="proj-preview-media-btn"
-                      aria-label={`About ${previewProject.title}`}
-                      onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
-                    >
+                    <div className="proj-preview-media-btn">
                       <figure className="proj-preview-frame">
-                        <img
-                          src={previewProject.image}
-                          alt={previewProject.title}
-                          className="proj-preview-img"
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        {previewProject.url ? (
+                          <iframe
+                            src={previewProject.url}
+                            title={`${previewProject.title} live preview`}
+                            className="proj-preview-iframe"
+                            loading="lazy"
+                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                          />
+                        ) : (
+                          <img
+                            src={previewProject.image}
+                            alt={previewProject.title}
+                            className="proj-preview-img"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
                         <div className="proj-preview-card-overlay">
                           <h3 className="proj-preview-title">{previewProject.title}</h3>
-                          <span className="proj-preview-cta">
+                          <button
+                            type="button"
+                            className="proj-preview-cta"
+                            aria-label={`About ${previewProject.title}`}
+                            onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
+                          >
                             <span className="proj-cta-text">About Project</span>
                             <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <path d="M5 12h14M13 6l6 6-6 6" />
                             </svg>
-                          </span>
+                          </button>
                         </div>
                       </figure>
-                    </button>
+                    </div>
                   </div>
                 </div>
               </div>

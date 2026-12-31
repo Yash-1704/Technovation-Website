@@ -1533,3 +1533,91 @@
 .proj-modal .proj-media-img {
   filter: none;
 }
+
+/* Live Project Iframe Preview — expand to fill available right-hand area */
+#projectsSection .proj-cabinet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+#projectsSection .proj-split-board {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  grid-template-columns: minmax(280px, 34%) 1px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+}
+
+#projectsSection .proj-right-col {
+  width: 100%;
+  max-width: none;
+  height: 82vh;
+  max-height: 82vh;
+  min-height: 0;
+  padding: 0;
+}
+
+#projectsSection .proj-preview-card,
+#projectsSection .proj-preview-stage,
+#projectsSection .proj-preview-media-btn {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
+#projectsSection .proj-preview-frame {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 16px;
+  border: 1.5px solid rgba(207, 213, 223, 0.32);
+  box-shadow:
+    0 28px 60px rgba(5, 5, 7, 0.65),
+    0 10px 24px rgba(11, 12, 16, 0.45),
+    inset 0 1px 0 rgba(244, 246, 249, 0.28),
+    inset 0 -1px 0 rgba(5, 5, 7, 0.5);
+  overflow: hidden;
+}
+
+#projectsSection .proj-preview-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #0b0c10;
+}
+
+#projectsSection .proj-preview-card-overlay {
+  pointer-events: none;
+}
+
+#projectsSection .proj-preview-cta {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  #projectsSection .proj-split-board {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  #projectsSection .proj-col-divider {
+    display: none;
+  }
+
+  #projectsSection .proj-right-col {
+    width: 100%;
+    height: 56vh;
+    max-height: 520px;
+    min-height: 320px;
+  }
+
+  #projectsSection .proj-preview-frame {
+    border-radius: 12px;
+  }
+}
