@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
 import PersistentSectionRail from './components/PersistentSectionRail.jsx';
-import MetallicReactorHero from './components/MetallicReactorHero.jsx';
+import ArcRocketHero from './components/ArcRocketHero.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
@@ -22,7 +22,7 @@ export default function App() {
     let introApi = null;
 
     const loadOrigami = () => {
-      if (document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
+      if (document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || document.getElementById('homeReactorStage')) return;
       if (origamiLoading || origamiLoaded) return;
       origamiLoading = true;
       import('./engine/origamiCanvas')
@@ -77,7 +77,7 @@ export default function App() {
     };
 
     // Immediately mount 3D Hero on next animation frame
-    if (document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
+    if (document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero') || document.getElementById('reactorHeroStage') || window.scrollY > 4 || window.location.hash || pendingClickEl) {
       requestAnimationFrame(() => bootScrollIntro());
       if (pendingClickEl) loadOrigami();
     } else {
@@ -93,9 +93,9 @@ export default function App() {
       <PersistentSectionRail />
 
       <main>
-        <section className="intro-track is-metallic-hero" id="introTrack" aria-label="Technovation — The Networking Club">
+        <section className="intro-track is-arc-rocket-hero" id="introTrack" aria-label="Technovation — The Networking Club">
           <div className="stage" id="stage">
-            <MetallicReactorHero />
+            <ArcRocketHero />
           </div>
         </section>
 

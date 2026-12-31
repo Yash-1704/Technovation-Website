@@ -21,42 +21,28 @@
   <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-serif-latin-400-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-latin-400-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-latin-700-normal.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/playwrite-fr-trad-guides-latin-400.woff2" crossorigin />
+  <link rel="preload" as="image" href="/assets/hero-reactor-mark1.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" href="/assets/hero-copper-coil.jpg" />
 </head>
 <body>
   <div class="tv-loader" id="tvBootLoader" role="status" aria-live="polite" aria-label="Loading Technovation">
     <div class="tv-loader-grid" aria-hidden="true">
-      <span />
-      <span />
-      <span />
-      <span />
+      <span></span>
+      <span></span>
+      <span></span>
+      <span></span>
     </div>
-    <div class="tv-loader-core" aria-hidden="true">
-      <svg class="tv-loader-svg" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle
-          cx="44"
-          cy="44"
-          r="39"
-          stroke="rgba(255, 255, 255, 0.11)"
-          stroke-width="1.25"
-        />
-        <circle
-          class="tv-loader-orbit-arc"
-          cx="44"
-          cy="44"
-          r="39"
-          stroke="#f5f7fa"
-          stroke-width="1.35"
-          stroke-linecap="round"
-          stroke-dasharray="58 245"
-        />
-        <circle
-          class="tv-loader-dot"
-          cx="44"
-          cy="44"
-          r="2.2"
-          fill="#f5f7fa"
-        />
-      </svg>
+    <div class="tv-loader-stage" aria-hidden="true">
+      <div class="tv-loader-track" id="tvLoaderTrack">
+        <div class="tv-loader-bar-fill" id="tvLoaderFill">
+          <span class="tv-loader-mantra">Jai Saajan</span>
+        </div>
+      </div>
+      <div class="tv-loader-t-rig" id="tvLoaderRig">
+        <span class="tv-t-half tv-t-stem"><span class="tv-t-sheen"></span></span>
+        <span class="tv-t-half tv-t-cross"><span class="tv-t-sheen"></span></span>
+      </div>
     </div>
   </div>
   <div id="root"></div>
