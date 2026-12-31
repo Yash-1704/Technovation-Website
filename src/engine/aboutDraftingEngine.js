@@ -364,18 +364,18 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     smoothPX += (pointerNX * pMult - smoothPX) * Math.min(1, dt * 6.5);
     smoothPY += (pointerNY * pMult - smoothPY) * Math.min(1, dt * 6.5);
 
-    // Core normalized phase transitions (640vh desktop — plush zoom-in/hold/zoom-out, zero double-text ghost):
+    // Core normalized phase transitions (460vh desktop — crisp, smooth zoom-in/hold/zoom-out with fewer scrolls):
     // 0.00-0.24: Kinova writes headline | 0.24-0.27: Arm lingers while letters cool
     // 0.27-0.34: Arm exits cleanly | 0.31-0.40: Laptop unfolds around SOLID headline
-    // 0.39-0.46: Slide 1 scrolls smoothly up | 0.46-0.48: Calm read beat
-    // 0.48-0.61: Plush ZOOM IN (~70vh) -> 0.61-0.70: Full-screen hold (~49vh) -> 0.70-0.84: Plush ZOOM OUT (~76vh!)
-    // 0.84-0.86: Calm beat on restored laptop | 0.86-0.99: Slide smoothly into #deptDriveSlot (~70vh)
+    // 0.39-0.46: Slide 1 scrolls smoothly up | 0.46-0.47: Brief read beat
+    // 0.47-0.56: Smooth ZOOM IN (~32vh) -> 0.56-0.62: Hold (~22vh) -> 0.62-0.72: Smooth ZOOM OUT (~36vh)
+    // 0.72-0.74: Calm beat on restored laptop | 0.74-0.96: Slide smoothly into #deptDriveSlot (~79vh)
     const armExitT = easeInOutCubic(smooth(0.27, 0.34, p));
     const openT = easeInOutCubic(smooth(0.31, 0.40, p));
     const queuePos = smooth(0.39, 0.46, p);
 
-    const story1Z = easeInOutCubic(smooth(0.48, 0.61, p)) * (1 - easeInOutCubic(smooth(0.70, 0.84, p)));
-    const bayT = easeInOutCubic(smooth(0.86, 0.99, p));
+    const story1Z = easeInOutCubic(smooth(0.47, 0.56, p)) * (1 - easeInOutCubic(smooth(0.62, 0.72, p)));
+    const bayT = easeInOutCubic(smooth(0.74, 0.96, p));
     const trayT = easeInOutCubic(trayLinT);
     const discInsertT = easeInOutCubic(discLinT);
     const isDiscPlaying = deptReady && discInsertT >= 0.96 && swapT <= 0.05;
