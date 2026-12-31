@@ -17,6 +17,12 @@ function makeRng(seed = 42) {
   };
 }
 
+const GLOW_LUT_SIZE = 1024;
+const GLOW_LUT = new Uint8Array(GLOW_LUT_SIZE + 1);
+for (let i = 0; i <= GLOW_LUT_SIZE; i += 1) {
+  GLOW_LUT[i] = Math.round(Math.pow(i / GLOW_LUT_SIZE, 0.92) * 255);
+}
+
 /**
  * Splits public/assets/hero-reactor-mark1.jpg into:
  * - baseTex: authentic photographed Mark I hardware with loud blue plasma drained
@@ -55,15 +61,24 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
   const bmpData = bmpCtx.getImageData(0, 0, rSize, rSize);
   const md = bmpData.data;
 
+  const invHalf = 2 / size;
   const cx = size * 0.5;
   const cy = size * 0.5;
+  const inv92 = 1 / 92;
+  const inv130 = 1 / 130;
+  const inv115 = 1 / 115;
+  const inv52 = 1 / 0.52;
+  const rCoreSq = 0.30 * 0.30;
+  const rOuterSq = 0.88 * 0.88;
 
   for (let y = 0; y < size; y += 1) {
-    const dy = (y - cy) / (size * 0.5);
+    const dy = (y - cy) * invHalf;
+    const dySq = dy * dy;
+    const rowOff = y * size * 4;
     for (let x = 0; x < size; x += 1) {
-      const dx = (x - cx) / (size * 0.5);
-      const rNorm = Math.sqrt(dx * dx + dy * dy);
-      const i = (y * size + x) * 4;
+      const dx = (x - cx) * invHalf;
+      const rSq = dx * dx + dySq;
+      const i = rowOff + x * 4;
 
       const r = bd[i];
       const g = bd[i + 1];
@@ -71,17 +86,23 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
       // Detect glowing blue/cyan plasma pixels inside the photographed quartz slots, holes & core
-      const blueExcess = Math.max(0, b - r * 0.88 - 10);
-      const cyanScore = Math.max(0, b + g * 0.45 - r * 1.35 - 16);
-      const isCoreWhiteHot = rNorm < 0.30 && b > 145 && lum > 135;
-      let plasma = Math.min(1, Math.max(blueExcess / 92, cyanScore / 130));
-      if (isCoreWhiteHot) {
-        plasma = Math.max(plasma, Math.min(1, (lum - 120) / 115));
+      let plasma = 0;
+      if (rSq <= rOuterSq) {
+        const blueExcess = b - r * 0.88 - 10;
+        const cyanScore = b + g * 0.45 - r * 1.35 - 16;
+        const pBlue = blueExcess > 0 ? blueExcess * inv92 : 0;
+        const pCyan = cyanScore > 0 ? cyanScore * inv130 : 0;
+        plasma = pBlue > pCyan ? pBlue : pCyan;
+        if (plasma > 1) plasma = 1;
+        if (rSq < rCoreSq && b > 145 && lum > 135) {
+          const coreP = (lum - 120) * inv115;
+          const clampedCore = coreP > 1 ? 1 : (coreP < 0 ? 0 : coreP);
+          if (clampedCore > plasma) plasma = clampedCore;
+        }
       }
-      if (rNorm > 0.88) plasma = 0; // never let outer black ring rim bleed glow
 
-      // Pure white + very faint icy slate-blue glow mask
-      const gw = Math.round(Math.pow(plasma, 0.92) * 255);
+      // Pure white + very faint icy slate-blue glow mask via LUT (zero Math.pow per pixel)
+      const gw = GLOW_LUT[(plasma * GLOW_LUT_SIZE + 0.5) | 0];
       gd[i] = gw;
       gd[i + 1] = gw;
       gd[i + 2] = gw;
@@ -91,24 +112,24 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
       // - Drain plasma pixels down to cold dark smoked quartz glass (looks truly OFF at Phase 0!)
       // - Desaturate copper coils ~42% toward muted antique bronze-copper ("only some color")
       if (plasma > 0.14) {
-        const drain = Math.min(1, (plasma - 0.14) / 0.52);
-        const darkGlass = Math.round(14 + lum * 0.08);
-        bd[i] = Math.round(r * (1 - drain) + darkGlass * drain);
-        bd[i + 1] = Math.round(g * (1 - drain) + (darkGlass + 2) * drain);
-        bd[i + 2] = Math.round(b * (1 - drain) + (darkGlass + 6) * drain);
+        let drain = (plasma - 0.14) * inv52;
+        if (drain > 1) drain = 1;
+        const invDrain = 1 - drain;
+        const darkGlass = 14 + lum * 0.08;
+        bd[i] = r * invDrain + darkGlass * drain;
+        bd[i + 1] = g * invDrain + (darkGlass + 2) * drain;
+        bd[i + 2] = b * invDrain + (darkGlass + 6) * drain;
       } else {
         // Slightly reduce overall color saturation so steel reads ultra-clean gunmetal
         // and copper coils stay refined dark burnished bronze instead of loud orange.
-        const isCopper = r > b + 24 && r > 45;
-        const satKeep = isCopper ? 0.56 : 0.34;
-        bd[i] = Math.round(lum + (r - lum) * satKeep);
-        bd[i + 1] = Math.round(lum + (g - lum) * satKeep);
-        bd[i + 2] = Math.round(lum + (b - lum) * satKeep);
-        // Subtle crisp studio contrast lift on dark metal edges
-        const contrast = 1.08;
-        bd[i] = Math.max(0, Math.min(255, Math.round((bd[i] - 128) * contrast + 122)));
-        bd[i + 1] = Math.max(0, Math.min(255, Math.round((bd[i + 1] - 128) * contrast + 122)));
-        bd[i + 2] = Math.max(0, Math.min(255, Math.round((bd[i + 2] - 128) * contrast + 124)));
+        const satKeep = (r > b + 24 && r > 45) ? 0.56 : 0.34;
+        const nr = lum + (r - lum) * satKeep;
+        const ng = lum + (g - lum) * satKeep;
+        const nb = lum + (b - lum) * satKeep;
+        // Subtle crisp studio contrast lift on dark metal edges (Uint8ClampedArray clamps & rounds)
+        bd[i] = (nr - 128) * 1.08 + 122;
+        bd[i + 1] = (ng - 128) * 1.08 + 122;
+        bd[i + 2] = (nb - 128) * 1.08 + 124;
       }
     }
   }
@@ -117,7 +138,7 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
   gCtx.putImageData(gImg, 0, 0);
 
   for (let i = 0; i < md.length; i += 4) {
-    const lum = Math.round(0.299 * md[i] + 0.587 * md[i + 1] + 0.114 * md[i + 2]);
+    const lum = 0.299 * md[i] + 0.587 * md[i + 1] + 0.114 * md[i + 2];
     md[i] = lum;
     md[i + 1] = lum;
     md[i + 2] = lum;
@@ -202,38 +223,60 @@ export function createLinearBrushedMaps(size = 512) {
   cCanvas.width = size;
   cCanvas.height = size;
   const cCtx = cCanvas.getContext('2d');
+  const cImg = cCtx.createImageData(size, size);
+  const cd = cImg.data;
 
   const rCanvas = document.createElement('canvas');
   rCanvas.width = size;
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
-
-  cCtx.fillStyle = '#aeb5be';
-  cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#5a5a5a';
-  rCtx.fillRect(0, 0, size, size);
+  const rImg = rCtx.createImageData(size, size);
+  const rd = rImg.data;
 
   for (let y = 0; y < size; y += 1) {
     const shade = 158 + Math.floor((rng() - 0.5) * 34);
     const rough = 78 + Math.floor((rng() - 0.5) * 38);
-    cCtx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
-    cCtx.fillRect(0, y, size, 1);
-    rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
-    rCtx.fillRect(0, y, size, 1);
+    const row = y * size * 4;
+    for (let x = 0; x < size; x += 1) {
+      const i = row + x * 4;
+      cd[i] = shade;
+      cd[i + 1] = shade + 2;
+      cd[i + 2] = shade + 5;
+      cd[i + 3] = 255;
+      rd[i] = rough;
+      rd[i + 1] = rough;
+      rd[i + 2] = rough;
+      rd[i + 3] = 255;
+    }
   }
 
   const count = Math.round(size * 1.4);
-  for (let i = 0; i < count; i += 1) {
-    const x = rng() * size;
-    const y = rng() * size;
-    const len = (0.08 + rng() * 0.28) * size;
+  for (let k = 0; k < count; k += 1) {
+    const x0 = Math.max(0, Math.floor(rng() * size));
+    const y = Math.min(size - 1, Math.floor(rng() * size));
+    const len = Math.floor((0.08 + rng() * 0.28) * size);
+    const x1 = Math.min(size, x0 + len);
     const light = rng() > 0.45;
     const a = 0.04 + rng() * 0.11;
-    cCtx.fillStyle = light ? `rgba(255,255,255,${a})` : `rgba(18,22,28,${a})`;
-    cCtx.fillRect(x, y, len, 1);
-    rCtx.fillStyle = light ? `rgba(40,40,40,${a})` : `rgba(128,128,128,${a})`;
-    rCtx.fillRect(x, y, len, 1);
+    const invA = 1 - a;
+    const cSrc = light ? 255 : 18;
+    const cSrcG = light ? 255 : 22;
+    const cSrcB = light ? 255 : 28;
+    const rSrc = light ? 40 : 128;
+    const row = y * size * 4;
+    for (let x = x0; x < x1; x += 1) {
+      const i = row + x * 4;
+      cd[i] = cd[i] * invA + cSrc * a;
+      cd[i + 1] = cd[i + 1] * invA + cSrcG * a;
+      cd[i + 2] = cd[i + 2] * invA + cSrcB * a;
+      rd[i] = rd[i] * invA + rSrc * a;
+      rd[i + 1] = rd[i];
+      rd[i + 2] = rd[i];
+    }
   }
+
+  cCtx.putImageData(cImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
 
   const map = new THREE.CanvasTexture(cCanvas);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;

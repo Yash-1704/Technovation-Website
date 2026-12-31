@@ -1208,7 +1208,7 @@ function buildStarfield(lowEnd) {
       uOpacity: { value: 0 },
       uTime: { value: 0 },
       uTravelY: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.75) },
     },
     vertexShader: `
       attribute float aSeed;
@@ -1331,6 +1331,8 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     coreGlowTex,
     contactAOTex,
     fallbackFace.baseTex,
+    fallbackFace.glowTex,
+    fallbackFace.bumpTex,
     ssMaps.map,
     ssMaps.roughnessMap,
     ssMaps.bumpMap,
@@ -1741,9 +1743,14 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
 
   let width = 1;
   let height = 1;
+  let currentDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  let hostLeft = 0;
+  let hostTop = 0;
   let isActive = true;
+  let isTabVisible = document.visibilityState !== 'hidden';
   let disposed = false;
   let rafId = 0;
+  let resizeRaf = 0;
   let targetScrollP = 0;
   let curScrollP = 0;
   let targetPx = 0;
@@ -1752,17 +1759,26 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   let curPy = 0;
   let simTime = 0;
   let lastFrameTs = performance.now();
+  let lastIdleBreathRenderTs = 0;
+  let needsRender = true;
+  let powerDirty = true;
+  let breathOnlyDirty = false;
+  let hasTimeAnim = false;
+  let lastBodyAlpha = -1;
 
   const oTarget = { cx: 0, cy: 0, size: 64, valid: false };
   const ndcVec = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
+  const tmpWorldO = new THREE.Vector3();
+  const tmpWorldOEdge = new THREE.Vector3();
+  const tmpMetricsVec = new THREE.Vector3();
 
-  const projectScreenToWorld = (px, py, zPlane = 0) => {
+  const projectScreenToWorld = (px, py, zPlane, out) => {
     ndcVec.set((px / Math.max(1, width)) * 2 - 1, -(py / Math.max(1, height)) * 2 + 1, 0.5);
     ndcVec.unproject(camera);
     tmpDir.copy(ndcVec).sub(camera.position).normalize();
     const dist = (zPlane - camera.position.z) / (Math.abs(tmpDir.z) < 0.0001 ? -0.0001 : tmpDir.z);
-    return new THREE.Vector3().copy(camera.position).addScaledVector(tmpDir, dist);
+    return out.copy(camera.position).addScaledVector(tmpDir, dist);
   };
 
   const powerState = {
@@ -1773,18 +1789,67 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     breath: 0,
   };
 
+  const updateHostRect = (rect) => {
+    if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    hostLeft = rect.left;
+    hostTop = rect.top;
+    return true;
+  };
+
+  const syncORectFromGetter = () => {
+    if (typeof getORect !== 'function') return false;
+    const liveRect = getORect();
+    if (!liveRect || liveRect.width <= 0 || liveRect.height <= 0 || width <= 0) return false;
+    const cx = liveRect.left - hostLeft + liveRect.width * 0.5;
+    const cy = liveRect.top - hostTop + liveRect.height * 0.5;
+    const size = Math.min(liveRect.width, liveRect.height);
+    if (
+      oTarget.valid &&
+      Math.abs(cx - oTarget.cx) < 0.25 &&
+      Math.abs(cy - oTarget.cy) < 0.25 &&
+      Math.abs(size - oTarget.size) < 0.25
+    ) {
+      return false;
+    }
+    oTarget.cx = cx;
+    oTarget.cy = cy;
+    oTarget.size = size;
+    oTarget.valid = true;
+    return true;
+  };
+
   const resize = () => {
     const rect = container.getBoundingClientRect();
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
+    updateHostRect(rect);
+    const nextW = Math.max(1, Math.round(rect.width));
+    const nextH = Math.max(1, Math.round(rect.height));
+    const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    if (nextW === width && nextH === height && nextDpr === currentDpr) {
+      syncORectFromGetter();
+      return;
+    }
+    width = nextW;
+    height = nextH;
+    currentDpr = nextDpr;
+    renderer.setPixelRatio(currentDpr);
     renderer.setSize(width, height, false);
+    starfield.mat.uniforms.uPixelRatio.value = currentDpr;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    syncORectFromGetter();
+    needsRender = true;
   };
 
   const rMatList = Object.values(rMats);
+  const finAssemblyList = stages.finAssemblies;
+  const legPivotList = stages.legPivots;
+  const smokePuffList = smokePool.puffs;
   const updateRocketOpacity = (op) => {
     const a = clamp(op, 0, 1);
+    if (Math.abs(a - lastBodyAlpha) < 0.0002 && !((a === 0 || a === 1) && a !== lastBodyAlpha)) {
+      return;
+    }
+    lastBodyAlpha = a;
     const vis = a > 0.01;
     for (let i = 0; i < rMatList.length; i += 1) {
       rMatList[i].opacity = a;
@@ -1794,22 +1859,14 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     stages.s2Group.visible = vis;
     stages.s1Group.visible = vis;
     stages.engineGroup.visible = vis;
-    stages.finAssemblies.forEach((f) => { f.wrap.visible = vis; });
+    for (let i = 0; i < finAssemblyList.length; i += 1) {
+      finAssemblyList[i].wrap.visible = vis;
+    }
   };
 
   const applyFrame = (nowSec) => {
-    const hostRect = container.getBoundingClientRect();
-    if (hostRect.width > 0 && hostRect.height > 0 && (Math.abs(hostRect.width - width) > 1 || Math.abs(hostRect.height - height) > 1)) {
-      resize();
-    }
-    if (typeof getORect === 'function') {
-      const liveRect = getORect();
-      if (liveRect && liveRect.width > 0 && liveRect.height > 0 && hostRect.width > 0) {
-        oTarget.cx = liveRect.left - hostRect.left + liveRect.width * 0.5;
-        oTarget.cy = liveRect.top - hostRect.top + liveRect.height * 0.5;
-        oTarget.size = Math.min(liveRect.width, liveRect.height);
-        oTarget.valid = true;
-      }
+    if (!oTarget.valid) {
+      syncORectFromGetter();
     }
 
     const aspect = width / Math.max(1, height);
@@ -1859,21 +1916,24 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     // 4. Stars & subtle orbital Earth-limb glow
     const starsIn = smoothstep01((p - 0.10) / 0.18);
     const starsOut = 1 - smoothstep01((p - 0.72) / 0.18);
-    starfield.mat.uniforms.uOpacity.value = starsIn * starsOut * 0.92;
+    const starsOpacity = starsIn * starsOut * 0.92;
+    starfield.mat.uniforms.uOpacity.value = starsOpacity;
     starfield.mat.uniforms.uTime.value = nowSec;
     starfield.mat.uniforms.uTravelY.value = Math.max(0, p - 0.22) * 32.0;
-    horizonMat.uniforms.uOpacity.value =
-      smoothstep01((p - 0.34) / 0.14) * (1 - smoothstep01((p - 0.64) / 0.14));
+    starfield.points.visible = starsOpacity > 0.002;
+    const horizonOpacity = smoothstep01((p - 0.34) / 0.14) * (1 - smoothstep01((p - 0.64) / 0.14));
+    horizonMat.uniforms.uOpacity.value = horizonOpacity;
+    horizonPlane.visible = horizonOpacity > 0.002;
 
     // 5. Exact pixel-projected "O" landing coordinates inside TECHN[◎]VATION
     let worldOX = 0;
     let worldOY = 0;
     let worldOScale = 0.3;
     if (oTarget.valid) {
-      const wp = projectScreenToWorld(oTarget.cx, oTarget.cy, 0);
+      const wp = projectScreenToWorld(oTarget.cx, oTarget.cy, 0, tmpWorldO);
       worldOX = wp.x;
       worldOY = wp.y;
-      const wpEdge = projectScreenToWorld(oTarget.cx + oTarget.size * 0.5, oTarget.cy, 0);
+      const wpEdge = projectScreenToWorld(oTarget.cx + oTarget.size * 0.5, oTarget.cy, 0, tmpWorldOEdge);
       const targetRadius = Math.max(0.08, Math.abs(wpEdge.x - wp.x));
       // Outer Mk-I rim radius is 1.24 -> snug jewel fit inside the circular "O" slot
       worldOScale = (targetRadius / 1.22) * (isPortrait ? 0.94 : 0.96);
@@ -1923,11 +1983,13 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     stages.s2Group.position.set(0, -sepAlt * 1.65, -sepAlt * 0.6);
     stages.s1Group.position.set(0, -sepAlt * 3.85, -sepAlt * 1.2);
     stages.engineGroup.position.set(0, -sepSpread * 5.25 - sepAlt * 1.4, 0);
-    stages.finAssemblies.forEach((f) => {
-      f.inner.position.set(1.20 + sepFins * 3.1, -4.96 - sepFins * 1.2, 0);
-    });
+    for (let i = 0; i < finAssemblyList.length; i += 1) {
+      finAssemblyList[i].inner.position.set(1.20 + sepFins * 3.1, -4.96 - sepFins * 1.2, 0);
+    }
     const legsDeploy = easeInOutCubic((p - 0.68) / 0.14);
-    stages.legPivots.forEach((lp) => { lp.rotation.z = -legsDeploy * 1.02; });
+    for (let i = 0; i < legPivotList.length; i += 1) {
+      legPivotList[i].rotation.z = -legsDeploy * 1.02;
+    }
 
     const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.08) * (1 - shellExitT) : 0;
     updateRocketOpacity(bodyAlpha);
@@ -1935,10 +1997,11 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const ascentPlume = smoothstep01((p - 0.34) / 0.08) * (1 - smoothstep01((p - 0.58) / 0.08));
     const landPlume = smoothstep01((p - 0.68) / 0.06) * (1 - smoothstep01((p - 0.86) / 0.08));
     const plumePower = Math.max(ascentPlume, landPlume * 0.92);
+    const plumeVis = plumePower > 0.01 && partsVis;
     stages.plumeMat.uniforms.uPower.value = plumePower;
     stages.plumeMat.uniforms.uTime.value = nowSec;
     stages.plumeCone.scale.set(0.88 + plumePower * 0.2, 0.68 + plumePower * 0.52, 0.88 + plumePower * 0.2);
-    stages.plumeCone.visible = plumePower > 0.01 && partsVis;
+    stages.plumeCone.visible = plumeVis;
 
     // 7. Subtle low exhaust wisps below TECHNOVATION + ascent vapor wake
     const smokeLandBillow = smoothstep01((p - 0.72) / 0.08) * (1 - smoothstep01((p - 0.95) / 0.06));
@@ -1947,12 +2010,17 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     smokePool.group.visible = anySmoke;
 
     if (anySmoke) {
-      smokePool.puffs.forEach((pf) => {
+      const landDominant = smokeLandBillow >= smokeAscent;
+      const landSpread = isPortrait ? 1.7 : 2.8;
+      const landYOffset = isPortrait ? 0.56 : 0.82;
+      const landScaleBase = isPortrait ? 0.34 : 0.48;
+      for (let i = 0; i < smokePuffList.length; i += 1) {
+        const pf = smokePuffList[i];
         const cycle = (pf.phase + nowSec * 0.44) % 1;
-        if (smokeLandBillow >= smokeAscent) {
-          const x = worldOX + pf.side * (0.20 + cycle * (isPortrait ? 1.7 : 2.8) * pf.spread);
-          const y = worldOY - (isPortrait ? 0.56 : 0.82) + Math.sin(cycle * Math.PI) * pf.lift * 0.42 - cycle * 0.35;
-          const sc = pf.baseScale * (isPortrait ? 0.34 : 0.48) * (0.55 + cycle * 1.35);
+        if (landDominant) {
+          const x = worldOX + pf.side * (0.20 + cycle * landSpread * pf.spread);
+          const y = worldOY - landYOffset + Math.sin(cycle * Math.PI) * pf.lift * 0.42 - cycle * 0.35;
+          const sc = pf.baseScale * landScaleBase * (0.55 + cycle * 1.35);
           pf.sprite.position.set(x, y, -0.5 - cycle * 0.6);
           pf.sprite.scale.set(sc, sc * 0.56, 1);
           pf.mat.opacity = Math.sin(cycle * Math.PI) * smokeLandBillow * 0.22;
@@ -1964,8 +2032,10 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
           pf.sprite.scale.set(sc, sc, 1);
           pf.mat.opacity = (1 - cycle) * smokeAscent * 0.22;
         }
-      });
+      }
     }
+
+    hasTimeAnim = starsOpacity > 0.002 || plumeVis || anySmoke;
 
     // 8. EXACT photoreal Mk-I ignition & lighting curve from mk1PedestalReactor3D.js!
     let avgSlot = 0;
@@ -1985,13 +2055,17 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     plasmaMat.uniforms.uStatorP.value = statorP;
     plasmaMat.uniforms.uBreath.value = breath;
 
-    coreGlowSprite.material.opacity = clamp(coreP * 0.42 * (1 + breath * 0.06), 0, 0.48);
+    const coreGlowOp = clamp(coreP * 0.42 * (1 + breath * 0.06), 0, 0.48);
+    coreGlowSprite.material.opacity = coreGlowOp;
+    coreGlowSprite.visible = coreGlowOp > 0.002;
     coreGlowSprite.scale.setScalar(1.16 + coreP * 0.48 + breath * 0.04);
 
     const internalPower = avgSlot * 0.65 + coreP * 0.35;
     faceLight.intensity = internalPower * 7.2 * (1 + breath * 0.05);
     underGlowLight.intensity = internalPower * (1 - detachT) * 3.8 * (1 + breath * 0.04);
-    rearGlowRing.material.opacity = internalPower * (0.30 + plumePower * 0.55);
+    const rearGlowOp = internalPower * (0.30 + plumePower * 0.55);
+    rearGlowRing.material.opacity = rearGlowOp;
+    rearGlowRing.visible = rearGlowOp > 0.002;
 
     const activeRim = Math.max(ringRimP * ringFade, smoothstep01((p - 0.14) / 0.30) * 0.28);
     const rocketLit = smoothstep01((p - 0.12) / 0.18) * (1 - shellExitT);
@@ -2009,34 +2083,88 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     mats.mark1Base.envMapIntensity = 0.56 + activeRim * 0.38 + internalPower * 0.22;
   };
 
+  let initialized = false;
+  const shouldRunLoop = () => initialized && !disposed && isActive && isTabVisible;
+
   const renderLoop = (now) => {
     rafId = 0;
-    if (disposed || !isActive) return;
+    if (!shouldRunLoop()) return;
+
     const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTs) * 0.001));
     lastFrameTs = now;
     simTime += dt;
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
+    if (Math.abs(targetPx - curPx) < 0.0005) curPx = targetPx;
+    if (Math.abs(targetPy - curPy) < 0.0005) curPy = targetPy;
+
     curScrollP += (targetScrollP - curScrollP) * 0.125;
     if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
 
-    applyFrame(simTime);
-    renderer.render(scene, camera);
-    rafId = requestAnimationFrame(renderLoop);
+    const scrollMoving = curScrollP !== targetScrollP;
+    const pointerMoving = curPx !== targetPx || curPy !== targetPy;
+    const isPureBreathIdle = !needsRender && !scrollMoving && !pointerMoving && !hasTimeAnim && breathOnlyDirty && !powerDirty;
+
+    // Gentle 4.2s breathing glow needs only ~30fps when nothing else is moving; full 60fps for boot/flicker/motion
+    if (isPureBreathIdle && now - lastIdleBreathRenderTs < 32) {
+      rafId = requestAnimationFrame(renderLoop);
+      return;
+    }
+
+    if (needsRender || scrollMoving || pointerMoving || hasTimeAnim || powerDirty || breathOnlyDirty) {
+      needsRender = false;
+      powerDirty = false;
+      breathOnlyDirty = false;
+      if (isPureBreathIdle) lastIdleBreathRenderTs = now;
+      applyFrame(simTime);
+      renderer.render(scene, camera);
+    }
+
+    if (scrollMoving || pointerMoving || hasTimeAnim || needsRender || powerDirty || breathOnlyDirty) {
+      rafId = requestAnimationFrame(renderLoop);
+    }
   };
 
-  const startLoop = () => {
-    if (disposed || !isActive || rafId) return;
+  const wake = () => {
+    if (!shouldRunLoop() || rafId) return;
     lastFrameTs = performance.now();
     rafId = requestAnimationFrame(renderLoop);
   };
+
+  const scheduleResize = () => {
+    if (resizeRaf || disposed) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      if (disposed) return;
+      resize();
+      if (initialized) {
+        if (shouldRunLoop()) wake();
+        else {
+          applyFrame(simTime);
+          renderer.render(scene, camera);
+        }
+      }
+    });
+  };
+
+  const onVisibilityChange = () => {
+    isTabVisible = document.visibilityState !== 'hidden';
+    if (shouldRunLoop()) {
+      needsRender = true;
+      wake();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   resize();
   applyFrame(0);
   renderer.render(scene, camera);
 
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleResize) : null;
   ro?.observe(container);
 
   Promise.all([
@@ -2063,51 +2191,100 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     applyFrame(simTime);
     renderer.render(scene, camera);
     try { renderer.compile(scene, camera); } catch {}
-    startLoop();
+    initialized = true;
+    needsRender = true;
+    wake();
     if (typeof onReady === 'function') onReady();
   });
 
   return {
     setPowerState(next = {}) {
+      let powerChanged = false;
+      let breathChanged = false;
       if (Array.isArray(next.slotLevels)) {
         for (let i = 0; i < COIL_COUNT; i += 1) {
-          powerState.slotLevels[i] = next.slotLevels[i] ?? 0;
+          const val = next.slotLevels[i] ?? 0;
+          if (Math.abs(val - powerState.slotLevels[i]) > 0.0005) {
+            powerState.slotLevels[i] = val;
+            powerChanged = true;
+          }
         }
       }
-      if (typeof next.coreP === 'number') powerState.coreP = next.coreP;
-      if (typeof next.statorP === 'number') powerState.statorP = next.statorP;
-      if (typeof next.ringRimP === 'number') powerState.ringRimP = next.ringRimP;
-      if (typeof next.breath === 'number') powerState.breath = next.breath;
+      if (typeof next.coreP === 'number' && Math.abs(next.coreP - powerState.coreP) > 0.0005) {
+        powerState.coreP = next.coreP;
+        powerChanged = true;
+      }
+      if (typeof next.statorP === 'number' && Math.abs(next.statorP - powerState.statorP) > 0.0005) {
+        powerState.statorP = next.statorP;
+        powerChanged = true;
+      }
+      if (typeof next.ringRimP === 'number' && Math.abs(next.ringRimP - powerState.ringRimP) > 0.0005) {
+        powerState.ringRimP = next.ringRimP;
+        powerChanged = true;
+      }
+      if (typeof next.breath === 'number' && Math.abs(next.breath - powerState.breath) > 0.001) {
+        powerState.breath = next.breath;
+        breathChanged = true;
+      }
+      if (powerChanged) {
+        powerDirty = true;
+        wake();
+      } else if (breathChanged) {
+        breathOnlyDirty = true;
+        wake();
+      }
     },
     setPointer(nx, ny) {
       if (lowEnd) return;
-      targetPx = clamp(nx, -1, 1);
-      targetPy = clamp(ny, -1, 1);
+      const cx = clamp(nx, -1, 1);
+      const cy = clamp(ny, -1, 1);
+      if (Math.abs(cx - targetPx) < 0.0005 && Math.abs(cy - targetPy) < 0.0005) return;
+      targetPx = cx;
+      targetPy = cy;
+      wake();
     },
     setScrollProgress(p, immediate = false) {
-      targetScrollP = clamp(p, 0, 1);
+      const next = clamp(p, 0, 1);
+      if (!immediate && Math.abs(next - targetScrollP) < 0.0001) return;
+      targetScrollP = next;
       if (immediate) curScrollP = targetScrollP;
+      needsRender = true;
+      wake();
     },
     setTargetORect(rect) {
       if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      const hostRect = container.getBoundingClientRect();
-      oTarget.cx = rect.left - hostRect.left + rect.width * 0.5;
-      oTarget.cy = rect.top - hostRect.top + rect.height * 0.5;
-      oTarget.size = Math.min(rect.width, rect.height);
+      const cx = rect.left - hostLeft + rect.width * 0.5;
+      const cy = rect.top - hostTop + rect.height * 0.5;
+      const size = Math.min(rect.width, rect.height);
+      if (
+        oTarget.valid &&
+        Math.abs(cx - oTarget.cx) < 0.25 &&
+        Math.abs(cy - oTarget.cy) < 0.25 &&
+        Math.abs(size - oTarget.size) < 0.25
+      ) {
+        return;
+      }
+      oTarget.cx = cx;
+      oTarget.cy = cy;
+      oTarget.size = size;
       oTarget.valid = true;
+      needsRender = true;
+      wake();
     },
     setActive(active) {
       const next = Boolean(active);
       if (next === isActive) return;
       isActive = next;
-      if (isActive) startLoop();
-      else if (rafId) {
+      if (shouldRunLoop()) {
+        needsRender = true;
+        wake();
+      } else if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
     },
     getMetrics() {
-      const pCheck = rocketVehicle.position.clone().project(camera);
+      const pCheck = tmpMetricsVec.copy(rocketVehicle.position).project(camera);
       return {
         triangles: renderer.info.render.triangles,
         calls: renderer.info.render.calls,
@@ -2130,17 +2307,42 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
       disposed = true;
       isActive = false;
       if (rafId) cancelAnimationFrame(rafId);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       ro?.disconnect();
+      const disposedGeos = new Set();
+      const disposedMats = new Set();
       scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          disposedGeos.add(obj.geometry);
+          obj.geometry.dispose();
+        }
         if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
+          if (Array.isArray(obj.material)) {
+            for (let i = 0; i < obj.material.length; i += 1) {
+              const m = obj.material[i];
+              if (m && !disposedMats.has(m)) {
+                disposedMats.add(m);
+                m.dispose();
+              }
+            }
+          } else if (!disposedMats.has(obj.material)) {
+            disposedMats.add(obj.material);
+            obj.material.dispose();
+          }
         }
       });
-      textures.forEach((t) => t.dispose());
+      const disposedTex = new Set();
+      for (let i = 0; i < textures.length; i += 1) {
+        const t = textures[i];
+        if (t && !disposedTex.has(t)) {
+          disposedTex.add(t);
+          t.dispose();
+        }
+      }
       horizonMat.dispose();
       starfield.mat.dispose();
+      scene.environment = null;
       envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

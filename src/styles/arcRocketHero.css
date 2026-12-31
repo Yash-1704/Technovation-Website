@@ -31,6 +31,7 @@ body:has(.ar-stage) .hud-sound {
   color: #f4f6f9;
   font-family: var(--font-sans);
   isolation: isolate;
+  contain: layout style paint;
 }
 
 .ar-space-bg {
@@ -38,6 +39,7 @@ body:has(.ar-stage) .hud-sound {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  contain: layout style paint;
   background:
     radial-gradient(ellipse 80% 66% at 50% 48%, #10141c 0%, #07090e 48%, #020305 100%);
 }
@@ -86,6 +88,7 @@ html.is-low-end .ar-space-grain {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   pointer-events: none;
+  contain: layout style paint;
 }
 
 .ar-grid-lines span {
@@ -110,7 +113,6 @@ html.is-low-end .ar-space-grain {
   visibility: hidden;
   pointer-events: none;
   white-space: nowrap;
-  will-change: opacity, transform;
 }
 
 .ar-wordmark {
@@ -131,7 +133,6 @@ html.is-low-end .ar-space-grain {
 
 .ar-word-seg {
   display: inline-block;
-  will-change: transform;
 }
 
 .ar-word-seg--right {
@@ -171,7 +172,6 @@ html.is-low-end .ar-space-grain {
   opacity: 0;
   transform: scaleX(0);
   transform-origin: center center;
-  will-change: transform, opacity;
 }
 
 .ar-sub {
@@ -185,7 +185,6 @@ html.is-low-end .ar-space-grain {
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
   opacity: 0;
   transform: translate3d(0, 14px, 0);
-  will-change: transform, opacity;
 }
 
 /* Real-time 3D WebGL canvas above wordmark so reactor core & smoke physically interact with "O" */
@@ -194,6 +193,7 @@ html.is-low-end .ar-space-grain {
   inset: 0;
   z-index: 6;
   pointer-events: none;
+  contain: layout style paint;
 }
 
 .ar-canvas {

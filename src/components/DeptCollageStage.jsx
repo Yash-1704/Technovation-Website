@@ -1,9 +1,9 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Watermark-free liquid-chrome sculpted star inspired by 3D silver blob ornaments.
  */
-export function ChromeStarSvg({ className = '' }) {
+export const ChromeStarSvg = memo(function ChromeStarSvg({ className = '' }) {
   return (
     <svg
       className={className}
@@ -45,9 +45,9 @@ export function ChromeStarSvg({ className = '' }) {
       <ellipse cx="144" cy="148" rx="14" ry="6" transform="rotate(28 144 148)" fill="#c1c5ca" fillOpacity="0.65" />
     </svg>
   );
-}
+});
 
-export function PaperclipSvg({ className = 'dept-paperclip' }) {
+export const PaperclipSvg = memo(function PaperclipSvg({ className = 'dept-paperclip' }) {
   return (
     <svg className={className} viewBox="0 0 36 86" fill="none" aria-hidden="true">
       <defs>
@@ -65,23 +65,29 @@ export function PaperclipSvg({ className = 'dept-paperclip' }) {
       />
     </svg>
   );
-}
+});
 
-export function BarcodeSvg({ className = 'dept-barcode' }) {
-  const widths = [2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3];
+const BARCODE_WIDTHS = [2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1, 3];
+const BARCODE_RECTS = (() => {
   let x = 0;
+  return BARCODE_WIDTHS.map((w, idx) => {
+    const curX = x;
+    x += w + (idx % 2 === 0 ? 1.5 : 2.3);
+    return { x: curX, width: w, key: idx };
+  });
+})();
+
+export const BarcodeSvg = memo(function BarcodeSvg({ className = 'dept-barcode' }) {
   return (
     <svg className={className} viewBox="0 0 74 18" fill="currentColor" aria-hidden="true">
-      {widths.map((w, idx) => {
-        const curX = x;
-        x += w + (idx % 2 === 0 ? 1.5 : 2.3);
-        return <rect key={idx} x={curX} y="0" width={w} height="18" rx="0.4" />;
-      })}
+      {BARCODE_RECTS.map((bar) => (
+        <rect key={bar.key} x={bar.x} y="0" width={bar.width} height="18" rx="0.4" />
+      ))}
     </svg>
   );
-}
+});
 
-export function DeptStickerEmblem({ deptId }) {
+export const DeptStickerEmblem = memo(function DeptStickerEmblem({ deptId }) {
   switch (deptId) {
     case 'technical':
       return (
@@ -143,7 +149,7 @@ export function DeptStickerEmblem({ deptId }) {
         </svg>
       );
   }
-}
+});
 
 const WALL_MOSAICS = {
   technical: [
@@ -194,32 +200,163 @@ function wrapDelta(raw, total) {
   return d;
 }
 
+const OPEN_PILL_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7 17L17 7M9 7h8v8" />
+  </svg>
+);
+
+const GLASS_ARROW_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
+const WallPanel = memo(function WallPanel({
+  item,
+  idx,
+  isActive,
+  isWaking,
+  mosaic,
+  heroObjectPos,
+  onPanelClick,
+  onTileClick,
+  setPanelRef,
+}) {
+  const handleRootClick = useCallback(() => onPanelClick(idx), [onPanelClick, idx]);
+  const handleBtnClick = useCallback((e) => onTileClick(e, isActive), [onTileClick, isActive]);
+  const handleRef = useCallback((el) => setPanelRef(idx, el), [setPanelRef, idx]);
+  const heroStyle = useMemo(() => ({ objectPosition: heroObjectPos }), [heroObjectPos]);
+
+  return (
+    <article
+      data-idx={idx}
+      ref={handleRef}
+      className={`dept-wall-panel${isActive ? ' is-active' : ''}${isWaking ? ' is-waking' : ''}`}
+      onClick={handleRootClick}
+      aria-current={isActive ? 'true' : undefined}
+      aria-label={isActive ? `${item.name} active display bay` : `Rotate to ${item.name}`}
+    >
+      {/* Clean Architectural Header Zone */}
+      <header className="dept-wall-phead">
+        <div className="dept-wall-phead-left">
+          <h3 className="dept-wall-title">{item.name}</h3>
+          <p className="dept-wall-sub">{item.focusLine}</p>
+        </div>
+      </header>
+      <span className="dept-wall-rule" aria-hidden="true" />
+
+      {/* Asymmetrical Holographic Video-Wall Mosaic */}
+      <div className="dept-wall-mosaic">
+        <button
+          type="button"
+          className="dept-wall-tile dept-wall-tile--hero"
+          onClick={handleBtnClick}
+          tabIndex={isActive ? 0 : -1}
+          aria-label={isActive ? `Inspect ${item.name} showcase` : `Select ${item.name}`}
+        >
+          <img
+            src={item.image}
+            alt={item.imageAlt || item.name}
+            style={heroStyle}
+            loading={isActive ? 'eager' : 'lazy'}
+            decoding="async"
+            draggable="false"
+          />
+          <span className="dept-wall-tile-scrim" aria-hidden="true" />
+          <span className="dept-wall-tile--open-pill" aria-hidden="true">
+            <span>Open</span>
+            {OPEN_PILL_ICON}
+          </span>
+        </button>
+
+        {/* Elevated Frosted Glass Brief Panel */}
+        <button
+          type="button"
+          className="dept-wall-tile dept-wall-tile--glass"
+          onClick={handleBtnClick}
+          tabIndex={isActive ? 0 : -1}
+          aria-label={isActive ? `Read ${item.name} overview` : `Select ${item.name}`}
+        >
+          <div className="dept-wall-glass-top">
+            <p className="dept-wall-glass-copy">{item.tagline}</p>
+          </div>
+          <span className="dept-wall-glass-foot">
+            <span>Read <span className="dept-wall-dossier-word">Dossier</span></span>
+            {GLASS_ARROW_ICON}
+          </span>
+        </button>
+
+        {/* 3 Authentic Photographic Sub-Tiles along the bottom OLED row */}
+        {mosaic.map((tile) => (
+          <button
+            key={`${item.id}-${tile.label}`}
+            type="button"
+            className="dept-wall-tile"
+            onClick={handleBtnClick}
+            tabIndex={isActive ? 0 : -1}
+            aria-label={isActive ? `Open ${item.name}: ${tile.label}` : `Select ${item.name}`}
+          >
+            <img
+              src={tile.src}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+            <span className="dept-wall-tile-scrim" aria-hidden="true" />
+            <span className="dept-wall-tile-tag">{tile.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Holographic Glass Sheen, Chamfered Optical Brackets & Projection Wash */}
+      <span className="dept-wall-proj-wash" aria-hidden="true" />
+      <span className="dept-wall-corners" aria-hidden="true" />
+      <span className="dept-wall-glass" aria-hidden="true" />
+      <span className="dept-wall-scan" aria-hidden="true" />
+    </article>
+  );
+});
+
 function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDept, onOpenSpread }) {
   const viewportRef = useRef(null);
   const boardRef = useRef(null);
   const rotorRef = useRef(null);
   const panelRefs = useRef([]);
+  const panelCacheRef = useRef([]);
+  const viewportCacheRef = useRef({ glareX: '', glareY: '', rotorTransform: '' });
+  const viewportRectRef = useRef(null);
   const rafRef = useRef(0);
   const wakeTimerRef = useRef(0);
   const justRotatedTimerRef = useRef(0);
   const justRotatedRef = useRef(false);
   const lastNowRef = useRef(0);
   const prevIdxRef = useRef(selectedIdx);
+  const wakingIdxRef = useRef(-1);
+  const inViewRef = useRef(false);
+  const tabHiddenRef = useRef(false);
+  const reducedMotionRef = useRef(false);
+  const preloadedUrlsRef = useRef(new Set());
 
   const [wakingId, setWakingId] = useState(null);
   const [isDraggingUI, setIsDraggingUI] = useState(false);
 
-  const list = departments.length > 0 ? departments : [dept];
+  const list = useMemo(
+    () => (departments.length > 0 ? departments : [dept]),
+    [departments, dept]
+  );
   const total = list.length;
-  const totalLabel = String(total).padStart(2, '0');
   const safeIdx = ((selectedIdx % total) + total) % total;
   const safeIdxRef = useRef(safeIdx);
   safeIdxRef.current = safeIdx;
 
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const setPanelRef = useCallback((idx, el) => {
+    panelRefs.current[idx] = el;
+    if (!panelCacheRef.current[idx]) {
+      panelCacheRef.current[idx] = { transform: '', opacity: '', visibility: '', zIndex: '', filter: '' };
+    }
+  }, []);
 
   const geomRef = useRef({
     panelW: 380,
@@ -249,7 +386,36 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
     dragVel: 0,
   });
 
-  // Pure DOM 3D cylindrical layout & glare painter (zero per-frame React re-renders!)
+  // Preload active & adjacent department imagery once approaching viewport for crisp rotations
+  const preloadNearby = useCallback((centerIdx) => {
+    if (typeof Image === 'undefined' || !total) return;
+    const indices = [centerIdx, (centerIdx + 1) % total, (centerIdx - 1 + total) % total];
+    const cache = preloadedUrlsRef.current;
+    for (let j = 0; j < indices.length; j += 1) {
+      const item = list[indices[j]];
+      if (!item) continue;
+      if (item.image && !cache.has(item.image)) {
+        cache.add(item.image);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = item.image;
+      }
+      const mosaic = WALL_MOSAICS[item.id];
+      if (mosaic) {
+        for (let mIdx = 0; mIdx < mosaic.length; mIdx += 1) {
+          const url = mosaic[mIdx].src;
+          if (url && !cache.has(url)) {
+            cache.add(url);
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = url;
+          }
+        }
+      }
+    }
+  }, [list, total]);
+
+  // Pure DOM 3D cylindrical layout & glare painter with dirty-check (zero per-frame React re-renders!)
   const paintWall = useCallback(() => {
     const viewport = viewportRef.current;
     const rotor = rotorRef.current;
@@ -257,20 +423,43 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
 
     const { radius, stepDeg } = geomRef.current;
     const s = simRef.current;
+    const vCache = viewportCacheRef.current;
 
-    rotor.style.transform = `translateZ(${radius}px) rotateX(${s.tiltX.toFixed(2)}deg) rotateY(${s.tiltY.toFixed(2)}deg)`;
-    viewport.style.setProperty('--glare-x', `${s.glareX.toFixed(1)}%`);
-    viewport.style.setProperty('--glare-y', `${s.glareY.toFixed(1)}%`);
+    const rotorTf = `translateZ(${radius}px) rotateX(${s.tiltX.toFixed(2)}deg) rotateY(${s.tiltY.toFixed(2)}deg)`;
+    if (vCache.rotorTransform !== rotorTf) {
+      vCache.rotorTransform = rotorTf;
+      rotor.style.transform = rotorTf;
+    }
+    const gx = `${s.glareX.toFixed(1)}%`;
+    if (vCache.glareX !== gx) {
+      vCache.glareX = gx;
+      viewport.style.setProperty('--glare-x', gx);
+    }
+    const gy = `${s.glareY.toFixed(1)}%`;
+    if (vCache.glareY !== gy) {
+      vCache.glareY = gy;
+      viewport.style.setProperty('--glare-y', gy);
+    }
 
+    const wIdx = wakingIdxRef.current;
     for (let i = 0; i < total; i += 1) {
       const el = panelRefs.current[i];
       if (!el) continue;
+      let pCache = panelCacheRef.current[i];
+      if (!pCache) {
+        pCache = { transform: '', opacity: '', visibility: '', zIndex: '', filter: '' };
+        panelCacheRef.current[i] = pCache;
+      }
 
       const delta = wrapDelta(i - s.currentPos, total);
       const absD = Math.abs(delta);
       const angle = -delta * stepDeg;
 
-      el.style.transform = `translateY(-50%) rotateY(${angle.toFixed(2)}deg) translateZ(${-radius}px)`;
+      const tf = `translateY(-50%) rotateY(${angle.toFixed(2)}deg) translateZ(${-radius}px)`;
+      if (pCache.transform !== tf) {
+        pCache.transform = tf;
+        el.style.transform = tf;
+      }
 
       // Realistic depth dimming across the concave arc + clean fade before back-wrap
       let opacity = 1;
@@ -287,27 +476,55 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
         brightness = 0.4;
       }
 
-      el.style.opacity = opacity.toFixed(3);
-      el.style.visibility = opacity < 0.03 ? 'hidden' : 'visible';
-      el.style.zIndex = String(Math.round(50 - absD * 12));
+      const opStr = opacity.toFixed(3);
+      if (pCache.opacity !== opStr) {
+        pCache.opacity = opStr;
+        el.style.opacity = opStr;
+      }
+      const visStr = opacity < 0.03 ? 'hidden' : 'visible';
+      if (pCache.visibility !== visStr) {
+        pCache.visibility = visStr;
+        el.style.visibility = visStr;
+      }
+      const zStr = String(Math.round(50 - absD * 12));
+      if (pCache.zIndex !== zStr) {
+        pCache.zIndex = zStr;
+        el.style.zIndex = zStr;
+      }
 
-      if (!el.classList.contains('is-waking')) {
-        el.style.filter = absD < 0.05 ? 'none' : `brightness(${brightness.toFixed(2)}) saturate(${(1 - absD * 0.16).toFixed(2)})`;
-      } else {
-        el.style.filter = '';
+      const fltStr =
+        i === wIdx
+          ? ''
+          : absD < 0.05
+          ? 'none'
+          : `brightness(${brightness.toFixed(2)}) saturate(${(1 - absD * 0.16).toFixed(2)})`;
+      if (pCache.filter !== fltStr) {
+        pCache.filter = fltStr;
+        el.style.filter = fltStr;
       }
     }
   }, [total]);
 
   const startLoop = useCallback(() => {
     if (rafRef.current) return;
+    if (tabHiddenRef.current || (!inViewRef.current && !simRef.current.dragging)) {
+      const s = simRef.current;
+      s.currentPos = s.targetPos;
+      s.vel = 0;
+      paintWall();
+      return;
+    }
     lastNowRef.current = performance.now();
 
     const tick = (now) => {
       rafRef.current = 0;
+      if (tabHiddenRef.current || (!inViewRef.current && !simRef.current.dragging)) {
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.008, (now - lastNowRef.current) / 1000));
       lastNowRef.current = now;
       const s = simRef.current;
+      const reduced = reducedMotionRef.current;
 
       let moving = false;
 
@@ -316,7 +533,7 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
         if (!Number.isFinite(s.targetPos)) s.targetPos = safeIdxRef.current;
         if (!Number.isFinite(s.vel)) s.vel = 0;
 
-        if (reducedMotion) {
+        if (reduced) {
           s.currentPos = s.targetPos;
           s.vel = 0;
         } else {
@@ -338,7 +555,7 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       }
 
       // Smooth pointer-parallax camera head-turn & glass glare glide
-      const lerp = reducedMotion ? 1 : Math.min(1, dt * 8.5);
+      const lerp = reduced ? 1 : Math.min(1, dt * 8.5);
       const tdx = s.targetTiltX - s.tiltX;
       const tdy = s.targetTiltY - s.tiltY;
       const gdx = s.targetGlareX - s.glareX;
@@ -361,12 +578,18 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [paintWall, reducedMotion]);
+  }, [paintWall]);
 
-  // Dynamically measure viewport to maintain exact concave bezel seams on desktop & mobile
+  // Dynamically measure viewport, track visibility & tab focus (pauses spring rAF & ambient CSS offscreen!)
   useEffect(() => {
     const viewport = viewportRef.current;
+    const board = boardRef.current;
     if (!viewport) return undefined;
+
+    reducedMotionRef.current = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    tabHiddenRef.current = Boolean(document.hidden);
 
     const measure = () => {
       const vw = Math.max(280, viewport.clientWidth || 640);
@@ -378,17 +601,57 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       const stepDeg = 2 * Math.asin(sinArg) * (180 / Math.PI);
 
       geomRef.current = { panelW, radius, stepDeg };
+      viewportRectRef.current = viewport.getBoundingClientRect();
       viewport.style.setProperty('--panel-w', `${panelW}px`);
       viewport.style.perspective = `${Math.round(radius * 1.42)}px`;
       paintWall();
+    };
+
+    const syncBoardOffscreen = () => {
+      if (board) {
+        board.classList.toggle('is-offscreen', !inViewRef.current || tabHiddenRef.current);
+      }
+      if (!inViewRef.current || tabHiddenRef.current) {
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = 0;
+        }
+      }
     };
 
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(viewport);
 
+    const io = typeof IntersectionObserver !== 'undefined' && board
+      ? new IntersectionObserver(
+          (entries) => {
+            inViewRef.current = entries.some((entry) => entry.isIntersecting);
+            syncBoardOffscreen();
+            if (inViewRef.current) {
+              preloadNearby(safeIdxRef.current);
+              startLoop();
+            }
+          },
+          { rootMargin: '240px 0px 240px 0px', threshold: 0.01 }
+        )
+      : null;
+    if (io && board) io.observe(board);
+    else inViewRef.current = true;
+
+    const onVisibility = () => {
+      tabHiddenRef.current = Boolean(document.hidden);
+      syncBoardOffscreen();
+      if (!tabHiddenRef.current && inViewRef.current) {
+        startLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
     return () => {
       ro?.disconnect();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = 0;
@@ -402,7 +665,7 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
         justRotatedTimerRef.current = 0;
       }
     };
-  }, [paintWall]);
+  }, [paintWall, preloadNearby, startLoop]);
 
   // Sync curved wall rotation smoothly via shortest cylindrical path when selectedIdx changes
   useEffect(() => {
@@ -412,24 +675,38 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       s.targetPos = s.currentPos + delta;
       startLoop();
     }
+    if (inViewRef.current) {
+      preloadNearby(safeIdx);
+    }
 
     if (prevIdxRef.current !== safeIdx) {
       prevIdxRef.current = safeIdx;
-      if (!reducedMotion) {
+      if (!reducedMotionRef.current && inViewRef.current && !tabHiddenRef.current) {
+        wakingIdxRef.current = safeIdx;
         setWakingId(list[safeIdx]?.id || null);
         if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
         wakeTimerRef.current = window.setTimeout(() => {
+          wakingIdxRef.current = -1;
           setWakingId(null);
         }, 480);
       }
     }
-  }, [safeIdx, total, list, reducedMotion, startLoop]);
+  }, [safeIdx, total, list, preloadNearby, startLoop]);
 
   // Drag / swipe handler on curved OLED viewport (deferred pointer capture so clicks hit buttons cleanly!)
-  const handlePointerDown = (e) => {
+  const handlePointerEnter = useCallback(() => {
+    if (viewportRef.current) {
+      viewportRectRef.current = viewportRef.current.getBoundingClientRect();
+    }
+  }, []);
+
+  const handlePointerDown = useCallback((e) => {
     if (e.button !== undefined && e.button !== 0) return;
     if (e.target && e.target.closest('.dept-wall-dock')) return;
 
+    if (viewportRef.current) {
+      viewportRectRef.current = viewportRef.current.getBoundingClientRect();
+    }
     const panelEl = e.target && e.target.closest('.dept-wall-panel');
     const s = simRef.current;
     justRotatedRef.current = false;
@@ -445,20 +722,21 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
     s.lastMoveT = performance.now();
     s.dragVel = 0;
     s.dragStartPos = s.currentPos;
-  };
+  }, []);
 
-  const handlePointerMove = (e) => {
+  const handlePointerMove = useCallback((e) => {
     const viewport = viewportRef.current;
     if (!viewport) return;
     const s = simRef.current;
-    const r = viewport.getBoundingClientRect();
+    const r = viewportRectRef.current || viewport.getBoundingClientRect();
+    viewportRectRef.current = r;
 
     // Update subtle glass glare & camera yaw/pitch parallax on hover or drag
     const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
     const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
     s.targetGlareX = 16 + nx * 68;
     s.targetGlareY = 12 + ny * 60;
-    if (!reducedMotion) {
+    if (!reducedMotionRef.current) {
       s.targetTiltY = (nx - 0.5) * -5.2;
       s.targetTiltX = (ny - 0.5) * 3.0;
     }
@@ -490,9 +768,9 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
     }
 
     startLoop();
-  };
+  }, [startLoop]);
 
-  const finishDrag = (e) => {
+  const finishDrag = useCallback((e) => {
     const s = simRef.current;
     if (!s.dragging) return;
     const wasMoved = s.moved;
@@ -516,10 +794,10 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       s.targetPos = snappedFloat;
       const nextIdx = ((snappedFloat % total) + total) % total;
       startLoop();
-      if (nextIdx !== safeIdx && onSelectDept) {
+      if (nextIdx !== safeIdxRef.current && onSelectDept) {
         onSelectDept(nextIdx);
       }
-    } else if (Number.isInteger(clickedIdx) && clickedIdx >= 0 && clickedIdx !== safeIdx) {
+    } else if (Number.isInteger(clickedIdx) && clickedIdx >= 0 && clickedIdx !== safeIdxRef.current) {
       // Suppress the synthetic click event fired after React promotes the clicked wing to isActive
       justRotatedRef.current = true;
       if (justRotatedTimerRef.current) clearTimeout(justRotatedTimerRef.current);
@@ -528,9 +806,9 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       }, 120);
       onSelectDept?.(clickedIdx);
     }
-  };
+  }, [total, startLoop, onSelectDept]);
 
-  const handlePointerLeave = () => {
+  const handlePointerLeave = useCallback(() => {
     const s = simRef.current;
     if (!s.dragging) {
       s.targetTiltX = 0;
@@ -539,16 +817,16 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       s.targetGlareY = 26;
       startLoop();
     }
-  };
+  }, [startLoop]);
 
-  const handlePanelClick = (panelIdx) => {
+  const handlePanelClick = useCallback((panelIdx) => {
     if (simRef.current.moved || justRotatedRef.current) return;
-    if (panelIdx !== safeIdx) {
+    if (panelIdx !== safeIdxRef.current) {
       onSelectDept?.(panelIdx);
     }
-  };
+  }, [onSelectDept]);
 
-  const handleTileClick = (e, isActive) => {
+  const handleTileClick = useCallback((e, isActive) => {
     if (justRotatedRef.current) {
       justRotatedRef.current = false;
       if (justRotatedTimerRef.current) {
@@ -561,7 +839,7 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
     if (!isActive) return;
     e.stopPropagation();
     onOpenSpread?.();
-  };
+  }, [onOpenSpread]);
 
   return (
     <div
@@ -572,6 +850,7 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       <div
         className={`dept-wall-viewport${isDraggingUI ? ' is-dragging' : ''}`}
         ref={viewportRef}
+        onPointerEnter={handlePointerEnter}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
@@ -582,108 +861,20 @@ function DeptCollageStage({ dept, departments = [], selectedIdx = 0, onSelectDep
       >
         <div className="dept-wall-stage">
           <div className="dept-wall-rotor" ref={rotorRef}>
-            {list.map((item, idx) => {
-              const isActive = idx === safeIdx;
-              const isWaking = wakingId === item.id;
-              const mosaic = WALL_MOSAICS[item.id] || WALL_MOSAICS.technical;
-
-              return (
-                <article
-                  key={item.id}
-                  data-idx={idx}
-                  ref={(el) => {
-                    panelRefs.current[idx] = el;
-                  }}
-                  className={`dept-wall-panel${isActive ? ' is-active' : ''}${isWaking ? ' is-waking' : ''}`}
-                  onClick={() => handlePanelClick(idx)}
-                  aria-current={isActive ? 'true' : undefined}
-                  aria-label={isActive ? `${item.name} active display bay` : `Rotate to ${item.name}`}
-                >
-                  {/* Clean Architectural Header Zone */}
-                  <header className="dept-wall-phead">
-                    <div className="dept-wall-phead-left">
-                      <h3 className="dept-wall-title">{item.name}</h3>
-                      <p className="dept-wall-sub">{item.focusLine}</p>
-                    </div>
-                  </header>
-                  <span className="dept-wall-rule" aria-hidden="true" />
-
-                  {/* Asymmetrical Holographic Video-Wall Mosaic */}
-                  <div className="dept-wall-mosaic">
-                    <button
-                      type="button"
-                      className="dept-wall-tile dept-wall-tile--hero"
-                      onClick={(e) => handleTileClick(e, isActive)}
-                      tabIndex={isActive ? 0 : -1}
-                      aria-label={isActive ? `Inspect ${item.name} showcase` : `Select ${item.name}`}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.imageAlt || item.name}
-                        style={{ objectPosition: HERO_OBJECT_POS[item.id] || 'center 16%' }}
-                        loading={isActive ? 'eager' : 'lazy'}
-                        decoding="async"
-                        draggable="false"
-                      />
-                      <span className="dept-wall-tile-scrim" aria-hidden="true" />
-                      <span className="dept-wall-tile--open-pill" aria-hidden="true">
-                        <span>Open</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M7 17L17 7M9 7h8v8" />
-                        </svg>
-                      </span>
-                    </button>
-
-                    {/* Elevated Frosted Glass Brief Panel */}
-                    <button
-                      type="button"
-                      className="dept-wall-tile dept-wall-tile--glass"
-                      onClick={(e) => handleTileClick(e, isActive)}
-                      tabIndex={isActive ? 0 : -1}
-                      aria-label={isActive ? `Read ${item.name} overview` : `Select ${item.name}`}
-                    >
-                      <div className="dept-wall-glass-top">
-                        <p className="dept-wall-glass-copy">{item.tagline}</p>
-                      </div>
-                      <span className="dept-wall-glass-foot">
-                        <span>Read <span className="dept-wall-dossier-word">Dossier</span></span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
-                      </span>
-                    </button>
-
-                    {/* 3 Authentic Photographic Sub-Tiles along the bottom OLED row */}
-                    {mosaic.map((tile) => (
-                      <button
-                        key={`${item.id}-${tile.label}`}
-                        type="button"
-                        className="dept-wall-tile"
-                        onClick={(e) => handleTileClick(e, isActive)}
-                        tabIndex={isActive ? 0 : -1}
-                        aria-label={isActive ? `Open ${item.name}: ${tile.label}` : `Select ${item.name}`}
-                      >
-                        <img
-                          src={tile.src}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          draggable="false"
-                        />
-                        <span className="dept-wall-tile-scrim" aria-hidden="true" />
-                        <span className="dept-wall-tile-tag">{tile.label}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Holographic Glass Sheen, Chamfered Optical Brackets & Projection Wash */}
-                  <span className="dept-wall-proj-wash" aria-hidden="true" />
-                  <span className="dept-wall-corners" aria-hidden="true" />
-                  <span className="dept-wall-glass" aria-hidden="true" />
-                  <span className="dept-wall-scan" aria-hidden="true" />
-                </article>
-              );
-            })}
+            {list.map((item, idx) => (
+              <WallPanel
+                key={item.id}
+                item={item}
+                idx={idx}
+                isActive={idx === safeIdx}
+                isWaking={wakingId === item.id}
+                mosaic={WALL_MOSAICS[item.id] || WALL_MOSAICS.technical}
+                heroObjectPos={HERO_OBJECT_POS[item.id] || 'center 16%'}
+                onPanelClick={handlePanelClick}
+                onTileClick={handleTileClick}
+                setPanelRef={setPanelRef}
+              />
+            ))}
           </div>
         </div>
 

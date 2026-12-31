@@ -99,11 +99,15 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
   const ctx = sparkCanvas ? sparkCanvas.getContext('2d') : null;
   const sparks = [];
+  const sparkPool = [];
   const MAX_SPARKS = isLowEnd ? 36 : 84;
+  let sparksCleared = true;
 
   let width = 1;
   let height = 1;
   let isMobile = false;
+  let lastMeasW = -1;
+  let lastMeasH = -1;
 
   const m = {
     head: [],
@@ -128,6 +132,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
   let discLinT = 0;
   let swapT = 0;
   let active = false;
+  let tabHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
   let pointerNX = 0;
   let pointerNY = 0;
   let smoothPX = 0;
@@ -136,7 +141,69 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
   let lastMetaKey = '';
   let lastTime = performance.now();
   let rafId = 0;
+  let measureRafId = 0;
   let disposed = false;
+
+  // Zero-allocation dirty-check caches to skip unchanged style/CSS-var/SVG attribute writes
+  const secCache = Object.create(null);
+  const lidCache = Object.create(null);
+  const lidTitleCache = Object.create(null);
+  const baseCache = Object.create(null);
+  const stageCache = Object.create(null);
+  const trayCache = Object.create(null);
+  const discCache = Object.create(null);
+  const armCache = Object.create(null);
+  const nibCache = Object.create(null);
+  const sparkWordCache = Object.create(null);
+  const ghostCaches = ghostRows.map(() => Object.create(null));
+  const lineCaches = headlineLines.map(() => Object.create(null));
+  const cardCaches = queueCards.map(() => Object.create(null));
+  const storyCaches = storyLayers.map(() => Object.create(null));
+  const armAttrCache = { base: '', upper: '', fore: '', elbow: '', wrist: '' };
+  const classCache = { discPlaying: false, trayPlaying: false, sparkCooled: false, bayDocked: false };
+  const rgbScratch = [0, 0, 0];
+  const ikScratch = { bx: 0, by: 0, ex: 0, ey: 0, tx: 0, ty: 0, shoulder: 0, elbow: 0 };
+
+  function setCssVar(el, cache, key, val) {
+    if (!el || cache[key] === val) return;
+    cache[key] = val;
+    el.style.setProperty(key, val);
+  }
+
+  function setStyleProp(el, cache, key, val) {
+    if (!el || cache[key] === val) return;
+    cache[key] = val;
+    el.style[key] = val;
+  }
+
+  function setAttrIfChanged(el, key, val) {
+    if (!el || armAttrCache[key] === val) return;
+    armAttrCache[key] = val;
+    el.setAttribute('transform', val);
+  }
+
+  function solveIKInto(out, bx, by, tx, ty, L1, L2, bendDir = 1) {
+    const dx = tx - bx;
+    const dy = ty - by;
+    const maxR = Math.max(12, (L1 + L2) * 0.92);
+    const minR = Math.max(10, Math.abs(L1 - L2) + 12);
+    const dist = Math.min(maxR, Math.max(minR, Math.hypot(dx, dy)));
+    const baseAng = Math.atan2(dy, dx);
+    const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -0.96, 0.96);
+    const shoulder = baseAng + bendDir * Math.acos(cosA);
+    const ex = bx + Math.cos(shoulder) * L1;
+    const ey = by + Math.sin(shoulder) * L1;
+    const elbow = Math.atan2(ty - ey, tx - ex);
+    out.bx = bx;
+    out.by = by;
+    out.ex = ex;
+    out.ey = ey;
+    out.tx = tx;
+    out.ty = ty;
+    out.shoulder = shoulder;
+    out.elbow = elbow;
+    return out;
+  }
 
   // Group per-character molten spans by line index for crisp thermal cooling trails
   const lineBuckets = new Map();
@@ -155,51 +222,67 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       isAccent: el.dataset.accent === '1',
       normPos: (idxInLine + 0.5) / Math.max(1, bucket.length),
       heat: 0,
+      cx: NaN,
+      cy: NaN,
+      leftX: 0,
+      rightX: 0,
+      lastOp: '',
+      lastColor: '',
+      lastShadow: '',
     };
+  });
+  const lineCharMetaBuckets = new Map();
+  charMeta.forEach((meta) => {
+    if (!lineCharMetaBuckets.has(meta.lineIdx)) lineCharMetaBuckets.set(meta.lineIdx, []);
+    lineCharMetaBuckets.get(meta.lineIdx).push(meta);
   });
   let maxActiveHeat = 0;
   let lastMoveTime = 0;
 
-  function mixRgb(a, b, t) {
+  function mixRgbInto(out, a0, a1, a2, b0, b1, b2, t) {
     const k = clamp01(t);
-    return [
-      Math.round(a[0] + (b[0] - a[0]) * k),
-      Math.round(a[1] + (b[1] - a[1]) * k),
-      Math.round(a[2] + (b[2] - a[2]) * k),
-    ];
+    out[0] = Math.round(a0 + (b0 - a0) * k);
+    out[1] = Math.round(a1 + (b1 - a1) * k);
+    out[2] = Math.round(a2 + (b2 - a2) * k);
+    return out;
   }
 
   function applyMoltenStyle(meta) {
     const h = meta.heat;
-    // Cooled text settles into crisp deep black (#141518) on the light gallery canvas!
-    const baseRgb = [20, 21, 24];
-    if (h <= 0.015) {
-      meta.el.style.color = '';
-      meta.el.style.textShadow = '';
-      return;
-    }
-    let rgb;
+    let color;
     let shadow;
-    if (h > 0.78) {
+    if (h <= 0.015) {
+      color = '';
+      shadow = '';
+    } else if (h > 0.78) {
       // Incandescent white-gold core scorching directly behind the laser stylus
       const k = (h - 0.78) / 0.22;
-      rgb = mixRgb([255, 68, 16], [255, 232, 168], k);
+      mixRgbInto(rgbScratch, 255, 68, 16, 255, 232, 168, k);
+      color = `rgb(${rgbScratch[0]},${rgbScratch[1]},${rgbScratch[2]})`;
       shadow = `0 0 8px rgba(255, 198, 92, ${(0.78 + k * 0.22).toFixed(2)}), 0 0 18px rgba(255, 52, 10, 0.90), 0 0 36px rgba(215, 28, 0, 0.68)`;
     } else if (h > 0.42) {
       // Fiery molten crimson-orange cooling trail
       const k = (h - 0.42) / 0.36;
-      rgb = mixRgb([224, 58, 12], [255, 38, 8], k);
+      mixRgbInto(rgbScratch, 224, 58, 12, 255, 38, 8, k);
       const a1 = (0.48 + k * 0.40).toFixed(2);
       const a2 = (0.24 + k * 0.32).toFixed(2);
+      color = `rgb(${rgbScratch[0]},${rgbScratch[1]},${rgbScratch[2]})`;
       shadow = `0 0 12px rgba(255, 42, 8, ${a1}), 0 0 26px rgba(205, 24, 0, ${a2})`;
     } else {
       // Cooling ember fading cleanly into solid deep black (#141518)
       const k = h / 0.42;
-      rgb = mixRgb(baseRgb, [216, 62, 16], k);
+      mixRgbInto(rgbScratch, 20, 21, 24, 216, 62, 16, k);
+      color = `rgb(${rgbScratch[0]},${rgbScratch[1]},${rgbScratch[2]})`;
       shadow = `0 0 ${(k * 14).toFixed(1)}px rgba(255, 62, 16, ${(k * 0.56).toFixed(2)})`;
     }
-    meta.el.style.color = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    meta.el.style.textShadow = shadow;
+    if (meta.lastColor !== color) {
+      meta.lastColor = color;
+      meta.el.style.color = color;
+    }
+    if (meta.lastShadow !== shadow) {
+      meta.lastShadow = shadow;
+      meta.el.style.textShadow = shadow;
+    }
   }
 
   function measure() {
@@ -251,6 +334,13 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     if (queueCards[0]) queueCards[0].style.transform = prevCard0;
     section.style.transform = prevSecTransform;
     if (prevP) section.style.setProperty('--about-open-t', prevP);
+    // Invalidate dirty-check keys for restored inline properties
+    stageCache.transform = '';
+    lidCache.transform = '';
+    if (cardCaches[0]) cardCaches[0].transform = '';
+    secCache['--about-open-t'] = '';
+    lastMeasW = Math.round(width);
+    lastMeasH = Math.round(height);
 
     if (laptopLid) m.lidH = Math.max(120, laptopLid.offsetHeight || 490);
     if (laptopBase) {
@@ -317,38 +407,53 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       sparkCanvas.width = Math.round(width * dpr);
       sparkCanvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sparksCleared = true;
     }
   }
 
   function spawnSparks(x, y, count, vxBias = 0) {
     if (!ctx) return;
     for (let i = 0; i < count; i += 1) {
-      if (sparks.length >= MAX_SPARKS) sparks.shift();
+      let s;
+      if (sparks.length >= MAX_SPARKS) {
+        s = sparks.shift();
+      } else {
+        s = sparkPool.length > 0 ? sparkPool.pop() : {};
+      }
       const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.2;
       const spd = 70 + Math.random() * 210;
       const roll = Math.random();
-      sparks.push({
-        x,
-        y,
-        vx: Math.cos(ang) * spd + vxBias * 0.28,
-        vy: Math.sin(ang) * spd * 0.72 - 38,
-        life: 1.0,
-        decay: 1.7 + Math.random() * 1.9,
-        size: 1.2 + Math.random() * 2.1,
-        color: roll > 0.62 ? '#fff0c8' : roll > 0.3 ? '#ff3a14' : '#ff7a28',
-      });
+      s.x = x;
+      s.y = y;
+      s.vx = Math.cos(ang) * spd + vxBias * 0.28;
+      s.vy = Math.sin(ang) * spd * 0.72 - 38;
+      s.life = 1.0;
+      s.decay = 1.7 + Math.random() * 1.9;
+      s.size = 1.2 + Math.random() * 2.1;
+      s.color = roll > 0.62 ? '#fff0c8' : roll > 0.3 ? '#ff3a14' : '#ff7a28';
+      sparks.push(s);
     }
   }
 
   function drawSparks(dt) {
     if (!ctx) return;
+    if (!sparks.length) {
+      if (!sparksCleared) {
+        ctx.clearRect(0, 0, width, height);
+        sparksCleared = true;
+      }
+      return;
+    }
     ctx.clearRect(0, 0, width, height);
-    if (!sparks.length) return;
+    sparksCleared = false;
     for (let i = sparks.length - 1; i >= 0; i -= 1) {
       const s = sparks[i];
       s.life -= s.decay * dt;
       if (s.life <= 0) {
-        sparks.splice(i, 1);
+        const lastIdx = sparks.length - 1;
+        if (i !== lastIdx) sparks[i] = sparks[lastIdx];
+        sparks.pop();
+        sparkPool.push(s);
         continue;
       }
       s.vy += 420 * dt;
@@ -369,7 +474,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     ctx.globalAlpha = 1;
   }
 
-  function renderFrame(p, dt) {
+  function renderFrame(p, dt, nowMs = performance.now()) {
     const dp = Math.abs(p - prevP);
     const pMult = isMobile ? 0 : 1;
     smoothPX += (pointerNX * pMult - smoothPX) * Math.min(1, dt * 6.5);
@@ -390,24 +495,34 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const trayT = easeInOutCubic(trayLinT);
     const discInsertT = easeInOutCubic(discLinT);
     const isDiscPlaying = deptReady && discInsertT >= 0.96 && swapT <= 0.05;
-    const zoomWeights = [story1Z];
+    const isBayDocked = bayT >= 0.999;
     const maxZoomT = story1Z;
 
-    section.style.setProperty('--about-p', p.toFixed(4));
-    section.style.setProperty('--about-open-t', openT.toFixed(4));
-    section.style.setProperty('--about-zoom-t', maxZoomT.toFixed(4));
-    section.style.setProperty('--about-bay-t', bayT.toFixed(4));
-    section.style.setProperty('--about-tray-t', trayT.toFixed(4));
-    section.style.setProperty('--about-disc-t', discInsertT.toFixed(4));
-    section.style.setProperty('--about-par-x', smoothPX.toFixed(4));
-    section.style.setProperty('--about-par-y', smoothPY.toFixed(4));
-    section.classList.toggle('is-disc-playing', isDiscPlaying);
+    setCssVar(section, secCache, '--about-p', p.toFixed(4));
+    setCssVar(section, secCache, '--about-open-t', openT.toFixed(4));
+    setCssVar(section, secCache, '--about-zoom-t', maxZoomT.toFixed(4));
+    setCssVar(section, secCache, '--about-bay-t', bayT.toFixed(4));
+    setCssVar(section, secCache, '--about-tray-t', trayT.toFixed(4));
+    setCssVar(section, secCache, '--about-disc-t', discInsertT.toFixed(4));
+    setCssVar(section, secCache, '--about-par-x', smoothPX.toFixed(4));
+    setCssVar(section, secCache, '--about-par-y', smoothPY.toFixed(4));
+    if (classCache.discPlaying !== isDiscPlaying) {
+      classCache.discPlaying = isDiscPlaying;
+      section.classList.toggle('is-disc-playing', isDiscPlaying);
+    }
+    if (classCache.bayDocked !== isBayDocked) {
+      classCache.bayDocked = isBayDocked;
+      section.classList.toggle('is-bay-docked', isBayDocked);
+    }
 
     // Keep ghost marquee rows full-bleed; inner CSS tracks handle seamless infinite loop
-    ghostRows.forEach((row) => {
-      if (!row) return;
-      row.style.transform = `translate3d(0, ${(smoothPY * 6).toFixed(1)}px, 0)`;
-    });
+    if (!isBayDocked) {
+      const ghostTx = `translate3d(0, ${(smoothPY * 6).toFixed(1)}px, 0)`;
+      for (let i = 0; i < ghostRows.length; i += 1) {
+        const row = ghostRows[i];
+        if (row) setStyleProp(row, ghostCaches[i], 'transform', ghostTx);
+      }
+    }
 
     // ---- Phase 1: ONLY Heading Written by Sculpted Kinova Arm (Hot Red Molten -> Cooled Black!) ----
     const headCount = Math.max(1, m.head.length);
@@ -420,17 +535,17 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const segSpan = totalSpan / headCount;
     const gapSpan = headCount > 1 ? 0.012 : 0;
 
-    m.head.forEach((_, idx) => {
+    for (let idx = 0; idx < m.head.length; idx += 1) {
       const el = headlineLines[idx];
       if (!el) {
         lineTs.push(0);
-        return;
+        continue;
       }
       const s0 = writeStart + idx * segSpan;
       const s1 = s0 + segSpan - (idx < headCount - 1 ? gapSpan : 0);
       const lt = easeInOutCubic(smooth(s0, s1, p));
       lineTs.push(lt);
-      el.style.setProperty('--line-t', lt.toFixed(4));
+      setCssVar(el, lineCaches[idx], '--line-t', lt.toFixed(4));
       if (p >= s0 && p <= s1) {
         activeIdx = idx;
         activeLineT = lt;
@@ -438,27 +553,35 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
         activeIdx = idx;
         activeLineT = 1;
       }
-    });
+    }
     if (sparkWord) {
-      sparkWord.style.setProperty('--spark-t', smooth(0.137, 0.214, p).toFixed(4));
-      sparkWord.classList.toggle('is-cooled', openT > 0.15 || (p > 0.25 && maxActiveHeat < 0.05));
+      setCssVar(sparkWord, sparkWordCache, '--spark-t', smooth(0.137, 0.214, p).toFixed(4));
+      const cooled = openT > 0.15 || (p > 0.25 && maxActiveHeat < 0.05);
+      if (classCache.sparkCooled !== cooled) {
+        classCache.sparkCooled = cooled;
+        sparkWord.classList.toggle('is-cooled', cooled);
+      }
     }
 
     // Update per-character molten red reveal + real wall-clock thermal cooling to black!
     maxActiveHeat = 0;
-    const nowMs = performance.now();
     if (dp > 0.00018 || Math.abs(targetP - curP) > 0.0004) {
       lastMoveTime = nowMs;
     }
     const isWritingActive = p > writeStart && p < writeEnd + 0.015 && (nowMs - lastMoveTime) < 320;
-    charMeta.forEach((meta) => {
+    for (let i = 0; i < charMeta.length; i += 1) {
+      const meta = charMeta[i];
       const lt = lineTs[meta.lineIdx] ?? 0;
       const revealAlpha = lt <= 0.001 ? 0 : clamp01((lt - (meta.normPos - 0.045)) / 0.065);
-      meta.el.style.opacity = revealAlpha > 0.995 ? '1' : revealAlpha.toFixed(3);
+      const opStr = revealAlpha > 0.995 ? '1' : revealAlpha <= 0.001 ? '0' : revealAlpha.toFixed(3);
+      if (meta.lastOp !== opStr) {
+        meta.lastOp = opStr;
+        meta.el.style.opacity = opStr;
+      }
       if (revealAlpha <= 0.01) {
         meta.heat = 0;
         applyMoltenStyle(meta);
-        return;
+        continue;
       }
       const trail = Math.max(0, lt - meta.normPos);
       // Scroll-synced molten wake injected while writing; cools smoothly to crisp #141518 black!
@@ -477,79 +600,84 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       meta.heat = nextHeat > 0.015 ? nextHeat : 0;
       if (meta.heat > maxActiveHeat) maxActiveHeat = meta.heat;
       applyMoltenStyle(meta);
-    });
+    }
 
     // Position Kinova Arm stylus directly onto the EXACT cached (cx, cy) of the currently-writing glyph!
-    const activeChars = (lineBuckets.get(activeIdx) || [])
-      .map((el) => charMeta.find((cm) => cm.el === el))
-      .filter((cm) => cm && Number.isFinite(cm.cx));
-    const enterT = easeOutCubic(smooth(0.0, writeStart, p));
-    const idlePulse = nowMs * 0.0018;
-    const idleX = (m.head[0] ? m.head[0].x - 18 : width * 0.24) + Math.sin(idlePulse) * 6;
-    const idleY = (m.head[0] ? m.head[0].y + m.head[0].h * 0.62 : height * 0.50) + Math.cos(idlePulse * 0.85) * 5;
-
-    let targetGlyphX = m.head[0] ? m.head[0].x : width * 0.24;
-    let targetGlyphY = m.head[0] ? m.head[0].y + m.head[0].h * 0.5 : height * 0.48;
-
-    if (activeChars.length > 0) {
-      const fIdx = clamp(activeLineT * (activeChars.length - 1), 0, activeChars.length - 1);
-      const i0 = Math.floor(fIdx);
-      const i1 = Math.min(activeChars.length - 1, i0 + 1);
-      const frac = fIdx - i0;
-      const c0 = activeChars[i0];
-      const c1 = activeChars[i1];
-      // During the brief line-switch gap (between line 0 end and line 1 start), arc cleanly!
-      if (activeIdx < headCount - 1 && p > writeStart + (activeIdx + 1) * segSpan - gapSpan && p < writeStart + (activeIdx + 1) * segSpan) {
-        const nextChars = (lineBuckets.get(activeIdx + 1) || [])
-          .map((el) => charMeta.find((cm) => cm.el === el))
-          .filter((cm) => cm && Number.isFinite(cm.cx));
-        const jt = easeInOutCubic(smooth(writeStart + (activeIdx + 1) * segSpan - gapSpan, writeStart + (activeIdx + 1) * segSpan, p));
-        const endC = activeChars[activeChars.length - 1];
-        const startNext = nextChars[0] || endC;
-        targetGlyphX = lerp(endC.cx, startNext.cx, jt);
-        targetGlyphY = lerp(endC.cy, startNext.cy, jt) - Math.sin(jt * Math.PI) * 18;
-      } else {
-        targetGlyphX = lerp(c0.cx, c1.cx, frac);
-        targetGlyphY = lerp(c0.cy, c1.cy, frac);
-      }
-    }
-
-    // Clamp glyph tracking strictly inside the visible headline viewport so arm never aims offscreen
-    targetGlyphX = clamp(targetGlyphX, width * 0.04, width * 0.96);
-    targetGlyphY = clamp(targetGlyphY, height * 0.08, height * 0.88);
-
-    // During entry/exit, fold wrist comfortably toward the pedestal so fast scroll-up never pulls arm straight
-    const rawNibX = lerp(idleX, targetGlyphX, enterT);
-    const rawNibY = lerp(idleY, targetGlyphY, enterT);
-    const nibTargetX = lerp(rawNibX, m.baseX - 180, armExitT * 0.65);
-    const nibTargetY = rawNibY + armExitT * 210;
-
-    // Wrist anchor offset slightly down-right from stylus tip so angled 2-jaw gripper points delicately at the letters!
-    const gripAngle = -2.35; // points up-left gracefully toward heading like Kinova reference!
-    const wristX = nibTargetX - Math.cos(gripAngle) * m.wristLen;
-    const wristY = nibTargetY - Math.sin(gripAngle) * m.wristLen;
-
-    // Base smoothly sinks downward together with folded wrist off bottom screen during laptop opening
-    const baseYCur = m.baseY + armExitT * 260;
-    const ik = solveIK(m.baseX, baseYCur, wristX, wristY, m.L1, m.L2, 1);
+    let nibTargetX = lastNib.x;
+    let nibTargetY = lastNib.y;
+    const armHidden = armExitT > 0.99;
 
     if (armGroup) {
-      armGroup.style.opacity = (1 - armExitT).toFixed(3);
-      armGroup.style.visibility = armExitT > 0.99 ? 'hidden' : 'visible';
+      setStyleProp(armGroup, armCache, 'opacity', armHidden ? '0' : (1 - armExitT).toFixed(3));
+      setStyleProp(armGroup, armCache, 'visibility', armHidden ? 'hidden' : 'visible');
     }
-    baseGroup?.setAttribute('transform', `translate(${ik.bx.toFixed(1)}, ${ik.by.toFixed(1)})`);
-    upperGroup?.setAttribute('transform', `translate(${ik.bx.toFixed(1)}, ${ik.by.toFixed(1)}) rotate(${deg(ik.shoulder).toFixed(2)})`);
-    foreGroup?.setAttribute('transform', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)}) rotate(${deg(ik.elbow).toFixed(2)})`);
-    elbowJoint?.setAttribute('transform', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)})`);
-    wristGroup?.setAttribute('transform', `translate(${ik.tx.toFixed(1)}, ${ik.ty.toFixed(1)}) rotate(${deg(gripAngle).toFixed(2)})`);
 
-    const isWriting = p > writeStart && p < writeEnd && dp > 0.00018;
-    if (nibGlow) {
-      nibGlow.style.opacity = isWriting ? '1' : armExitT > 0.2 ? '0' : '0.68';
-    }
-    if (isWriting && active) {
-      const vx = (nibTargetX - lastNib.x) / Math.max(0.016, dt);
-      spawnSparks(nibTargetX, nibTargetY, isLowEnd ? 2 : 4, vx);
+    if (!armHidden) {
+      const activeChars = lineCharMetaBuckets.get(activeIdx) || [];
+      const enterT = easeOutCubic(smooth(0.0, writeStart, p));
+      const idlePulse = nowMs * 0.0018;
+      const idleX = (m.head[0] ? m.head[0].x - 18 : width * 0.24) + Math.sin(idlePulse) * 6;
+      const idleY = (m.head[0] ? m.head[0].y + m.head[0].h * 0.62 : height * 0.50) + Math.cos(idlePulse * 0.85) * 5;
+
+      let targetGlyphX = m.head[0] ? m.head[0].x : width * 0.24;
+      let targetGlyphY = m.head[0] ? m.head[0].y + m.head[0].h * 0.5 : height * 0.48;
+
+      if (activeChars.length > 0 && Number.isFinite(activeChars[0].cx)) {
+        const fIdx = clamp(activeLineT * (activeChars.length - 1), 0, activeChars.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(activeChars.length - 1, i0 + 1);
+        const frac = fIdx - i0;
+        const c0 = activeChars[i0];
+        const c1 = activeChars[i1];
+        // During the brief line-switch gap (between line 0 end and line 1 start), arc cleanly!
+        if (activeIdx < headCount - 1 && p > writeStart + (activeIdx + 1) * segSpan - gapSpan && p < writeStart + (activeIdx + 1) * segSpan) {
+          const nextChars = lineCharMetaBuckets.get(activeIdx + 1) || [];
+          const jt = easeInOutCubic(smooth(writeStart + (activeIdx + 1) * segSpan - gapSpan, writeStart + (activeIdx + 1) * segSpan, p));
+          const endC = activeChars[activeChars.length - 1];
+          const startNext = (nextChars[0] && Number.isFinite(nextChars[0].cx)) ? nextChars[0] : endC;
+          targetGlyphX = lerp(endC.cx, startNext.cx, jt);
+          targetGlyphY = lerp(endC.cy, startNext.cy, jt) - Math.sin(jt * Math.PI) * 18;
+        } else {
+          targetGlyphX = lerp(c0.cx, c1.cx, frac);
+          targetGlyphY = lerp(c0.cy, c1.cy, frac);
+        }
+      }
+
+      // Clamp glyph tracking strictly inside the visible headline viewport so arm never aims offscreen
+      targetGlyphX = clamp(targetGlyphX, width * 0.04, width * 0.96);
+      targetGlyphY = clamp(targetGlyphY, height * 0.08, height * 0.88);
+
+      // During entry/exit, fold wrist comfortably toward the pedestal so fast scroll-up never pulls arm straight
+      const rawNibX = lerp(idleX, targetGlyphX, enterT);
+      const rawNibY = lerp(idleY, targetGlyphY, enterT);
+      nibTargetX = lerp(rawNibX, m.baseX - 180, armExitT * 0.65);
+      nibTargetY = rawNibY + armExitT * 210;
+
+      // Wrist anchor offset slightly down-right from stylus tip so angled 2-jaw gripper points delicately at the letters!
+      const gripAngle = -2.35; // points up-left gracefully toward heading like Kinova reference!
+      const wristX = nibTargetX - Math.cos(gripAngle) * m.wristLen;
+      const wristY = nibTargetY - Math.sin(gripAngle) * m.wristLen;
+
+      // Base smoothly sinks downward together with folded wrist off bottom screen during laptop opening
+      const baseYCur = m.baseY + armExitT * 260;
+      const ik = solveIKInto(ikScratch, m.baseX, baseYCur, wristX, wristY, m.L1, m.L2, 1);
+
+      setAttrIfChanged(baseGroup, 'base', `translate(${ik.bx.toFixed(1)}, ${ik.by.toFixed(1)})`);
+      setAttrIfChanged(upperGroup, 'upper', `translate(${ik.bx.toFixed(1)}, ${ik.by.toFixed(1)}) rotate(${deg(ik.shoulder).toFixed(2)})`);
+      setAttrIfChanged(foreGroup, 'fore', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)}) rotate(${deg(ik.elbow).toFixed(2)})`);
+      setAttrIfChanged(elbowJoint, 'elbow', `translate(${ik.ex.toFixed(1)}, ${ik.ey.toFixed(1)})`);
+      setAttrIfChanged(wristGroup, 'wrist', `translate(${ik.tx.toFixed(1)}, ${ik.ty.toFixed(1)}) rotate(${deg(gripAngle).toFixed(2)})`);
+
+      const isWriting = p > writeStart && p < writeEnd && dp > 0.00018;
+      if (nibGlow) {
+        setStyleProp(nibGlow, nibCache, 'opacity', isWriting ? '1' : armExitT > 0.2 ? '0' : '0.68');
+      }
+      if (isWriting && active) {
+        const vx = (nibTargetX - lastNib.x) / Math.max(0.016, dt);
+        spawnSparks(nibTargetX, nibTargetY, isLowEnd ? 2 : 4, vx);
+      }
+    } else if (nibGlow) {
+      setStyleProp(nibGlow, nibCache, 'opacity', '0');
     }
     drawSparks(dt);
 
@@ -578,42 +706,42 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
     // Dampen ambient float cleanly to 0 before zoom begins so zoom-out never bobs erratically
     const floatWeight = openT * (1 - smooth(0.0, 0.25, maxZoomT)) * (1 - smooth(0.0, 0.25, bayT));
-    const floatY = Math.sin(performance.now() * 0.0014) * 3.8 * floatWeight;
+    const floatY = floatWeight > 0.004 ? Math.sin(nowMs * 0.0014) * 3.8 * floatWeight : 0;
     // Crossfade laptop bezel, card & full-screen story cleanly (no blank gap, no wide double-ghost!)
     const laptopOpacity = 1 - smooth(0.24, 0.56, maxZoomT);
     // Clear inline opacity at 1 so transform-style: preserve-3d never flattens the 3D keyboard deck
-    laptopStage.style.opacity = laptopOpacity >= 0.999 ? '' : laptopOpacity.toFixed(4);
-    laptopStage.style.visibility = laptopOpacity <= 0.005 ? 'hidden' : 'visible';
-    laptopStage.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(2)}px, ${(shiftY + floatY).toFixed(2)}px, 0) scale(${scaleLap.toFixed(4)}) rotateY(${tiltY.toFixed(3)}deg) rotateX(${tiltX.toFixed(3)}deg) rotateZ(${tiltZ.toFixed(3)}deg)`;
+    setStyleProp(laptopStage, stageCache, 'opacity', laptopOpacity >= 0.999 ? '' : laptopOpacity.toFixed(4));
+    setStyleProp(laptopStage, stageCache, 'visibility', laptopOpacity <= 0.005 ? 'hidden' : 'visible');
+    setStyleProp(laptopStage, stageCache, 'transform', `perspective(1550px) translate3d(${shiftX.toFixed(2)}px, ${(shiftY + floatY).toFixed(2)}px, 0) scale(${scaleLap.toFixed(4)}) rotateY(${tiltY.toFixed(3)}deg) rotateX(${tiltX.toFixed(3)}deg) rotateZ(${tiltZ.toFixed(3)}deg)`);
 
     // Keep display lid PHYSICALLY ATTACHED to the hinge & keyboard (never detached!)
     // while showing its dark glossy lower glass + bottom-right "Our Departments." title.
     if (laptopLid) {
-      laptopLid.style.opacity = '1';
-      laptopLid.style.transform = 'translate3d(0, 0, 0)';
+      setStyleProp(laptopLid, lidCache, 'opacity', '1');
+      setStyleProp(laptopLid, lidCache, 'transform', 'translate3d(0, 0, 0)');
     }
 
     if (lidDeptTitle) {
       const titleOp = smooth(0.45, 0.92, bayT);
       const titleY = lerp(12, 0, easeOutCubic(titleOp));
-      lidDeptTitle.style.opacity = titleOp.toFixed(3);
-      lidDeptTitle.style.transform = `translate3d(0, ${titleY.toFixed(1)}px, 0)`;
+      setStyleProp(lidDeptTitle, lidTitleCache, 'opacity', titleOp.toFixed(3));
+      setStyleProp(lidDeptTitle, lidTitleCache, 'transform', `translate3d(0, ${titleY.toFixed(1)}px, 0)`);
     }
 
     // Flatten keyboard deck smoothly from 46deg comfortable tilted laptop angle -> 0deg crisp overhead TNV OPTIC-BAY plane!
     if (laptopBase) {
       const baseRotX = lerp(90 - openT * 44, 0, bayT);
-      laptopBase.style.transform = `rotateX(${baseRotX.toFixed(2)}deg)`;
-      laptopBase.style.pointerEvents = openT > 0.4 ? 'auto' : 'none';
+      setStyleProp(laptopBase, baseCache, 'transform', `rotateX(${baseRotX.toFixed(2)}deg)`);
+      setStyleProp(laptopBase, baseCache, 'pointerEvents', openT > 0.4 ? 'auto' : 'none');
     }
 
     // Stage 1 (inside #deptTrack AFTER Our Departments rises!): Slide EMPTY Optical Disc Tray cleanly rightward!
     if (opticTray) {
       const txPct = lerp(-100, 0, trayT);
-      opticTray.style.opacity = smooth(0.01, 0.14, trayT).toFixed(3);
-      opticTray.style.transform = `translate3d(${txPct.toFixed(2)}%, 0, 0)`;
-      opticTray.style.visibility = trayT <= 0.005 ? 'hidden' : 'visible';
-      opticTray.style.pointerEvents = trayT > 0.7 ? 'auto' : 'none';
+      setStyleProp(opticTray, trayCache, 'opacity', smooth(0.01, 0.14, trayT).toFixed(3));
+      setStyleProp(opticTray, trayCache, 'transform', `translate3d(${txPct.toFixed(2)}%, 0, 0)`);
+      setStyleProp(opticTray, trayCache, 'visibility', trayT <= 0.005 ? 'hidden' : 'visible');
+      setStyleProp(opticTray, trayCache, 'pointerEvents', trayT > 0.7 ? 'auto' : 'none');
     }
 
     // Stage 2: Drop & seat the active department disc cleanly from above, then PLAY (with quick pop on swap!)
@@ -623,23 +751,29 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       const dY = lerp(-128, 0, discInsertT) - swapDip * 26;
       const dRot = lerp(-28, 0, discInsertT) - swapDip * 75;
       const dSc = lerp(0.84, 1.0, discInsertT) * (1 - swapDip * 0.12);
-      trayDisc.style.opacity = dOp.toFixed(3);
-      trayDisc.style.transform = `translate3d(0, ${dY.toFixed(1)}%, 0) rotate(${dRot.toFixed(1)}deg) scale(${dSc.toFixed(3)})`;
-      trayDisc.classList.toggle('is-playing', isDiscPlaying);
-      trayDisc.style.pointerEvents = discInsertT > 0.7 ? 'auto' : 'none';
+      setStyleProp(trayDisc, discCache, 'opacity', dOp.toFixed(3));
+      setStyleProp(trayDisc, discCache, 'transform', `translate3d(0, ${dY.toFixed(1)}%, 0) rotate(${dRot.toFixed(1)}deg) scale(${dSc.toFixed(3)})`);
+      if (classCache.trayPlaying !== isDiscPlaying) {
+        classCache.trayPlaying = isDiscPlaying;
+        trayDisc.classList.toggle('is-playing', isDiscPlaying);
+      }
+      setStyleProp(trayDisc, discCache, 'pointerEvents', discInsertT > 0.7 ? 'auto' : 'none');
     }
 
     // ---- Phase 3: Continuous vertical page scroll inside the laptop display ----
-    queueCards.forEach((card, k) => {
-      if (!card) return;
+    for (let k = 0; k < queueCards.length; k += 1) {
+      const card = queueCards[k];
+      if (!card) continue;
+      const cCache = cardCaches[k];
       const delta = k - queuePos;
       if (openT < 0.05) {
         // Hide queued cards until the laptop frame opens!
-        card.style.opacity = k === 0 ? '1' : '0';
-        card.style.transform = k === 0 ? 'translate3d(0, 0, 2px) scale(1)' : 'translate3d(0, 100%, 0px) scale(1)';
-        card.style.pointerEvents = k === 0 ? 'auto' : 'none';
-        card.style.zIndex = k === 0 ? '20' : '1';
-        return;
+        setStyleProp(card, cCache, 'opacity', k === 0 ? '1' : '0');
+        setStyleProp(card, cCache, 'visibility', k === 0 ? 'visible' : 'hidden');
+        setStyleProp(card, cCache, 'transform', k === 0 ? 'translate3d(0, 0, 2px) scale(1)' : 'translate3d(0, 100%, 0px) scale(1)');
+        setStyleProp(card, cCache, 'pointerEvents', k === 0 ? 'auto' : 'none');
+        setStyleProp(card, cCache, 'zIndex', k === 0 ? '20' : '1');
+        continue;
       }
 
       const ad = Math.abs(delta);
@@ -647,27 +781,31 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       const bayFade = 1 - smooth(0.05, 0.55, bayT);
       // Keep the headline card (k === 0) SOLID continuously during laptop unfold (no grey 1.0 -> 0.05 cliff flash!)
       const cardReveal = k === 0 ? 1 : smooth(0.28, 0.82, openT);
-      card.style.transform = `translate3d(0, ${(delta * 100).toFixed(3)}%, 0px)`;
-      card.style.opacity = (storyFade * bayFade * cardReveal).toFixed(4);
-      card.style.zIndex = String(20 - k);
-      card.style.pointerEvents = ad < 0.5 && maxZoomT < 0.3 && bayT < 0.2 ? 'auto' : 'none';
-      card.style.filter = 'none';
-    });
+      const cardOp = storyFade * bayFade * cardReveal;
+      setStyleProp(card, cCache, 'transform', `translate3d(0, ${(delta * 100).toFixed(3)}%, 0px)`);
+      setStyleProp(card, cCache, 'opacity', cardOp <= 0.002 ? '0' : cardOp >= 0.998 ? '1' : cardOp.toFixed(4));
+      setStyleProp(card, cCache, 'visibility', cardOp <= 0.004 ? 'hidden' : 'visible');
+      setStyleProp(card, cCache, 'zIndex', String(20 - k));
+      setStyleProp(card, cCache, 'pointerEvents', ad < 0.5 && maxZoomT < 0.3 && bayT < 0.2 ? 'auto' : 'none');
+      setStyleProp(card, cCache, 'filter', 'none');
+    }
 
     // ---- Phase 4: Crisp Native-Res Full-Viewport Story Visuals (sequenced AFTER card fade — zero double text!) ----
-    storyLayers.forEach((layer, idx) => {
-      if (!layer) return;
-      const w = zoomWeights[idx] ?? 0;
+    for (let idx = 0; idx < storyLayers.length; idx += 1) {
+      const layer = storyLayers[idx];
+      if (!layer) continue;
+      const sCache = storyCaches[idx];
+      const w = idx === 0 ? story1Z : 0;
       const visOp = smooth(0.32, 0.66, w);
       const lScale = lerp(0.92, 1.0, easeInOutCubic(smooth(0.26, 0.90, w)));
       const parX = smoothPX * (isMobile ? 0 : 10) * visOp;
       const parY = smoothPY * (isMobile ? 0 : 8) * visOp;
-      layer.style.setProperty('--story-t', visOp.toFixed(4));
-      layer.style.opacity = visOp.toFixed(4);
-      layer.style.visibility = visOp <= 0.005 ? 'hidden' : 'visible';
-      layer.style.pointerEvents = visOp > 0.55 ? 'auto' : 'none';
-      layer.style.transform = `translate3d(${parX.toFixed(2)}px, ${parY.toFixed(2)}px, 0) scale(${lScale.toFixed(4)})`;
-    });
+      setCssVar(layer, sCache, '--story-t', visOp.toFixed(4));
+      setStyleProp(layer, sCache, 'opacity', visOp <= 0.002 ? '0' : visOp >= 0.998 ? '1' : visOp.toFixed(4));
+      setStyleProp(layer, sCache, 'visibility', visOp <= 0.005 ? 'hidden' : 'visible');
+      setStyleProp(layer, sCache, 'pointerEvents', visOp > 0.55 ? 'auto' : 'none');
+      setStyleProp(layer, sCache, 'transform', `translate3d(${parX.toFixed(2)}px, ${parY.toFixed(2)}px, 0) scale(${lScale.toFixed(4)})`);
+    }
 
     const meta = getAboutPhaseMeta(p);
     const metaKey = `${meta.code}-${meta.label}-${meta.slide}`;
@@ -683,7 +821,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
   function loop(now) {
     rafId = 0;
-    if (disposed || !active) return;
+    if (disposed || !active || tabHidden) return;
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
@@ -691,8 +829,10 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const deltaP = targetP - curP;
     if (Math.abs(deltaP) > 0.42) {
       curP = targetP;
-    } else {
+    } else if (Math.abs(deltaP) > 0.0001) {
       curP += deltaP * Math.min(1, dt * 8.0);
+    } else {
+      curP = targetP;
     }
 
     // Automatic mechanical open -> disc drop -> play sequence (never stuck half-open!)
@@ -711,49 +851,83 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       swapT = Math.max(0, swapT - dt / 0.42);
     }
 
-    renderFrame(curP, dt);
+    renderFrame(curP, dt, now);
 
-    const bayMoving = deptReady
+    const pMult = isMobile ? 0 : 1;
+    const scrollMoving = Math.abs(targetP - curP) > 0.00015;
+    const pointerMoving =
+      Math.abs(pointerNX * pMult - smoothPX) > 0.0012 ||
+      Math.abs(pointerNY * pMult - smoothPY) > 0.0012;
+    const bayMoving = (deptReady
       ? trayLinT < 0.999 || discLinT < 0.999
-      : trayLinT > 0.001 || discLinT > 0.001;
-    // Keep rAF running smoothly only while About/Departments are in view so idle arm breathing & float stay alive
-    if (active) {
+      : trayLinT > 0.001 || discLinT > 0.001) || swapT > 0.001;
+    const sparksAlive = sparks.length > 0;
+    const heatAlive = maxActiveHeat > 0.015;
+    const isArmIdleBreathing = curP < 0.025;
+    const isLaptopFloating = curP > 0.31 && curP < 0.50;
+    // Keep rAF running strictly when motion, sparks, thermal cooling, or active hover float are alive!
+    if (
+      active &&
+      !tabHidden &&
+      (scrollMoving || pointerMoving || bayMoving || sparksAlive || heatAlive || isArmIdleBreathing || isLaptopFloating)
+    ) {
       rafId = requestAnimationFrame(loop);
     }
   }
 
   function wake() {
-    if (disposed || !active || rafId) return;
+    if (disposed || !active || tabHidden || rafId) return;
     lastTime = performance.now();
     rafId = requestAnimationFrame(loop);
   }
 
+  function scheduleMeasure(force = false) {
+    if (disposed || measureRafId) return;
+    measureRafId = requestAnimationFrame(() => {
+      measureRafId = 0;
+      if (disposed) return;
+      if (!force) {
+        const sRect = section.getBoundingClientRect();
+        if (Math.round(sRect.width) === lastMeasW && Math.round(sRect.height) === lastMeasH) {
+          return;
+        }
+      }
+      measure();
+      renderFrame(curP, 0.016, performance.now());
+    });
+  }
+
+  const onWindowResize = () => scheduleMeasure(true);
+
   measure();
-  renderFrame(0, 0.016);
+  renderFrame(0, 0.016, performance.now());
 
   const ro = typeof ResizeObserver !== 'undefined'
-    ? new ResizeObserver(() => {
-        measure();
-        renderFrame(curP, 0.016);
-      })
+    ? new ResizeObserver(() => scheduleMeasure(false))
     : null;
   if (ro) ro.observe(section);
-  window.addEventListener('resize', measure, { passive: true });
+  window.addEventListener('resize', onWindowResize, { passive: true });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       if (!disposed) {
-        measure();
-        renderFrame(curP, 0.016);
+        scheduleMeasure(true);
       }
     });
   }
 
   return {
-    update({ p, deptReady: nextReady, pointerX, pointerY, isActive } = {}) {
+    update({ p, deptReady: nextReady, pointerX, pointerY, isActive, isTabHidden } = {}) {
       if (typeof p === 'number') targetP = clamp01(p);
       if (typeof nextReady === 'boolean') deptReady = nextReady;
       if (typeof pointerX === 'number') pointerNX = clamp(pointerX, -1, 1);
       if (typeof pointerY === 'number') pointerNY = clamp(pointerY, -1, 1);
+      if (typeof isTabHidden === 'boolean') {
+        tabHidden = isTabHidden;
+        if (tabHidden && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
       if (typeof isActive === 'boolean') {
         active = isActive;
         if (!active && rafId) {
@@ -771,8 +945,11 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     dispose() {
       disposed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (measureRafId) cancelAnimationFrame(measureRafId);
       if (ro) ro.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onWindowResize);
+      sparks.length = 0;
+      sparkPool.length = 0;
     },
   };
 }

@@ -115,13 +115,13 @@
     .proj-folder-lift {
       position: relative;
       width: 100%;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s ease;
-      will-change: transform;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .proj-folder.is-interactive:hover .proj-folder-lift,
     .proj-folder.is-interactive:focus-within .proj-folder-lift,
     .proj-folder.is-interactive.is-previewed .proj-folder-lift {
+      will-change: transform;
       transform: translate3d(0, -18px, 0);
       filter: drop-shadow(0 -12px 24px rgba(0, 0, 0, 0.78));
     }
@@ -214,6 +214,7 @@
       cursor: pointer;
       box-sizing: border-box;
       overflow: hidden;
+      contain: layout style;
     }
 
     .proj-file-face {
@@ -332,6 +333,7 @@
       text-align: left;
       box-sizing: border-box;
       overflow: hidden;
+      contain: layout style;
     }
 
     .proj-binder-clip {
@@ -1355,6 +1357,7 @@
       .proj-media-img,
       .proj-modal,
       .proj-add-modal { transition: none; animation: none; }
+      .proj-modal .proj-modal-board::before { animation: none; opacity: 0.65; }
     }
 
 /* ============================================================
@@ -1546,6 +1549,7 @@
   border-radius: 14px;
   box-shadow: none;
   overflow: hidden;
+  contain: layout style paint;
   background: #0b0c10;
 }
 
@@ -1816,6 +1820,7 @@
 .proj-modal .proj-modal-board {
   position: relative;
   overflow: hidden;
+  contain: layout style paint;
   border-radius: 28px;
   padding: 0;
   background: linear-gradient(
@@ -1863,7 +1868,14 @@
     transparent 64%
   );
   transform: translateX(-44%);
+  will-change: transform, opacity;
   animation: projHoloSheen 9s ease-in-out infinite;
+}
+
+html.is-low-end .proj-modal .proj-modal-board::before {
+  animation: none;
+  opacity: 0.6;
+  will-change: auto;
 }
 
 @keyframes projHoloSheen {
@@ -1877,6 +1889,7 @@
   background: transparent;
   border: none;
   border-radius: 26px;
+  contain: layout style;
   padding: clamp(24px, 3.4vh, 38px) clamp(24px, 3.4vw, 42px);
   display: flex;
   flex-direction: column;
@@ -1903,6 +1916,7 @@
   margin: 0;
   border-radius: 18px;
   overflow: hidden;
+  contain: layout style paint;
   background: rgba(10, 20, 28, 0.55);
   border: 1.5px solid rgba(176, 244, 255, 0.65);
   box-shadow:
@@ -2058,6 +2072,7 @@
 .proj-holo-tile {
   padding: clamp(14px, 1.8vh, 18px) clamp(16px, 2vw, 22px);
   border-radius: 16px;
+  contain: layout style;
   background: rgba(255, 255, 255, 0.13);
   border: 1px solid rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(14px);
