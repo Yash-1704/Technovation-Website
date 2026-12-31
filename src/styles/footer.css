@@ -1178,13 +1178,13 @@
 }
 
 #siteFooter .ft-deck-img {
-  filter: grayscale(0.88) contrast(1.05);
-  transition: filter 500ms ease;
+  filter: brightness(0.72) saturate(0.8);
+  transition: filter 350ms ease;
 }
 
 #siteFooter .ft-deck-card--photo:hover .ft-deck-img,
 #siteFooter .ft-deck-card--photo:focus-visible .ft-deck-img {
-  filter: grayscale(0.2) contrast(1.03);
+  filter: brightness(1) saturate(1);
 }
 
 #siteFooter .ft-social-btn,
