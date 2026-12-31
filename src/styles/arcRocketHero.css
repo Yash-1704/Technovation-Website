@@ -8,7 +8,7 @@
    ============================================================ */
 
 .intro-track.is-arc-rocket-hero {
-  height: 680vh;
+  height: 1020vh;
   background: transparent;
 }
 
@@ -117,43 +117,68 @@ html.is-low-end .ar-space-grain {
 }
 
 .ar-wordmark {
+  position: relative;
   margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.02em;
-  /* Exact footer wordmark font (Space Grotesk 700, enlarged hero scale!) */
+  gap: 0.015em;
+  /* Exact footer Space Grotesk 700 enlarged to full hero scale with brushed titanium-silver finish */
   font-family: 'Space Grotesk', var(--font-sans);
   font-weight: 700;
-  font-size: clamp(32px, 8.2vw, 122px);
+  font-size: clamp(30px, 9.5vw, 146px);
   line-height: 0.96;
   letter-spacing: 0.068em;
   text-transform: uppercase;
   color: #f4f7fb;
-  text-shadow: 0 12px 42px rgba(0, 0, 0, 0.82);
+  text-shadow: none;
+  filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.78));
+  /* Exact circular boundary mask locked 1:1 to the 3D dust shockwave ring! Letters ONLY show inside! */
+  -webkit-mask-image: radial-gradient(
+    circle at var(--ar-rip-x, 50%) var(--ar-rip-y, 50%),
+    #000 0px,
+    #000 max(0px, calc(var(--ar-rip-r, 0px) - 5px)),
+    rgba(0, 0, 0, 0) calc(var(--ar-rip-r, 0px) + 5px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--ar-rip-x, 50%) var(--ar-rip-y, 50%),
+    #000 0px,
+    #000 max(0px, calc(var(--ar-rip-r, 0px) - 5px)),
+    rgba(0, 0, 0, 0) calc(var(--ar-rip-r, 0px) + 5px)
+  );
 }
 
 .ar-word-seg {
   display: inline-block;
+<<<<<<< Updated upstream
+=======
+  background: linear-gradient(180deg, #ffffff 0%, #e4ecf6 54%, #9aa8bc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+>>>>>>> Stashed changes
 }
 
 .ar-word-seg--right {
-  margin-left: 0.02em;
+  margin-left: 0.012em;
 }
 
-/* Exact square slot matching Space Grotesk cap-height; 3D Arc Reactor lands dead-center inside! */
+/* Exact circular slot matching footer Space Grotesk reactor proportions; 3D Arc Reactor lands dead-center inside! */
 .ar-o-slot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0.94em;
-  height: 0.94em;
-  margin-right: 0.068em;
+  width: 0.88em;
+  height: 0.88em;
+  margin: 0 0.045em 0 0.01em;
   color: transparent;
   user-select: none;
   position: relative;
 }
 
+<<<<<<< Updated upstream
 /* Subtle machined circular detent ring hinting the landing pad before touchdown */
 .ar-o-slot::before {
   content: '';
@@ -174,19 +199,61 @@ html.is-low-end .ar-space-grain {
   opacity: 0;
   transform: scaleX(0);
   transform-origin: center center;
+=======
+.ar-greeting-slot {
+  min-height: clamp(34px, 4.2vw, 52px);
+  margin-top: clamp(20px, 2.8vw, 34px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+>>>>>>> Stashed changes
 }
 
 .ar-sub {
   margin: 0;
-  font-family: var(--font-sans);
-  font-size: clamp(11px, 1.0vw, 14px);
+  font-family: 'Space Grotesk', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', var(--font-sans);
+  font-size: clamp(13px, 1.35vw, 19px);
   font-weight: 500;
-  letter-spacing: 0.30em;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
   text-transform: uppercase;
-  color: rgba(232, 238, 248, 0.86);
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.72);
+  color: rgba(232, 238, 248, 0.88);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.78);
   opacity: 0;
+<<<<<<< Updated upstream
   transform: translate3d(0, 14px, 0);
+=======
+  transform: translate3d(0, var(--ar-sub-y, 14px), 0) scale(1);
+  transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, font-size 0.3s ease, letter-spacing 0.3s ease, text-shadow 0.3s ease;
+  will-change: transform, opacity;
+>>>>>>> Stashed changes
+}
+
+.ar-sub.is-switching {
+  opacity: 0 !important;
+  transform: translate3d(0, calc(var(--ar-sub-y, 0px) - 8px), 0) scale(0.96);
+}
+
+/* Centerpiece Devanagari greeting — prominent iPhone-Hello hero moment! */
+.ar-sub.is-namaste {
+  font-size: clamp(24px, 2.9vw, 40px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-indent: 0;
+  text-transform: none;
+  color: #ffffff;
+  text-shadow:
+    0 0 28px rgba(132, 204, 255, 0.52),
+    0 6px 26px rgba(0, 0, 0, 0.90);
+}
+
+.ar-sub.is-final {
+  font-family: 'Space Grotesk', var(--font-sans);
+  font-size: clamp(12px, 1.15vw, 16px);
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: rgba(236, 242, 250, 0.92);
 }
 
 /* Real-time 3D WebGL canvas above wordmark so reactor core & smoke physically interact with "O" */
@@ -204,76 +271,48 @@ html.is-low-end .ar-space-grain {
   display: block;
 }
 
-/* Minimal bottom scroll hairline cue (Beat 0 arrival only) */
-.ar-scroll-cue {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(18px, 3vh, 32px);
-  transform: translateX(-50%);
-  z-index: 8;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: rgba(244, 246, 249, 0.72);
-  text-decoration: none;
-  opacity: 0;
-  transition: color 0.2s ease, opacity 0.35s ease;
-}
-
-.ar-scroll-cue:hover {
-  color: #ffffff;
-}
-
-.ar-scroll-line {
-  width: 1px;
-  height: 28px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.78) 100%);
-}
-
-.ar-scroll-label {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-}
-
 @media (max-width: 768px) {
   .intro-track.is-arc-rocket-hero {
-    height: 540vh;
+    height: 760vh;
   }
 
   .ar-wordmark {
     font-size: clamp(24px, 7.6vw, 44px);
-    letter-spacing: 0.055em;
+    letter-spacing: 0.052em;
   }
 
   .ar-o-slot {
-    width: 0.96em;
-    height: 0.96em;
-    margin-right: 0.055em;
+    width: 0.90em;
+    height: 0.90em;
+    margin: 0 0.036em 0 0.01em;
   }
 
-  .ar-sub-rule {
-    width: 40px;
-    margin: 20px auto 12px;
+  .ar-greeting-slot {
+    min-height: 36px;
+    margin-top: 18px;
   }
 
   .ar-sub {
-    font-size: 10.5px;
-    letter-spacing: 0.22em;
+    font-size: 11.5px;
+    letter-spacing: 0.20em;
+    text-indent: 0.20em;
   }
 
-  .ar-scroll-cue {
-    bottom: clamp(20px, 4vh, 34px);
+  .ar-sub.is-namaste {
+    font-size: 24px;
+    letter-spacing: 0.02em;
+  }
+
+  .ar-sub.is-final {
+    font-size: 10.5px;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ar-wordmark-wrap,
-  .ar-sub-rule,
-  .ar-sub,
-  .ar-scroll-cue {
+  .ar-sub {
     transition-duration: 0.01ms !important;
     animation: none !important;
   }

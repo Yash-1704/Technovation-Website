@@ -47,6 +47,14 @@
       src: url('/fonts/playwrite-fr-trad-guides-latin-400.woff2') format('woff2');
     }
 
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('/fonts/space-grotesk-latin-700-normal.woff2') format('woff2');
+    }
+
     :root {
       --paper-bond: #fcf0bd;
       --paper-edge: #e6d285;

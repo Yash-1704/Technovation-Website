@@ -1364,41 +1364,14 @@ export function buildStudioRing3D(lowEnd) {
 
   const coreRing = new THREE.Mesh(new THREE.TorusGeometry(R, 0.044, tubSegs, radSegs), coreMat);
 
-  // Subtle concentric metallic hairline ring & segmented outer calibration arcs
-  const outerHairMat = new THREE.MeshBasicMaterial({
-    color: 0xd8e4f6,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const outerHairRing = new THREE.Mesh(new THREE.TorusGeometry(R * 1.12, 0.0085, 6, radSegs), outerHairMat);
-  outerHairRing.position.z = -0.01;
-
-  const arcMat = new THREE.MeshBasicMaterial({
-    color: 0xc2d4f0,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const arcGeo = new THREE.TorusGeometry(R * 1.18, 0.011, 6, lowEnd ? 20 : 32, Math.PI * 0.34);
-  const arcs = [0.22, 2.32, 4.42].map((rotZ) => {
-    const m = new THREE.Mesh(arcGeo, arcMat);
-    m.rotation.z = rotZ;
-    m.position.z = -0.01;
-    return m;
-  });
-
-  ringGroup.add(haloPlane, coreRing, outerHairRing, ...arcs);
+  // Minimal single glowing halo ring — zero extra hairline/calibration rings
+  ringGroup.add(haloPlane, coreRing);
 
   return {
     ringGroup,
     setOpacity(op) {
       const a = clamp(op, 0, 1);
       coreMat.opacity = a;
-      outerHairMat.opacity = a * 0.24;
-      arcMat.opacity = a * 0.22;
       haloMat.uniforms.uOpacity.value = a;
       ringGroup.visible = a > 0.004;
     },

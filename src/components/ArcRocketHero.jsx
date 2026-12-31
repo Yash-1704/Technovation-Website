@@ -48,25 +48,34 @@ function evalSlotLevel(idx, t) {
   return clamp(eased + ripple, 0, 1.06);
 }
 
+const GREETING_SEQUENCE = [
+  { text: 'Hello', lang: 'en', holdMs: 680, cls: '' },
+  { text: 'Bonjour', lang: 'fr', holdMs: 560, cls: '' },
+  { text: 'Hola', lang: 'es', holdMs: 540, cls: '' },
+  { text: 'नमस्ते', lang: 'hi', holdMs: 1750, cls: 'is-namaste' },
+  { text: 'こんにちは', lang: 'ja', holdMs: 600, cls: '' },
+  { text: 'Ciao', lang: 'it', holdMs: 520, cls: '' },
+  { text: 'The Networking Club', lang: 'en', holdMs: 0, cls: 'is-final' },
+];
+
 /**
  * Technovation Aerospace Launch Hero ("Hero IS the Loader"):
- * - Beat 0 (Auto-boot): Centered photoreal Mk-I Arc Reactor in front of crisp tight white ring. Zero text/nav.
- * - Beat 1 (p=0.06..0.18): Cradle drops & ring fades; reactor levels vertically revealing its ribbed turbine cage.
- * - Beat 2 (p=0.16..0.56): Staggered 9-piece brushed-stainless Saturn V assembly locks seamlessly along the vertical spine.
- * - Beat 3 (p=0.54..0.72): Spaceflight pan/zoom orbit with parallax stars & 5-bell F-1 Mach shock-diamond plume.
- * - Beat 4 (p=0.70..0.84): Outer shells release & core pitches forward; "TECHN[ ]VATION" reveals behind.
- * - Beat 5 (p=0.78..0.96): Retrograde landing dead-center inside "O" with exhaust smoke, cobalt rule, navbar & dot rail!
+ * - Beat 0 (Auto-boot): Centered photoreal Mk-I Arc Reactor (slowly rotating around fixed behind-glass "N") inside white ring.
+ * - Beat 1 (p=0.06..0.18): Tilt vertical revealing solid ribbed turbine cage.
+ * - Beat 2 (p=0.14..0.44): Staggered 9-piece solid 360° Saturn V assembly locks along the vertical spine.
+ * - Beat 3 (p=0.42..0.68): Rocket pitches into screen through dense F-1 plasma, Milky Way, Aurora Borealis & planets.
+ * - Beat 4 (p=0.66..0.80): Upright blazing orange flame while stars & aurora remain behind TECHNOVATION.
+ * - Beat 5 (p=0.84..0.96): Retrograde landing inside "O" with temporary dust ripple + iPhone-style multilingual greetings -> The Networking Club!
  */
 function ArcRocketHero() {
   const stageRef = useRef(null);
   const canvasHostRef = useRef(null);
   const wordmarkWrapRef = useRef(null);
+  const wordmarkRef = useRef(null);
   const leftTextRef = useRef(null);
   const rightTextRef = useRef(null);
   const oSlotRef = useRef(null);
-  const subRuleRef = useRef(null);
   const subTextRef = useRef(null);
-  const scrollCueRef = useRef(null);
   const engineRef = useRef(null);
 
   useEffect(() => {
@@ -97,63 +106,158 @@ function ArcRocketHero() {
 
     const syncTargetORect = () => {
       if (!oSlotRef.current || !engineRef.current || !wordmarkWrapRef.current) return;
-      // Measure O-slot at its resting center (undoing active wordY glide offset so mobile & mid-reveal land dead-center!)
       const rect = oSlotRef.current.getBoundingClientRect();
-      const sp = curScrollP;
-      const wordIn = smoothstep(0.56, 0.74, sp);
-      const wordYOffset = (1 - wordIn) * 28;
       engineRef.current.setTargetORect({
         left: rect.left,
-        top: rect.top - wordYOffset,
+        top: rect.top,
         width: rect.width,
         height: rect.height,
       });
     };
 
+    let greetStarted = false;
+    let greetDone = false;
+    let greetTimers = [];
+    const clearGreetTimers = () => {
+      greetTimers.forEach((id) => clearTimeout(id));
+      greetTimers = [];
+    };
+
+    const setGreetingEl = (idx) => {
+      const el = subTextRef.current;
+      if (!el) return;
+      const item = GREETING_SEQUENCE[idx] || GREETING_SEQUENCE[GREETING_SEQUENCE.length - 1];
+      el.classList.remove('is-namaste', 'is-final', 'is-switching');
+      void el.offsetWidth;
+      el.textContent = item.text;
+      el.setAttribute('lang', item.lang);
+      if (item.cls) el.classList.add(item.cls);
+    };
+
+    const resetGreetingSequence = () => {
+      clearGreetTimers();
+      greetStarted = false;
+      greetDone = false;
+      setGreetingEl(reducedMotion ? GREETING_SEQUENCE.length - 1 : 0);
+    };
+
+    const startGreetingSequence = () => {
+      if (greetStarted || disposed) return;
+      greetStarted = true;
+      if (reducedMotion) {
+        greetDone = true;
+        setGreetingEl(GREETING_SEQUENCE.length - 1);
+        return;
+      }
+      let offset = 0;
+      const advance = (idx) => {
+        if (disposed || !greetStarted) return;
+        const el = subTextRef.current;
+        if (idx > 0 && el) {
+          el.classList.add('is-switching');
+          const swapId = setTimeout(() => {
+            if (disposed || !greetStarted) return;
+            setGreetingEl(idx);
+          }, 150);
+          greetTimers.push(swapId);
+        } else {
+          setGreetingEl(idx);
+        }
+        const item = GREETING_SEQUENCE[idx];
+        if (idx >= GREETING_SEQUENCE.length - 1) {
+          greetDone = true;
+          return;
+        }
+        offset = item.holdMs;
+        const nextId = setTimeout(() => advance(idx + 1), offset);
+        greetTimers.push(nextId);
+      };
+      advance(0);
+    };
+
+    let lastRippleState = '';
+    const applyShockwaveMask = ({ active, completed, cx, cy, radiusPx, dp } = {}) => {
+      const wrap = wordmarkWrapRef.current;
+      const wm = wordmarkRef.current;
+      if (!wrap || !wm) return;
+
+      if (reducedMotion || completed) {
+        if (lastRippleState === 'done') return;
+        lastRippleState = 'done';
+        wrap.style.opacity = '1';
+        wrap.style.visibility = 'visible';
+        wm.style.webkitMaskImage = 'none';
+        wm.style.maskImage = 'none';
+        if (!greetStarted) startGreetingSequence();
+        // Ensure navbar pill & persistent dot rail reveal cleanly even when auto-landing stopped at p = 0.88!
+        const hdr = document.getElementById('siteHeader');
+        if (hdr) {
+          hdr.classList.add('is-visible');
+          if (!hdr.classList.contains('is-below-hero')) hdr.classList.remove('is-hidden');
+          document.body.classList.toggle('is-header-active', !hdr.classList.contains('is-hidden'));
+        }
+        document.body.classList.add('is-rail-ready');
+        if (subTextRef.current) {
+          subTextRef.current.style.opacity = '1';
+          subTextRef.current.style.setProperty('--ar-sub-y', '0px');
+        }
+        return;
+      }
+
+      if (!active || radiusPx <= 0.5) {
+        if (lastRippleState === 'hidden') return;
+        lastRippleState = 'hidden';
+        wrap.style.opacity = '0';
+        wrap.style.visibility = 'hidden';
+        wm.style.setProperty('--ar-rip-r', '0px');
+        wm.style.webkitMaskImage = '';
+        wm.style.maskImage = '';
+        if (greetStarted || greetDone) resetGreetingSequence();
+        if (subTextRef.current) {
+          subTextRef.current.style.opacity = '0';
+          subTextRef.current.style.setProperty('--ar-sub-y', '14px');
+        }
+        return;
+      }
+
+      lastRippleState = `${Math.round(radiusPx)}`;
+      const wmRect = wm.getBoundingClientRect();
+      const hostRect = canvasHost.getBoundingClientRect();
+      const localX = (hostRect.left + cx) - wmRect.left;
+      const localY = (hostRect.top + cy) - wmRect.top;
+      wrap.style.opacity = '1';
+      wrap.style.visibility = 'visible';
+      wm.style.setProperty('--ar-rip-x', `${localX.toFixed(1)}px`);
+      wm.style.setProperty('--ar-rip-y', `${localY.toFixed(1)}px`);
+      wm.style.setProperty('--ar-rip-r', `${radiusPx.toFixed(1)}px`);
+      wm.style.webkitMaskImage = '';
+      wm.style.maskImage = '';
+
+      // Trigger multilingual greetings right as ripple clears past the outer letters; reset cleanly once rewound back inside!
+      const halfWm = Math.max(120, wmRect.width * 0.5);
+      if (radiusPx >= halfWm * 0.92 && !greetStarted) startGreetingSequence();
+      else if (radiusPx < halfWm * 0.45 && (greetStarted || greetDone)) resetGreetingSequence();
+      if (subTextRef.current) {
+        const subOp = smoothstep(halfWm * 0.72, halfWm * 1.15, radiusPx);
+        subTextRef.current.style.opacity = subOp.toFixed(3);
+        subTextRef.current.style.setProperty('--ar-sub-y', `${((1 - subOp) * 14).toFixed(1)}px`);
+      }
+      void dp;
+    };
+
     const applyVisualState = () => {
       const sp = curScrollP;
+      if (reducedMotion && sp >= 0.875) applyShockwaveMask({ completed: true });
 
-      // "TECHN[ ]VATION" slowly emerges from the void ahead during Milky Way / aurora journey (p = 0.56 -> 0.74)
-      const wordIn = smoothstep(0.56, 0.74, sp);
-      const wordY = (1 - wordIn) * 28;
-      const wordScale = 0.86 + wordIn * 0.14;
-      if (wordmarkWrapRef.current) {
-        wordmarkWrapRef.current.style.opacity = wordIn.toFixed(3);
-        wordmarkWrapRef.current.style.visibility = wordIn > 0.01 ? 'visible' : 'hidden';
-        wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0) scale(${wordScale.toFixed(4)})`;
-      }
-      if (leftTextRef.current) {
-        leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -28).toFixed(1)}px, 0, 0)`;
-      }
-      if (rightTextRef.current) {
-        rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 28).toFixed(1)}px, 0, 0)`;
-      }
-
-      // Subtitle + cobalt rule reveal cleanly right as the Arc Reactor touches down inside the "O"
-      const subIn = smoothstep(0.86, 0.91, sp);
-      if (subRuleRef.current) {
-        subRuleRef.current.style.opacity = subIn.toFixed(3);
-        subRuleRef.current.style.transform = `scaleX(${subIn.toFixed(4)})`;
-      }
-      if (subTextRef.current) {
-        subTextRef.current.style.opacity = subIn.toFixed(3);
-        subTextRef.current.style.transform = `translate3d(0, ${((1 - subIn) * 14).toFixed(1)}px, 0)`;
-      }
-
-      // Minimal scroll prompt visible only on Beat 0 arrival
-      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.09, sp)) * 0.76;
-      if (scrollCueRef.current) {
-        scrollCueRef.current.style.opacity = cueOp.toFixed(3);
-        scrollCueRef.current.style.pointerEvents = cueOp > 0.12 ? 'auto' : 'none';
-      }
-
-      // Merged cleanly: wait for "O" touchdown (sp >= 0.89) on hero; let typewriterIntro own .is-hidden below hero
-      const pastHero = window.scrollY > window.innerHeight * 5.2;
-      const showChrome = sp >= 0.89 || pastHero;
+      // Dynamic pastHero threshold matching responsive 1020vh desktop / 760vh mobile track heights!
+      const trackEl = document.getElementById('introTrack') || stageEl;
+      const heroSpan = Math.max(1, trackEl.offsetHeight - window.innerHeight);
+      const pastHero = window.scrollY > heroSpan * 0.92;
+      const showChrome = sp >= 0.88 || pastHero;
       const header = document.getElementById('siteHeader');
       if (header) {
         header.classList.toggle('is-visible', showChrome);
-        if (showChrome && sp >= 0.89 && !pastHero && !header.classList.contains('is-below-hero')) {
+        if (showChrome && sp >= 0.88 && !pastHero && !header.classList.contains('is-below-hero')) {
           header.classList.remove('is-hidden');
         }
         document.body.classList.toggle(
@@ -260,14 +364,16 @@ function ArcRocketHero() {
           getORect: () => {
             if (!oSlotRef.current) return null;
             const rect = oSlotRef.current.getBoundingClientRect();
-            const wordIn = smoothstep(0.56, 0.74, curScrollP);
-            const wordYOffset = (1 - wordIn) * 28;
             return {
               left: rect.left,
-              top: rect.top - wordYOffset,
+              top: rect.top,
               width: rect.width,
               height: rect.height,
             };
+          },
+          onShockwave: (state) => {
+            if (disposed) return;
+            applyShockwaveMask(state);
           },
           onReady: () => {
             stageEl.classList.add('has-webgl');
@@ -352,6 +458,7 @@ function ArcRocketHero() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       io?.disconnect();
+      clearGreetTimers();
       if (bootRaf) cancelAnimationFrame(bootRaf);
       if (breathRaf) cancelAnimationFrame(breathRaf);
       if (window.__tvMk1Metrics) delete window.__tvMk1Metrics;
@@ -384,7 +491,7 @@ function ArcRocketHero() {
 
       {/* TECHN[O]VATION wordmark with pixel-measured circular landing slot for the Arc Reactor */}
       <div className="ar-wordmark-wrap" ref={wordmarkWrapRef}>
-        <h1 className="ar-wordmark" aria-label="Technovation">
+        <h1 className="ar-wordmark" ref={wordmarkRef} aria-label="Technovation">
           <span className="ar-word-seg ar-word-seg--left" ref={leftTextRef} aria-hidden="true">
             TECHN
           </span>
@@ -395,23 +502,13 @@ function ArcRocketHero() {
             VATION
           </span>
         </h1>
-        <span className="ar-sub-rule" ref={subRuleRef} aria-hidden="true" />
-        <p className="ar-sub" ref={subTextRef}>The Networking Club</p>
+        <div className="ar-greeting-slot" aria-label="The Networking Club">
+          <p className="ar-sub" ref={subTextRef} lang="en">Hello</p>
+        </div>
       </div>
 
       {/* 3D Aerospace WebGL Canvas (renders above text so rocket & diamond reactor physically land into "O" + smoke billows in front!) */}
       <div className="ar-canvas-wrap" ref={canvasHostRef} aria-hidden="true" />
-
-      {/* Minimal scroll hairline cue (Beat 0 arrival only) */}
-      <a
-        href="#aboutSection"
-        className="ar-scroll-cue"
-        ref={scrollCueRef}
-        aria-label="Scroll to launch"
-      >
-        <span className="ar-scroll-line" aria-hidden="true" />
-        <span className="ar-scroll-label">Scroll</span>
-      </a>
     </section>
   );
 }

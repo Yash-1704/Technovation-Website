@@ -144,14 +144,15 @@
     opacity 0.26s ease;
 }
 
-/* Tiny precision CAD corner registration ticks flanking the locked "T" */
+/* Exact pixel-locked CAD corner registration ticks framing the locked "T" (origin y=0, width=1.56H, height=H+B) */
 .tv-t-ticks {
+  --tv-pad: clamp(14px, 1.3vw, 20px);
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: calc(var(--tv-half) * 1.92);
-  height: calc(var(--tv-half) * 1.48);
-  transform: translate(-50%, -52%) scale(1.12);
+  top: 0;
+  width: calc(var(--tv-half) * 1.56 + var(--tv-pad) * 2);
+  height: calc(var(--tv-half) + var(--tv-bar-h) + var(--tv-pad) * 2);
+  transform: translate(-50%, -50%) scale(1.10);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -161,13 +162,13 @@
 
 .tv-loader.is-glowing .tv-t-ticks {
   opacity: 1;
-  transform: translate(-50%, -52%) scale(1);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 .tv-loader.is-collapsing .tv-t-ticks,
 .tv-loader.is-iris-open .tv-t-ticks {
   opacity: 0;
-  transform: translate(-50%, -52%) scale(0.45);
+  transform: translate(-50%, -50%) scale(0.45);
   transition:
     opacity 0.24s ease,
     transform 0.30s cubic-bezier(0.76, 0, 0.24, 1);
@@ -175,9 +176,9 @@
 
 .tv-t-tick {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  border-color: rgba(190, 224, 255, 0.62);
+  width: 12px;
+  height: 12px;
+  border-color: rgba(196, 228, 255, 0.72);
   border-style: solid;
   border-width: 0;
 }
