@@ -1001,7 +1001,7 @@
 .tc-dossier-shell {
   width: min(1040px, 100%);
   max-width: 94vw;
-  height: clamp(560px, 79dvh, 660px);
+  height: clamp(460px, 79dvh, 660px);
   flex: none;
   margin: auto;
   display: flex;
@@ -1118,11 +1118,12 @@
 .tc-dossier-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
-  gap: clamp(26px, 4vw, 56px);
-  padding: clamp(20px, 2.2vw, 30px);
+  grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+  gap: clamp(20px, 3.6vw, 56px);
+  padding: clamp(16px, 2.2vw, 30px);
   flex: 1;
   min-height: 0;
+  min-width: 0;
   border-radius: 24px;
   box-sizing: border-box;
   clip-path: polygon(0 24px, 24px 0, calc(100% - 24px) 0, 100% 24px, 100% calc(100% - 24px), calc(100% - 24px) 100%, 24px 100%, 0 calc(100% - 24px));
@@ -1186,12 +1187,15 @@
 .tc-dossier-portrait-col {
   position: relative;
   z-index: 3;
+  min-width: 0;
   min-height: 0;
 }
 
 .tc-dossier-portrait-frame {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 8px;
   border-radius: 18px;
   background: linear-gradient(145deg, #41454a 0%, #292c31 28%, #202226 62%, #34373c 100%);
@@ -1204,6 +1208,7 @@
 
 .tc-dossier-portrait-well {
   position: relative;
+  width: 100%;
   height: 100%;
   border-radius: 12px;
   overflow: hidden;
@@ -1220,7 +1225,8 @@
   pointer-events: none;
 }
 
-.tc-dossier-photo {
+.tc-dossier-photo,
+.tc-dossier-portrait-well .team-avatar-svg {
   position: relative;
   z-index: 2;
   display: block;
@@ -1236,9 +1242,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
+  gap: clamp(8px, 1.2vh, 12px);
   min-width: 0;
-  padding-right: 2vw;
+  min-height: 0;
+  padding-right: clamp(0px, 2vw, 28px);
 }
 
 .tc-dossier-badge-row {
@@ -1518,99 +1525,150 @@
   .tc-dossier-shell {
     width: min(100%, 510px);
     height: auto;
+    margin: auto;
     padding-bottom: 16px;
+    gap: 10px;
   }
   .tc-dossier-topbar {
-    gap: 6px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
     position: sticky;
     top: 0;
     z-index: 5;
   }
-  .tc-dossier-nav { gap: 4px; }
-  .tc-dossier-back { padding: 0 10px; }
-  .tc-dossier-counter { min-width: 52px; letter-spacing: 0; }
-  .tc-dossier-portrait-col { height: clamp(320px, 48dvh, 440px); }
-  .tc-dossier-info-col { padding: 12px; }
+  .tc-dossier-nav { gap: 6px; }
+  .tc-dossier-back {
+    height: 38px;
+    padding: 0 14px 0 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tc-dossier-step { width: 38px; height: 38px; }
+  .tc-dossier-counter { min-width: 48px; letter-spacing: 0.06em; font-size: 10.5px; }
+  .tc-dossier-portrait-col { height: clamp(270px, 44dvh, 420px); }
+  .tc-dossier-info-col { padding: 10px 8px 8px; gap: 8px; }
+  .tc-dossier-name { font-size: clamp(26px, 7vw, 36px); margin-top: 2px; }
+  .tc-dossier-role { font-size: clamp(14px, 3.8vw, 17px); }
+  .tc-dossier-bio { font-size: clamp(13.5px, 3.5vw, 15.5px); line-height: 1.5; margin-top: 4px; }
+  .tc-dossier-specs { gap: 28px; margin-top: 8px; flex-wrap: wrap; }
   .tc-dossier-card {
     grid-template-columns: 1fr;
     flex: none;
-    gap: 10px;
-    padding: 10px;
+    gap: 8px;
+    padding: 12px;
   }
 
   .tc-dossier-favorite-avatar {
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
+    right: 16px;
+    bottom: 16px;
   }
 
   .tc-dossier-card:has(.tc-dossier-favorite-avatar) .tc-dossier-specs {
-    margin-top: 28px;
-    padding-right: 78px;
+    margin-top: 20px;
+    padding-right: 76px;
     flex-wrap: wrap;
     gap: 12px 24px;
   }
+}
 
-
+@media (max-width: 960px) and (min-width: 769px) {
+  .tc-dossier-shell {
+    max-width: 96vw;
+  }
+  .tc-dossier-card {
+    grid-template-columns: minmax(200px, 40%) minmax(0, 1fr);
+    gap: clamp(18px, 3vw, 28px);
+    padding: 18px;
+  }
+  .tc-dossier-info-col {
+    padding-right: 8px;
+    gap: 8px;
+  }
+  .tc-dossier-name { font-size: clamp(28px, 4vw, 40px); }
+  .tc-dossier-role { font-size: clamp(15px, 2vw, 18px); }
+  .tc-dossier-bio { font-size: clamp(14px, 1.8vw, 16px); line-height: 1.55; }
+  .tc-dossier-specs { gap: clamp(24px, 4vw, 48px); margin-top: 10px; }
 }
 
 @media (max-height: 760px) and (min-width: 769px) {
   .tc-dossier-wrap {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding: 10px clamp(16px, 3vw, 32px);
   }
 
   .tc-dossier-shell {
-    width: min(900px, 92vw);
+    width: min(940px, 92vw);
     max-width: 92vw;
-    gap: 8px;
+    height: clamp(380px, 84dvh, 580px);
+    gap: 10px;
   }
 
   .tc-dossier-topbar {
-    min-height: 36px;
+    flex: 0 0 38px;
+  }
+
+  .tc-dossier-back,
+  .tc-dossier-step {
+    height: 38px;
+  }
+
+  .tc-dossier-step {
+    width: 38px;
   }
 
   .tc-dossier-card {
-    grid-template-columns: minmax(250px, 0.78fr) minmax(0, 1.22fr);
-    gap: 18px;
-    padding: 12px;
+    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+    gap: clamp(20px, 3.2vw, 40px);
+    padding: clamp(14px, 2vh, 22px);
   }
 
   .tc-dossier-portrait-frame {
-    gap: 5px;
-    padding: 8px 8px 10px;
+    padding: 7px;
   }
 
   .tc-dossier-portrait-well {
-    aspect-ratio: 4 / 2.8;
+    width: 100%;
+    height: 100%;
   }
 
   .tc-dossier-info-col {
-    gap: 6px;
+    gap: 8px;
   }
 
   .tc-dossier-name {
-    font-size: clamp(28px, 3.5vw, 44px);
+    font-size: clamp(28px, 3.4vw, 44px);
+    margin-top: 2px;
+  }
+
+  .tc-dossier-role {
+    font-size: clamp(15px, 1.4vw, 18px);
   }
 
   .tc-dossier-bio {
-    font-size: 15px;
-    line-height: 1.45;
+    font-size: clamp(14px, 1.3vw, 16px);
+    line-height: 1.5;
+    margin-top: 6px;
   }
 
   .tc-dossier-specs {
     margin-top: 10px;
+    gap: clamp(28px, 5vw, 60px);
+  }
+
+  .tc-dossier-favorite-avatar {
+    width: clamp(64px, 7vw, 84px);
   }
 
   .tc-dossier-socials {
-    gap: 5px;
+    gap: 6px;
+    margin-top: 8px;
   }
 
   .tc-dossier-social-link {
-    padding: 5px 10px;
+    padding: 5px 12px;
   }
-
-
-
 }
 
 @media (prefers-reduced-motion: reduce) {
