@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const SECTION_ITEMS = [
   { href: '#introTrack', id: 'introTrack', label: 'Hero', lightHint: false },
   { href: '#aboutSection', id: 'aboutSection', label: 'About', lightHint: true },
-  { href: '#departmentsSection', id: 'departmentsSection', label: 'Domains', lightHint: true },
+  { href: '#departmentsSection', id: 'departmentsSection', label: 'Domains', lightHint: false },
   { href: '#projectsSection', id: 'projectsSection', label: 'Projects', lightHint: true },
   { href: '#legacySection', id: 'legacySection', label: 'Events', lightHint: false },
   { href: '#teamSection', id: 'teamSection', label: 'Team', lightHint: false },
