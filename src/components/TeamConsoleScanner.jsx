@@ -102,6 +102,9 @@ export default function TeamConsoleScanner({
   const geomRef = useRef(null);
   const ejectingRef = useRef(false);
   const mountedRef = useRef(true);
+  const dossierHoverRafRef = useRef(0);
+  const dossierTargetRef = useRef({ mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 });
+  const dossierCurrentRef = useRef({ mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 });
   const cardCode = `TV-26-${member.num || String(memberIndex + 1).padStart(2, '0')}`;
   const indexLabel = String(memberIndex + 1).padStart(2, '0');
   const socials = getSocialEntries(member);
@@ -114,6 +117,56 @@ export default function TeamConsoleScanner({
     if (!mountedRef.current) return;
     setPhase(next);
     onPhaseRef.current?.(next);
+  }, []);
+
+  // Smooth spring-lerp rAF loop for the dossier card spotlight, 3D tilt, and badge parallax
+  const kickDossierMotion = useCallback(() => {
+    if (dossierHoverRafRef.current) return;
+    const step = () => {
+      const card = dossierCardRef.current;
+      if (!card) {
+        dossierHoverRafRef.current = 0;
+        return;
+      }
+      const cur = dossierCurrentRef.current;
+      const tgt = dossierTargetRef.current;
+      const k = 0.11; // smooth responsive easing
+      cur.mx += (tgt.mx - cur.mx) * k;
+      cur.my += (tgt.my - cur.my) * k;
+      cur.tx += (tgt.tx - cur.tx) * k;
+      cur.ty += (tgt.ty - cur.ty) * k;
+      cur.px += (tgt.px - cur.px) * k;
+      cur.py += (tgt.py - cur.py) * k;
+
+      card.style.setProperty('--mx', `${cur.mx.toFixed(2)}%`);
+      card.style.setProperty('--my', `${cur.my.toFixed(2)}%`);
+      card.style.setProperty('--tilt-x', `${cur.tx.toFixed(3)}deg`);
+      card.style.setProperty('--tilt-y', `${cur.ty.toFixed(3)}deg`);
+      card.style.setProperty('--px', `${cur.px.toFixed(2)}px`);
+      card.style.setProperty('--py', `${cur.py.toFixed(2)}px`);
+
+      const settled =
+        Math.abs(tgt.mx - cur.mx) < 0.08 &&
+        Math.abs(tgt.my - cur.my) < 0.08 &&
+        Math.abs(tgt.tx - cur.tx) < 0.01 &&
+        Math.abs(tgt.ty - cur.ty) < 0.01 &&
+        Math.abs(tgt.px - cur.px) < 0.04 &&
+        Math.abs(tgt.py - cur.py) < 0.04;
+
+      if (settled) {
+        dossierHoverRafRef.current = 0;
+        return;
+      }
+      dossierHoverRafRef.current = requestAnimationFrame(step);
+    };
+    dossierHoverRafRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => () => {
+    if (dossierHoverRafRef.current) {
+      cancelAnimationFrame(dossierHoverRafRef.current);
+      dossierHoverRafRef.current = 0;
+    }
   }, []);
 
   // Build exact desktop (horizontal side-loader) vs mobile (vertical top-loader) coordinates
@@ -784,7 +837,31 @@ export default function TeamConsoleScanner({
             </div>
           </header>
 
-          <article className="tc-dossier-card" ref={dossierCardRef}>
+          <article
+            className={`tc-dossier-card${member.favoriteCharacterImage ? ' has-favorite-avatar' : ''}`}
+            ref={dossierCardRef}
+            onPointerMove={(e) => {
+              const card = dossierCardRef.current;
+              if (!card) return;
+              const rect = card.getBoundingClientRect();
+              const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+              const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+              dossierTargetRef.current = {
+                mx: nx * 100,
+                my: ny * 100,
+                tx: (0.5 - ny) * 2.6,
+                ty: (nx - 0.5) * 3.0,
+                px: (nx - 0.5) * 14,
+                py: (ny - 0.5) * 10,
+              };
+              kickDossierMotion();
+            }}
+            onPointerLeave={() => {
+              dossierTargetRef.current = { mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 };
+              kickDossierMotion();
+            }}
+          >
+            <div className="tc-dossier-ring-inner" aria-hidden="true" />
             <div className="tc-dossier-portrait-col">
               <div className="tc-dossier-portrait-frame">
                 <div className="tc-frame-side-fin" aria-hidden="true" />
@@ -882,10 +959,15 @@ export default function TeamConsoleScanner({
                 )}
               </div>
 
+              <p className="tc-dossier-greeting">Hello, I&apos;m</p>
               <h2 className="tc-dossier-name" id="candidateProfileName">
                 {member.name}
               </h2>
-              <p className="tc-dossier-role">{member.role}</p>
+              <p className="tc-dossier-role-line">
+                <span className="tc-dossier-role-prefix">And I&apos;m a </span>
+                <span className="tc-dossier-role">{member.role}</span>
+                <span className="tc-dossier-cursor" aria-hidden="true">|</span>
+              </p>
 
               <div className="tc-dossier-divider" aria-hidden="true" />
 
@@ -938,6 +1020,16 @@ export default function TeamConsoleScanner({
                 </span>
               </div>
             </div>
+            {member.favoriteCharacterImage && (
+              <div className="tc-dossier-favorite-avatar" aria-label={`Favorite character: ${member.favoriteCharacter}`}>
+                <div className="tc-dossier-favorite-avatar-glow" aria-hidden="true" />
+                <img
+                  src={member.favoriteCharacterImage}
+                  alt={member.favoriteCharacter}
+                  className="tc-dossier-favorite-avatar-image"
+                />
+              </div>
+            )}
           </article>
         </div>
       </div>
