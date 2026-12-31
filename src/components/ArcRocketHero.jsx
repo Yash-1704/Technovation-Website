@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { signalHeroReady } from '../engine/appLoader';
 import { clamp, easeOutCubic, smoothstep } from '../utils/device';
+import HeroParticleWord from './HeroParticleWord.jsx';
 
 /**
  * Cold-cathode / studio-tube ballast flicker curve for the rear white quartz ring.
@@ -77,6 +78,8 @@ function ArcRocketHero() {
   const oSlotRef = useRef(null);
   const subTextRef = useRef(null);
   const engineRef = useRef(null);
+  const [wordInteractive, setWordInteractive] = useState(false);
+  const wordInteractiveRef = useRef(false);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -100,19 +103,28 @@ function ArcRocketHero() {
     const readScrollProgress = () => {
       const trackEl = document.getElementById('introTrack') || stageEl;
       const rect = trackEl.getBoundingClientRect();
-      const span = Math.max(1, rect.height - window.innerHeight);
+      const isMobile = window.innerWidth <= 768;
+      // Reserve an end-hold buffer (140vh desktop / 100vh mobile) where progress stays clamped at 1.0
+      const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
+      const span = Math.max(1, rect.height - window.innerHeight - holdPx);
       return clamp(-rect.top / span, 0, 1);
     };
 
     const syncTargetORect = () => {
-      if (!oSlotRef.current || !engineRef.current || !wordmarkWrapRef.current) return;
+      if (!oSlotRef.current || !wordmarkWrapRef.current) return;
       const rect = oSlotRef.current.getBoundingClientRect();
-      engineRef.current.setTargetORect({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      });
+      const wrapRect = wordmarkWrapRef.current.getBoundingClientRect();
+      // Center the greeting text directly beneath the rotating Arc Reactor "O"
+      const oCenterOffset = rect.left + rect.width * 0.5 - wrapRect.left;
+      wordmarkWrapRef.current.style.setProperty('--ar-o-center-x', `${oCenterOffset.toFixed(1)}px`);
+      if (engineRef.current) {
+        engineRef.current.setTargetORect({
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        });
+      }
     };
 
     let greetStarted = false;
@@ -201,6 +213,11 @@ function ArcRocketHero() {
         wordmarkWrapRef.current.style.opacity = wordIn.toFixed(3);
         wordmarkWrapRef.current.style.visibility = wordIn > 0.01 ? 'visible' : 'hidden';
         wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0) scale(${wordScale.toFixed(4)})`;
+      }
+      const nextInteractive = sp >= 0.72;
+      if (nextInteractive !== wordInteractiveRef.current) {
+        wordInteractiveRef.current = nextInteractive;
+        setWordInteractive(nextInteractive);
       }
       if (leftTextRef.current) {
         leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -22).toFixed(1)}px, 0, 0)`;
@@ -461,7 +478,10 @@ function ArcRocketHero() {
       </div>
 
       {/* TECHN[O]VATION wordmark with pixel-measured circular landing slot for the Arc Reactor */}
-      <div className="ar-wordmark-wrap" ref={wordmarkWrapRef}>
+      <div
+        className={`ar-wordmark-wrap${wordInteractive ? ' is-interactive' : ''}`}
+        ref={wordmarkWrapRef}
+      >
         <h1 className="ar-wordmark" ref={wordmarkRef} aria-label="Technovation">
           <span
             className="ar-word-seg ar-word-seg--left"
@@ -469,7 +489,8 @@ function ArcRocketHero() {
             data-text="TECHN"
             aria-hidden="true"
           >
-            TECHN
+            <span className="ar-word-seg-sizer">TECHN</span>
+            <HeroParticleWord text="TECHN" active={wordInteractive} />
           </span>
           <span className="ar-o-slot" id="arOSlot" ref={oSlotRef} aria-hidden="true">
             O
@@ -480,7 +501,8 @@ function ArcRocketHero() {
             data-text="VATION"
             aria-hidden="true"
           >
-            VATION
+            <span className="ar-word-seg-sizer">VATION</span>
+            <HeroParticleWord text="VATION" active={wordInteractive} />
           </span>
         </h1>
         <div className="ar-greeting-slot" aria-label="The Networking Club">
