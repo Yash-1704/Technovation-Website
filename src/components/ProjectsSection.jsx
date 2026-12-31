@@ -7,9 +7,41 @@ export default function ProjectsSection() {
   const [customProjects, setCustomProjects] = useState([]);
   const [activeIndex, setActiveIndex] = useState(null);
   const [previewIndex, setPreviewIndex] = useState(null);
+  const [showLiveIframe, setShowLiveIframe] = useState(false);
+  const [modalMediaMode, setModalMediaMode] = useState('live');
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [isBotsIn, setIsBotsIn] = useState(false);
 
+  const trackRef = useRef(null);
   const closeBtnRef = useRef(null);
   const openerRef = useRef(null);
+
+  // Slide robotic arms down ONLY once #projectsSection actually covers the viewport,
+  // and retract cleanly upward immediately when scrolling back above it!
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+
+    const updateBots = () => {
+      const vh = Math.max(1, window.innerHeight);
+      const r = track.getBoundingClientRect();
+      const entered = r.top <= 4 && r.bottom >= vh * 0.65;
+      setIsBotsIn((prev) => (prev === entered ? prev : entered));
+    };
+
+    updateBots();
+    window.addEventListener('scroll', updateBots, { passive: true });
+    window.addEventListener('resize', updateBots, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateBots);
+      window.removeEventListener('resize', updateBots);
+    };
+  }, []);
+
+  // Reset iframe fade state when switching projects or media mode
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [activeIndex, modalMediaMode]);
 
   useEffect(() => {
     const sync = () => setCustomProjects(loadCustomProjects());
@@ -45,9 +77,15 @@ export default function ProjectsSection() {
   const previewProject = allProjects[safePreviewIdx] || null;
   const activeProject = activeIndex !== null ? allProjects[activeIndex] || null : null;
 
+  // Always return to clean Image preview whenever switching project folders
+  useEffect(() => {
+    setShowLiveIframe(false);
+  }, [safePreviewIdx]);
+
   const openProject = (idx, triggerEl) => {
     openerRef.current = triggerEl || document.activeElement;
     setPreviewIndex(idx);
+    setModalMediaMode(allProjects[idx]?.url ? 'live' : 'image');
     setActiveIndex(idx);
   };
 
@@ -94,8 +132,12 @@ export default function ProjectsSection() {
   }, [activeIndex, allProjects.length]);
 
   return (
-    <div className="proj-track" id="projectsTrack">
-      <section className="proj-section" id="projectsSection" aria-label="Club Projects Archive">
+    <div className="proj-track" id="projectsTrack" ref={trackRef}>
+      <section
+        className={`proj-section${isBotsIn ? ' is-bots-in' : ''}`}
+        id="projectsSection"
+        aria-label="Club Projects Archive"
+      >
         <div
           className="proj-cabinet"
           style={{ '--proj-count': allProjects.length }}
@@ -199,45 +241,149 @@ export default function ProjectsSection() {
 
             <div className="proj-col-divider" aria-hidden="true" />
 
-            {/* Right Column: Live Project Iframe Preview Card with Name & About Project Inside */}
+            {/* Right Column: Clean Image Card (Click for Live Iframe) + Twin Laser Calibration Bots */}
             {previewProject && (
               <div className="proj-right-col">
-                <div className="proj-preview-card">
-                  <div className="proj-preview-stage" key={previewProject.id}>
-                    <div className="proj-preview-media-btn">
-                      <figure className="proj-preview-frame">
-                        {previewProject.url ? (
-                          <iframe
-                            src={previewProject.url}
-                            title={`${previewProject.title} live preview`}
-                            className="proj-preview-iframe"
-                            loading="lazy"
-                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                          />
-                        ) : (
-                          <img
-                            src={previewProject.image}
-                            alt={previewProject.title}
-                            className="proj-preview-img"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <div className="proj-preview-card-overlay">
-                          <h3 className="proj-preview-title">{previewProject.title}</h3>
-                          <button
-                            type="button"
-                            className="proj-preview-cta"
-                            aria-label={`About ${previewProject.title}`}
-                            onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
-                          >
-                            <span className="proj-cta-text">About Project</span>
-                            <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M5 12h14M13 6l6 6-6 6" />
-                            </svg>
-                          </button>
-                        </div>
-                      </figure>
+                <div className="proj-calib-stage">
+                  {/* Twin Surgical Precision Robotic Arms sliding down when Projects covers the screen */}
+                  <div className="proj-calib-arm proj-calib-arm--left" aria-hidden="true">
+                    <img
+                      src="/assets/proj-calib-arm.webp"
+                      alt=""
+                      className="proj-calib-arm-img"
+                      loading="eager"
+                      decoding="async"
+                    />
+                    <svg className="proj-calib-laser" viewBox="0 0 46.54 100" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="projLaserL" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#d8faff" stopOpacity="1" />
+                          <stop offset="50%" stopColor="#5eead4" stopOpacity="0.88" />
+                          <stop offset="100%" stopColor="#e0f9ff" stopOpacity="1" />
+                        </linearGradient>
+                        <radialGradient id="projEdgeFlareL" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                          <stop offset="32%" stopColor="#a5f3fc" stopOpacity="0.85" />
+                          <stop offset="68%" stopColor="#38bdf8" stopOpacity="0.32" />
+                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                        </radialGradient>
+                      </defs>
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#38bdf8" strokeWidth="14" strokeOpacity="0.22" strokeLinecap="round" className="proj-laser-beam" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#67e8f9" strokeWidth="6.5" strokeOpacity="0.55" strokeLinecap="round" className="proj-laser-beam" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="url(#projLaserL)" strokeWidth="2.8" strokeLinecap="round" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+                      <ellipse cx="46.54" cy="100" rx="34" ry="8" fill="url(#projEdgeFlareL)" className="proj-laser-dot" />
+                      <circle cx="46.54" cy="100" r="3.4" fill="#ffffff" />
+                    </svg>
+                  </div>
+
+                  <div className="proj-calib-arm proj-calib-arm--right" aria-hidden="true">
+                    <img
+                      src="/assets/proj-calib-arm.webp"
+                      alt=""
+                      className="proj-calib-arm-img"
+                      loading="eager"
+                      decoding="async"
+                    />
+                    <svg className="proj-calib-laser" viewBox="0 0 46.54 100" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="projLaserR" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#d8faff" stopOpacity="1" />
+                          <stop offset="50%" stopColor="#5eead4" stopOpacity="0.88" />
+                          <stop offset="100%" stopColor="#e0f9ff" stopOpacity="1" />
+                        </linearGradient>
+                        <radialGradient id="projEdgeFlareR" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+                          <stop offset="32%" stopColor="#a5f3fc" stopOpacity="0.85" />
+                          <stop offset="68%" stopColor="#38bdf8" stopOpacity="0.32" />
+                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                        </radialGradient>
+                      </defs>
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#38bdf8" strokeWidth="14" strokeOpacity="0.22" strokeLinecap="round" className="proj-laser-beam" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#67e8f9" strokeWidth="6.5" strokeOpacity="0.55" strokeLinecap="round" className="proj-laser-beam" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="url(#projLaserR)" strokeWidth="2.8" strokeLinecap="round" />
+                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
+                      <ellipse cx="46.54" cy="100" rx="34" ry="8" fill="url(#projEdgeFlareR)" className="proj-laser-dot" />
+                      <circle cx="46.54" cy="100" r="3.4" fill="#ffffff" />
+                    </svg>
+                  </div>
+
+                  <div className="proj-preview-card">
+                    <div className="proj-preview-stage" key={previewProject.id}>
+                      <div className="proj-preview-media-btn">
+                        <figure className={`proj-preview-frame${showLiveIframe ? ' is-live' : ''}`}>
+                          {showLiveIframe && previewProject.url ? (
+                            <>
+                              <iframe
+                                src={previewProject.url}
+                                title={`${previewProject.title} live preview`}
+                                className="proj-preview-iframe"
+                                loading="eager"
+                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                              />
+                              <div className="proj-live-controls">
+                                <button
+                                  type="button"
+                                  className="proj-live-pill"
+                                  onClick={() => setShowLiveIframe(false)}
+                                >
+                                  ← Image
+                                </button>
+                                <a
+                                  href={previewProject.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="proj-live-pill proj-live-pill--accent"
+                                >
+                                  Open ↗
+                                </a>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="proj-preview-img-trigger"
+                                aria-label={
+                                  previewProject.url
+                                    ? `Launch live preview of ${previewProject.title}`
+                                    : `Open ${previewProject.title} details`
+                                }
+                                onClick={(e) => {
+                                  if (previewProject.url) {
+                                    setShowLiveIframe(true);
+                                  } else {
+                                    openProject(safePreviewIdx, e.currentTarget);
+                                  }
+                                }}
+                              >
+                                <img
+                                  src={previewProject.image}
+                                  alt={previewProject.title}
+                                  className="proj-preview-img"
+                                  loading="eager"
+                                  decoding="async"
+                                />
+                              </button>
+
+                              <div className="proj-preview-card-overlay">
+                                <h3 className="proj-preview-title">{previewProject.title}</h3>
+                                <button
+                                  type="button"
+                                  className="proj-preview-cta"
+                                  aria-label={`About ${previewProject.title}`}
+                                  onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
+                                >
+                                  <span className="proj-cta-text">About Project</span>
+                                  <svg className="proj-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14M13 6l6 6-6 6" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </figure>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -305,67 +451,81 @@ export default function ProjectsSection() {
             <div className="proj-modal-folder-shell">
               <div className="proj-modal-board">
                 <article className="proj-modal-sheet" key={activeProject.id}>
-                  <div className="proj-dossier-grid">
-                    <div className="proj-left-showcase">
-                      <figure className="proj-media-frame">
-                        <img
-                          src={activeProject.image}
-                          alt={activeProject.title}
-                          className="proj-media-img"
-                          loading="lazy"
-                          decoding="async"
+                  <div className="proj-holo-top">
+                    <figure className="proj-media-frame">
+                      <img
+                        src={activeProject.image}
+                        alt={activeProject.title}
+                        className="proj-media-img"
+                        loading="eager"
+                        decoding="async"
+                      />
+                      {modalMediaMode === 'live' && activeProject.url && (
+                        <iframe
+                          src={activeProject.url}
+                          title={`${activeProject.title} live preview`}
+                          className={`proj-modal-iframe${iframeLoaded ? ' is-loaded' : ''}`}
+                          loading="eager"
+                          onLoad={() => setIframeLoaded(true)}
+                          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                         />
-                      </figure>
-
-                      <div className="proj-left-stack-bar" aria-label="Built with">
-                        <span className="proj-meta-label">Built With</span>
-                        <div className="proj-stack-list">
-                          {activeProject.stack.map((tech) => (
-                            <span key={tech} className="proj-stack-pill">{tech}</span>
-                          ))}
+                      )}
+                      {activeProject.url && (
+                        <div className="proj-modal-media-switch" role="group" aria-label="Preview mode">
+                          <button
+                            type="button"
+                            className={`proj-media-switch-btn${modalMediaMode === 'live' ? ' is-active' : ''}`}
+                            onClick={() => setModalMediaMode('live')}
+                          >
+                            Live
+                          </button>
+                          <button
+                            type="button"
+                            className={`proj-media-switch-btn${modalMediaMode === 'image' ? ' is-active' : ''}`}
+                            onClick={() => setModalMediaMode('image')}
+                          >
+                            Image
+                          </button>
                         </div>
-                      </div>
+                      )}
+                    </figure>
 
-                      <div className="proj-left-meta-grid">
-                        <div className="proj-meta-tile">
-                          <span className="proj-meta-label">Edition</span>
-                          <span className="proj-meta-value">
-                            {activeProject.year} · {activeProject.peekTag}
-                          </span>
-                        </div>
-                        <div className="proj-meta-tile">
-                          <span className="proj-meta-label">Index</span>
-                          <span className="proj-meta-value">
-                            Project {String((activeIndex ?? 0) + 1).padStart(2, '0')} / {String(allProjects.length).padStart(2, '0')}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="proj-modal-copy">
-                      <div className="proj-modal-meta-row">
-                        <span className="proj-builders">{activeProject.builders}</span>
-                      </div>
+                    <div className="proj-holo-copy">
+                      <span className="proj-holo-eyebrow">{activeProject.builders}</span>
                       <h2 className="proj-center-heading" id="projModalTitle">{activeProject.title}</h2>
                       <p className="proj-modal-tagline">{activeProject.tagline}</p>
                       <p className="proj-modal-para">{activeProject.summary}</p>
-                      <p className="proj-modal-para">{activeProject.impact}</p>
-
                       {activeProject.url && (
-                        <div className="proj-modal-footer">
-                          <a
-                            href={activeProject.url}
-                            target={activeProject.url.startsWith('http') ? '_blank' : undefined}
-                            rel={activeProject.url.startsWith('http') ? 'noopener noreferrer' : undefined}
-                            className="tv-pill tv-pill--peach proj-open-link"
-                            onClick={() => {
-                              if (!activeProject.url.startsWith('http')) closeProject();
-                            }}
-                          >
-                            Open Project ↗
-                          </a>
-                        </div>
+                        <a
+                          href={activeProject.url}
+                          target={activeProject.url.startsWith('http') ? '_blank' : undefined}
+                          rel={activeProject.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                          className="proj-holo-cta"
+                          onClick={() => {
+                            if (!activeProject.url.startsWith('http')) closeProject();
+                          }}
+                        >
+                          Open Project ↗
+                        </a>
                       )}
+                    </div>
+                  </div>
+
+                  {/* Clean 3-Card Frosted Bottom Row echoing Reference Aesthetic */}
+                  <div className="proj-holo-cards">
+                    <div className="proj-holo-tile">
+                      <span className="proj-holo-tile-label">Stack</span>
+                      <span className="proj-holo-tile-value">{activeProject.stack.slice(0, 3).join(' · ')}</span>
+                    </div>
+                    <div className="proj-holo-tile">
+                      <span className="proj-holo-tile-label">Edition</span>
+                      <span className="proj-holo-tile-value">{activeProject.year} · {activeProject.peekTag}</span>
+                    </div>
+                    <div className="proj-holo-tile">
+                      <span className="proj-holo-tile-label">Index</span>
+                      <span className="proj-holo-tile-value">
+                        {String((activeIndex ?? 0) + 1).padStart(2, '0')} / {String(allProjects.length).padStart(2, '0')}
+                      </span>
                     </div>
                   </div>
                 </article>
