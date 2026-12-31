@@ -60,6 +60,7 @@
       --sh-border: rgba(255, 255, 255, 0.22);
       /* Dark Metallic Monochrome Editorial System (Phase 1+ foundation) */
       --metal-void: #050507;
+      --bg-dark: var(--metal-void);
       --metal-plate: #0b0c10;
       --metal-surface: #111318;
       --metal-edge: rgba(255, 255, 255, 0.14);
@@ -91,8 +92,50 @@
       --font-mono: 'IBM Plex Mono', monospace;
       --font-serif: var(--font-sans);
       --font-sans: 'Manrope Variable', sans-serif;
-      --site-gutter: clamp(20px, 4.2vw, 60px);
-      --site-max-w: 1420px;
+      --font-display: 'Manrope Variable', sans-serif;
+      --font-body: 'Manrope Variable', sans-serif;
+      --text-eyebrow: clamp(0.7rem, 0.8vw, 0.8rem);
+      --text-h1: clamp(3rem, 8vw, 8.5rem);
+      --text-h2: clamp(2rem, 4vw, 3.5rem);
+      --text-h3: clamp(1.25rem, 2vw, 1.75rem);
+      --text-body: clamp(0.95rem, 1.1vw, 1.1rem);
+      --leading-body: 1.6;
+      --color-text-primary: #f4f6f9;
+      --color-text-secondary: #cfd5df;
+      --color-text-muted: #989da6;
+      --color-border-subtle: rgba(255, 255, 255, 0.14);
+      --section-px: clamp(1.25rem, 5vw, 5rem);
+      --section-py: clamp(3rem, 6vh, 5.5rem);
+      --header-gap: clamp(1.5rem, 3vh, 2.5rem);
+      --container-max: 1440px;
+      --site-gutter: var(--section-px);
+      --site-max-w: var(--container-max);
+    }
+
+    @media (max-height: 780px) {
+      :root {
+        --section-py: clamp(2rem, 4vh, 3.5rem);
+        --text-h2: clamp(1.85rem, 3.6vw, 3rem);
+        --header-gap: clamp(1.1rem, 2vh, 1.75rem);
+      }
+    }
+
+    @media (max-width: 1024px) {
+      :root {
+        --section-px: clamp(1.25rem, 4vw, 2.5rem);
+        --text-h1: clamp(2.8rem, 8vw, 6rem);
+      }
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --section-px: 1.125rem;
+        --section-py: clamp(2.25rem, 5vh, 3.5rem);
+        --text-h1: clamp(2.6rem, 12vw, 4.5rem);
+        --text-h2: clamp(1.9rem, 8vw, 2.75rem);
+        --text-h3: clamp(1.2rem, 5vw, 1.5rem);
+        --text-body: 1rem;
+      }
     }
 
     :root:not([data-page-type]) .paper-header,

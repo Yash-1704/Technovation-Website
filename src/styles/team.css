@@ -10,15 +10,17 @@
   margin-top: 0;
   width: 100%;
   min-height: 100vh;
+  min-height: 100svh;
   min-height: 100dvh;
-  background: var(--metal-void, #050507);
+  background: var(--bg-dark);
   color: var(--metal-ink, #f4f6f9);
   overflow-x: clip;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  justify-content: center;
-  padding: 32px 0 40px;
+  justify-content: flex-start;
+  padding-top: clamp(2.5rem, 6vh, 4.5rem);
+  padding-bottom: clamp(2.5rem, 5vh, 4rem);
 }
 
 .team-ambient-grid {
@@ -44,7 +46,7 @@
   padding: 0 clamp(14px, 2.4vw, 36px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
   box-sizing: border-box;
 }
@@ -113,7 +115,7 @@
   width: 100%;
   max-width: 100%;
   align-self: center;
-  margin-top: 28px;
+  margin-top: 20px;
 }
 
 .team-dept-track {
@@ -189,9 +191,9 @@
 
 .team-inner-zone {
   position: relative;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   width: 100%;
-  min-height: auto;
+  min-height: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -315,7 +317,7 @@
 .team-carousel-viewport {
   position: relative;
   z-index: 2;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1207,6 +1209,12 @@
   .team-shell {
     padding: 0 10px;
     gap: 0;
+  }
+
+  .team-section {
+    min-height: 100svh;
+    padding-top: clamp(2rem, 5vh, 3rem);
+    padding-bottom: clamp(2rem, 4vh, 3rem);
   }
 
   .team-inner-zone {

@@ -1,0 +1,120 @@
+/* Shared sizing and type foundations for the public site sections. */
+:root {
+  color-scheme: dark;
+  font-family: var(--font-body);
+}
+
+.main-site,
+.about-section,
+.leg-section,
+.proj-section,
+.ev-section {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.main-site {
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
+}
+
+.about-section,
+.leg-section,
+.proj-section,
+.ev-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.about-heading,
+#legacySection .leg-heading,
+#legacySection .leg-heading-serif,
+#projectsSection .proj-cover-title,
+.ev-header-label,
+.team-headline {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 700;
+}
+
+.about-heading,
+#legacySection .leg-heading,
+#legacySection .leg-heading-serif,
+#projectsSection .proj-cover-title,
+.ev-header-label,
+.team-headline {
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.about-eyebrow,
+#legacySection .leg-eyebrow,
+.team-eyebrow {
+  font-size: var(--text-eyebrow);
+  letter-spacing: 0.14em;
+  color: var(--color-text-muted);
+}
+
+.leg-lower-title,
+.proj-preview-title,
+.ev-event-title,
+.team-spot-name {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 700;
+}
+
+.about-typo-card-sub,
+.about-typo-sub,
+#legacySection .leg-head-sub,
+.ev-header-sub {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+#siteFooter {
+  min-height: auto;
+  padding-inline: var(--section-px);
+  font-family: var(--font-body);
+}
+
+@media (max-height: 780px) {
+  .about-section,
+  .leg-section,
+  .proj-section,
+  .ev-section {
+    padding-block: var(--section-py);
+  }
+
+}
+
+@media (max-width: 1024px) {
+  .about-section,
+  .leg-section,
+  .proj-section,
+  .ev-section,
+  .team-section {
+    padding-inline: var(--section-px);
+  }
+}
+
+@media (max-width: 640px) {
+  .about-section,
+  .leg-section,
+  .proj-section,
+  .ev-section {
+    min-height: 100svh;
+  }
+
+  .about-heading,
+  #legacySection .leg-heading,
+  #legacySection .leg-heading-serif,
+  #projectsSection .proj-cover-title,
+  .ev-header-label,
+  .team-headline {
+    overflow-wrap: anywhere;
+  }
+}

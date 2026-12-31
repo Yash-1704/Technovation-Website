@@ -20,7 +20,7 @@
   position: relative;
   z-index: 18;
   width: 100%;
-  background: transparent;
+  background: var(--bg-dark);
   color: var(--ft-ink-body);
   border-top: 0;
   font-family: var(--font-sans);
@@ -41,19 +41,19 @@
 .ft-showcase-band {
   position: relative;
   width: 100%;
-  background: transparent;
-  padding-top: clamp(12px, 1.6vw, 22px);
+  background: var(--bg-dark);
+  padding: 0;
 }
 
-/* Clipping shelf: bottom edge forms the hard seam where cards tuck away */
+/* Shelf wrapper leaves room for the cards' translated and rotated bounds. */
 .ft-shelf-clip {
   position: relative;
   z-index: 3;
   width: 100%;
   overflow-x: clip;
-  overflow-y: hidden;
-  margin-top: clamp(0px, 0.4vw, 6px);
-  padding-top: clamp(28px, 3vw, 38px); /* balanced headroom for pulled-up cards */
+  overflow-y: visible;
+  margin: 0;
+  padding-block: clamp(2.5rem, 5vh, 3.5rem);
 }
 
 .ft-shelf-row {
@@ -70,7 +70,7 @@
 /* Overlapping Polaroid cards tucked behind the lower shelf edge */
 .ft-deck-card {
   position: relative;
-  margin: 0 0 -10px;
+  margin: 0;
   flex: 0 1 var(--ft-card-w, 196px);
   min-width: 146px;
   height: var(--ft-card-h, 198px);
@@ -1158,7 +1158,7 @@
 
 /* FOOTER — graphite colophon with a monochrome photo shelf and architectural rules. */
 #siteFooter {
-  background: #141518;
+  background: var(--bg-dark);
   color: #f3f3f1;
   --ft-bg-shelf: #141518;
   --ft-bg-card-dark: #202226;
@@ -1173,8 +1173,8 @@
 }
 
 #siteFooter .ft-lower-shelf {
-  background: #141518;
-  border-top-color: rgba(255, 255, 255, 0.15);
+  background: var(--bg-dark);
+  border-top-color: transparent;
 }
 
 #siteFooter .ft-deck-img {
@@ -1199,15 +1199,15 @@
 /* Rounded obsidian footer treatment */
 #siteFooter {
   padding: 0 clamp(12px, 2.8vw, 44px) 24px;
-  background: radial-gradient(ellipse at 50% 0%, #292a2c 0%, #141518 42%, #08090a 100%);
+  background: var(--bg-dark);
 }
 
-#siteFooter .ft-showcase-band { padding-top: 0; }
+#siteFooter .ft-showcase-band { padding: 0; }
 #siteFooter .ft-lower-shelf {
   margin-top: 0;
-  border: 1px solid rgba(255,255,255,.1);
-  border-radius: 0 0 30px 30px;
-  background: linear-gradient(145deg, #161719, #090a0b 72%);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-dark);
   overflow: hidden;
   box-shadow: 0 28px 70px rgba(0,0,0,.34);
 }
@@ -1260,9 +1260,9 @@
 #siteFooter .ft-contact-region .ft-address { display:flex; flex-direction:column; justify-content:space-between; min-height:220px; }
 #siteFooter .ft-contact-region .ft-join-btn { align-self:flex-start; }
 #siteFooter .ft-showcase-band { width:100%; }
-#siteFooter .ft-shelf-clip { padding-top:clamp(36px,4vw,54px); }
+#siteFooter .ft-shelf-clip { padding-block:clamp(2.5rem,5vh,3.5rem); }
 #siteFooter .ft-shelf-row { width:100%; max-width:none; padding-inline:clamp(12px,2vw,32px); justify-content:space-between; }
-#siteFooter .ft-deck-card { flex:1 1 0; min-width:0; max-width:190px; height:clamp(150px,12vw,210px); margin-bottom:-10px; }
+#siteFooter .ft-deck-card { flex:1 1 0; min-width:0; max-width:190px; height:clamp(150px,12vw,210px); }
 #siteFooter .ft-deck-card + .ft-deck-card { margin-left:clamp(-18px,-1vw,-8px); }
 
 @media (max-width: 1180px) {
