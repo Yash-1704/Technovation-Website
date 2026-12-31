@@ -1,6 +1,8 @@
 let activeToken = 0;
 let delayTimer = 0;
 let minHideTimer = 0;
+let progressRaf = 0;
+let seqTimers = [];
 let visibleSince = 0;
 let heroBootDispatched = false;
 let heroReadyResolver = null;
@@ -8,6 +10,16 @@ let heroReadyPromise = null;
 
 function getLoaderEl() {
   return typeof document !== 'undefined' ? document.getElementById('tvBootLoader') : null;
+}
+
+function clearSequenceTimers() {
+  if (progressRaf) {
+    cancelAnimationFrame(progressRaf);
+    progressRaf = 0;
+  }
+  while (seqTimers.length) {
+    window.clearTimeout(seqTimers.pop());
+  }
 }
 
 function ensureHeroReadyPromise() {
@@ -35,11 +47,11 @@ function dispatchHeroBootOnce() {
 }
 
 /**
- * Coordinates the minimal monochrome dark-metallic loader overlay.
- * On `/`, keeps the screen calmly veiled until fonts & 3D Mk-I reactor compile
- * (with a tight 1800ms safety cap and 420ms minimum beat so the reveal never flashes),
- * then emits `technovation:hero-boot` so the cold-dark -> ignition -> ring-flicker
- * power-on sequence always runs cleanly from frame 0.
+ * Coordinates the minimal Lusion-inspired "T" morph loader (zero numbers):
+ * 1. Smooth bar fills left -> right synced to fonts + WebGL hero readiness.
+ * 2. At 100%, splits cleanly down the center & hinges into the architectural "T" (.is-morphing).
+ * 3. Locks with a subtle icy-white/cool-blue technical glow + sheen sweep (.is-glowing).
+ * 4. Exits with a soft iOS button-style scale + blur + fade dissolve (.is-ready) and triggers hero boot.
  */
 export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {}) {
   if (typeof document === 'undefined') return;
@@ -49,7 +61,7 @@ export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {})
     return;
   }
 
-  // Deep-linked /admin or scrolled reload: hide loader cleanly once hydration finishes
+  // Deep-linked /admin or scrolled reload: skip choreographed morph, dissolve cleanly once hydrated
   if (isAdmin || hasScrollBoot) {
     const token = showDataLoader(0);
     window.__tvFinishRouteBoot = () => {
@@ -65,42 +77,110 @@ export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {})
     return;
   }
 
-  // Standard `/` arrival: loader starts visible in index.html so WebGL compiles behind it cleanly
+  const reducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const token = ++activeToken;
+  clearSequenceTimers();
   visibleSince = performance.now();
-  root.classList.remove('is-ready');
+  root.classList.remove('is-ready', 'is-morphing', 'is-glowing');
+  root.style.setProperty('--tv-load-p', '0');
+
+  let curP = 0;
+  let assetsReady = false;
+  let morphStarted = false;
+
+  const startMorphExit = () => {
+    if (morphStarted || token !== activeToken) return;
+    morphStarted = true;
+    root.style.setProperty('--tv-load-p', '1');
+
+    if (reducedMotion) {
+      root.classList.add('is-morphing', 'is-glowing');
+      seqTimers.push(window.setTimeout(() => {
+        if (token !== activeToken) return;
+        root.classList.add('is-ready');
+        dispatchHeroBootOnce();
+      }, 120));
+      return;
+    }
+
+    // Step 1: Calm pause at 100% so black "Jai Saajan" reads clearly, then hinge mechanically into "T"
+    seqTimers.push(window.setTimeout(() => {
+      if (token !== activeToken) return;
+      root.classList.add('is-morphing');
+
+      // Step 2: As hinge finishes (680ms), ignite subtle technical glow + specular sweep
+      seqTimers.push(window.setTimeout(() => {
+        if (token !== activeToken) return;
+        root.classList.add('is-glowing');
+
+        // Step 3: Hold crisp glowing "T" for a poised beat, then slow visible iOS dissolve!
+        seqTimers.push(window.setTimeout(() => {
+          if (token !== activeToken) return;
+          root.classList.add('is-ready');
+          visibleSince = 0;
+          // Let the obsidian veil start opening smoothly before firing reactor ignition
+          seqTimers.push(window.setTimeout(() => {
+            if (token !== activeToken) return;
+            dispatchHeroBootOnce();
+          }, 260));
+        }, 720));
+      }, 680));
+    }, 440));
+  };
+
+  const tickProgress = (now) => {
+    progressRaf = 0;
+    if (token !== activeToken || morphStarted) return;
+    const elapsed = (now - visibleSince) * 0.001;
+    // Deliberate, unhurried sweep (~1.85s min) so the white bar & black "Jai Saajan" unveil gracefully
+    const timeFill = Math.min(1, elapsed / 1.85);
+    const easedTime = 1 - Math.pow(1 - timeFill, 2.2);
+    const targetP = assetsReady ? easedTime : Math.min(0.88, easedTime * 0.92);
+    curP += (targetP - curP) * (assetsReady ? 0.12 : 0.08);
+    if (assetsReady && elapsed >= 1.90 && curP >= 0.985) {
+      curP = 1;
+      root.style.setProperty('--tv-load-p', '1');
+      startMorphExit();
+      return;
+    }
+    root.style.setProperty('--tv-load-p', curP.toFixed(4));
+    progressRaf = requestAnimationFrame(tickProgress);
+  };
+  progressRaf = requestAnimationFrame(tickProgress);
 
   const fontPromise =
     document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
   const readyPromise = ensureHeroReadyPromise();
 
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    hideDataLoader(token, { minMs: 420, onDismiss: dispatchHeroBootOnce });
-  };
+  Promise.all([fontPromise, readyPromise]).then(() => {
+    assetsReady = true;
+  });
 
-  Promise.all([fontPromise, readyPromise]).then(finish);
-  // Safety cap so slow GPUs or headless environments never hang
-  window.setTimeout(finish, 2800);
+  // Safety cap raised to 6.5s so slow GPUs finish compiling behind the loader instead of revealing an empty black screen
+  seqTimers.push(window.setTimeout(() => {
+    assetsReady = true;
+  }, 6500));
 }
 
 /**
- * Shows the minimal monochrome loader if an async operation stays pending past `delayMs`.
+ * Shows the minimal loader if an async operation stays pending past `delayMs`.
  */
 export function showDataLoader(delayMs = 160) {
   if (typeof document === 'undefined') return 0;
   const token = ++activeToken;
   window.clearTimeout(delayTimer);
   window.clearTimeout(minHideTimer);
+  clearSequenceTimers();
 
   const reveal = () => {
     if (token !== activeToken) return;
     const root = getLoaderEl();
     if (!root) return;
     visibleSince = performance.now();
-    root.classList.remove('is-ready');
+    root.style.setProperty('--tv-load-p', '0.68');
+    root.classList.remove('is-ready', 'is-morphing', 'is-glowing');
   };
 
   if (delayMs > 0) {
@@ -116,6 +196,7 @@ export function hideDataLoader(token, { minMs = 260, onDismiss } = {}) {
   if (token !== undefined && token !== activeToken) return;
   activeToken++;
   window.clearTimeout(delayTimer);
+  clearSequenceTimers();
 
   const root = getLoaderEl();
   if (!root || root.classList.contains('is-ready')) {
@@ -126,12 +207,15 @@ export function hideDataLoader(token, { minMs = 260, onDismiss } = {}) {
   const elapsed = visibleSince ? performance.now() - visibleSince : minMs;
   const remaining = Math.max(0, minMs - elapsed);
   const dismiss = () => {
-    root.classList.add('is-ready');
-    visibleSince = 0;
-    if (typeof onDismiss === 'function') {
-      // Trigger cold-boot hero right as the loader opens up (instant cinematic handoff)
-      requestAnimationFrame(onDismiss);
-    }
+    root.style.setProperty('--tv-load-p', '1');
+    root.classList.add('is-morphing', 'is-glowing');
+    seqTimers.push(window.setTimeout(() => {
+      root.classList.add('is-ready');
+      visibleSince = 0;
+      if (typeof onDismiss === 'function') {
+        requestAnimationFrame(onDismiss);
+      }
+    }, 240));
   };
 
   if (remaining > 16) {

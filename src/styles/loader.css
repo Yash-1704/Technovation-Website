@@ -1,9 +1,19 @@
 /* ============================================================
-   MINIMAL MONOCHROME DARK-METALLIC LOADING OVERLAY
-   Inspired by gallery-grade obsidian + faint architectural grid
-   + razor-thin white orbital ring (zero orange, zero heavy blur).
+   MINIMAL LUSION-INSPIRED "T" MORPH LOADER
+   Pure obsidian backdrop + faint 5-column architectural grid.
+   No numbers, no spinner circles:
+   1. Bar wipes smoothly left -> right unveiling black "Jai Saajan" inside
+   2. Holds cleanly at 100% so "Jai Saajan" reads clearly
+   3. Splits down midpoint & hinges mechanically into architectural "T"
+   4. Locks with a subtle icy-white / cool-blue technical glow + sheen sweep
+   5. Exits slowly & visibly like an iOS button (scale 0.84 + blur + velvet fade)
    ============================================================ */
 .tv-loader {
+  --tv-half: clamp(104px, 9.2vw, 132px);
+  --tv-bar-h: clamp(48px, 4.2vw, 58px);
+  --tv-bar-w: calc(var(--tv-half) * 2);
+  --tv-load-p: 0;
+
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -11,13 +21,13 @@
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 50%, #0d0f13 0%, #050507 72%);
+    radial-gradient(ellipse 62% 52% at 50% 50%, #0b0d12 0%, #040406 72%);
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
   will-change: opacity;
   transition:
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.15s cubic-bezier(0.45, 0, 0.55, 1),
     visibility 0s linear 0s;
 }
 
@@ -26,11 +36,11 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.42s;
+    opacity 1.15s cubic-bezier(0.45, 0, 0.55, 1),
+    visibility 0s linear 1.15s;
 }
 
-/* Faint architectural column hairlines matching the hero stage */
+/* Faint 5-column architectural grid hairlines */
 .tv-loader-grid {
   position: absolute;
   inset: 0;
@@ -40,76 +50,204 @@
 }
 
 .tv-loader-grid span {
-  border-right: 1px solid rgba(255, 255, 255, 0.045);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .tv-loader-grid span:last-child {
   border-right: none;
 }
 
-.tv-loader-core {
+/* Stage wrapper holding both the fill track and the hinged two-piece "T" rig */
+.tv-loader-stage {
   position: relative;
-  width: clamp(56px, 5.4vw, 76px);
-  height: clamp(56px, 5.4vw, 76px);
+  width: var(--tv-bar-w);
+  height: var(--tv-bar-h);
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
+  opacity: 1;
   transform: scale(1);
-  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: blur(0px);
+  will-change: transform, opacity, filter;
+  /* Slow, unmistakable iOS fluid recede + soft blur dissolve on exit */
+  transition:
+    transform 1.0s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.96s cubic-bezier(0.45, 0, 0.55, 1),
+    filter 0.96s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.tv-loader.is-ready .tv-loader-core {
-  transform: scale(0.94);
+.tv-loader.is-ready .tv-loader-stage {
+  opacity: 0;
+  transform: scale(0.84);
+  filter: blur(14px);
 }
 
-.tv-loader-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
+/* Phase 1 — Sharp Lusion-style monochrome progress bar with unstretched clip-path reveal */
+.tv-loader-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  transition: opacity 0.18s ease;
 }
 
-.tv-loader-orbit-arc {
-  transform-origin: 44px 44px;
-  animation: tvLoaderSpin 1.18s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+.tv-loader-bar-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fb;
+  /* clip-path reveals white bar AND crisp unstretched black "Jai Saajan" cleanly left -> right! */
+  clip-path: inset(0 calc((1 - var(--tv-load-p)) * 100%) 0 0);
+  will-change: clip-path;
 }
 
-.tv-loader-dot {
-  transform-origin: 44px 44px;
-  animation: tvLoaderDotPulse 1.5s ease-in-out infinite alternate;
+.tv-loader-mantra {
+  font-family: 'Playwrite FR Trad Guides', cursive;
+  font-size: clamp(15px, 1.4vw, 19px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #06070a;
+  white-space: nowrap;
+  user-select: none;
+  transform: translateY(-2px);
 }
 
-@keyframes tvLoaderSpin {
+/* Once the split-hinge morph starts, fade track cleanly so the two solid slabs fold seamlessly */
+.tv-loader.is-morphing .tv-loader-track,
+.tv-loader.is-glowing .tv-loader-track,
+.tv-loader.is-ready .tv-loader-track {
+  opacity: 0;
+}
+
+/* Phase 2 — Exact Two-Piece Mechanical Split-Hinge Rig (flat bar -> "T") */
+.tv-loader-t-rig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 0 rgba(160, 210, 255, 0));
+  transition:
+    filter 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tv-loader.is-morphing .tv-loader-t-rig,
+.tv-loader.is-glowing .tv-loader-t-rig,
+.tv-loader.is-ready .tv-loader-t-rig {
+  opacity: 1;
+}
+
+/* Subtle restrained technical glow when "T" snaps shut */
+.tv-loader.is-glowing .tv-loader-t-rig {
+  filter:
+    drop-shadow(0 0 16px rgba(215, 234, 255, 0.54))
+    drop-shadow(0 0 40px rgba(96, 178, 255, 0.30));
+}
+
+.tv-t-half {
+  position: absolute;
+  top: 0;
+  width: var(--tv-half);
+  height: var(--tv-bar-h);
+  background: #f5f7fb;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.tv-loader.is-glowing .tv-t-half {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.92);
+}
+
+.tv-t-stem {
+  left: 0;
+  transform-origin: right bottom;
+  transform: translate3d(0, 0, 0) rotate(0deg);
+  transition:
+    transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.tv-t-cross {
+  left: var(--tv-half);
+  transform-origin: center center;
+  transform: translate3d(0, 0, 0) scaleX(1);
+  transition:
+    transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.tv-loader.is-morphing .tv-t-stem,
+.tv-loader.is-glowing .tv-t-stem,
+.tv-loader.is-ready .tv-t-stem {
+  transform:
+    translate3d(
+      calc(var(--tv-bar-h) * 0.5),
+      calc(var(--tv-half) * -0.5 - var(--tv-bar-h) * 0.5 - 0.5px),
+      0
+    )
+    rotate(-90deg);
+}
+
+.tv-loader.is-morphing .tv-t-cross,
+.tv-loader.is-glowing .tv-t-cross,
+.tv-loader.is-ready .tv-t-cross {
+  transform:
+    translate3d(
+      calc(var(--tv-half) * -0.5),
+      calc(var(--tv-half) * -0.5 - var(--tv-bar-h) * 0.5),
+      0
+    )
+    scaleX(1.56);
+}
+
+/* Subtle metallic light sheen sweeping once across the locked "T" */
+.tv-t-sheen {
+  position: absolute;
+  inset: -40% -80%;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(190, 224, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+.tv-loader.is-glowing .tv-t-sheen {
+  animation: tvTSheenSweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tvTSheenSweep {
   to {
-    transform: rotate(360deg);
+    transform: translateX(110%);
   }
 }
 
-@keyframes tvLoaderDotPulse {
-  0% {
-    opacity: 0.32;
-    transform: scale(0.84);
+@media (max-width: 640px) {
+  .tv-loader {
+    --tv-half: 96px;
+    --tv-bar-h: 46px;
   }
-  100% {
-    opacity: 0.92;
-    transform: scale(1.08);
-  }
-}
 
-.tv-loader.is-ready .tv-loader-orbit-arc,
-.tv-loader.is-ready .tv-loader-dot {
-  animation-play-state: paused;
+  .tv-loader-mantra {
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    transform: translateY(-2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tv-loader,
   .tv-loader.is-ready,
-  .tv-loader-core {
+  .tv-loader-stage,
+  .tv-loader-t-rig,
+  .tv-t-half,
+  .tv-loader-track {
     transition-duration: 0.01ms !important;
   }
-  .tv-loader-orbit-arc,
-  .tv-loader-dot {
+  .tv-loader.is-glowing .tv-t-sheen {
     animation: none !important;
   }
 }

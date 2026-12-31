@@ -986,13 +986,11 @@ function AboutSection() {
                         <div className="about-tray-disc-scrim" aria-hidden="true" />
                       </div>
                       <span className="about-tray-disc-vignette" aria-hidden="true" />
-                      <span className="about-disc-code">DISC · {loadedDept.num}</span>
                       <span className="about-disc-spindle" aria-hidden="true">
                         <span className="about-disc-spindle-dots" />
                       </span>
                       <div className="about-disc-meta">
                         <span className="about-disc-title">{loadedDept.name}</span>
-                        <span className="about-disc-sub">{loadedDept.code}</span>
                       </div>
                     </button>
                   </div>

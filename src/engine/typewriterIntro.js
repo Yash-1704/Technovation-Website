@@ -73,8 +73,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const keyOverlay = document.getElementById('keyOverlay');
   const soundToggle = document.getElementById('soundToggle');
 
-  // Dark Metallic Editorial Hero Stage (Phase 1)
-  const mrStage = document.getElementById('metallicReactorHero');
+  // Dark Metallic Editorial / Arc Rocket Hero Stage
+  const mrStage = document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero');
+  const isArcRocket = Boolean(document.getElementById('arcRocketHero'));
   // 5-Scene Reactor Interior → Detach → Dock in TECHNOVATION Hero refs
   const rhStage = document.getElementById('reactorHeroStage');
   const rhCanvasWrap = document.getElementById('reactor3DCanvas');
@@ -1053,7 +1054,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (isMobileViewport) {
+    } else if (isArcRocket && !isBelowHero) {
+      // During the rocket launch sequence, ArcRocketHero controls deferred reveal via .is-visible (p >= 0.80)
+      suppressHeaderNav = false;
+      siteHeaderEl.classList.remove('is-hidden');
+    } else if (isMobileViewport && !mrStage) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
     } else if (y <= 48 || !isBelowHero) {
@@ -1260,7 +1265,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     onUpdate: () => {
       if (mrStage) {
         const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
-        const exitT = pastEnd ? 1 : smoothstep(0.92, 1.0, scrollState.p);
+        const exitStart = isArcRocket ? 0.94 : 0.84;
+        const exitT = pastEnd ? 1 : smoothstep(exitStart, 1.0, scrollState.p);
         applyHeroExit(exitT);
         return;
       }

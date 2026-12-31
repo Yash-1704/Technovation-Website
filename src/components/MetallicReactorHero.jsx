@@ -56,27 +56,21 @@ function evalSlotLevel(idx, t) {
 }
 
 /**
- * Exact 3-Act Scroll Hero Choreography (matched 1:1 to 20261230-2042-17.5918559.mp4):
- * - Act 1 (p=0.00..0.22): Centered bluish Mk-I reactor with 3D white halo ring behind/right;
- *   first text "Technovation" fades in over lower-center, then glides up & fades as ring exits right.
- * - Act 2 (p=0.24..0.64): Calm left-facing side profile anchored right on pure dark obsidian;
- *   "The / Networking / Club" reveals via feathered left-to-right mask wipe on column 2, holds,
- *   then scrolls straight UP off the top of the frame.
- * - Act 3 (p=0.64..0.96): Reactor pitches forward/closer into monumental 3/4 view while the 3D
- *   white halo ring returns from the right edge behind it; closing left-aligned lockup wipes L->R.
+ * Refined Non-Revolving Scroll Hero Choreography (Apple / Polestar / Nothing inspired):
+ * - Beat 0 (p=0.00..0.16): Cold-boot ignites dead-center bluish Mk-I reactor & tight 3D ring. Zero text shown.
+ * - Beat 1 (p=0.16..0.44): Weighted glide center -> right (~24° poised 3/4 turn, NO 360° spin) with ring parallax lag;
+ *   editorial typography ("Technovation" + cobalt rule + "The Networking Club") unmasks cleanly from baseline clips.
+ * - Beat 2 (p=0.44..0.64): Calm reading plateau holding balanced Golden Ratio asymmetry.
+ * - Beat 3 (p=0.64..1.00): Stratified optical exit — copy retracts upward first, ring expands/fades slower behind,
+ *   reactor recedes subtly in Z while internal plasma exhales softly into AboutSection.
  */
 function MetallicReactorHero() {
   const stageRef = useRef(null);
   const canvasHostRef = useRef(null);
-  const act1Ref = useRef(null);
-  const act2Ref = useRef(null);
-  const act2Line1Ref = useRef(null);
-  const act2Line2Ref = useRef(null);
-  const act2Line3Ref = useRef(null);
-  const act3Ref = useRef(null);
-  const act3Line1Ref = useRef(null);
-  const act3RuleRef = useRef(null);
-  const act3Line2Ref = useRef(null);
+  const lockupRef = useRef(null);
+  const titleRef = useRef(null);
+  const ruleRef = useRef(null);
+  const subRef = useRef(null);
   const scrollCueRef = useRef(null);
   const detailsRef = useRef(null);
   const engineRef = useRef(null);
@@ -107,57 +101,58 @@ function MetallicReactorHero() {
       return clamp(-rect.top / span, 0, 1);
     };
 
+    // Exponential ease-out (Apple / Polestar industrial-luxury drawer curve)
+    const easeOutExpoSoft = (x) => {
+      const t = clamp(x, 0, 1);
+      return 1 - Math.pow(1 - t, 3.6);
+    };
+    const easeInCubicSoft = (x) => {
+      const t = clamp(x, 0, 1);
+      return t * t * (2.2 - 1.2 * t);
+    };
+
     const applyVisualState = () => {
       const sp = curScrollP;
-      const isMobile = window.innerWidth <= 768;
 
-      // ACT 1: "Technovation" over lower-center reactor inside halo ring -> rises UP & fades (0.06..0.21)
-      const act1Exit = smoothstep(0.06, 0.21, sp);
-      const act1Op = curUiPower * (1 - act1Exit);
-      const act1Y = (1 - curUiPower) * 18 - act1Exit * (isMobile ? 90 : 145);
-      if (act1Ref.current) {
-        act1Ref.current.style.opacity = act1Op.toFixed(3);
-        act1Ref.current.style.setProperty('--mr-act1-y', `${act1Y.toFixed(2)}px`);
-      }
+      // 1. Beat 0 (p = 0.00..0.16): Zero text shown — dead-center Arc Reactor commands full stage.
+      // 2. Beat 1 & 2 (p = 0.16..0.44): Staggered baseline-masked editorial reveal into freed left negative space.
+      // 3. Beat 3 (p = 0.62..0.82): Refined reverse-cascade upward exit through clip masks slightly ahead of reactor recession.
+      const titleIn = easeOutExpoSoft((sp - 0.18) / 0.18);
+      const titleOut = easeInCubicSoft((sp - 0.65) / 0.16);
+      const titleOp = curUiPower * titleIn * (1 - titleOut);
+      const titleY = (1 - titleIn) * 108 - titleOut * 108;
 
-      // ACT 2: "The / Networking / Club" wipes L->R on column 2 (0.25..0.42), holds (0.42..0.52),
-      // then scrolls STRAIGHT UP off top of viewport (0.52..0.65)
-      const act2ScrollOut = smoothstep(0.52, 0.65, sp);
-      const act2UpVh = act2ScrollOut * (isMobile ? 28 : 54);
-      const act2Op = (1 - smoothstep(0.59, 0.65, sp));
-      if (act2Ref.current) {
-        act2Ref.current.style.opacity = sp >= 0.22 && sp <= 0.68 ? act2Op.toFixed(3) : '0';
-        act2Ref.current.style.setProperty('--mr-act2-y', `${(-act2UpVh).toFixed(2)}vh`);
-      }
-      if (act2Line1Ref.current) {
-        act2Line1Ref.current.style.setProperty('--wipe', smoothstep(0.25, 0.33, sp).toFixed(4));
-      }
-      if (act2Line2Ref.current) {
-        act2Line2Ref.current.style.setProperty('--wipe', smoothstep(0.28, 0.38, sp).toFixed(4));
-      }
-      if (act2Line3Ref.current) {
-        act2Line3Ref.current.style.setProperty('--wipe', smoothstep(0.32, 0.42, sp).toFixed(4));
-      }
+      const ruleIn = easeOutExpoSoft((sp - 0.24) / 0.16);
+      const ruleOut = easeInCubicSoft((sp - 0.64) / 0.14);
+      const ruleScale = clamp(ruleIn * (1 - ruleOut), 0, 1);
+      const ruleOrigin = sp >= 0.62 ? 'right center' : 'left center';
 
-      // ACT 3: Returning white ring behind forward-pitched monumental 3/4 reactor + closing L->R wipe
-      const act3Out = 1 - smoothstep(0.92, 0.99, sp);
-      if (act3Ref.current) {
-        act3Ref.current.style.opacity = sp >= 0.64 ? act3Out.toFixed(3) : '0';
+      const subIn = easeOutExpoSoft((sp - 0.28) / 0.16);
+      const subOut = easeInCubicSoft((sp - 0.62) / 0.17);
+      const subOp = curUiPower * subIn * (1 - subOut);
+      const subY = (1 - subIn) * 116 - subOut * 116;
+
+      if (lockupRef.current) {
+        const anyVis = Math.max(titleOp, subOp, ruleScale * curUiPower) > 0.005;
+        lockupRef.current.style.visibility = anyVis ? 'visible' : 'hidden';
       }
-      if (act3Line1Ref.current) {
-        act3Line1Ref.current.style.setProperty('--wipe', smoothstep(0.67, 0.77, sp).toFixed(4));
+      if (titleRef.current) {
+        titleRef.current.style.opacity = titleOp.toFixed(3);
+        titleRef.current.style.transform = `translate3d(0, ${titleY.toFixed(2)}%, 0)`;
       }
-      if (act3RuleRef.current) {
-        const ruleT = smoothstep(0.72, 0.80, sp);
-        act3RuleRef.current.style.transform = `scaleX(${ruleT.toFixed(4)})`;
-        act3RuleRef.current.style.opacity = ruleT.toFixed(3);
+      if (ruleRef.current) {
+        const mobileCentered = window.innerWidth <= 768;
+        ruleRef.current.style.transformOrigin = mobileCentered ? 'center center' : ruleOrigin;
+        ruleRef.current.style.opacity = (curUiPower * ruleScale).toFixed(3);
+        ruleRef.current.style.transform = `scaleX(${ruleScale.toFixed(4)})`;
       }
-      if (act3Line2Ref.current) {
-        act3Line2Ref.current.style.setProperty('--wipe', smoothstep(0.72, 0.83, sp).toFixed(4));
+      if (subRef.current) {
+        subRef.current.style.opacity = subOp.toFixed(3);
+        subRef.current.style.transform = `translate3d(0, ${subY.toFixed(2)}%, 0)`;
       }
 
-      // Bottom scroll cue & whisper-minimal corner metadata only visible on Frame 1
-      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.08, sp)) * 0.78;
+      // Bottom scroll cue visible solely on quiet Frame 1 center arrival
+      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.11, sp)) * 0.78;
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
         scrollCueRef.current.style.pointerEvents = cueOp > 0.12 ? 'auto' : 'none';
@@ -367,44 +362,17 @@ function MetallicReactorHero() {
         <span />
       </div>
 
-      {/* Real-time photoreal 3D Mk-I Arc Reactor + true 3D rotating white halo ring */}
+      {/* Real-time photoreal 3D Mk-I Arc Reactor + tight realistic 3D white ring light */}
       <div className="mr-canvas-wrap" ref={canvasHostRef} aria-hidden="true" />
 
-      {/* ACT 1 (00:00.6 -> 00:01.6): "Technovation" over lower-center reactor inside halo ring */}
-      <div className="mr-act1-lockup" id="mrAct1Lockup" ref={act1Ref}>
-        <h1 className="mr-act1-title">Technovation</h1>
-      </div>
-
-      {/* ACT 2 (00:02.1 -> 00:06.3): Left-to-right feathered wipe, then straight scroll-up exit */}
-      <div className="mr-act2-lockup" id="mrAct2Lockup" ref={act2Ref}>
-        <p className="mr-act2-row mr-act2-row--lead mr-wipe-line" ref={act2Line1Ref}>The</p>
-        <p className="mr-act2-row mr-wipe-line" ref={act2Line2Ref}>Networking</p>
-        <p className="mr-act2-row mr-wipe-line" ref={act2Line3Ref}>Club</p>
-      </div>
-
-      {/* ACT 3 (00:06.5 -> 00:08.5): Returning white halo ring + closing left-aligned L->R wipe */}
-      <div className="mr-act3-lockup" id="mrAct3Lockup" ref={act3Ref}>
-        <p className="mr-act3-title mr-wipe-line" ref={act3Line1Ref}>Technovation</p>
-        <span className="mr-act3-rule" ref={act3RuleRef} aria-hidden="true" />
-        <p className="mr-act3-sub mr-wipe-line" ref={act3Line2Ref}>The Networking Club</p>
-      </div>
-
-      {/* Whisper-minimal architectural frame ticks & corner micro-metadata (Frame 1 only) */}
-      <div className="mr-details-layer" ref={detailsRef} aria-hidden="true">
-        <span className="mr-corner-tick mr-corner-tick--tl" />
-        <span className="mr-corner-tick mr-corner-tick--tr" />
-        <span className="mr-corner-tick mr-corner-tick--bl" />
-        <span className="mr-corner-tick mr-corner-tick--br" />
-        <div className="mr-meta mr-meta--left">
-          <span className="mr-meta-primary">ABES · EST. 2019</span>
-          <span className="mr-meta-sub">THE NETWORKING CLUB</span>
+      {/* Editorial baseline-masked lockup — hidden at center arrival, unmasks cleanly on side glide */}
+      <div className="mr-hero-lockup" id="mrHeroLockup" ref={lockupRef}>
+        <div className="mr-line-mask">
+          <h1 className="mr-hero-title" ref={titleRef}>Technovation</h1>
         </div>
-        <div className="mr-meta mr-meta--right">
-          <span className="mr-meta-primary">
-            <i className="mr-status-dot" />
-            MK-I · CORE ONLINE
-          </span>
-          <span className="mr-meta-sub">SECTOR 01 · HERO</span>
+        <span className="mr-hero-rule" ref={ruleRef} aria-hidden="true" />
+        <div className="mr-line-mask mr-line-mask--sub">
+          <p className="mr-hero-sub" ref={subRef}>The Networking Club</p>
         </div>
       </div>
 

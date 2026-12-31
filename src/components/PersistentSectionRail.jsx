@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 const SECTION_ITEMS = [
   { href: '#introTrack', id: 'introTrack', label: 'Hero', lightHint: false },
   { href: '#aboutSection', id: 'aboutSection', label: 'About', lightHint: true },
-  { href: '#departmentsSection', id: 'departmentsSection', label: 'Domains', lightHint: true },
+  { href: '#departmentsSection', id: 'departmentsSection', label: 'Domains', lightHint: false },
   { href: '#projectsSection', id: 'projectsSection', label: 'Projects', lightHint: true },
   { href: '#legacySection', id: 'legacySection', label: 'Events', lightHint: false },
   { href: '#teamSection', id: 'teamSection', label: 'Team', lightHint: false },
@@ -53,7 +53,7 @@ export default function PersistentSectionRail() {
       const aboutEl = document.getElementById('aboutDeptCombo') || document.getElementById('aboutTrack') || document.getElementById('aboutSection');
 
       let nextHref = '#introTrack';
-      let activeBgEl = document.getElementById('metallicReactorHero');
+      let activeBgEl = document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero');
 
       if (footerEl && footerEl.getBoundingClientRect().top <= probeY + vh * 0.25) {
         nextHref = '#siteFooter';
@@ -85,7 +85,11 @@ export default function PersistentSectionRail() {
       setIsHiddenByModal(Boolean(document.querySelector(OVERLAY_SELECTOR)));
 
       // Guarantee rail stays visible whenever user has scrolled past the cold-boot hero
-      if (window.scrollY > 40 && !document.body.classList.contains('is-rail-ready')) {
+      if (
+        window.scrollY > 40 &&
+        !document.body.classList.contains('is-rail-ready') &&
+        !document.body.classList.contains('has-arc-rocket-hero')
+      ) {
         document.body.classList.add('is-rail-ready');
       }
     };
