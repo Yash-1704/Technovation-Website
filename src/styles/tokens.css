@@ -61,6 +61,9 @@
       /* Dark Metallic Monochrome Editorial System (Phase 1+ foundation) */
       --metal-void: #050507;
       --bg-dark: var(--metal-void);
+      --heading-metal-muted: #b7beca;
+      --heading-metal-bright: #ffffff;
+      --heading-metal-dot: #8f97a4;
       --metal-plate: #0b0c10;
       --metal-surface: #111318;
       --metal-edge: rgba(255, 255, 255, 0.14);
@@ -111,6 +114,9 @@
       --site-gutter: var(--section-px);
       --site-max-w: var(--container-max);
     }
+
+    .heading-metal-muted { color: var(--heading-metal-muted); }
+    .heading-metal-bright { color: var(--heading-metal-bright); }
 
     @media (max-height: 780px) {
       :root {

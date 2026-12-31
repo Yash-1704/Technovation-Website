@@ -16,7 +16,7 @@
       width: 100%;
       height: 100vh;
       height: 100dvh;
-      background: var(--studio-bg);
+      background: var(--bg-dark);
       box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       color: #ffffff;
       padding: clamp(78px, 10vh, 94px) var(--site-gutter, clamp(20px, 4.2vw, 60px)) clamp(18px, 2.8vh, 32px);

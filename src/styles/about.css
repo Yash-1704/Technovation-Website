@@ -2495,7 +2495,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: #1b1d21;
+  background: var(--bg-dark);
   opacity: var(--about-bay-t, 0);
 }
 

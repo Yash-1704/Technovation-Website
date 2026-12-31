@@ -1260,7 +1260,7 @@
   top: 0;
   height: 100vh;
   overflow: hidden;
-  background: #101115;
+  background: var(--bg-dark);
   color: #f4f3f0;
   padding: clamp(44px, 6vh, 66px) clamp(32px, 4vw, 64px) clamp(24px, 3.6vh, 42px) clamp(268px, 25.5vw, 388px);
   display: flex;
@@ -1276,13 +1276,11 @@
   pointer-events: none;
   inset: auto 0 -1px;
   height: clamp(64px, 10vh, 120px);
-  background: linear-gradient(180deg, transparent, rgba(8, 9, 12, 0.72));
+  background: none;
 }
 
 #legacySection .leg-ambient-glow {
-  background:
-    radial-gradient(ellipse 52% 56% at 64% 46%, rgba(255, 255, 255, 0.055), transparent 72%),
-    radial-gradient(ellipse 36% 42% at 10% 88%, rgba(190, 202, 222, 0.085), transparent 70%);
+  background: none;
 }
 
 /* Left Column Stacked Editorial Masthead — fills upper-left space cleanly above the dial */

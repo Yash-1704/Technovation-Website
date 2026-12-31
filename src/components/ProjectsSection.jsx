@@ -240,7 +240,7 @@ export default function ProjectsSection() {
                         <rect x="12" y="64" width="56" height="6" rx="3" fill="#2c2926" />
                       </svg>
 
-                      <h2 className="proj-cover-title">PROJECTS</h2>
+                      <h2 className="proj-cover-title"><span className="heading-metal-muted">PRO</span><span className="heading-metal-bright">JECTS</span></h2>
                     </div>
                   </div>
                 </div>

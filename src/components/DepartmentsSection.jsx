@@ -442,7 +442,9 @@ export default function DepartmentsSection() {
           <header className="dept-header">
             <p className="dept-eyebrow">CORE DIVISIONS</p>
             <h2 className="dept-heading">
-              Our Departments<span className="dept-heading-dot">.</span>
+              <span className="heading-metal-muted">Our</span>{' '}
+              <span className="heading-metal-bright">Departments</span>
+              <span className="dept-heading-dot">.</span>
             </h2>
           </header>
 

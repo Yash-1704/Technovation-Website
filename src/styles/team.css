@@ -97,16 +97,16 @@
 .team-headline {
   margin: 0;
   font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: clamp(38px, 4.5vw, 64px);
-  line-height: 1.04;
+  font-weight: 700;
+  font-size: var(--text-h2);
+  line-height: 0.92;
   letter-spacing: -0.045em;
-  color: var(--ring-white, #f7f9fc);
+  color: var(--heading-metal-muted);
 }
 
 .team-headline-muted {
-  color: var(--ring-white, #f7f9fc);
-  font-weight: 600;
+  color: var(--heading-metal-bright);
+  font-weight: 700;
 }
 
 /* ---------- Department Navigation Bar ---------- */
