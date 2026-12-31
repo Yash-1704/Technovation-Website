@@ -276,24 +276,29 @@ export default function LegacySection() {
         const delta = i - p;
         const absD = Math.abs(delta);
 
-        if (absD >= 1.15) {
+        if (absD >= 1.25) {
           card.style.zIndex = '1';
           card.style.opacity = '0';
           card.style.visibility = 'hidden';
           card.style.pointerEvents = 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(${delta < 0 ? -104 : 104}%, 0, 0) scale(0.96)`;
+          const exitSign = delta < 0 ? -1 : 1;
+          card.style.transform = `perspective(1400px) translate3d(${exitSign * 98}%, 0, -260px) rotateY(${-exitSign * 42}deg) scale(0.86)`;
         } else {
-          // Horizontal carousel transition: next slides in from right, prev slides out to left
-          const txPct = delta * 102;
-          const sc = 1 - Math.min(absD, 1) * 0.03;
-          const op = absD >= 1.02 ? 0 : 1;
-          card.style.zIndex = String(50 - Math.round(absD * 10));
+          // True 3D circular orbital transition swinging smoothly around a vertical cylinder
+          const angDeg = delta * 56;
+          const angRad = (angDeg * Math.PI) / 180;
+          const txPct = Math.sin(angRad) * 102;
+          const tzPx = -(1 - Math.cos(angRad)) * 420;
+          const rotY = -angDeg * 0.72;
+          const sc = 1 - Math.min(absD, 1.2) * 0.085;
+          const op = absD >= 1.08 ? 0 : clamp(1 - Math.pow(absD, 1.75) * 0.58, 0, 1);
+          card.style.zIndex = String(50 - Math.round(absD * 14));
           card.style.opacity = op.toFixed(3);
-          card.style.visibility = op > 0 ? 'visible' : 'hidden';
+          card.style.visibility = op > 0.01 ? 'visible' : 'hidden';
           card.style.pointerEvents = absD < 0.25 ? 'auto' : 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(${txPct.toFixed(2)}%, 0, 0) scale(${sc.toFixed(4)})`;
+          card.style.transform = `perspective(1400px) translate3d(${txPct.toFixed(2)}%, 0, ${tzPx.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
         }
       }
     },
@@ -470,20 +475,35 @@ export default function LegacySection() {
   };
 
   const activeChapter = chapters[activeDotIndex] || chapters[0];
+  const prevChapter = activeDotIndex > 0 ? chapters[activeDotIndex - 1] : null;
+  const nextChapter = activeDotIndex < chapterCount - 1 ? chapters[activeDotIndex + 1] : null;
   const stepAngle = chapterCount > 0 ? 360 / chapterCount : 40;
   // Angle clockwise from 12 o'clock (top): aims cleanly up-right toward the cinema card
-  const pointerClockDeg = 36;
-  // Generous 50° spacing so slightly larger curved text never crowds divider dots
-  const labelSpreadDeg = 50;
+  const pointerClockDeg = 32;
   const rotorRotation = pointerClockDeg - activeDotIndex * stepAngle;
   // Circular SVG arc geometry (viewBox 0 0 400 400, center 200,200)
   const arcR = 144;
-  const arcHalfDeg = 36;
+  const arcHalfDeg = 48;
   const rad = (arcHalfDeg * Math.PI) / 180;
   const arcStartX = (200 - arcR * Math.sin(rad)).toFixed(2);
   const arcEndX = (200 + arcR * Math.sin(rad)).toFixed(2);
   const arcY = (200 - arcR * Math.cos(rad)).toFixed(2);
   const arcPathD = `M ${arcStartX} ${arcY} A ${arcR} ${arcR} 0 0 1 ${arcEndX} ${arcY}`;
+
+  // Dynamic angular half-width so every divider dot sits with equal crisp padding on BOTH sides
+  const estimateHalfDeg = (title, isActive) => {
+    const pxPerChar = isActive ? 7.95 : 7.35;
+    const arcUnits = (title || '').length * pxPerChar + 4;
+    return (arcUnits / arcR) * (180 / Math.PI) * 0.5;
+  };
+  const dotGapDeg = 6.8;
+  const activeHalfDeg = estimateHalfDeg(activeChapter?.title, true);
+  const prevHalfDeg = prevChapter ? estimateHalfDeg(prevChapter.title, false) : 0;
+  const nextHalfDeg = nextChapter ? estimateHalfDeg(nextChapter.title, false) : 0;
+  const prevDotDeg = pointerClockDeg - activeHalfDeg - dotGapDeg;
+  const prevLabelDeg = prevDotDeg - dotGapDeg - prevHalfDeg;
+  const nextDotDeg = pointerClockDeg + activeHalfDeg + dotGapDeg;
+  const nextLabelDeg = nextDotDeg + dotGapDeg + nextHalfDeg;
 
   return (
     <div
@@ -548,38 +568,47 @@ export default function LegacySection() {
                 <path id="legDialTextArc" d={arcPathD} fill="none" />
               </defs>
 
-              {/* Thin recessed circular guide rails framing the text band */}
-              <circle cx="200" cy="200" r="127" className="leg-dial-guide-ring" />
-              <circle cx="200" cy="200" r="161" className="leg-dial-guide-ring" />
+              {/* Thin recessed circular guide rails framing the wider text band */}
+              <circle cx="200" cy="200" r="123" className="leg-dial-guide-ring" />
+              <circle cx="200" cy="200" r="165" className="leg-dial-guide-ring" />
 
-              {/* Only 2 crisp divider dots midway between prev–active and active–next */}
+              {/* Only 2 crisp divider dots balanced symmetrically between prev–active and active–next */}
               <circle
                 cx="200"
                 cy={200 - arcR}
-                r="2"
+                r="2.1"
                 className={`leg-dial-sep-dot${activeDotIndex > 0 ? '' : ' is-hidden'}`}
-                transform={`rotate(${pointerClockDeg - labelSpreadDeg / 2} 200 200)`}
+                style={{
+                  transform: `rotate(${prevDotDeg.toFixed(2)}deg)`,
+                  transformOrigin: '200px 200px',
+                }}
               />
               <circle
                 cx="200"
                 cy={200 - arcR}
-                r="2"
+                r="2.1"
                 className={`leg-dial-sep-dot${activeDotIndex < chapterCount - 1 ? '' : ' is-hidden'}`}
-                transform={`rotate(${pointerClockDeg + labelSpreadDeg / 2} 200 200)`}
+                style={{
+                  transform: `rotate(${nextDotDeg.toFixed(2)}deg)`,
+                  transformOrigin: '200px 200px',
+                }}
               />
 
               {chapters.map((ch, idx) => {
                 const offsetIdx = idx - activeDotIndex;
                 const isActive = offsetIdx === 0;
                 const isVisible = Math.abs(offsetIdx) <= 1;
-                const clampedOffset = clamp(offsetIdx, -2, 2);
-                const labelRot = pointerClockDeg + clampedOffset * labelSpreadDeg;
+                let labelRot = pointerClockDeg;
+                if (offsetIdx === -1) labelRot = prevLabelDeg;
+                else if (offsetIdx === 1) labelRot = nextLabelDeg;
+                else if (offsetIdx < -1) labelRot = prevLabelDeg - 42;
+                else if (offsetIdx > 1) labelRot = nextLabelDeg + 42;
                 return (
                   <g
                     key={ch.id}
                     className={`leg-dial-arc-item${isActive ? ' is-active' : ''}${isVisible ? '' : ' is-hidden'}`}
                     style={{
-                      transform: `rotate(${labelRot}deg)`,
+                      transform: `rotate(${labelRot.toFixed(2)}deg)`,
                       transformOrigin: '200px 200px',
                     }}
                     role="button"
