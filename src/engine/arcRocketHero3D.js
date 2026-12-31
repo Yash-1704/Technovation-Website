@@ -13,7 +13,6 @@ import {
   createMark1PlasmaShaderMaterial,
   buildMuseumMetalEnvironment,
   buildMark1PhotorealHead,
-  buildPedestalFrame,
   buildStudioRing3D,
 } from './mk1PedestalReactor3D';
 
@@ -756,305 +755,395 @@ function buildEngineBell(outerR, throatR, height, segs, bellMat, collarMat, rimM
 }
 
 /**
- * Exploded 5-Stage Saturn V PBR Metallic Rocket Assembly sized cleanly around
- * the real circular Mk-I Arc Reactor head (r = 1.24).
- * ZERO USA/NASA/flag decals — monochrome TECHNOVATION & TV-26 stencils only.
+ * Vertical Mk-I Arc Reactor Turbine Cage matching the user's vertical reactor reference:
+ * - 10 matte-obsidian stepped structural ribs aligned with the 10 copper coils
+ * - 10 glowing cyan-white side emitter arcs nestled between 10 outer copper coil wraps
+ * - Inner titanium drum + 36 dense vertical heatsink cooling blades tapering cleanly
+ *   into the S-II/S-IVB interstage socket so the reactor blends vertically into the rocket!
+ * Strictly transparent/hidden at p=0.00 (pedestal) and during "O" touchdown.
+ */
+function buildVerticalReactorCage(cageMats, lowEnd) {
+  const segs = lowEnd ? 24 : 40;
+  const g = new THREE.Group();
+
+  // Outer perimeter glowing ice-blue crystal plasma glass arcs & copper coil wraps positioned cleanly OUTSIDE head housing (r=1.24)
+  const emitterArcGeo = new THREE.CylinderGeometry(1.258, 1.258, 0.175, 10, 1, true, 0.05, Math.PI * 0.135);
+  const coilWrapGeo = new THREE.BoxGeometry(0.32, 0.22, 0.082);
+  const sideGlows = new THREE.Group();
+  for (let i = 0; i < COIL_COUNT; i += 1) {
+    const ang = (i / COIL_COUNT) * Math.PI * 2;
+    const wrap = new THREE.Mesh(coilWrapGeo, cageMats.copper);
+    wrap.position.set(Math.sin(ang) * 1.268, 0.11, Math.cos(ang) * 1.268);
+    wrap.rotation.y = ang;
+    g.add(wrap);
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.25, 0.105), cageMats.silver);
+    const clipAng = ang + (Math.PI / COIL_COUNT) * 0.56;
+    clip.position.set(Math.sin(clipAng) * 1.274, 0.11, Math.cos(clipAng) * 1.274);
+    clip.rotation.y = clipAng;
+    g.add(clip);
+    const arc = new THREE.Mesh(emitterArcGeo, cageMats.glow);
+    arc.rotation.y = ang + Math.PI / COIL_COUNT - 0.125;
+    arc.position.y = 0.11;
+    sideGlows.add(arc);
+  }
+  g.add(sideGlows);
+
+  // Subtle top & bottom machined perimeter rings around vertical glowing crown
+  [0.21, 0.00].forEach((ry) => {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.274, 0.022, 8, segs), cageMats.silver);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = ry;
+    g.add(rim);
+  });
+
+  // Upper matte-obsidian chamfered cage housing skirt (y = -0.08 -> -0.30)
+  const upperCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.23, 1.06, 0.22, segs), cageMats.obsidian);
+  upperCollar.position.y = -0.19;
+  g.add(upperCollar);
+
+  // Inner cylindrical brushed gunmetal drum core (y = -0.30 -> -0.94)
+  const midDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.86, 0.64, segs), cageMats.darkTitanium);
+  midDrum.position.y = -0.62;
+  const waistRing = new THREE.Mesh(new THREE.TorusGeometry(0.90, 0.032, 8, segs), cageMats.obsidian);
+  waistRing.rotation.x = Math.PI / 2;
+  waistRing.position.y = -0.92;
+  g.add(midDrum, waistRing);
+
+  // Lower tapered turbine heatsink shaft (y = -0.94 -> -1.56)
+  const lowerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.48, 0.64, segs), cageMats.obsidian);
+  lowerCore.position.y = -1.25;
+  const bottomCone = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.28, 0.24, segs), cageMats.darkTitanium);
+  bottomCone.position.y = -1.68;
+  g.add(lowerCore, bottomCone);
+
+  // 36 dense vertical heatsink cooling blades ringing the lower drum (InstancedMesh)
+  const finCount = lowEnd ? 24 : 36;
+  const finGeo = new THREE.BoxGeometry(0.022, 0.54, 0.14);
+  const finInst = new THREE.InstancedMesh(finGeo, cageMats.darkTitanium, finCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < finCount; i += 1) {
+    const a = (i / finCount) * Math.PI * 2;
+    dummy.position.set(Math.sin(a) * 0.58, -1.26, Math.cos(a) * 0.58);
+    dummy.rotation.set(0, a, 0);
+    dummy.updateMatrix();
+    finInst.setMatrixAt(i, dummy.matrix);
+  }
+  finInst.instanceMatrix.needsUpdate = true;
+  g.add(finInst);
+
+  // 10 sculpted matte-obsidian stepped vertical structural cage ribs framing the reactor basket
+  for (let i = 0; i < COIL_COUNT; i += 1) {
+    const a = (i / COIL_COUNT) * Math.PI * 2;
+    const p0 = new THREE.Vector3(Math.sin(a) * 1.18, -0.06, Math.cos(a) * 1.18);
+    const p1 = new THREE.Vector3(Math.sin(a) * 1.04, -0.32, Math.cos(a) * 1.04);
+    const p2 = new THREE.Vector3(Math.sin(a) * 1.00, -0.92, Math.cos(a) * 1.00);
+    const p3 = new THREE.Vector3(Math.sin(a) * 0.72, -1.16, Math.cos(a) * 0.72);
+    const p4 = new THREE.Vector3(Math.sin(a) * 0.68, -1.52, Math.cos(a) * 0.68);
+    const p5 = new THREE.Vector3(Math.sin(a) * 0.44, -1.72, Math.cos(a) * 0.44);
+    g.add(
+      makeStrut(p0, p1, 0.048, 0.052, cageMats.obsidian, 6),
+      makeStrut(p1, p2, 0.050, 0.050, cageMats.obsidian, 6),
+      makeStrut(p2, p3, 0.046, 0.046, cageMats.obsidian, 6),
+      makeStrut(p3, p4, 0.044, 0.042, cageMats.obsidian, 6),
+      makeStrut(p4, p5, 0.036, 0.028, cageMats.obsidian, 6)
+    );
+  }
+
+  return g;
+}
+
+/**
+ * Full 360° Solid 9-Piece Saturn V Metallic Rocket Assembly inspired by the user's
+ * orthographic reference diagram — blends the vertical Mk-I Arc Reactor cage directly
+ * along the fuselage axis (ZERO side cutout hole, ZERO USA/NASA/flags!).
  */
 function buildModularRocketStages(rMats, lowEnd) {
   const segs = lowEnd ? 28 : 48;
 
-  // ── STAGE 4 & 5: noseGroup (contains LM Adapter cutaway + separable CM/SM & LET) ──
-  const noseGroup = new THREE.Group();
-
-  // Stage 4 — Conical Spacecraft-LM Adapter Shroud (base y = +1.18 -> top y = +2.26)
-  const lmAdapterSub = new THREE.Group();
-  noseGroup.add(lmAdapterSub);
-
-  const slaBotRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.24, 0.044, 10, segs),
-    rMats.carbonBlack
+  // ── STAGE 3 (ABOVE REACTOR CROWN): S-IVB Third Stage (y = +0.18 -> +2.06) ──
+  const s4Group = new THREE.Group();
+  const s4CrownAdapter = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1.24, 0.16, segs), rMats.carbonBlack);
+  s4CrownAdapter.position.y = 0.26;
+  const s4LowerCorr = new THREE.Mesh(new THREE.CylinderGeometry(0.966, 0.966, 0.28, segs, 1, true), rMats.corrugated);
+  s4LowerCorr.position.y = 0.48;
+  const s4Barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 1.08, segs, 1, true), rMats.rollS2);
+  s4Barrel.position.y = 1.16;
+  const s4UpperCorr = new THREE.Mesh(new THREE.CylinderGeometry(0.966, 0.966, 0.20, segs, 1, true), rMats.corrugated);
+  s4UpperCorr.position.y = 1.80;
+  const s4IuRing = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.18, segs), rMats.carbonBlack);
+  s4IuRing.position.y = 1.98;
+  s4Group.add(
+    s4CrownAdapter,
+    s4LowerCorr,
+    s4Barrel,
+    s4UpperCorr,
+    s4IuRing,
+    buildStageBulkhead(0.95, 0.34, segs, rMats)
   );
-  slaBotRing.rotation.x = Math.PI / 2;
-  slaBotRing.position.y = 1.18;
-  lmAdapterSub.add(slaBotRing);
-
-  const slaTopRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.56, 0.032, 10, segs),
-    rMats.darkMetal
-  );
-  slaTopRing.rotation.x = Math.PI / 2;
-  slaTopRing.position.y = 2.26;
-  lmAdapterSub.add(slaTopRing);
-
-  // Tapered SLA conical petals with engineered rear (-Z) cutaway bay revealing the LM gold foil!
-  // Open bay centered around theta = PI (-Z) spanning ~0.46*PI radians so front (+Z) stays solid
-  const slaGeoOuter = new THREE.CylinderGeometry(0.56, 1.24, 1.08, segs, 1, true, Math.PI * 1.23, Math.PI * 1.54);
-  const slaOuter = new THREE.Mesh(slaGeoOuter, rMats.stainlessDouble);
-  slaOuter.position.y = 1.72;
-  lmAdapterSub.add(slaOuter);
-
-  // Vertical beveled titanium frame ribs bounding the cutaway window (exact cone slope!)
-  [Math.PI * 0.77, Math.PI * 1.23].forEach((ang) => {
-    const pBot = new THREE.Vector3(Math.sin(ang) * 1.235, 1.18, Math.cos(ang) * 1.235);
-    const pTop = new THREE.Vector3(Math.sin(ang) * 0.562, 2.26, Math.cos(ang) * 0.562);
-    lmAdapterSub.add(makeStrut(pBot, pTop, 0.028, 0.036, rMats.darkMetal, 6));
+  [0.19, 0.34, 0.62, 1.70, 1.90, 2.06].forEach((ry) => {
+    const r = ry < 0.25 ? 1.24 : 0.968;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.020, 8, segs), rMats.chrome);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = ry;
+    s4Group.add(band);
+  });
+  // 2 sleek vertical APS thruster blisters flanking S-IVB
+  [0, Math.PI].forEach((ang) => {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.072, 0.56, 12), rMats.darkMetal);
+    pod.position.set(Math.sin(ang) * 0.985, 0.96, Math.cos(ang) * 0.985);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 12), rMats.chrome);
+    nose.position.set(Math.sin(ang) * 0.985, 1.32, Math.cos(ang) * 0.985);
+    s4Group.add(pod, nose);
   });
 
-  // Thin metallic petal seam lines flush along the conical shroud
-  [Math.PI * 0.25, Math.PI * 1.75, 0].forEach((ang) => {
-    const pBot = new THREE.Vector3(Math.sin(ang) * 1.244, 1.18, Math.cos(ang) * 1.244);
-    const pTop = new THREE.Vector3(Math.sin(ang) * 0.564, 2.26, Math.cos(ang) * 0.564);
-    lmAdapterSub.add(makeStrut(pBot, pTop, 0.011, 0.013, rMats.chrome, 6));
-  });
-
-  // Interior Lunar Module assembly wrapped in muted antique-gold Kapton foil
+  // ── STAGE 4A: Interior Lunar Module (gold Kapton foil, revealed during SLA close!) ──
   const lmCore = new THREE.Group();
-  lmCore.position.set(0, 1.48, -0.06);
-  const lmDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.50, 0.10, 8), rMats.darkMetal);
-  lmDeck.position.y = -0.24;
-  const lmDescent = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.36, 8), rMats.goldFoil);
-  lmDescent.position.y = -0.02;
-  const lmAscent = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.28, 6), rMats.titanium);
-  lmAscent.position.y = 0.26;
-  const lmTankL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), rMats.goldFoil);
-  lmTankL.position.set(-0.34, 0.12, -0.18);
-  const lmTankR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), rMats.goldFoil);
-  lmTankR.position.set(0.34, 0.12, -0.18);
-  lmCore.add(lmDeck, lmDescent, lmAscent, lmTankL, lmTankR);
-  // 4 diagonal titanium LM landing struts (exact endpoint-to-endpoint!)
+  const lmDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.08, 8), rMats.darkMetal);
+  lmDeck.position.y = 2.12;
+  const lmDescent = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.32, 8), rMats.goldFoil);
+  lmDescent.position.y = 2.32;
+  const lmAscent = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.26, 6), rMats.titanium);
+  lmAscent.position.y = 2.58;
+  lmCore.add(lmDeck, lmDescent, lmAscent);
   for (let i = 0; i < 4; i += 1) {
     const ang = i * (Math.PI / 2) + Math.PI / 4;
-    const pTop = new THREE.Vector3(Math.sin(ang) * 0.30, 0.18, Math.cos(ang) * 0.30);
-    const pBot = new THREE.Vector3(Math.sin(ang) * 0.56, -0.26, Math.cos(ang) * 0.56);
-    lmCore.add(makeStrut(pBot, pTop, 0.018, 0.022, rMats.chrome, 8));
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.026, 8), rMats.goldFoil);
-    foot.position.set(Math.sin(ang) * 0.56, -0.27, Math.cos(ang) * 0.56);
+    const pTop = new THREE.Vector3(Math.sin(ang) * 0.28, 2.50, Math.cos(ang) * 0.28);
+    const pBot = new THREE.Vector3(Math.sin(ang) * 0.50, 2.10, Math.cos(ang) * 0.50);
+    lmCore.add(makeStrut(pBot, pTop, 0.015, 0.018, rMats.chrome, 8));
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.022, 8), rMats.goldFoil);
+    foot.position.set(Math.sin(ang) * 0.50, 2.09, Math.cos(ang) * 0.50);
     lmCore.add(foot);
   }
-  lmAdapterSub.add(lmCore);
 
-  // Stage 5 — Apollo-inspired Service Module, Command Module & Launch Escape Tower
+  // ── STAGE 4B: Full 360° Riveted Conical SLA Adapter Shroud (middle-right reference) ──
+  const lmAdapterSub = new THREE.Group();
+  const slaBotRing = new THREE.Mesh(new THREE.TorusGeometry(0.962, 0.030, 10, segs), rMats.darkMetal);
+  slaBotRing.rotation.x = Math.PI / 2;
+  slaBotRing.position.y = 2.06;
+  const slaTopRing = new THREE.Mesh(new THREE.TorusGeometry(0.482, 0.026, 10, segs), rMats.chrome);
+  slaTopRing.rotation.x = Math.PI / 2;
+  slaTopRing.position.y = 3.04;
+  const slaCone = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.96, 0.98, segs, 1, true), rMats.stainlessDouble);
+  slaCone.position.y = 2.55;
+  lmAdapterSub.add(slaBotRing, slaTopRing, slaCone);
+  // 4 exact cone-slope petal seam ribs & lower hinge latches
+  for (let i = 0; i < 4; i += 1) {
+    const ang = i * (Math.PI / 2);
+    const pBot = new THREE.Vector3(Math.sin(ang) * 0.968, 2.06, Math.cos(ang) * 0.968);
+    const pTop = new THREE.Vector3(Math.sin(ang) * 0.486, 3.04, Math.cos(ang) * 0.486);
+    lmAdapterSub.add(makeStrut(pBot, pTop, 0.011, 0.015, rMats.chrome, 6));
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.045), rMats.darkMetal);
+    latch.position.set(Math.sin(ang + 0.4) * 0.89, 2.24, Math.cos(ang + 0.4) * 0.89);
+    latch.rotation.y = ang + 0.4;
+    lmAdapterSub.add(latch);
+  }
+
+  // ── STAGE 5: Service Module, Command Module & X-Braced Launch Escape Tower ──
   const cmLesSub = new THREE.Group();
-  noseGroup.add(cmLesSub);
-
-  // SPS blackened titanium engine bell extending below Service Module
-  const spsBell = buildEngineBell(0.22, 0.09, 0.30, lowEnd ? 18 : 28, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 1);
-  spsBell.position.y = 2.26;
-  cmLesSub.add(spsBell);
-
-  // Service Module cylinder
-  const smBody = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.56, 0.70, segs), rMats.stainless);
-  smBody.position.y = 2.61;
-  cmLesSub.add(smBody);
-
-  // Recessed dark radiator panels & machined trim collars on Service Module
-  [-0.08, 0.24].forEach((dy) => {
-    const rBand = new THREE.Mesh(new THREE.TorusGeometry(0.562, 0.018, 8, segs), rMats.chrome);
-    rBand.rotation.x = Math.PI / 2;
-    rBand.position.y = 2.61 + dy;
-    cmLesSub.add(rBand);
+  const spsBell = buildEngineBell(0.20, 0.085, 0.28, lowEnd ? 16 : 26, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 1);
+  spsBell.position.y = 3.04;
+  const smBody = new THREE.Mesh(new THREE.CylinderGeometry(0.475, 0.482, 0.62, segs), rMats.stainless);
+  smBody.position.y = 3.35;
+  cmLesSub.add(spsBell, smBody);
+  [3.12, 3.56, 3.66].forEach((ry) => {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.484, 0.016, 8, segs), rMats.chrome);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = ry;
+    cmLesSub.add(band);
   });
   for (let i = 0; i < 4; i += 1) {
     const ang = i * (Math.PI / 2) + Math.PI / 4;
-    const radPanel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.028), rMats.carbonBlack);
-    radPanel.position.set(Math.sin(ang) * 0.552, 2.58, Math.cos(ang) * 0.552);
+    const radPanel = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.30, 0.024), rMats.carbonBlack);
+    radPanel.position.set(Math.sin(ang) * 0.475, 3.33, Math.cos(ang) * 0.475);
     radPanel.rotation.y = ang;
-    cmLesSub.add(radPanel);
-    const rcsPod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.08), rMats.darkMetal);
-    rcsPod.position.set(Math.sin(ang) * 0.575, 2.82, Math.cos(ang) * 0.575);
+    const rcsPod = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.12, 0.072), rMats.darkMetal);
+    rcsPod.position.set(Math.sin(ang) * 0.498, 3.54, Math.cos(ang) * 0.498);
     rcsPod.rotation.y = ang;
-    cmLesSub.add(rcsPod);
+    cmLesSub.add(radPanel, rcsPod);
   }
+  const cmCone = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.478, 0.40, segs), rMats.titanium);
+  cmCone.position.y = 3.86;
+  const cmDock = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.145, 0.09, 20), rMats.darkMetal);
+  cmDock.position.y = 4.10;
+  cmLesSub.add(cmCone, cmDock);
 
-  // Conical Command Module capsule
-  const cmCone = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.55, 0.46, segs), rMats.titanium);
-  cmCone.position.y = 3.19;
-  cmLesSub.add(cmCone);
-  const cmRing = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.022, 8, segs), rMats.chrome);
-  cmRing.rotation.x = Math.PI / 2;
-  cmRing.position.y = 2.96;
-  cmLesSub.add(cmRing);
-  const cmDock = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.10, 20), rMats.darkMetal);
-  cmDock.position.y = 3.45;
-  cmLesSub.add(cmDock);
-
-  // Launch Escape Tower (4-leg titanium lattice cage + abort motor + Q-ball spike)
-  const letBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.015, 8, 24), rMats.chrome);
-  letBaseRing.rotation.x = Math.PI / 2;
-  letBaseRing.position.y = 3.44;
-  const letMidRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.012, 8, 24), rMats.darkMetal);
-  letMidRing.rotation.x = Math.PI / 2;
-  letMidRing.position.y = 3.60;
-  const letTopRing = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.014, 8, 24), rMats.chrome);
-  letTopRing.rotation.x = Math.PI / 2;
-  letTopRing.position.y = 3.74;
-  cmLesSub.add(letBaseRing, letMidRing, letTopRing);
-
+  // Launch Escape Tower with authentic X-bracing diagonals (top-right reference!)
+  const ringR = [
+    { y: 4.06, r: 0.155 },
+    { y: 4.24, r: 0.122 },
+    { y: 4.44, r: 0.092 },
+  ];
+  ringR.forEach((rr) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr.r, 0.012, 8, 22), rMats.chrome);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = rr.y;
+    cmLesSub.add(ring);
+  });
   for (let i = 0; i < 4; i += 1) {
-    const ang = i * (Math.PI / 2) + Math.PI / 4;
-    const pBot = new THREE.Vector3(Math.sin(ang) * 0.165, 3.44, Math.cos(ang) * 0.165);
-    const pTop = new THREE.Vector3(Math.sin(ang) * 0.095, 3.74, Math.cos(ang) * 0.095);
-    cmLesSub.add(makeStrut(pBot, pTop, 0.011, 0.014, rMats.chrome, 8));
+    const a0 = i * (Math.PI / 2) + Math.PI / 4;
+    const a1 = ((i + 1) % 4) * (Math.PI / 2) + Math.PI / 4;
+    const pB0 = new THREE.Vector3(Math.sin(a0) * 0.155, 4.06, Math.cos(a0) * 0.155);
+    const pM0 = new THREE.Vector3(Math.sin(a0) * 0.122, 4.24, Math.cos(a0) * 0.122);
+    const pM1 = new THREE.Vector3(Math.sin(a1) * 0.122, 4.24, Math.cos(a1) * 0.122);
+    const pT0 = new THREE.Vector3(Math.sin(a0) * 0.092, 4.44, Math.cos(a0) * 0.092);
+    const pT1 = new THREE.Vector3(Math.sin(a1) * 0.092, 4.44, Math.cos(a1) * 0.092);
+    // Main corner legs + X-bracing diagonals
+    cmLesSub.add(
+      makeStrut(pB0, pT0, 0.010, 0.013, rMats.chrome, 6),
+      makeStrut(pB0, pM1, 0.007, 0.007, rMats.darkMetal, 6),
+      makeStrut(pM0, pT1, 0.007, 0.007, rMats.darkMetal, 6)
+    );
   }
-  const abortMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.092, 0.32, 20), rMats.stainless);
-  abortMotor.position.y = 3.90;
-  const abortCone = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.082, 0.14, 20), rMats.darkMetal);
-  abortCone.position.y = 4.13;
-  const qBallSpike = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.022, 0.22, 12), rMats.chrome);
-  qBallSpike.position.y = 4.28;
+  const abortMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.084, 0.30, 18), rMats.stainless);
+  abortMotor.position.y = 4.59;
+  const abortCone = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.072, 0.12, 18), rMats.darkMetal);
+  abortCone.position.y = 4.80;
+  const qBallSpike = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.020, 0.18, 12), rMats.chrome);
+  qBallSpike.position.y = 4.94;
   cmLesSub.add(abortMotor, abortCone, qBallSpike);
 
-  // ── STAGE 3 (Core): S-IVB Third Stage Reactor-Core Collar ──
-  // Wraps the back (-Z) & flanks tightly as a solid Saturn V stage cylinder,
-  // leaving a precision circular bezel opening on +Z for the glowing Mk-I head!
-  const collarGroup = new THREE.Group();
-  const s4Shell = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.26, 1.26, 2.38, segs, 1, true, Math.PI * 0.30, Math.PI * 1.40),
-    rMats.rollS2Double
-  );
-  s4Shell.position.y = -0.03;
-  collarGroup.add(s4Shell);
-
-  // Corrugated top interstage band hugging the Mk-I rim
-  const s4Corrugated = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.268, 1.268, 0.34, segs, 1, true, Math.PI * 0.30, Math.PI * 1.40),
-    rMats.corrugatedDouble
-  );
-  s4Corrugated.position.y = 0.99;
-  collarGroup.add(s4Corrugated);
-
-  // Top & bottom satin-black flanged collar rings
-  const s4TopBand = new THREE.Mesh(new THREE.TorusGeometry(1.255, 0.052, 10, segs), rMats.carbonBlack);
-  s4TopBand.rotation.x = Math.PI / 2;
-  s4TopBand.position.y = 1.16;
-  const s4BotBand = new THREE.Mesh(new THREE.TorusGeometry(1.255, 0.056, 10, segs), rMats.carbonBlack);
-  s4BotBand.rotation.x = Math.PI / 2;
-  s4BotBand.position.y = -1.22;
-  collarGroup.add(s4TopBand, s4BotBand);
-
-  // Clean machined vertical edge trim ribs along S-IVB front opening (no floating crescent ring!)
-  [Math.PI * 0.30, Math.PI * 1.70].forEach((ang) => {
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.044, 2.38, 0.068), rMats.darkMetal);
-    trim.position.set(Math.sin(ang) * 1.258, -0.03, Math.cos(ang) * 1.258);
-    trim.rotation.y = ang;
-    collarGroup.add(trim);
+  // ── STAGE 2B (BELOW REACTOR CAGE): S-II / S-IVB Black Corrugated Interstage Frustum ──
+  const s2AdapterGroup = new THREE.Group();
+  const frustum = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.24, 0.72, segs, 1, true), rMats.corrugatedDouble);
+  frustum.position.y = -1.62;
+  const frustumTop = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.036, 10, segs), rMats.carbonBlack);
+  frustumTop.rotation.x = Math.PI / 2;
+  frustumTop.position.y = -1.26;
+  const frustumBot = new THREE.Mesh(new THREE.TorusGeometry(1.242, 0.032, 10, segs), rMats.chrome);
+  frustumBot.rotation.x = Math.PI / 2;
+  frustumBot.position.y = -1.98;
+  s2AdapterGroup.add(frustum, frustumTop, frustumBot, buildStageBulkhead(0.88, -1.28, segs, rMats));
+  // Small ullage pods perched on tapered interstage frustum
+  [Math.PI * 0.5, Math.PI * 1.5].forEach((ang) => {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.34, 10), rMats.stainless);
+    pod.position.set(Math.sin(ang) * 1.08, -1.64, Math.cos(ang) * 1.08);
+    pod.rotation.z = Math.sin(ang) * 0.42;
+    s2AdapterGroup.add(pod);
   });
 
-  // Rear auxiliary propulsion / cable tunnel raceways flanking the -Z spine
-  [Math.PI * 0.80, Math.PI * 1.20].forEach((ang) => {
-    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.02, 0.14), rMats.darkMetal);
-    tunnel.position.set(Math.sin(ang) * 1.265, -0.02, Math.cos(ang) * 1.265);
-    tunnel.rotation.y = ang;
-    collarGroup.add(tunnel);
-    const aps = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.16), rMats.carbonBlack);
-    aps.position.set(Math.sin(ang) * 1.285, -0.92, Math.cos(ang) * 1.285);
-    aps.rotation.y = ang;
-    collarGroup.add(aps);
-  });
-
-  // Single gimbaled S-IVB J-2 engine bell underneath core (exposed cleanly when S-II drops!)
-  const s4Bell = buildEngineBell(0.32, 0.12, 0.42, lowEnd ? 18 : 30, rMats.titaniumHeat, rMats.darkMetal, rMats.chrome, 2);
-  s4Bell.position.y = -1.24;
-  collarGroup.add(s4Bell);
-
-  // ── STAGE 2: S-II Second Stage (separable from S-IC & S-IVB!) ──
+  // ── STAGE 2A: S-II Second Stage (center reference + 4 pointed ullage pods + 5 J-2 bells) ──
   const s2Group = new THREE.Group();
-  // Upper corrugated ring locking flush against S-IVB (-1.24) — openEnded so no bright white cap!
-  const s2UpperCorr = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 0.24, segs, 1, true), rMats.corrugated);
-  s2UpperCorr.position.y = -1.36;
-  const s2Barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.23, 1.23, 1.18, segs, 1, true), rMats.rollS2);
-  s2Barrel.position.y = -2.07;
-  const s2Skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.235, 1.24, 0.20, segs, 1, true), rMats.carbonBlack);
-  s2Skirt.position.y = -2.76;
+  const s2UpperCorr = new THREE.Mesh(new THREE.CylinderGeometry(1.244, 1.244, 0.28, segs, 1, true), rMats.corrugated);
+  s2UpperCorr.position.y = -2.12;
+  const s2Barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 1.18, segs, 1, true), rMats.rollS2);
+  s2Barrel.position.y = -2.85;
+  const s2Skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.242, 1.246, 0.34, segs, 1, true), rMats.carbonBlack);
+  s2Skirt.position.y = -3.61;
   s2Group.add(
     s2UpperCorr,
     s2Barrel,
     s2Skirt,
-    buildStageBulkhead(1.23, -1.26, segs, rMats),
-    buildStageBulkhead(1.22, -2.86, segs, rMats)
+    buildStageBulkhead(1.23, -2.00, segs, rMats),
+    buildStageBulkhead(1.22, -3.78, segs, rMats)
   );
-
-  [-1.25, -1.48, -2.66, -2.86].forEach((ry) => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.242, 0.024, 8, segs), rMats.chrome);
+  [-1.99, -2.26, -3.44, -3.78].forEach((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.248, 0.022, 8, segs), rMats.chrome);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = ry;
     s2Group.add(ring);
   });
-
-  // Rear cable raceway tunnel on S-II
-  const s2Tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.56, 0.14), rMats.darkMetal);
-  s2Tunnel.position.set(0, -2.05, -1.235);
+  // Full-length systems cable tunnel
+  const s2Tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.72, 0.14), rMats.darkMetal);
+  s2Tunnel.position.set(0, -2.88, -1.25);
   s2Group.add(s2Tunnel);
-
-  // 5 J-2 vacuum engine bells underneath S-II (revealed dramatically during stage separation!)
+  // 4 sleek bullet-nosed pointed solid-propellant ullage thruster pods (straight from center reference!)
+  for (let i = 0; i < 4; i += 1) {
+    const ang = i * (Math.PI / 2) + Math.PI * 0.25;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.62, 12), rMats.stainless);
+    body.position.set(Math.sin(ang) * 1.275, -3.38, Math.cos(ang) * 1.275);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.056, 0.24, 12), rMats.chrome);
+    tip.position.set(Math.sin(ang) * 1.275, -2.95, Math.cos(ang) * 1.275);
+    s2Group.add(body, tip);
+  }
+  // Conical dark thrust frame + 5 J-2 vacuum bells under S-II
+  const s2Cone = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.88, 0.22, segs), rMats.darkMetal);
+  s2Cone.position.y = -3.88;
+  s2Group.add(s2Cone);
   const s2CenterBell = buildEngineBell(0.24, 0.10, 0.42, lowEnd ? 14 : 22, rMats.titaniumHeat, rMats.darkMetal, rMats.chrome, 1);
-  s2CenterBell.position.y = -2.86;
+  s2CenterBell.position.y = -3.92;
   s2Group.add(s2CenterBell);
   for (let i = 0; i < 4; i += 1) {
     const ang = i * (Math.PI / 2) + Math.PI / 4;
     const j2 = buildEngineBell(0.22, 0.09, 0.40, lowEnd ? 12 : 20, rMats.titaniumHeat, rMats.darkMetal, rMats.chrome, 1);
-    j2.position.set(Math.sin(ang) * 0.64, -2.86, Math.cos(ang) * 0.64);
+    j2.position.set(Math.sin(ang) * 0.62, -3.92, Math.cos(ang) * 0.62);
     s2Group.add(j2);
   }
 
-  // ── STAGE 1: S-IC First Stage Booster (alternating black/silver roll pattern + fairings) ──
-  const s1Group = new THREE.Group();
-  const s1Barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 2.24, segs, 1, true), rMats.rollS1);
-  s1Barrel.position.y = -4.30;
-  const s1Corr = new THREE.Mesh(new THREE.CylinderGeometry(1.246, 1.246, 0.32, segs, 1, true), rMats.corrugated);
-  s1Corr.position.y = -3.02;
-  const s1ThrustRing = new THREE.Mesh(new THREE.TorusGeometry(1.252, 0.044, 10, segs), rMats.darkMetal);
-  s1ThrustRing.rotation.x = Math.PI / 2;
-  s1ThrustRing.position.y = -5.42;
-  const s1TopRing = new THREE.Mesh(new THREE.TorusGeometry(1.250, 0.028, 8, segs), rMats.chrome);
-  s1TopRing.rotation.x = Math.PI / 2;
-  s1TopRing.position.y = -2.86;
-  const s1MidRing = new THREE.Mesh(new THREE.TorusGeometry(1.252, 0.022, 8, segs), rMats.chrome);
-  s1MidRing.rotation.x = Math.PI / 2;
-  s1MidRing.position.y = -3.18;
-  s1Group.add(
-    s1Corr,
-    s1Barrel,
-    s1ThrustRing,
-    s1TopRing,
-    s1MidRing,
-    buildStageBulkhead(1.23, -2.88, segs, rMats)
-  );
-
-  // Dark metallic heatshield bulkhead plate closing base of S-IC above the 5 F-1 bells
-  const heatShield = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.18, 0.08, segs), rMats.carbonBlack);
-  heatShield.position.y = -5.42;
-  s1Group.add(heatShield);
-
-  // 4 sculpted conical F-1 engine fairing blisters around the lower S-IC skirt
-  const fairingPts = [
-    new THREE.Vector2(0.01, 0.0),
-    new THREE.Vector2(0.18, -0.22),
-    new THREE.Vector2(0.32, -0.62),
-    new THREE.Vector2(0.38, -1.08),
-  ];
-  const fairingGeo = new THREE.LatheGeometry(fairingPts, 16, 0, Math.PI * 1.15);
+  // ── STAGE 1B: Detachable S-IC / S-II Black Corrugated Interstage Skirt (bottom-middle ref) ──
+  const interstageGroup = new THREE.Group();
+  const isSkirt = new THREE.Mesh(new THREE.CylinderGeometry(1.252, 1.254, 0.54, segs, 1, true), rMats.corrugatedDouble);
+  isSkirt.position.y = -4.05;
+  const isTop = new THREE.Mesh(new THREE.TorusGeometry(1.254, 0.024, 8, segs), rMats.carbonBlack);
+  isTop.rotation.x = Math.PI / 2;
+  isTop.position.y = -3.78;
+  const isBot = new THREE.Mesh(new THREE.TorusGeometry(1.254, 0.024, 8, segs), rMats.chrome);
+  isBot.rotation.x = Math.PI / 2;
+  isBot.position.y = -4.32;
+  interstageGroup.add(isSkirt, isTop, isBot);
   for (let i = 0; i < 4; i += 1) {
-    const ang = i * (Math.PI / 2) + Math.PI / 4;
-    const blister = new THREE.Mesh(fairingGeo, rMats.carbonBlack);
-    blister.position.set(Math.sin(ang) * 1.06, -4.34, Math.cos(ang) * 1.06);
-    blister.rotation.y = ang - Math.PI * 0.56;
-    s1Group.add(blister);
+    const ang = i * (Math.PI / 2);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.09), rMats.stainless);
+    pod.position.set(Math.sin(ang) * 1.268, -4.06, Math.cos(ang) * 1.268);
+    pod.rotation.y = ang;
+    interstageGroup.add(pod);
   }
 
-  // Vertical LOX/fuel feedline tunnels along the exterior flanks
-  [0, Math.PI].forEach((ang) => {
-    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.28, 0.14), rMats.darkMetal);
-    tunnel.position.set(Math.sin(ang) * 1.245, -4.22, Math.cos(ang) * 1.245);
+  // ── STAGE 1A: S-IC First Stage Booster (left reference — central corrugated intertank!) ──
+  const s1Group = new THREE.Group();
+  const s1TopCorr = new THREE.Mesh(new THREE.CylinderGeometry(1.254, 1.254, 0.36, segs, 1, true), rMats.corrugated);
+  s1TopCorr.position.y = -4.50;
+  const s1Lox = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.14, segs, 1, true), rMats.rollS1);
+  s1Lox.position.y = -5.25;
+  const s1MidCorr = new THREE.Mesh(new THREE.CylinderGeometry(1.256, 1.256, 0.42, segs, 1, true), rMats.corrugated);
+  s1MidCorr.position.y = -6.03;
+  const s1Rp1 = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.12, segs, 1, true), rMats.carbonBlack);
+  s1Rp1.position.y = -6.80;
+  const heatShield = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.20, 0.09, segs), rMats.carbonBlack);
+  heatShield.position.y = -7.36;
+  s1Group.add(
+    s1TopCorr,
+    s1Lox,
+    s1MidCorr,
+    s1Rp1,
+    heatShield,
+    buildStageBulkhead(1.23, -4.34, segs, rMats)
+  );
+  [-4.32, -4.68, -5.82, -6.24, -7.36].forEach((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.258, 0.024, 8, segs), rMats.chrome);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    s1Group.add(ring);
+  });
+
+  // 2 full-length exterior cable raceway tunnels
+  [Math.PI * 0.12, Math.PI * 1.12].forEach((ang) => {
+    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.98, 0.14), rMats.darkMetal);
+    tunnel.position.set(Math.sin(ang) * 1.258, -5.84, Math.cos(ang) * 1.258);
     tunnel.rotation.y = ang;
     s1Group.add(tunnel);
   });
 
-  // 4 swept beveled titanium Saturn V stabilizer fins + tucked folding landing legs
+  // 4 corrugated conical F-1 engine fairing blisters around the lower black thrust skirt
+  const fairingPts = [
+    new THREE.Vector2(0.01, 0.0),
+    new THREE.Vector2(0.20, -0.24),
+    new THREE.Vector2(0.35, -0.66),
+    new THREE.Vector2(0.42, -1.10),
+  ];
+  const fairingGeo = new THREE.LatheGeometry(fairingPts, 16, 0, Math.PI * 1.18);
+  for (let i = 0; i < 4; i += 1) {
+    const ang = i * (Math.PI / 2) + Math.PI / 4;
+    const blister = new THREE.Mesh(fairingGeo, rMats.corrugated);
+    blister.position.set(Math.sin(ang) * 1.04, -6.26, Math.cos(ang) * 1.04);
+    blister.rotation.y = ang - Math.PI * 0.58;
+    s1Group.add(blister);
+  }
+
+  // 4 swept beveled titanium Saturn V stabilizer fins with chrome leading edges + folding legs
   const finShape = new THREE.Shape();
-  finShape.moveTo(0, 0.54);
-  finShape.lineTo(0.88, -0.14);
-  finShape.lineTo(0.82, -0.44);
+  finShape.moveTo(0, 0.58);
+  finShape.lineTo(0.92, -0.14);
+  finShape.lineTo(0.88, -0.44);
   finShape.lineTo(0, -0.22);
   finShape.closePath();
   const finGeo = new THREE.ExtrudeGeometry(finShape, {
@@ -1073,100 +1162,105 @@ function buildModularRocketStages(rMats, lowEnd) {
     const fWrap = new THREE.Group();
     fWrap.rotation.y = angle;
     const fInner = new THREE.Group();
-    fInner.position.set(1.20, -4.96, 0);
+    fInner.position.set(1.20, -6.92, 0);
     fInner.add(new THREE.Mesh(finGeo, rMats.titanium));
-    const finEdge = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.028, 0.088), rMats.chrome);
-    finEdge.position.set(0.42, 0.20, 0);
+    const finEdge = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.028, 0.088), rMats.chrome);
+    finEdge.position.set(0.44, 0.22, 0);
     finEdge.rotation.z = -0.66;
-    fInner.add(finEdge);
+    const finTab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.09), rMats.carbonBlack);
+    finTab.position.set(0.82, -0.26, 0);
+    fInner.add(finEdge, finTab);
 
+    const legHost = new THREE.Group();
+    legHost.rotation.y = angle;
     const legPivot = new THREE.Group();
-    legPivot.position.set(1.22, -5.24, 0);
+    legPivot.position.set(1.22, -7.20, 0);
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.44, 0.095), rMats.darkMetal);
     strut.position.set(0.04, 0.58, 0);
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.06, 10), rMats.chrome);
     pad.position.set(0.06, -0.10, 0);
     legPivot.add(strut, pad);
     legPivots.push(legPivot);
-    fWrap.add(fInner, legPivot);
+    legHost.add(legPivot);
+    // Attach landing leg host to s1Group so legs travel locked seamlessly with S-IC during assembly!
+    s1Group.add(legHost);
+    fWrap.add(fInner);
     finAssemblies.push({ wrap: fWrap, inner: fInner });
   }
 
-  // ── 5 MASSIVE REGENERATIVE-COOLED F-1 ENGINE BELLS (1 center + 4 outer splayed 4°) ──
+  // ── 5 MASSIVE REGENERATIVE-COOLED F-1 ENGINE BELLS + EXPOSED TURBOPUMP PIPING ──
   const engineGroup = new THREE.Group();
-  const centerF1 = buildEngineBell(0.35, 0.15, 0.94, lowEnd ? 20 : 32, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 3);
-  centerF1.position.y = -5.42;
+  const centerF1 = buildEngineBell(0.35, 0.15, 0.96, lowEnd ? 20 : 32, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 3);
+  centerF1.position.y = -7.36;
   engineGroup.add(centerF1);
 
-  for (let i = 0; i < 4; i += 1) {
-    const ang = i * (Math.PI / 2) + Math.PI / 4;
-    const outerF1 = buildEngineBell(0.31, 0.135, 0.88, lowEnd ? 18 : 28, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 2);
-    outerF1.position.set(Math.sin(ang) * 0.72, -5.42, Math.cos(ang) * 0.72);
-    outerF1.rotation.z = -Math.sin(ang) * 0.06;
-    outerF1.rotation.x = Math.cos(ang) * 0.06;
-    engineGroup.add(outerF1);
-  }
+    const f1ExitGlowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      uniforms: { uPower: { value: 0 }, uHeatBlend: { value: 0 }, uTime: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uPower;
+        uniform float uHeatBlend;
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          if (uPower < 0.01) discard;
+          float d = length((vUv - 0.5) * 2.0);
+          if (d > 1.0) discard;
+          float flicker = 0.90 + 0.10 * sin(uTime * 42.0 + d * 6.0);
+          float core = exp(-d * d * 4.2);
+          float rim = exp(-d * d * 1.9) * 0.55;
+          float a = (core + rim) * uPower * flicker;
+          vec3 cBlue = mix(vec3(0.20, 0.62, 1.0), vec3(0.95, 0.99, 1.0), core);
+          vec3 cOrange = mix(vec3(1.0, 0.36, 0.04), vec3(1.0, 0.95, 0.72), core);
+          vec3 col = mix(cBlue, cOrange, uHeatBlend);
+          gl_FragColor = vec4(col * a * 2.2, clamp(a, 0.0, 1.0));
+        }
+      `,
+    });
+    const centerGlowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), f1ExitGlowMat);
+    centerGlowDisc.rotation.x = Math.PI / 2;
+    centerGlowDisc.position.y = -8.28;
+    engineGroup.add(centerGlowDisc);
 
-  const plumeMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.FrontSide,
-    toneMapped: false,
-    uniforms: { uPower: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: `
-      varying vec2 vUv;
-      varying vec3 vNormal;
-      varying vec3 vView;
-      void main() {
-        vUv = uv;
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vNormal = normalize(normalMatrix * normal);
-        vView = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: `
-      uniform float uPower;
-      uniform float uTime;
-      varying vec2 vUv;
-      varying vec3 vNormal;
-      varying vec3 vView;
-      void main() {
-        if (uPower < 0.01) discard;
-        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.15);
-        float y = 1.0 - vUv.y;
-        float core = exp(-y * 1.80);
-        float flicker = 0.88 + 0.12 * sin(uTime * 48.0 - y * 24.0);
-        float diamonds = pow(max(0.0, sin(y * 19.0 - uTime * 34.0)), 4.5) * (1.0 - smoothstep(0.05, 0.82, y));
-        float tailFade = 1.0 - smoothstep(0.48, 0.99, y);
-        float a = (core * 1.05 + diamonds * 0.95) * edge * tailFade * uPower * flicker;
-        if (a < 0.004) discard;
-        vec3 col = mix(vec3(0.20, 0.68, 1.0), vec3(0.96, 0.99, 1.0), clamp(core * 1.2 + diamonds * 0.85, 0.0, 1.0));
-        gl_FragColor = vec4(col * a * 2.5, clamp(a, 0.0, 1.0));
-      }
-    `,
-  });
-  const plumeCone = new THREE.Mesh(
-    new THREE.ConeGeometry(1.02, 4.4, lowEnd ? 18 : 32, 1, true),
-    plumeMat
-  );
-  plumeCone.rotation.x = Math.PI;
-  plumeCone.position.y = -8.42;
-  engineGroup.add(plumeCone);
+    for (let i = 0; i < 4; i += 1) {
+      const ang = i * (Math.PI / 2) + Math.PI / 4;
+      const outerF1 = buildEngineBell(0.32, 0.14, 0.90, lowEnd ? 18 : 28, rMats.titaniumHeat, rMats.carbonBlack, rMats.chrome, 3);
+      outerF1.position.set(Math.sin(ang) * 0.72, -7.36, Math.cos(ang) * 0.72);
+      outerF1.rotation.z = -Math.sin(ang) * 0.06;
+      outerF1.rotation.x = Math.cos(ang) * 0.06;
+      engineGroup.add(outerF1);
+      const glowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), f1ExitGlowMat);
+      glowDisc.rotation.x = Math.PI / 2;
+      glowDisc.position.set(Math.sin(ang) * 0.77, -8.23, Math.cos(ang) * 0.77);
+      engineGroup.add(glowDisc);
+      // Exposed turbopump manifold pipe connecting thrust deck -> bell collar
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.34, 10), rMats.chrome);
+      pipe.position.set(Math.sin(ang + 0.18) * 0.94, -7.48, Math.cos(ang + 0.18) * 0.94);
+      pipe.rotation.z = -Math.sin(ang) * 0.18;
+      engineGroup.add(pipe);
+    }
+
+    const plumeRig = buildVolumetricPlume(lowEnd, f1ExitGlowMat);
+    engineGroup.add(plumeRig.group);
 
   return {
-    noseGroup,
+    s4Group,
+    lmCore,
     lmAdapterSub,
     cmLesSub,
-    collarGroup,
+    s2AdapterGroup,
     s2Group,
+    interstageGroup,
     s1Group,
     finAssemblies,
     legPivots,
     engineGroup,
-    plumeMat,
-    plumeCone,
+    plumeRig,
   };
 }
 
@@ -1207,7 +1301,7 @@ function buildStarfield(lowEnd) {
     uniforms: {
       uOpacity: { value: 0 },
       uTime: { value: 0 },
-      uTravelY: { value: 0 },
+      uTravelZ: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
     },
     vertexShader: `
@@ -1216,19 +1310,20 @@ function buildStarfield(lowEnd) {
       attribute vec3 aTint;
       uniform float uOpacity;
       uniform float uTime;
-      uniform float uTravelY;
+      uniform float uTravelZ;
       uniform float uPixelRatio;
       varying float vAlpha;
       varying vec3 vColor;
       void main() {
         vec3 p = position;
-        p.y = mod(p.y - uTravelY + 17.0, 34.0) - 17.0;
+        // Forward-warp Z rush so stars fly cleanly past camera during the Milky Way journey!
+        p.z = mod(p.z + uTravelZ + 45.0, 42.0) - 45.0;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         float twinkle = 0.72 + 0.28 * sin(uTime * 1.9 + aSeed * 12.0);
-        vAlpha = uOpacity * twinkle * smoothstep(-45.0, -8.0, p.z);
+        vAlpha = uOpacity * twinkle * smoothstep(-45.0, -28.0, p.z) * smoothstep(-3.0, -9.0, p.z);
         vColor = aTint;
-        gl_PointSize = aSize * uPixelRatio * (42.0 / max(4.0, -mv.z));
+        gl_PointSize = aSize * uPixelRatio * (46.0 / max(4.0, -mv.z));
       }
     `,
     fragmentShader: `
@@ -1244,6 +1339,559 @@ function buildStarfield(lowEnd) {
     `,
   });
   return { points: new THREE.Points(geo, mat), mat };
+}
+
+/**
+ * Exact Technovation navbar geometric "N" mark painted onto a transparent canvas
+ * so it sits physically behind the curved sapphire glass lens inside the Arc Reactor!
+ */
+function createNLogoTexture(size = 512) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const s = size * 0.82 / 100;
+  const off = size * 0.09;
+  ctx.save();
+  ctx.translate(off, off);
+  ctx.scale(s, s);
+
+  // High-contrast metallic silver-platinum fill so N reads razor-sharp over dark smoked obsidian behind curved glass
+  const grad = ctx.createLinearGradient(10, 0, 90, 100);
+  grad.addColorStop(0.0, '#ffffff');
+  grad.addColorStop(0.28, '#dce7f5');
+  grad.addColorStop(0.55, '#96a8be');
+  grad.addColorStop(0.80, '#f2f7ff');
+  grad.addColorStop(1.0, '#8194ac');
+
+  const nMain = new Path2D(
+    'M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z'
+  );
+  const nWing = new Path2D(
+    'M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z'
+  );
+
+  // Subtle ambient backlight shadow + razor-crisp metallic bevel stroke
+  ctx.shadowColor = 'rgba(84, 186, 255, 0.55)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 0;
+  ctx.fillStyle = grad;
+  ctx.fill(nMain);
+  ctx.fill(nWing);
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.stroke(nMain);
+  ctx.stroke(nWing);
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Procedural banded gas giant texture for the deep-space Milky Way journey */
+function createGasGiantTexture(size = 512) {
+  const rng = makeRng(6101);
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size / 2;
+  const ctx = c.getContext('2d');
+  const h = c.height;
+
+  const base = ctx.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0.0, '#1c2434');
+  base.addColorStop(0.22, '#3a4a62');
+  base.addColorStop(0.40, '#6a7588');
+  base.addColorStop(0.55, '#8f8476');
+  base.addColorStop(0.70, '#465268');
+  base.addColorStop(1.0, '#182030');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, h);
+
+  for (let i = 0; i < 42; i += 1) {
+    const y = rng() * h;
+    const bh = 2 + rng() * 14;
+    const alpha = 0.06 + rng() * 0.14;
+    ctx.fillStyle = rng() > 0.45 ? `rgba(210, 220, 236, ${alpha})` : `rgba(18, 26, 40, ${alpha * 1.4})`;
+    ctx.fillRect(0, y, size, bh);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Procedural cratered cool-slate exoplanet moon texture with crisp rims & maria */
+function createCraterMoonTexture(size = 256) {
+  const rng = makeRng(6102);
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#5e6878';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle large basaltic maria patches
+  for (let i = 0; i < 8; i += 1) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const r = size * (0.12 + rng() * 0.16);
+    const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+    g.addColorStop(0.0, 'rgba(38, 44, 54, 0.42)');
+    g.addColorStop(1.0, 'rgba(38, 44, 54, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Crisp micro-craters with sunlit rims
+  for (let i = 0; i < 95; i += 1) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const r = 1.5 + rng() * 10;
+    ctx.fillStyle = 'rgba(28, 34, 44, 0.34)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(176, 192, 212, 0.24)';
+    ctx.lineWidth = Math.max(0.6, r * 0.12);
+    ctx.beginPath();
+    ctx.arc(x - r * 0.08, y - r * 0.08, r, -Math.PI * 0.9, Math.PI * 0.15);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Builds the Milky Way nebula arch, twin undulating Aurora Borealis curtains,
+ * ringed gas giant & cratered moon for the forward-into-screen space journey!
+ */
+function buildSpaceJourneyEnvironment(lowEnd) {
+  const group = new THREE.Group();
+
+  // 1) Milky Way galactic dust arch (FBM star-clouds + dark rift + warm galactic core)
+  const milkyMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform float uTime;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0; float a = 0.5;
+        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+        return v;
+      }
+      void main() {
+        if (uOpacity < 0.005) discard;
+        vec2 p = vUv - 0.5;
+        float diag = p.y * 0.86 + p.x * 0.36;
+        float band = exp(-pow(diag * 5.0, 2.0));
+        float n = fbm(vUv * vec2(5.2, 3.0) + vec2(uTime * 0.012, 0.0));
+        float rift = smoothstep(0.32, 0.72, fbm(vUv * vec2(9.0, 5.5) + 3.1));
+        float edgeFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+        float glow = band * (0.28 + n * 0.92) * (0.55 + rift * 0.45) * edgeFade * uOpacity;
+        vec3 colCool = vec3(0.24, 0.44, 0.86);
+        vec3 colCore = vec3(0.84, 0.74, 0.64);
+        vec3 colViolet = vec3(0.32, 0.22, 0.60);
+        float centerCore = exp(-pow(length(p * vec2(2.2, 4.0)), 2.0));
+        vec3 col = mix(colViolet, colCool, n);
+        col = mix(col, colCore, centerCore * 0.52);
+        gl_FragColor = vec4(col * glow * 0.78, glow * 0.72);
+      }
+    `,
+  });
+  const milkyMesh = new THREE.Mesh(new THREE.PlaneGeometry(76, 36), milkyMat);
+  milkyMesh.position.set(0, 1.5, -46);
+  group.add(milkyMesh);
+
+  // 2) Twin undulating Aurora Borealis ribbon curtains flanking the forward flight corridor
+  const auroraUniforms = { uOpacity: { value: 0 }, uTime: { value: 0 } };
+  const auroraMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: auroraUniforms,
+    vertexShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        p.y += sin(uv.x * 7.5 + uTime * 0.65) * 1.15;
+        p.z += cos(uv.x * 5.2 - uTime * 0.48) * 1.6;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        if (uOpacity < 0.005) discard;
+        float rays = 0.45 + 0.55 * sin(vUv.x * 46.0 + uTime * 1.4) * sin(vUv.x * 19.0 - uTime * 0.9);
+        float vert = smoothstep(0.0, 0.28, vUv.y) * pow(1.0 - vUv.y, 1.75);
+        float horiz = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+        float a = vert * horiz * (0.35 + rays * 0.65) * uOpacity * 0.85;
+        if (a < 0.003) discard;
+        vec3 cEmerald = vec3(0.14, 0.92, 0.74);
+        vec3 cIndigo = vec3(0.24, 0.56, 1.0);
+        vec3 cViolet = vec3(0.54, 0.34, 0.98);
+        vec3 col = mix(cEmerald, cIndigo, smoothstep(0.15, 0.65, vUv.y));
+        col = mix(col, cViolet, smoothstep(0.58, 0.98, vUv.y));
+        gl_FragColor = vec4(col * a, a);
+      }
+    `,
+  });
+  const segs = lowEnd ? 24 : 44;
+  const auroraL = new THREE.Mesh(new THREE.PlaneGeometry(38, 13, segs, 1), auroraMat);
+  auroraL.position.set(-12, 6.6, -34);
+  auroraL.rotation.set(0.24, 0.38, -0.16);
+  const auroraR = new THREE.Mesh(new THREE.PlaneGeometry(36, 12, segs, 1), auroraMat);
+  auroraR.position.set(12.5, 1.8, -31);
+  auroraR.rotation.set(-0.14, -0.36, 0.20);
+  group.add(auroraL, auroraR);
+
+  // 3) Photorealistic Ringed Gas Giant (upper-left, terminator shadow + Rayleigh limb + Cassini dust rings!)
+  const gasTex = createGasGiantTexture(lowEnd ? 256 : 512);
+  const moonTex = createCraterMoonTexture(lowEnd ? 128 : 256);
+  const lightDir = new THREE.Vector3(0.76, 0.44, 0.48).normalize();
+  const planetRadius = 3.8;
+
+  const planetGroup = new THREE.Group();
+  const planetMat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: {
+      uMap: { value: gasTex },
+      uOpacity: { value: 0 },
+      uLightDir: { value: lightDir },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      uniform vec3 uLightDir;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main() {
+        if (uOpacity < 0.005) discard;
+        vec3 n = normalize(vNormalW);
+        vec3 v = normalize(vViewDir);
+        vec3 albedo = texture2D(uMap, vUv).rgb;
+        float ndl = dot(n, normalize(uLightDir));
+        float diffuse = smoothstep(-0.16, 0.72, ndl);
+        float nightSide = 0.04;
+        float fresnel = pow(1.0 - max(0.0, dot(n, v)), 3.2);
+        vec3 atmos = vec3(0.36, 0.62, 0.96) * fresnel * (0.28 + diffuse * 0.95);
+        vec3 col = albedo * (nightSide + diffuse * 0.92) + atmos;
+        gl_FragColor = vec4(col, uOpacity);
+      }
+    `,
+  });
+  const planetBody = new THREE.Mesh(
+    new THREE.SphereGeometry(planetRadius, lowEnd ? 28 : 44, lowEnd ? 20 : 32),
+    planetMat
+  );
+
+  // Striated icy-silver Cassini-division ring shader with cast planet shadow across rear arc!
+  const ringMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uOpacity: { value: 0 },
+      uInner: { value: 4.8 },
+      uOuter: { value: 7.9 },
+      uPlanetRadius: { value: planetRadius },
+      uLightDir: { value: lightDir },
+    },
+    vertexShader: `
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform float uInner;
+      uniform float uOuter;
+      uniform float uPlanetRadius;
+      uniform vec3 uLightDir;
+      varying vec3 vLocalPos;
+      void main() {
+        if (uOpacity < 0.005) discard;
+        float r = length(vLocalPos.xy);
+        float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
+        float innerFade = smoothstep(0.0, 0.08, t);
+        float outerFade = 1.0 - smoothstep(0.86, 1.0, t);
+        float fine = 0.55 + 0.25 * sin(t * 95.0) + 0.20 * sin(t * 210.0 + 1.4);
+        float cassini = 1.0 - 0.88 * exp(-pow((t - 0.62) * 26.0, 2.0));
+        float encke = 1.0 - 0.68 * exp(-pow((t - 0.84) * 42.0, 2.0));
+        float bandEnv = smoothstep(0.04, 0.24, t) * (1.0 - 0.42 * smoothstep(0.64, 0.92, t));
+        float alpha = innerFade * outerFade * fine * cassini * encke * bandEnv * uOpacity * 0.62;
+        if (alpha < 0.004) discard;
+        // Soft shadow cast onto back half of ring plane away from key sun direction
+        float behind = dot(vLocalPos.xy, -normalize(uLightDir.xy));
+        float perp = length(vLocalPos.xy - (-normalize(uLightDir.xy)) * max(0.0, behind));
+        float inShadow = smoothstep(0.2, 1.8, behind) * (1.0 - smoothstep(uPlanetRadius * 0.72, uPlanetRadius * 1.05, perp));
+        vec3 colWarm = vec3(0.76, 0.72, 0.68);
+        vec3 colIce = vec3(0.64, 0.74, 0.88);
+        vec3 col = mix(colWarm, colIce, smoothstep(0.35, 0.78, t)) * (1.0 - inShadow * 0.82);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const planetRing = new THREE.Mesh(new THREE.RingGeometry(4.8, 7.9, lowEnd ? 48 : 84), ringMat);
+  planetRing.rotation.set(Math.PI * 0.41, 0.24, -0.22);
+  planetGroup.add(planetBody, planetRing);
+  planetGroup.position.set(-16.8, 7.4, -42);
+  group.add(planetGroup);
+
+  // Directionally lit exoplanet moon with dramatic terminator shadow & cool slate rim
+  const moonMat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: {
+      uMap: { value: moonTex },
+      uOpacity: { value: 0 },
+      uLightDir: { value: lightDir },
+    },
+    vertexShader: planetMat.vertexShader,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uOpacity;
+      uniform vec3 uLightDir;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      void main() {
+        if (uOpacity < 0.005) discard;
+        vec3 n = normalize(vNormalW);
+        vec3 v = normalize(vViewDir);
+        vec3 albedo = texture2D(uMap, vUv).rgb;
+        float ndl = dot(n, normalize(uLightDir));
+        float diffuse = smoothstep(-0.10, 0.68, ndl);
+        float rim = pow(1.0 - max(0.0, dot(n, v)), 3.8) * (0.18 + diffuse * 0.65);
+        vec3 col = albedo * (0.03 + diffuse * 0.88) + vec3(0.42, 0.60, 0.84) * rim * 0.45;
+        gl_FragColor = vec4(col, uOpacity);
+      }
+    `,
+  });
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1.42, lowEnd ? 22 : 32, lowEnd ? 16 : 22), moonMat);
+  moonMesh.position.set(12.2, -4.0, -30);
+  group.add(moonMesh);
+
+  return {
+    group,
+    milkyMat,
+    auroraUniforms,
+    auroraMat,
+    planetGroup,
+    planetMat,
+    ringMat,
+    moonMesh,
+    moonMat,
+    textures: [gasTex, moonTex],
+  };
+}
+
+/**
+ * Dual-mode ultra-realistic volumetric F-1 rocket flame:
+ * - uHeatBlend = 0: Crisp cryo blue-white plasma during ascent into space
+ * - uHeatBlend = 1: WOW-grade turbulent kerolox orange/gold/white-hot fire during retrograde landing!
+ */
+function buildVolumetricPlume(lowEnd, exitGlowMat) {
+  const segs = lowEnd ? 20 : 36;
+  const g = new THREE.Group();
+
+  const innerMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    uniforms: { uPower: { value: 0 }, uTime: { value: 0 }, uHeatBlend: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uPower;
+      uniform float uTime;
+      uniform float uHeatBlend;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+      }
+      void main() {
+        if (uPower < 0.01) discard;
+        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.25);
+        float y = 1.0 - vUv.y;
+        float turb = noise(vec2(vUv.x * 14.0, y * 9.0 - uTime * 22.0)) * 0.6 + noise(vec2(vUv.x * 28.0, y * 18.0 - uTime * 34.0)) * 0.4;
+        float core = exp(-y * 1.95);
+        float diamonds = pow(max(0.0, sin(y * 17.0 - uTime * 38.0 + turb * 1.8)), 4.0) * (1.0 - smoothstep(0.05, 0.72, y));
+        float tailFade = 1.0 - smoothstep(0.24, 0.96, y + (turb - 0.5) * 0.22);
+        float flicker = 0.84 + 0.28 * turb;
+        float a = (core * 1.15 + diamonds * 0.85) * edge * tailFade * uPower * flicker;
+        if (a < 0.004) discard;
+        // Blue-white cryo plasma vs roaring incandescent kerolox orange/gold fire
+        vec3 colBlue = mix(vec3(0.14, 0.52, 1.0), vec3(0.95, 0.99, 1.0), clamp(core * 1.2 + diamonds * 0.75, 0.0, 1.0));
+        vec3 colOrange = mix(vec3(0.86, 0.16, 0.02), vec3(1.0, 0.58, 0.10), clamp(core * 1.1 + turb * 0.35, 0.0, 1.0));
+        colOrange = mix(colOrange, vec3(1.0, 0.96, 0.76), clamp(pow(core, 1.8) + diamonds * 0.85, 0.0, 1.0));
+        vec3 col = mix(colBlue, colOrange, uHeatBlend);
+        gl_FragColor = vec4(col * a * (2.2 + uHeatBlend * 0.6), clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+  const innerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.94, 0.32, 5.2, segs, 1, true), innerMat);
+  innerMesh.position.y = -10.75;
+
+  const sleeveMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    uniforms: { uPower: { value: 0 }, uTime: { value: 0 }, uHeatBlend: { value: 0 } },
+    vertexShader: innerMat.vertexShader,
+    fragmentShader: `
+      uniform float uPower;
+      uniform float uTime;
+      uniform float uHeatBlend;
+      varying vec2 vUv;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+      }
+      void main() {
+        if (uPower < 0.01) discard;
+        float edge = pow(abs(dot(normalize(vNormal), normalize(vView))), 1.75);
+        float y = 1.0 - vUv.y;
+        float n = noise(vec2(vUv.x * 9.0 + 1.3, y * 6.0 - uTime * 15.0));
+        float env = exp(-y * 1.45) * (1.0 - smoothstep(0.32, 0.98, y));
+        float a = env * (0.45 + 0.55 * n) * edge * uPower * 0.68;
+        if (a < 0.004) discard;
+        vec3 cBlue = vec3(0.18, 0.56, 1.0);
+        vec3 cOrange = mix(vec3(0.68, 0.12, 0.02), vec3(1.0, 0.44, 0.06), n);
+        gl_FragColor = vec4(mix(cBlue, cOrange, uHeatBlend) * a * 1.85, clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+  const sleeveMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 0.58, 4.6, segs, 1, true), sleeveMat);
+  sleeveMesh.position.y = -10.48;
+
+  // Real dynamic firelight illuminating the 5 engine bells & lower S-IC fins!
+  const plumeLight = new THREE.PointLight(0x6ac8ff, 0, 12, 1.5);
+  plumeLight.position.set(0, -8.8, 0.4);
+
+  g.add(sleeveMesh, innerMesh, plumeLight);
+  return { group: g, innerMat, sleeveMat, exitGlowMat, plumeLight };
+}
+
+/**
+ * Delicate concentric fine-particle dust shockwave displayed STRICTLY for ~2.6s after "O" touchdown,
+ * then fades cleanly to 0 and hides completely!
+ */
+function buildLandingDustRipple() {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uProgress: { value: 0 }, uOpacity: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: `
+      uniform float uProgress;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0; float a = 0.5;
+        for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.2; a *= 0.5; }
+        return v;
+      }
+      void main() {
+        if (uOpacity < 0.004) discard;
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        float ang = atan(p.y, p.x);
+        float wispy = fbm(vec2(cos(ang) * 9.0 + 3.2, sin(ang) * 9.0 - uProgress * 2.6));
+        float fine = noise(vec2(ang * 24.0, r * 26.0 - uProgress * 5.0));
+        float front = 0.07 + uProgress * 0.85;
+        // Razor-crisp thin concentric shockwave front + subtle secondary harmonic + delicate mist tail
+        float wave1 = exp(-pow((r - front) * 34.0, 2.0)) * (0.68 + 0.52 * wispy);
+        float wave2 = exp(-pow((r - front * 0.76) * 44.0, 2.0)) * 0.30 * (0.6 + 0.4 * wispy);
+        float mist = smoothstep(front, front * 0.55, r) * (1.0 - smoothstep(front * 0.96, 1.0, r)) * wispy * fine * 0.16;
+        float a = (wave1 + wave2 + mist) * uOpacity * (1.0 - smoothstep(0.86, 1.0, r)) * 0.48;
+        if (a < 0.003) discard;
+        // Sleek silver-lunar dust mist with only a whisper of warm ember on initial touchdown
+        vec3 colCool = vec3(0.76, 0.85, 0.96);
+        vec3 colWarm = vec3(0.98, 0.78, 0.58);
+        vec3 col = mix(colWarm, colCool, smoothstep(0.02, 0.22, uProgress));
+        gl_FragColor = vec4(col * a, clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), mat);
+  mesh.visible = false;
+  return { mesh, mat };
 }
 
 function buildSmokePool(smokeTex, lowEnd) {
@@ -1434,12 +2082,12 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     }),
     sapphireLens: new THREE.MeshStandardMaterial({
       color: 0xcfe8ff,
-      metalness: 0.12,
-      roughness: 0.08,
+      metalness: 0.14,
+      roughness: 0.06,
       transparent: true,
-      opacity: 0.10,
+      opacity: 0.18,
       depthWrite: false,
-      envMapIntensity: 1.18,
+      envMapIntensity: 1.32,
     }),
     mark1Plasma,
     contactAO: new THREE.MeshBasicMaterial({
@@ -1674,20 +2322,7 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   studioRing.ringGroup.position.set(0, 0.14, -1.70);
   scene.add(studioRing.ringGroup);
 
-  // Stand root holding the exact photoreal C-yoke pedestal frame + underGlowLight
-  const standRoot = new THREE.Group();
-  standRoot.position.set(0, -0.10, 0);
-  standRoot.rotation.set(0.03, -0.08, 0);
-  scene.add(standRoot);
-
-  const underGlowLight = new THREE.PointLight(0x3ba8ff, 0, 7.6, 1.7);
-  underGlowLight.position.set(0, -0.02, 0.52);
-  standRoot.add(underGlowLight);
-
-  const frameGroup = buildPedestalFrame(mats, lowEnd);
-  standRoot.add(frameGroup);
-
-  // Rocket vehicle carrying the EXACT photoreal Mark I Arc Reactor head!
+  // Stand removed per user direction: FULL solid vertical Arc Reactor floats in space from Frame 0!
   const rocketVehicle = new THREE.Group();
   scene.add(rocketVehicle);
 
@@ -1702,7 +2337,11 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   } = buildMark1PhotorealHead(mats, lowEnd);
   headPivot.add(head);
 
-  // Subtle machined rear turbine exhaust collar underneath head so turning 180° back looks engineered
+  const underGlowLight = new THREE.PointLight(0x3ba8ff, 0, 7.6, 1.7);
+  underGlowLight.position.set(0, -1.0, 0.9);
+  head.add(underGlowLight);
+
+  // Subtle machined rear turbine cap underneath core (visible only when cage retracts for "O" landing)
   const rearCap = new THREE.Mesh(
     new THREE.TorusGeometry(0.56, 0.048, 10, lowEnd ? 24 : 40),
     mats.chromeEdge
@@ -1726,11 +2365,160 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   rearGlowRing.position.y = -0.60;
   head.add(rearGlowRing);
 
+  // 100% SOLID OPAQUE PBR materials for concrete, zero-ghosting vertical Arc Reactor turbine cage!
+  const cageMats = {
+    obsidian: new THREE.MeshStandardMaterial({
+      color: 0x16191f,
+      bumpMap: linear.bumpMap,
+      bumpScale: 0.024,
+      metalness: 0.62,
+      roughness: 0.42,
+      envMapIntensity: 0.82,
+    }),
+    darkTitanium: new THREE.MeshStandardMaterial({
+      color: 0x3d4450,
+      bumpMap: linear.bumpMap,
+      bumpScale: 0.028,
+      metalness: 0.84,
+      roughness: 0.34,
+      envMapIntensity: 0.96,
+    }),
+    copper: new THREE.MeshStandardMaterial({
+      color: 0x8f553c,
+      bumpMap: braidBump,
+      bumpScale: 0.042,
+      metalness: 0.78,
+      roughness: 0.36,
+      envMapIntensity: 0.86,
+    }),
+    silver: new THREE.MeshStandardMaterial({
+      color: 0xc2ccd9,
+      metalness: 0.94,
+      roughness: 0.22,
+      envMapIntensity: 1.12,
+    }),
+    glow: new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      uniforms: { uOpacity: { value: 0 } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float vy = abs(vUv.y - 0.5) * 2.0;
+          float coreBand = exp(-vy * vy * 6.5);
+          float glassEdge = smoothstep(1.0, 0.55, vy);
+          float vx = abs(vUv.x - 0.5) * 2.0;
+          float sideFade = 1.0 - smoothstep(0.75, 1.0, vx);
+          float a = (coreBand * 0.95 + glassEdge * 0.28) * sideFade * uOpacity;
+          if (a < 0.005) discard;
+          vec3 col = mix(vec3(0.18, 0.44, 0.96), vec3(0.88, 0.96, 1.0), coreBand);
+          gl_FragColor = vec4(col * a * 1.45, clamp(a, 0.0, 1.0));
+        }
+      `,
+    }),
+  };
+
+  const verticalCage = buildVerticalReactorCage(cageMats, lowEnd);
+  verticalCage.visible = false;
+  head.add(verticalCage);
+
+  // Exact navbar silver geometric "N" mark sealed physically BEHIND the curved sapphire glass dome!
+  // Note local Y heights in buildMark1PhotorealHead: facePlate=0.548, glowOverlay=0.556, coreTrim=0.564 (r=0.32), glassCap apex=0.600
+  const nLogoTex = createNLogoTexture(512);
+  textures.push(nLogoTex);
+  const nGlassBack = new THREE.Mesh(
+    new THREE.CircleGeometry(0.308, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x030812,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: true,
+    })
+  );
+  nGlassBack.rotation.x = -Math.PI / 2;
+  nGlassBack.position.y = 0.563;
+  nGlassBack.renderOrder = 2;
+
+  const nInnerHalo = new THREE.Mesh(
+    new THREE.RingGeometry(0.258, 0.302, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x6fd0ff,
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    })
+  );
+  nInnerHalo.rotation.x = -Math.PI / 2;
+  nInnerHalo.position.y = 0.566;
+  nInnerHalo.renderOrder = 3;
+
+  const nLogoMat = new THREE.MeshBasicMaterial({
+    map: nLogoTex,
+    transparent: true,
+    opacity: 0.98,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const nLogoMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.41, 0.41), nLogoMat);
+  nLogoMesh.rotation.x = -Math.PI / 2;
+  nLogoMesh.position.y = 0.571;
+  nLogoMesh.renderOrder = 4;
+
+  // Delicate curved crystal glass specular reflection right above "N" so it visibly sits behind glass!
+  const nCrystalSheenMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uOpacity: { value: 0.34 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        float diag = exp(-pow((p.x * 0.72 + p.y * 0.72 - 0.38) * 3.8, 2.0)) * 0.55;
+        float rim = smoothstep(0.68, 0.98, r) * 0.38;
+        float spec = (diag + rim) * uOpacity;
+        gl_FragColor = vec4(vec3(0.84, 0.94, 1.0), clamp(spec, 0.0, 0.42));
+      }
+    `,
+  });
+  const nCrystalSheen = new THREE.Mesh(new THREE.CircleGeometry(0.308, 48), nCrystalSheenMat);
+  nCrystalSheen.rotation.x = -Math.PI / 2;
+  nCrystalSheen.position.y = 0.576;
+  nCrystalSheen.renderOrder = 5;
+
+  coreGlowSprite.renderOrder = 1;
+  head.add(nGlassBack, nInnerHalo, nLogoMesh, nCrystalSheen);
+
+  // Milky Way, Aurora Borealis, Ringed Gas Giant & Cratered Moon + temporary touchdown Dust Ripple!
+  const spaceJourney = buildSpaceJourneyEnvironment(lowEnd);
+  scene.add(spaceJourney.group);
+  textures.push(...spaceJourney.textures);
+
+  const dustRipple = buildLandingDustRipple();
+  scene.add(dustRipple.mesh);
+
   const stages = buildModularRocketStages(rMats, lowEnd);
   rocketVehicle.add(
-    stages.noseGroup,
-    stages.collarGroup,
+    stages.s4Group,
+    stages.lmCore,
+    stages.lmAdapterSub,
+    stages.cmLesSub,
+    stages.s2AdapterGroup,
     stages.s2Group,
+    stages.interstageGroup,
     stages.s1Group,
     stages.engineGroup
   );
@@ -1752,6 +2540,10 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
   let curPy = 0;
   let simTime = 0;
   let lastFrameTs = performance.now();
+  let landingTriggered = false;
+  let landingElapsed = 99;
+  let lastHeatBlend = 0;
+  let lastPitchIn = 0;
 
   const oTarget = { cx: 0, cy: 0, size: 64, valid: false };
   const ndcVec = new THREE.Vector3();
@@ -1789,9 +2581,13 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     for (let i = 0; i < rMatList.length; i += 1) {
       rMatList[i].opacity = a;
     }
-    stages.noseGroup.visible = vis;
-    stages.collarGroup.visible = vis;
+    stages.s4Group.visible = vis;
+    stages.lmCore.visible = vis;
+    stages.lmAdapterSub.visible = vis;
+    stages.cmLesSub.visible = vis;
+    stages.s2AdapterGroup.visible = vis;
     stages.s2Group.visible = vis;
+    stages.interstageGroup.visible = vis;
     stages.s1Group.visible = vis;
     stages.engineGroup.visible = vis;
     stages.finAssemblies.forEach((f) => { f.wrap.visible = vis; });
@@ -1816,56 +2612,75 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const isPortrait = aspect < 0.72;
     const p = curScrollP;
 
-    const detachT = easeInOutCubic((p - 0.03) / 0.19);
-    const assembleT = smoothstep01((p - 0.18) / 0.24);
-    const flightT = smoothstep01((p - 0.36) / 0.26);
-    const frontFaceT = easeInOutCubic((p - 0.56) / 0.18);
-    const landT = easeInOutCubic((p - 0.70) / 0.19);
-    const shellExitT = smoothstep01((p - 0.76) / 0.12);
+    // ── MASTERPIECE 680vh CHOREOGRAPHY ──
+    // Beat 0 (0.00..0.07): Front-facing Arc Reactor with behind-glass "N" mark inside white halo ring
+    // Beat 1 (0.06..0.18): Tilt UP vertically -> reveal solid opaque vertical turbine cage
+    // Beat 2 (0.14..0.44): Staggered 9-piece solid 360° Saturn V builds onto vertical spine
+    // Beat 3 (0.42..0.68): Rocket pitches AWAY INTO SCREEN (-Z, thrusters facing us!) through Milky Way, aurora & planets
+    // Beat 4 (0.68..0.80): Rocket glides near & stands upright vertically; roaring flame morphs to ULTRA-REALISTIC ORANGE
+    // Beat 5 (0.78..0.88): Rocket dismantles smoothly; lone Arc Reactor emerges
+    // Beat 6 (0.84..0.96): Reactor pitches front-facing ("N" emblem behind glass!), lands 0.0px in "O", plays 2.6s dust ripple!
+    const tiltUpT = easeInOutCubic((p - 0.06) / 0.12);
+    const assembleCamT = smoothstep01((p - 0.12) / 0.22);
+    const pitchIntoScreenT = easeInOutCubic((p - 0.42) / 0.14);
+    const journeyT = smoothstep01((p - 0.44) / 0.26);
+    const standBackUpT = easeInOutCubic((p - 0.66) / 0.13);
+    const shellExitT = smoothstep01((p - 0.77) / 0.11);
+    const frontReturnT = easeInOutCubic((p - 0.83) / 0.10);
+    const landT = easeInOutCubic((p - 0.84) / 0.10);
 
-    // 1. Camera starts at EXACT mk1PedestalReactor3D Beat 0 framing (fov 34°, z = 10.0 desktop / 12.6 portrait)
-    const baseCamZ = isPortrait ? 12.6 : 10.0;
+    // 1. Camera choreography: tight Beat 0 front arrival -> wide assembly -> forward rush -> unclipped orange burn -> "O" lock
+    const baseCamZ = isPortrait ? 10.6 : 8.2;
+    const flightZoom = isPortrait ? 14.8 : 11.4;
+    const burnFrame = standBackUpT * (1 - frontReturnT);
     const camZ =
       baseCamZ +
-      assembleT * 6.8 +
-      Math.sin(flightT * Math.PI) * 2.2 -
-      frontFaceT * 5.0 -
-      landT * 1.4;
-    const camX = Math.sin(flightT * Math.PI) * (isPortrait ? 0.5 : 1.4) * (1 - landT) + curPx * 0.18 * (1 - landT);
+      assembleCamT * flightZoom -
+      Math.sin(journeyT * Math.PI) * 2.2 +
+      burnFrame * (isPortrait ? 3.2 : 2.8) -
+      frontReturnT * (flightZoom - 1.8) -
+      landT * 0.2;
+    const camX = Math.sin(journeyT * Math.PI) * (isPortrait ? 0.35 : 0.9) * (1 - frontReturnT) + curPx * 0.14 * (1 - landT);
     const camY =
-      0.56 -
-      detachT * 0.52 +
-      flightT * 0.6 * (1 - landT) -
-      landT * 0.04 +
-      curPy * 0.10 * (1 - landT);
+      0.04 -
+      Math.sin(journeyT * Math.PI) * 0.55 * (1 - frontReturnT) +
+      curPy * 0.08 * (1 - landT);
 
     camera.position.set(camX, camY, camZ);
-    camera.lookAt(camX * 0.25, (1 - detachT) * -0.04 + detachT * (1 - landT) * 0.10, 0);
+    camera.lookAt(camX * 0.16, 0, 0);
     camera.updateMatrixWorld(true);
 
-    // 2. Exact photoreal C-yoke pedestal drops away smoothly into darkness on scroll
-    const standDrop = easeInOutCubic((p - 0.02) / 0.18);
-    standRoot.position.set(0, -0.10 - standDrop * 5.2, -standDrop * 1.6);
-    standRoot.rotation.set(0.03, -0.08 + curPx * 0.06 * (1 - detachT), 0);
-    standRoot.scale.setScalar(isPortrait ? 0.86 : 1.02);
-    standRoot.visible = standDrop < 0.99;
-
-    // 3. Exact tight 3D white halo ring fades cleanly as reactor detaches into space
-    const ringFade = 1 - smoothstep01((p - 0.08) / 0.18);
-    studioRing.ringGroup.position.set(0, 0.14 + standDrop * 0.35, -1.70 - standDrop * 2.2);
-    studioRing.ringGroup.scale.setScalar((isPortrait ? 0.82 : 1.02) * (1 + standDrop * 0.32));
+    // 2. Crisp tight 3D white halo ring frames front reactor at Beat 0, expands & fades on tilt-up
+    const ringFade = 1 - smoothstep01((p - 0.06) / 0.12);
+    studioRing.ringGroup.position.set(0, 0.0, -1.75 - tiltUpT * 2.6);
+    studioRing.ringGroup.scale.setScalar((isPortrait ? 0.78 : 0.98) * (1 + tiltUpT * 0.38));
     studioRing.setOpacity(powerState.ringRimP * ringFade);
 
-    // 4. Stars & subtle orbital Earth-limb glow
-    const starsIn = smoothstep01((p - 0.10) / 0.18);
-    const starsOut = 1 - smoothstep01((p - 0.72) / 0.18);
-    starfield.mat.uniforms.uOpacity.value = starsIn * starsOut * 0.92;
+    // 3. Stars forward Z-warp + Milky Way + Aurora Borealis + Photoreal Ringed Gas Giant & Moon!
+    const spaceEnvIn = smoothstep01((p - 0.36) / 0.14);
+    const spaceEnvOut = 1 - smoothstep01((p - 0.64) / 0.12);
+    const journeyVis = spaceEnvIn * spaceEnvOut;
+    const starsIn = 0.25 + smoothstep01((p - 0.08) / 0.16) * 0.75;
+    const starsOut = 1 - smoothstep01((p - 0.80) / 0.14);
+    starfield.mat.uniforms.uOpacity.value = starsIn * starsOut * 0.94;
     starfield.mat.uniforms.uTime.value = nowSec;
-    starfield.mat.uniforms.uTravelY.value = Math.max(0, p - 0.22) * 32.0;
-    horizonMat.uniforms.uOpacity.value =
-      smoothstep01((p - 0.34) / 0.14) * (1 - smoothstep01((p - 0.64) / 0.14));
+    starfield.mat.uniforms.uTravelZ.value = Math.max(0, p - 0.38) * 140.0;
+    horizonMat.uniforms.uOpacity.value = journeyVis * 0.28;
 
-    // 5. Exact pixel-projected "O" landing coordinates inside TECHN[◎]VATION
+    spaceJourney.group.visible = journeyVis > 0.01;
+    spaceJourney.milkyMat.uniforms.uOpacity.value = journeyVis * 0.96;
+    spaceJourney.milkyMat.uniforms.uTime.value = nowSec;
+    spaceJourney.auroraUniforms.uOpacity.value = journeyVis * 0.92;
+    spaceJourney.auroraUniforms.uTime.value = nowSec;
+    spaceJourney.planetMat.uniforms.uOpacity.value = journeyVis * 0.96;
+    spaceJourney.ringMat.uniforms.uOpacity.value = journeyVis * 0.92;
+    spaceJourney.planetGroup.position.set(-16.8 + journeyT * 1.4, 7.6 - journeyT * 0.4, -42 + journeyT * 12);
+    spaceJourney.planetGroup.rotation.y = nowSec * 0.04;
+    spaceJourney.moonMat.uniforms.uOpacity.value = journeyVis * 0.96;
+    spaceJourney.moonMesh.position.set(12.2 - journeyT * 1.2, -3.8 + journeyT * 0.7, -30 + journeyT * 12);
+    spaceJourney.moonMesh.rotation.y = nowSec * 0.08;
+
+    // 4. Exact pixel-projected "O" landing coordinates inside enlarged Space Grotesk TECHN[◎]VATION
     let worldOX = 0;
     let worldOY = 0;
     let worldOScale = 0.3;
@@ -1875,96 +2690,143 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
       worldOY = wp.y;
       const wpEdge = projectScreenToWorld(oTarget.cx + oTarget.size * 0.5, oTarget.cy, 0);
       const targetRadius = Math.max(0.08, Math.abs(wpEdge.x - wp.x));
-      // Outer Mk-I rim radius is 1.24 -> snug jewel fit inside the circular "O" slot
-      worldOScale = (targetRadius / 1.22) * (isPortrait ? 0.94 : 0.96);
+      worldOScale = (targetRadius / 1.22) * (isPortrait ? 0.96 : 0.98);
     }
 
-    // At p=0.00 head sits dead-center on stand trunnions (y = -0.10 + 0.90*s = 0.818 desk / 0.674 mob, tilt = 0.60)
-    const startScale = isPortrait ? 0.86 : 1.02;
-    const startY = -0.10 + 0.90 * startScale;
+    // Weightless zero-G magnetic float damped smoothly to 0 on landing
+    const floatWeight = 1 - landT;
+    const floatBob = Math.sin(nowSec * 1.15) * 0.09 * floatWeight;
+    const floatRoll = Math.sin(nowSec * 0.72) * 0.018 * floatWeight;
 
-    const yawBack = easeInOutCubic((p - 0.05) / 0.18) * Math.PI;
-    const yawReturn = easeInOutCubic((p - 0.52) / 0.22) * Math.PI;
-    const yaw = -0.08 * (1 - detachT) + yawBack + yawReturn + curPx * 0.10 * (1 - landT);
+    const startScale = isPortrait ? 0.84 : 1.02;
+    const buildScale = isPortrait ? 0.56 : 0.72;
+    const hoverScale = startScale * (1 - assembleCamT) + buildScale * assembleCamT;
+    const finalScale = hoverScale * (1 - landT) + worldOScale * landT;
 
-    const pitch = Math.sin(flightT * Math.PI) * -0.18 * (1 - landT) + curPy * 0.04 * (1 - landT);
-    const roll = Math.sin(flightT * Math.PI) * -0.22 * (1 - landT);
+    // Rocket pitches FORWARD INTO SCREEN (-Z) so the 5 blazing F-1 thrusters face US, then stands vertically upright again!
+    const pitchInto = pitchIntoScreenT * (1 - standBackUpT);
+    lastPitchIn = pitchInto;
+    const pitch = -pitchInto * (Math.PI * 0.43) + curPy * 0.03 * (1 - landT);
+    const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI * 0.95;
+    const journeyYaw = Math.sin(journeyT * Math.PI) * 0.28;
+    const yaw = (buildYaw + journeyYaw) * (1 - landT) + curPx * 0.10 * (1 - landT);
+    const roll = floatRoll + Math.sin(journeyT * Math.PI) * -0.14 * (1 - standBackUpT);
 
-    const hoverScale = startScale * (1 - assembleT * 0.16 + Math.sin(flightT * Math.PI) * 0.06);
-    const finalScale = startScale * (1 - detachT) + hoverScale * detachT * (1 - landT) + worldOScale * landT;
+    // Move deeper INTO the screen (-Z) during Milky Way / aurora flight, then glide smoothly back near camera!
+    const vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
+    const burnLift = burnFrame * (1 - shellExitT) * (isPortrait ? 2.1 : 1.75);
+    const centerLift = (buildScale * 1.48 * assembleCamT * (1 - pitchInto * 0.85) + burnLift) * (1 - frontReturnT);
+    const vx = Math.sin(journeyT * Math.PI) * (isPortrait ? -0.2 : -0.6) * (1 - landT) + worldOX * landT;
+    const vy = (centerLift + floatBob) * (1 - landT) + worldOY * landT;
 
-    const flightX = Math.sin(flightT * Math.PI) * (isPortrait ? -0.4 : -1.0) * (1 - frontFaceT);
-    const hoverY = startY - detachT * 0.24 + Math.sin(flightT * Math.PI) * 0.85 - frontFaceT * 0.12;
-    const vx = flightX * (1 - landT) + worldOX * landT;
-    const vy = (startY * (1 - detachT) + hoverY * detachT) * (1 - landT) + worldOY * landT;
-
-    rocketVehicle.position.set(vx, vy, 0);
+    rocketVehicle.position.set(vx, vy, vz);
     rocketVehicle.rotation.set(pitch, yaw, roll);
     rocketVehicle.scale.setScalar(finalScale);
 
-    // Tilt head upright (local +Y face -> world +Z) smoothly as it lifts off the C-yoke!
-    headPivot.rotation.x = 0.60 + detachT * (Math.PI / 2 - 0.60) + curPy * 0.03 * (1 - detachT);
+    // Beat 0: Front face straight at us (PI/2)! Beat 1: Tilt up vertically (0.00)! Beat 6: Pitch forward to us (PI/2)!
+    const baseHeadTilt = (Math.PI / 2) * (1 - tiltUpT);
+    headPivot.rotation.x = baseHeadTilt + frontReturnT * (Math.PI / 2) + curPy * 0.025 * (1 - tiltUpT);
 
-    // 6. Modular dark steel rocket stages assemble around spine then retract cleanly leaving pure Mk-I head inside "O"
-    const partIn = easeOutQuart((p - 0.16) / 0.24);
-    const partInAlt = easeOutQuart((p - 0.20) / 0.22);
-    const partInFins = easeOutQuart((p - 0.24) / 0.20);
-    const partsVis = p > 0.11 && shellExitT < 0.99;
+    // Solid concrete vertical turbine cage deploys strictly as reactor tilts vertical (0.09..0.17) and retracts before "O" pitch (0.78..0.85)
+    const cageDeploy = easeOutQuart((p - 0.09) / 0.08);
+    const cageRetract = easeInOutCubic((p - 0.78) / 0.07);
+    const cageFactor = clamp(cageDeploy * (1 - cageRetract), 0, 1);
+    const cageVis = cageFactor > 0.04;
+    verticalCage.visible = cageVis;
+    verticalCage.scale.set(1, Math.max(0.04, cageFactor), 1);
+    verticalCage.position.y = (1 - cageFactor) * 0.18;
+    cageMats.glow.uniforms.uOpacity.value = cageVis ? clamp(powerState.coreP * 0.98, 0, 1.0) : 0;
 
-    const sepSpread = 1 - partIn + shellExitT * 0.45;
-    const sepAlt = 1 - partInAlt + shellExitT * 0.55;
-    const sepFins = 1 - partInFins + shellExitT * 0.65;
+    // 6. SILKY STAGGERED 9-PIECE SATURN V ASSEMBLY along vertical spine (p = 0.14..0.44)
+    const s2AdIn = easeInOutCubic((p - 0.14) / 0.10);
+    const s4In = easeInOutCubic((p - 0.17) / 0.10);
+    const s2In = easeInOutCubic((p - 0.20) / 0.10);
+    const isIn = easeInOutCubic((p - 0.23) / 0.10);
+    const s1In = easeInOutCubic((p - 0.26) / 0.10);
+    const lmIn = easeInOutCubic((p - 0.28) / 0.09);
+    const finIn = easeOutQuart((p - 0.31) / 0.09);
+    const engIn = easeInOutCubic((p - 0.32) / 0.10);
+    const slaIn = easeInOutCubic((p - 0.34) / 0.09);
+    const cmIn = easeInOutCubic((p - 0.36) / 0.08);
 
-    // 5-stage exploded vertical stack locks 100% flush at sep = 0!
-    stages.noseGroup.position.set(0, 0, 0);
-    stages.lmAdapterSub.position.set(0, sepSpread * 2.1, sepSpread * 0.35);
-    stages.cmLesSub.position.set(0, sepSpread * 4.4, sepSpread * 0.75);
-    stages.collarGroup.position.set(0, 0, -sepAlt * 2.2);
-    stages.s2Group.position.set(0, -sepAlt * 1.65, -sepAlt * 0.6);
-    stages.s1Group.position.set(0, -sepAlt * 3.85, -sepAlt * 1.2);
-    stages.engineGroup.position.set(0, -sepSpread * 5.25 - sepAlt * 1.4, 0);
+    const partsVis = p > 0.12 && shellExitT < 0.99;
+    const exitPush = shellExitT * 3.0;
+
+    stages.s2AdapterGroup.position.set(0, -(1 - s2AdIn) * 3.8 - exitPush * 0.6, 0);
+    stages.s4Group.position.set(0, (1 - s4In) * 4.4 + exitPush * 0.7, 0);
+    stages.s2Group.position.set(0, -(1 - s2In) * 5.6 - exitPush * 1.1, 0);
+    stages.interstageGroup.position.set(0, -(1 - isIn) * 6.4 - exitPush * 1.4, 0);
+    stages.s1Group.position.set(0, -(1 - s1In) * 7.8 - exitPush * 1.8, 0);
+    stages.lmCore.position.set(0, (1 - lmIn) * 3.6 + exitPush * 1.1, 0);
+    stages.lmAdapterSub.position.set(0, (1 - slaIn) * 5.2 + exitPush * 1.6, 0);
+    stages.cmLesSub.position.set(0, (1 - cmIn) * 6.6 + exitPush * 2.2, 0);
+    stages.engineGroup.position.set(0, -(1 - engIn) * 6.2 - exitPush * 2.4, 0);
     stages.finAssemblies.forEach((f) => {
-      f.inner.position.set(1.20 + sepFins * 3.1, -4.96 - sepFins * 1.2, 0);
+      f.inner.position.set(1.20 + (1 - finIn) * 3.2 + exitPush * 1.2, -6.92 - (1 - finIn) * 1.4, 0);
     });
-    const legsDeploy = easeInOutCubic((p - 0.68) / 0.14);
+    const legsDeploy = easeInOutCubic((p - 0.70) / 0.08);
     stages.legPivots.forEach((lp) => { lp.rotation.z = -legsDeploy * 1.02; });
 
-    const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.08) * (1 - shellExitT) : 0;
+    const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.06) * (1 - shellExitT) : 0;
     updateRocketOpacity(bodyAlpha);
 
-    const ascentPlume = smoothstep01((p - 0.34) / 0.08) * (1 - smoothstep01((p - 0.58) / 0.08));
-    const landPlume = smoothstep01((p - 0.68) / 0.06) * (1 - smoothstep01((p - 0.86) / 0.08));
-    const plumePower = Math.max(ascentPlume, landPlume * 0.92);
-    stages.plumeMat.uniforms.uPower.value = plumePower;
-    stages.plumeMat.uniforms.uTime.value = nowSec;
-    stages.plumeCone.scale.set(0.88 + plumePower * 0.2, 0.68 + plumePower * 0.52, 0.88 + plumePower * 0.2);
-    stages.plumeCone.visible = plumePower > 0.01 && partsVis;
+    // ULTRA-REALISTIC DUAL-MODE FLAME: Blue-white cryo (0.40..0.63) -> Roaring ORANGE fire (0.64..0.82)!
+    const plumePower = smoothstep01((p - 0.40) / 0.06) * (1 - smoothstep01((p - 0.79) / 0.05));
+    const heatBlend = smoothstep01((p - 0.62) / 0.10);
+    lastHeatBlend = heatBlend;
+    stages.plumeRig.innerMat.uniforms.uPower.value = plumePower;
+    stages.plumeRig.innerMat.uniforms.uTime.value = nowSec;
+    stages.plumeRig.innerMat.uniforms.uHeatBlend.value = heatBlend;
+    stages.plumeRig.sleeveMat.uniforms.uPower.value = plumePower;
+    stages.plumeRig.sleeveMat.uniforms.uTime.value = nowSec;
+    stages.plumeRig.sleeveMat.uniforms.uHeatBlend.value = heatBlend;
+    if (stages.plumeRig.exitGlowMat) {
+      stages.plumeRig.exitGlowMat.uniforms.uPower.value = plumePower;
+      stages.plumeRig.exitGlowMat.uniforms.uTime.value = nowSec;
+      stages.plumeRig.exitGlowMat.uniforms.uHeatBlend.value = heatBlend;
+    }
+    stages.plumeRig.group.visible = plumePower > 0.01 && partsVis;
+    const plumeFlicker = 0.88 + 0.12 * Math.sin(nowSec * 38.0);
+    stages.plumeRig.plumeLight.intensity = plumePower * (5.2 + heatBlend * 4.0) * plumeFlicker;
+    stages.plumeRig.plumeLight.color.setHex(heatBlend > 0.45 ? 0xff7b1f : 0x6ac8ff);
 
-    // 7. Subtle low exhaust wisps below TECHNOVATION + ascent vapor wake
-    const smokeLandBillow = smoothstep01((p - 0.72) / 0.08) * (1 - smoothstep01((p - 0.95) / 0.06));
-    const smokeAscent = smoothstep01((p - 0.36) / 0.10) * (1 - smoothstep01((p - 0.62) / 0.10));
-    const anySmoke = smokeLandBillow > 0.01 || smokeAscent > 0.01;
-    smokePool.group.visible = anySmoke;
-
-    if (anySmoke) {
+    // 7. Subtle exhaust wake strictly during active rocket burn (ZERO lingering smoke after touchdown!)
+    const smokeAscent = smoothstep01((p - 0.44) / 0.07) * (1 - smoothstep01((p - 0.79) / 0.05));
+    smokePool.group.visible = smokeAscent > 0.01;
+    if (smokeAscent > 0.01) {
       smokePool.puffs.forEach((pf) => {
-        const cycle = (pf.phase + nowSec * 0.44) % 1;
-        if (smokeLandBillow >= smokeAscent) {
-          const x = worldOX + pf.side * (0.20 + cycle * (isPortrait ? 1.7 : 2.8) * pf.spread);
-          const y = worldOY - (isPortrait ? 0.56 : 0.82) + Math.sin(cycle * Math.PI) * pf.lift * 0.42 - cycle * 0.35;
-          const sc = pf.baseScale * (isPortrait ? 0.34 : 0.48) * (0.55 + cycle * 1.35);
-          pf.sprite.position.set(x, y, -0.5 - cycle * 0.6);
-          pf.sprite.scale.set(sc, sc * 0.56, 1);
-          pf.mat.opacity = Math.sin(cycle * Math.PI) * smokeLandBillow * 0.22;
-        } else {
-          const x = vx + pf.side * cycle * 0.38 * pf.spread;
-          const y = vy - 4.8 - cycle * 4.2;
-          const sc = pf.baseScale * 0.48 * (0.5 + cycle * 1.25);
-          pf.sprite.position.set(x, y, -0.55);
-          pf.sprite.scale.set(sc, sc, 1);
-          pf.mat.opacity = (1 - cycle) * smokeAscent * 0.22;
-        }
+        const cycle = (pf.phase + nowSec * 0.48) % 1;
+        const x = vx + pf.side * cycle * 0.38 * pf.spread;
+        const y = vy - 7.8 * finalScale * (1 - pitchInto * 0.6) - cycle * 3.4;
+        const z = vz + pitchInto * (2.6 + cycle * 4.2);
+        const sc = pf.baseScale * 0.48 * (0.5 + cycle * 1.25);
+        pf.sprite.position.set(x, y, z);
+        pf.sprite.scale.set(sc, sc, 1);
+        pf.mat.color.setHex(heatBlend > 0.45 ? 0xffb380 : 0x9cd0ff);
+        pf.mat.opacity = (1 - cycle) * smokeAscent * 0.18;
       });
+    }
+
+    // 8. TEMPORARY SHOCKWAVE DUST RIPPLE — triggers ONLY on "O" landing (p >= 0.90), vanishes after 2.65s!
+    if (p >= 0.90 && !landingTriggered) {
+      landingTriggered = true;
+      landingElapsed = 0;
+    } else if (p < 0.85 && landingTriggered) {
+      landingTriggered = false;
+      landingElapsed = 99;
+    }
+    const dustDur = 2.65;
+    if (landingTriggered && landingElapsed < dustDur) {
+      const dp = landingElapsed / dustDur;
+      const dustOp = Math.sin(Math.min(1, dp / 0.18) * Math.PI * 0.5) * (1 - smoothstep01((dp - 0.32) / 0.68));
+      dustRipple.mesh.visible = dustOp > 0.004;
+      dustRipple.mesh.position.set(worldOX, worldOY, -0.15);
+      dustRipple.mesh.scale.setScalar(isPortrait ? 0.65 : 1.05);
+      dustRipple.mat.uniforms.uProgress.value = dp;
+      dustRipple.mat.uniforms.uOpacity.value = dustOp;
+    } else {
+      dustRipple.mesh.visible = false;
+      dustRipple.mat.uniforms.uOpacity.value = 0;
     }
 
     // 8. EXACT photoreal Mk-I ignition & lighting curve from mk1PedestalReactor3D.js!
@@ -1985,18 +2847,20 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     plasmaMat.uniforms.uStatorP.value = statorP;
     plasmaMat.uniforms.uBreath.value = breath;
 
-    coreGlowSprite.material.opacity = clamp(coreP * 0.42 * (1 + breath * 0.06), 0, 0.48);
-    coreGlowSprite.scale.setScalar(1.16 + coreP * 0.48 + breath * 0.04);
+    coreGlowSprite.material.opacity = clamp(coreP * 0.14 * (1 + breath * 0.05), 0, 0.16);
+    coreGlowSprite.scale.setScalar(1.25 + coreP * 0.40 + breath * 0.03);
+    nLogoMat.opacity = clamp(0.22 + coreP * 0.76, 0.22, 0.98);
+    nInnerHalo.material.opacity = clamp(coreP * 0.68 * (1 + breath * 0.06), 0, 0.76);
 
     const internalPower = avgSlot * 0.65 + coreP * 0.35;
     faceLight.intensity = internalPower * 7.2 * (1 + breath * 0.05);
-    underGlowLight.intensity = internalPower * (1 - detachT) * 3.8 * (1 + breath * 0.04);
-    rearGlowRing.material.opacity = internalPower * (0.30 + plumePower * 0.55);
+    underGlowLight.intensity = internalPower * (1 - tiltUpT) * 3.2 * (1 + breath * 0.04);
+    rearGlowRing.material.opacity = internalPower * (cageVis ? 0 : 0.25);
 
-    const activeRim = Math.max(ringRimP * ringFade, smoothstep01((p - 0.14) / 0.30) * 0.28);
-    const rocketLit = smoothstep01((p - 0.12) / 0.18) * (1 - shellExitT);
-    rocketRimRight.intensity = rocketLit * 1.42;
-    rocketRimLeft.intensity = rocketLit * 0.94;
+    const activeRim = Math.max(ringRimP * ringFade, smoothstep01((p - 0.10) / 0.24) * 0.30);
+    const rocketLit = smoothstep01((p - 0.08) / 0.16) * (1 - shellExitT);
+    rocketRimRight.intensity = rocketLit * 1.48;
+    rocketRimLeft.intensity = rocketLit * 1.02;
     backRimTop.intensity = activeRim * 2.4;
     backRimLow.intensity = ringRimP * ringFade * 4.4 + activeRim * 2.0;
     overheadKey.intensity = 0.82 + activeRim * 0.52 + internalPower * 0.18;
@@ -2015,10 +2879,11 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
     const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTs) * 0.001));
     lastFrameTs = now;
     simTime += dt;
+    if (landingTriggered && landingElapsed < 5) landingElapsed += dt;
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
-    curScrollP += (targetScrollP - curScrollP) * 0.125;
+    curScrollP += (targetScrollP - curScrollP) * 0.085;
     if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
 
     applyFrame(simTime);
@@ -2123,6 +2988,10 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
         projY: Number((((-pCheck.y + 1) * 0.5) * height).toFixed(1)),
         cw: width,
         ch: height,
+        dustActive: dustRipple.mesh.visible,
+        dustElapsed: Number(Math.min(99, landingElapsed).toFixed(2)),
+        heatBlend: Number(lastHeatBlend.toFixed(2)),
+        pitchInto: Number(lastPitchIn.toFixed(2)),
         lowEnd,
       };
     },
@@ -2141,6 +3010,14 @@ export function initArcRocketHero3D(container, { onReady, getORect } = {}) {
       textures.forEach((t) => t.dispose());
       horizonMat.dispose();
       starfield.mat.dispose();
+      spaceJourney.milkyMat.dispose();
+      spaceJourney.auroraMat.dispose();
+      spaceJourney.planetMat.dispose();
+      spaceJourney.ringMat.dispose();
+      spaceJourney.moonMat.dispose();
+      nCrystalSheenMat.dispose();
+      stages.plumeRig.exitGlowMat?.dispose();
+      dustRipple.mat.dispose();
       envTarget.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

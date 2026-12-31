@@ -83,12 +83,15 @@ export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {})
   const token = ++activeToken;
   clearSequenceTimers();
   visibleSince = performance.now();
-  root.classList.remove('is-ready', 'is-morphing', 'is-glowing');
+  root.classList.remove('is-ready', 'is-morphing', 'is-glowing', 'is-collapsing', 'is-iris-open');
   root.style.setProperty('--tv-load-p', '0');
+  root.style.setProperty('--tv-iris-r', '-20px');
 
   let curP = 0;
   let assetsReady = false;
   let morphStarted = false;
+
+  const easeInOutQuart = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
 
   const startMorphExit = () => {
     if (morphStarted || token !== activeToken) return;
@@ -96,36 +99,60 @@ export function startBootLoader({ isAdmin = false, hasScrollBoot = false } = {})
     root.style.setProperty('--tv-load-p', '1');
 
     if (reducedMotion) {
-      root.classList.add('is-morphing', 'is-glowing');
+      root.classList.add('is-morphing', 'is-glowing', 'is-ready');
+      dispatchHeroBootOnce();
       seqTimers.push(window.setTimeout(() => {
-        if (token !== activeToken) return;
-        root.classList.add('is-ready');
-        dispatchHeroBootOnce();
+        if (token === activeToken && root.parentNode) root.remove();
       }, 120));
       return;
     }
 
-    // Step 1: Calm pause at 100% so black "Jai Saajan" reads clearly, then hinge mechanically into "T"
+    // Step 1: Hold full bar briefly so "Jai Saajan" reads clearly, then hinge mechanically into "T"
     seqTimers.push(window.setTimeout(() => {
       if (token !== activeToken) return;
       root.classList.add('is-morphing');
 
-      // Step 2: As hinge finishes (680ms), ignite subtle technical glow + specular sweep
+      // Step 2: Ignite subtle technical glow + CAD corner registration ticks + sheen sweep
       seqTimers.push(window.setTimeout(() => {
         if (token !== activeToken) return;
         root.classList.add('is-glowing');
 
-        // Step 3: Hold crisp glowing "T" for a poised beat, then slow visible iOS dissolve!
+        // Step 3: Collapse "T" cleanly inward into a crisp center optical spark
         seqTimers.push(window.setTimeout(() => {
           if (token !== activeToken) return;
-          root.classList.add('is-ready');
-          visibleSince = 0;
-          // Let the obsidian veil start opening smoothly before firing reactor ignition
+          root.classList.add('is-collapsing');
+
+          // Step 4: Expand razor-thin white optical iris straight onto the floating Arc Reactor!
           seqTimers.push(window.setTimeout(() => {
             if (token !== activeToken) return;
-            dispatchHeroBootOnce();
-          }, 260));
-        }, 720));
+            root.classList.add('is-iris-open');
+            visibleSince = 0;
+
+            // Ignite reactor core right as the optical iris opens from dead center
+            seqTimers.push(window.setTimeout(() => {
+              if (token !== activeToken) return;
+              dispatchHeroBootOnce();
+            }, 90));
+
+            const irisStart = performance.now();
+            const irisDur = 860;
+            const stepIris = (now) => {
+              if (token !== activeToken) return;
+              const u = Math.min(1, (now - irisStart) / irisDur);
+              const eased = easeInOutQuart(u);
+              const rPx = eased * Math.hypot(window.innerWidth, window.innerHeight) * 0.56;
+              root.style.setProperty('--tv-iris-r', `${rPx.toFixed(1)}px`);
+              if (u < 1) {
+                progressRaf = requestAnimationFrame(stepIris);
+              } else {
+                progressRaf = 0;
+                root.classList.add('is-ready');
+                if (root.parentNode) root.remove();
+              }
+            };
+            progressRaf = requestAnimationFrame(stepIris);
+          }, 340));
+        }, 560));
       }, 680));
     }, 440));
   };

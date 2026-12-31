@@ -1,18 +1,21 @@
 /* ============================================================
-   MINIMAL LUSION-INSPIRED "T" MORPH LOADER
+   MINIMAL LUSION-INSPIRED "T" MORPH + OPTICAL IRIS EXIT LOADER
    Pure obsidian backdrop + faint 5-column architectural grid.
    No numbers, no spinner circles:
-   1. Bar wipes smoothly left -> right unveiling black "Jai Saajan" inside
-   2. Holds cleanly at 100% so "Jai Saajan" reads clearly
-   3. Splits down midpoint & hinges mechanically into architectural "T"
-   4. Locks with a subtle icy-white / cool-blue technical glow + sheen sweep
-   5. Exits slowly & visibly like an iOS button (scale 0.84 + blur + velvet fade)
+   1. Bar wipes smoothly left -> right unveiling black "Jai Saajan"
+      in self-hosted Playwrite France Traditionnelle Guides
+   2. Holds cleanly at 100%, splits & hinges into glowing "T"
+   3. Locks with subtle corner CAD registration ticks & sheen sweep
+   4. Collapses inward into a luminous center core spark (.is-collapsing)
+   5. Expanding white optical ring punches a circular aperture iris
+      straight onto the live floating Arc Reactor (.is-iris-open)
    ============================================================ */
 .tv-loader {
   --tv-half: clamp(104px, 9.2vw, 132px);
   --tv-bar-h: clamp(48px, 4.2vw, 58px);
   --tv-bar-w: calc(var(--tv-half) * 2);
   --tv-load-p: 0;
+  --tv-iris-r: -20px;
 
   position: fixed;
   inset: 0;
@@ -20,24 +23,32 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(ellipse 62% 52% at 50% 50%, #0b0d12 0%, #040406 72%);
-  opacity: 1;
-  visibility: visible;
+  overflow: hidden;
   pointer-events: auto;
-  will-change: opacity;
-  transition:
-    opacity 1.15s cubic-bezier(0.45, 0, 0.55, 1),
-    visibility 0s linear 0s;
 }
 
 .tv-loader.is-ready {
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity 1.15s cubic-bezier(0.45, 0, 0.55, 1),
-    visibility 0s linear 1.15s;
+  visibility: hidden;
+}
+
+/* Masked obsidian curtain layer — radial hole expands seamlessly from dead center! */
+.tv-loader-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 50%, #0b0d12 0%, #040406 72%);
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent calc(var(--tv-iris-r) - 2px),
+    #000 calc(var(--tv-iris-r) + 6px)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent calc(var(--tv-iris-r) - 2px),
+    #000 calc(var(--tv-iris-r) + 6px)
+  );
+  will-change: mask-image, -webkit-mask-image;
 }
 
 /* Faint 5-column architectural grid hairlines */
@@ -57,31 +68,124 @@
   border-right: none;
 }
 
-/* Stage wrapper holding both the fill track and the hinged two-piece "T" rig */
+.tv-loader-iris-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0px;
+  height: 0px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(244, 249, 255, 0.94);
+  box-shadow:
+    0 0 24px rgba(132, 198, 255, 0.56),
+    inset 0 0 20px rgba(132, 198, 255, 0.26);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  will-change: width, height, opacity;
+  transition: opacity 0.16s ease;
+}
+
+.tv-loader.is-iris-open .tv-loader-iris-ring {
+  opacity: 0.96;
+  width: calc(max(0px, var(--tv-iris-r)) * 2);
+  height: calc(max(0px, var(--tv-iris-r)) * 2);
+}
+
+/* Luminous center spark handing off straight into the Arc Reactor plasma core */
+.tv-loader-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 0%, #c8e6ff 42%, rgba(74, 168, 255, 0) 76%);
+  box-shadow:
+    0 0 24px rgba(215, 238, 255, 0.9),
+    0 0 54px rgba(82, 174, 255, 0.55);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform, opacity;
+}
+
+.tv-loader.is-collapsing .tv-loader-spark {
+  transform: translate(-50%, -50%) scale(1.25);
+  opacity: 1;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+    opacity 0.22s ease 0.12s;
+}
+
+.tv-loader.is-iris-open .tv-loader-spark {
+  transform: translate(-50%, -50%) scale(3.2);
+  opacity: 0;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.38s ease;
+}
+
+/* Stage wrapper holding fill track, corner CAD ticks & hinged two-piece "T" rig */
 .tv-loader-stage {
   position: relative;
+  z-index: 2;
   width: var(--tv-bar-w);
   height: var(--tv-bar-h);
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  opacity: 1;
-  transform: scale(1);
-  filter: blur(0px);
-  will-change: transform, opacity, filter;
-  /* Slow, unmistakable iOS fluid recede + soft blur dissolve on exit */
+  will-change: transform, opacity;
   transition:
-    transform 1.0s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.96s cubic-bezier(0.45, 0, 0.55, 1),
-    filter 0.96s cubic-bezier(0.32, 0.72, 0, 1);
+    transform 0.34s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.26s ease;
 }
 
-.tv-loader.is-ready .tv-loader-stage {
+/* Tiny precision CAD corner registration ticks flanking the locked "T" */
+.tv-t-ticks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--tv-half) * 1.92);
+  height: calc(var(--tv-half) * 1.48);
+  transform: translate(-50%, -52%) scale(1.12);
   opacity: 0;
-  transform: scale(0.84);
-  filter: blur(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.36s ease,
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+.tv-loader.is-glowing .tv-t-ticks {
+  opacity: 1;
+  transform: translate(-50%, -52%) scale(1);
+}
+
+.tv-loader.is-collapsing .tv-t-ticks,
+.tv-loader.is-iris-open .tv-t-ticks {
+  opacity: 0;
+  transform: translate(-50%, -52%) scale(0.45);
+  transition:
+    opacity 0.24s ease,
+    transform 0.30s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.tv-t-tick {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgba(190, 224, 255, 0.62);
+  border-style: solid;
+  border-width: 0;
+}
+
+.tv-t-tick--tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.tv-t-tick--tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.tv-t-tick--bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.tv-t-tick--br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
 /* Phase 1 — Sharp Lusion-style monochrome progress bar with unstretched clip-path reveal */
 .tv-loader-track {
@@ -99,7 +203,6 @@
   align-items: center;
   justify-content: center;
   background: #f5f7fb;
-  /* clip-path reveals white bar AND crisp unstretched black "Jai Saajan" cleanly left -> right! */
   clip-path: inset(0 calc((1 - var(--tv-load-p)) * 100%) 0 0);
   will-change: clip-path;
 }
@@ -116,9 +219,10 @@
   transform: translateY(-2px);
 }
 
-/* Once the split-hinge morph starts, fade track cleanly so the two solid slabs fold seamlessly */
 .tv-loader.is-morphing .tv-loader-track,
 .tv-loader.is-glowing .tv-loader-track,
+.tv-loader.is-collapsing .tv-loader-track,
+.tv-loader.is-iris-open .tv-loader-track,
 .tv-loader.is-ready .tv-loader-track {
   opacity: 0;
 }
@@ -131,20 +235,30 @@
   opacity: 0;
   filter: drop-shadow(0 0 0 rgba(160, 210, 255, 0));
   transition:
-    filter 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    filter 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
 }
 
 .tv-loader.is-morphing .tv-loader-t-rig,
-.tv-loader.is-glowing .tv-loader-t-rig,
-.tv-loader.is-ready .tv-loader-t-rig {
+.tv-loader.is-glowing .tv-loader-t-rig {
   opacity: 1;
 }
 
-/* Subtle restrained technical glow when "T" snaps shut */
-.tv-loader.is-glowing .tv-loader-t-rig {
+.tv-loader.is-collapsing .tv-loader-t-rig {
+  opacity: 0;
+  transition: opacity 0.16s ease 0.10s;
+}
+
+.tv-loader.is-iris-open .tv-loader-t-rig,
+.tv-loader.is-ready .tv-loader-t-rig {
+  opacity: 0;
+}
+
+.tv-loader.is-glowing .tv-loader-t-rig,
+.tv-loader.is-collapsing .tv-loader-t-rig {
   filter:
-    drop-shadow(0 0 16px rgba(215, 234, 255, 0.54))
-    drop-shadow(0 0 40px rgba(96, 178, 255, 0.30));
+    drop-shadow(0 0 16px rgba(215, 234, 255, 0.56))
+    drop-shadow(0 0 40px rgba(96, 178, 255, 0.32));
 }
 
 .tv-t-half {
@@ -165,21 +279,18 @@
   left: 0;
   transform-origin: right bottom;
   transform: translate3d(0, 0, 0) rotate(0deg);
-  transition:
-    transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .tv-t-cross {
   left: var(--tv-half);
   transform-origin: center center;
   transform: translate3d(0, 0, 0) scaleX(1);
-  transition:
-    transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
+  transition: transform 0.68s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 .tv-loader.is-morphing .tv-t-stem,
-.tv-loader.is-glowing .tv-t-stem,
-.tv-loader.is-ready .tv-t-stem {
+.tv-loader.is-glowing .tv-t-stem {
   transform:
     translate3d(
       calc(var(--tv-bar-h) * 0.5),
@@ -190,8 +301,7 @@
 }
 
 .tv-loader.is-morphing .tv-t-cross,
-.tv-loader.is-glowing .tv-t-cross,
-.tv-loader.is-ready .tv-t-cross {
+.tv-loader.is-glowing .tv-t-cross {
   transform:
     translate3d(
       calc(var(--tv-half) * -0.5),
@@ -199,6 +309,34 @@
       0
     )
     scaleX(1.56);
+}
+
+/* Phase 3 — Core collapse: crossbar draws inward, stem compresses straight into dead-center spark */
+.tv-loader.is-collapsing .tv-t-cross,
+.tv-loader.is-iris-open .tv-t-cross {
+  transform:
+    translate3d(
+      calc(var(--tv-half) * -0.5),
+      calc(var(--tv-bar-h) * 0.1),
+      0
+    )
+    scaleX(0.06)
+    scaleY(0.14);
+  transition: transform 0.30s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.tv-loader.is-collapsing .tv-t-stem,
+.tv-loader.is-iris-open .tv-t-stem {
+  transform:
+    translate3d(
+      calc(var(--tv-half) * 0.5 - var(--tv-bar-h) * 0.5),
+      0,
+      0
+    )
+    rotate(-90deg)
+    scaleX(0.06)
+    scaleY(0.10);
+  transition: transform 0.28s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /* Subtle metallic light sheen sweeping once across the locked "T" */
@@ -216,7 +354,7 @@
 }
 
 .tv-loader.is-glowing .tv-t-sheen {
-  animation: tvTSheenSweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tvTSheenSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes tvTSheenSweep {
@@ -240,10 +378,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tv-loader,
-  .tv-loader.is-ready,
+  .tv-loader-bg,
   .tv-loader-stage,
   .tv-loader-t-rig,
   .tv-t-half,
+  .tv-t-ticks,
+  .tv-loader-iris-ring,
+  .tv-loader-spark,
   .tv-loader-track {
     transition-duration: 0.01ms !important;
   }

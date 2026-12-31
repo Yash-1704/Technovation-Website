@@ -50,13 +50,12 @@ function evalSlotLevel(idx, t) {
 
 /**
  * Technovation Aerospace Launch Hero ("Hero IS the Loader"):
- * - Beat 0 (Auto-boot): Centered rounded-diamond Mk-I Arc Reactor in front of crisp tight white ring. Zero text/nav.
- * - Beat 1 (p=0.00..0.22): Cradle jaws release & sink; reactor detaches and rotates away into space.
- * - Beat 2 (p=0.16..0.42): 5 brushed-stainless & riveted titanium rocket stages lock flush onto reactor spine.
- * - Beat 3 (p=0.36..0.62): Spaceflight pan/zoom with parallax stars & Mach shock-diamond thruster plume.
- * - Beat 4 (p=0.58..0.76): Rocket banks back front-facing; "TECHN[ ]VATION" reveals with open pixel-measured "O" slot.
- * - Beat 5 (p=0.70..0.94): Retrograde landing legs deploy, exhaust smoke billows, reactor lands dead-center inside "O"!
- *   Navbar, persistent dot rail, and "The Networking Club" subtitle appear right after touchdown.
+ * - Beat 0 (Auto-boot): Centered photoreal Mk-I Arc Reactor in front of crisp tight white ring. Zero text/nav.
+ * - Beat 1 (p=0.06..0.18): Cradle drops & ring fades; reactor levels vertically revealing its ribbed turbine cage.
+ * - Beat 2 (p=0.16..0.56): Staggered 9-piece brushed-stainless Saturn V assembly locks seamlessly along the vertical spine.
+ * - Beat 3 (p=0.54..0.72): Spaceflight pan/zoom orbit with parallax stars & 5-bell F-1 Mach shock-diamond plume.
+ * - Beat 4 (p=0.70..0.84): Outer shells release & core pitches forward; "TECHN[ ]VATION" reveals behind.
+ * - Beat 5 (p=0.78..0.96): Retrograde landing dead-center inside "O" with exhaust smoke, cobalt rule, navbar & dot rail!
  */
 function ArcRocketHero() {
   const stageRef = useRef(null);
@@ -101,8 +100,8 @@ function ArcRocketHero() {
       // Measure O-slot at its resting center (undoing active wordY glide offset so mobile & mid-reveal land dead-center!)
       const rect = oSlotRef.current.getBoundingClientRect();
       const sp = curScrollP;
-      const wordIn = smoothstep(0.58, 0.74, sp);
-      const wordYOffset = (1 - wordIn) * 26;
+      const wordIn = smoothstep(0.56, 0.74, sp);
+      const wordYOffset = (1 - wordIn) * 28;
       engineRef.current.setTargetORect({
         left: rect.left,
         top: rect.top - wordYOffset,
@@ -114,23 +113,24 @@ function ArcRocketHero() {
     const applyVisualState = () => {
       const sp = curScrollP;
 
-      // "TECHN[ ]VATION" reveals calmly as the rocket banks to front-face (p = 0.58 -> 0.74)
-      const wordIn = smoothstep(0.58, 0.74, sp);
-      const wordY = (1 - wordIn) * 26;
+      // "TECHN[ ]VATION" slowly emerges from the void ahead during Milky Way / aurora journey (p = 0.56 -> 0.74)
+      const wordIn = smoothstep(0.56, 0.74, sp);
+      const wordY = (1 - wordIn) * 28;
+      const wordScale = 0.86 + wordIn * 0.14;
       if (wordmarkWrapRef.current) {
         wordmarkWrapRef.current.style.opacity = wordIn.toFixed(3);
         wordmarkWrapRef.current.style.visibility = wordIn > 0.01 ? 'visible' : 'hidden';
-        wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0)`;
+        wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0) scale(${wordScale.toFixed(4)})`;
       }
       if (leftTextRef.current) {
-        leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -22).toFixed(1)}px, 0, 0)`;
+        leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -28).toFixed(1)}px, 0, 0)`;
       }
       if (rightTextRef.current) {
-        rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 22).toFixed(1)}px, 0, 0)`;
+        rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 28).toFixed(1)}px, 0, 0)`;
       }
 
       // Subtitle + cobalt rule reveal cleanly right as the Arc Reactor touches down inside the "O"
-      const subIn = smoothstep(0.83, 0.94, sp);
+      const subIn = smoothstep(0.86, 0.91, sp);
       if (subRuleRef.current) {
         subRuleRef.current.style.opacity = subIn.toFixed(3);
         subRuleRef.current.style.transform = `scaleX(${subIn.toFixed(4)})`;
@@ -141,20 +141,19 @@ function ArcRocketHero() {
       }
 
       // Minimal scroll prompt visible only on Beat 0 arrival
-      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.12, sp)) * 0.76;
+      const cueOp = curUiPower * (1 - smoothstep(0.02, 0.09, sp)) * 0.76;
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
         scrollCueRef.current.style.pointerEvents = cueOp > 0.12 ? 'auto' : 'none';
       }
 
-      // IMPORTANT per user direction: website navbar & dot rail reveal AFTER rocket lands in "O" (or past hero)!
-      const pastHero = window.scrollY > window.innerHeight * 1.45;
-      const showChrome = sp >= 0.80 || pastHero;
+      // Merged cleanly: wait for "O" touchdown (sp >= 0.89) on hero; let typewriterIntro own .is-hidden below hero
+      const pastHero = window.scrollY > window.innerHeight * 5.2;
+      const showChrome = sp >= 0.89 || pastHero;
       const header = document.getElementById('siteHeader');
       if (header) {
         header.classList.toggle('is-visible', showChrome);
-        // Only force header visible during the hero landing; below the hero, typewriterIntro scroll logic owns .is-hidden
-        if (showChrome && sp >= 0.80 && !pastHero && !header.classList.contains('is-below-hero')) {
+        if (showChrome && sp >= 0.89 && !pastHero && !header.classList.contains('is-below-hero')) {
           header.classList.remove('is-hidden');
         }
         document.body.classList.toggle(
@@ -261,8 +260,8 @@ function ArcRocketHero() {
           getORect: () => {
             if (!oSlotRef.current) return null;
             const rect = oSlotRef.current.getBoundingClientRect();
-            const wordIn = smoothstep(0.58, 0.74, curScrollP);
-            const wordYOffset = (1 - wordIn) * 26;
+            const wordIn = smoothstep(0.56, 0.74, curScrollP);
+            const wordYOffset = (1 - wordIn) * 28;
             return {
               left: rect.left,
               top: rect.top - wordYOffset,

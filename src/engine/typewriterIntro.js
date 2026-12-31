@@ -1265,7 +1265,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     onUpdate: () => {
       if (mrStage) {
         const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
-        const exitStart = isArcRocket ? 0.94 : 0.84;
+        const exitStart = isArcRocket ? 0.95 : 0.84;
         const exitT = pastEnd ? 1 : smoothstep(exitStart, 1.0, scrollState.p);
         applyHeroExit(exitT);
         return;
