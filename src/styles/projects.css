@@ -1359,11 +1359,11 @@
 
 /* ============================================================
    PROJECTS — CENTERED GALLERY, MATCHED FOLDERS,
-   IMAGE-FIRST CARD (CLICK -> IFRAME), GLASS BLUR & TWIN BOTS
+   IMAGE-FIRST CARD (CLICK -> IFRAME) & SATIN SILVER ROOM
    ============================================================ */
 #projectsSection {
   min-height: 100dvh;
-  background: var(--gallery-paper);
+  background: radial-gradient(ellipse 74% 62% at 50% 42%, #dfe4ea 0%, #cacfd7 62%, #b5bcc6 100%);
   color: var(--gallery-ink);
   padding: clamp(56px, 7vh, 76px) clamp(28px, 5vw, 84px);
   display: flex;
@@ -1520,117 +1520,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* Twin da Vinci-inspired white/silver robotic arms slide smoothly down ONLY once
-   #projectsSection covers the viewport, and retract cleanly upward on scroll-up! */
-.proj-calib-arm {
-  position: absolute;
-  bottom: calc(100% + 16px);
-  top: auto;
-  width: clamp(192px, 17.2vw, 246px);
-  aspect-ratio: 1152 / 864;
-  pointer-events: none;
-  z-index: 6;
-  opacity: 0;
-  transform-origin: center top;
-  transition:
-    transform 0.34s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.22s ease;
-}
-
-.proj-calib-arm--left {
-  left: -48px;
-  transform: translate3d(0, -135%, 0);
-}
-
-.proj-calib-arm--right {
-  right: -48px;
-  transform: scaleX(-1) translate3d(0, -135%, 0);
-}
-
-#projectsSection.is-bots-in .proj-calib-arm--left {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.36s ease;
-  animation: projArmHover 5.8s ease-in-out 0.72s infinite;
-}
-
-#projectsSection.is-bots-in .proj-calib-arm--right {
-  opacity: 1;
-  transform: scaleX(-1) translate3d(0, 0, 0);
-  transition:
-    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.36s ease;
-  animation: projArmHoverRight 5.8s ease-in-out 0.88s infinite;
-}
-
-@keyframes projArmHover {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -3px, 0); }
-}
-
-@keyframes projArmHoverRight {
-  0%, 100% { transform: scaleX(-1) translate3d(0, 0, 0); }
-  50% { transform: scaleX(-1) translate3d(0, -3px, 0); }
-}
-
-.proj-calib-arm-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 18px rgba(20, 21, 24, 0.14));
-}
-
-.proj-calib-laser {
-  position: absolute;
-  left: 86.11%;
-  top: 90.97%;
-  height: calc(9.03% + 16px);
-  width: auto;
-  aspect-ratio: 0.4654 / 1;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0;
-  transform-origin: 0 0;
-  transform: scaleY(0);
-  filter:
-    drop-shadow(0 0 6px rgba(103, 232, 249, 0.92))
-    drop-shadow(0 0 14px rgba(56, 189, 248, 0.62));
-  transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
-}
-
-#projectsSection.is-bots-in .proj-calib-laser {
-  opacity: 1;
-  transform: scaleY(1);
-  transition:
-    opacity 0.32s ease 0.54s,
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.54s;
-}
-
-.proj-laser-beam {
-  animation: projLaserShimmer 2.8s ease-in-out infinite;
-}
-
-.proj-laser-dot {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: projLaserEdgePulse 2.2s ease-in-out infinite;
-}
-
-@keyframes projLaserEdgePulse {
-  0%, 100% { opacity: 0.95; transform: scaleX(1); }
-  50% { opacity: 0.62; transform: scaleX(1.25); }
-}
-
-@keyframes projLaserShimmer {
-  0%, 100% { opacity: 0.95; }
-  50% { opacity: 0.72; }
 }
 
 #projectsSection .proj-preview-card,

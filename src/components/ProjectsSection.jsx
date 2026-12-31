@@ -10,33 +10,10 @@ export default function ProjectsSection() {
   const [showLiveIframe, setShowLiveIframe] = useState(false);
   const [modalMediaMode, setModalMediaMode] = useState('live');
   const [iframeLoaded, setIframeLoaded] = useState(false);
-  const [isBotsIn, setIsBotsIn] = useState(false);
 
   const trackRef = useRef(null);
   const closeBtnRef = useRef(null);
   const openerRef = useRef(null);
-
-  // Slide robotic arms down ONLY once #projectsSection actually covers the viewport,
-  // and retract cleanly upward immediately when scrolling back above it!
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return undefined;
-
-    const updateBots = () => {
-      const vh = Math.max(1, window.innerHeight);
-      const r = track.getBoundingClientRect();
-      const entered = r.top <= 4 && r.bottom >= vh * 0.65;
-      setIsBotsIn((prev) => (prev === entered ? prev : entered));
-    };
-
-    updateBots();
-    window.addEventListener('scroll', updateBots, { passive: true });
-    window.addEventListener('resize', updateBots, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', updateBots);
-      window.removeEventListener('resize', updateBots);
-    };
-  }, []);
 
   // Reset iframe fade state when switching projects or media mode
   useEffect(() => {
@@ -142,7 +119,7 @@ export default function ProjectsSection() {
   return (
     <div className="proj-track" id="projectsTrack" ref={trackRef}>
       <section
-        className={`proj-section${isBotsIn ? ' is-bots-in' : ''}`}
+        className="proj-section"
         id="projectsSection"
         aria-label="Club Projects Archive"
       >
@@ -249,73 +226,10 @@ export default function ProjectsSection() {
 
             <div className="proj-col-divider" aria-hidden="true" />
 
-            {/* Right Column: Clean Image Card (Click for Live Iframe) + Twin Laser Calibration Bots */}
+            {/* Right Column: Clean Image Card (Click for Live Iframe) */}
             {previewProject && (
               <div className="proj-right-col">
                 <div className="proj-calib-stage">
-                  {/* Twin Surgical Precision Robotic Arms sliding down when Projects covers the screen */}
-                  <div className="proj-calib-arm proj-calib-arm--left" aria-hidden="true">
-                    <img
-                      src="/assets/proj-calib-arm.webp"
-                      alt=""
-                      className="proj-calib-arm-img"
-                      loading="eager"
-                      decoding="async"
-                    />
-                    <svg className="proj-calib-laser" viewBox="0 0 46.54 100" preserveAspectRatio="none">
-                      <defs>
-                        <linearGradient id="projLaserL" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#d8faff" stopOpacity="1" />
-                          <stop offset="50%" stopColor="#5eead4" stopOpacity="0.88" />
-                          <stop offset="100%" stopColor="#e0f9ff" stopOpacity="1" />
-                        </linearGradient>
-                        <radialGradient id="projEdgeFlareL" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                          <stop offset="32%" stopColor="#a5f3fc" stopOpacity="0.85" />
-                          <stop offset="68%" stopColor="#38bdf8" stopOpacity="0.32" />
-                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                        </radialGradient>
-                      </defs>
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#38bdf8" strokeWidth="14" strokeOpacity="0.22" strokeLinecap="round" className="proj-laser-beam" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#67e8f9" strokeWidth="6.5" strokeOpacity="0.55" strokeLinecap="round" className="proj-laser-beam" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="url(#projLaserL)" strokeWidth="2.8" strokeLinecap="round" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                      <ellipse cx="46.54" cy="100" rx="34" ry="8" fill="url(#projEdgeFlareL)" className="proj-laser-dot" />
-                      <circle cx="46.54" cy="100" r="3.4" fill="#ffffff" />
-                    </svg>
-                  </div>
-
-                  <div className="proj-calib-arm proj-calib-arm--right" aria-hidden="true">
-                    <img
-                      src="/assets/proj-calib-arm.webp"
-                      alt=""
-                      className="proj-calib-arm-img"
-                      loading="eager"
-                      decoding="async"
-                    />
-                    <svg className="proj-calib-laser" viewBox="0 0 46.54 100" preserveAspectRatio="none">
-                      <defs>
-                        <linearGradient id="projLaserR" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#d8faff" stopOpacity="1" />
-                          <stop offset="50%" stopColor="#5eead4" stopOpacity="0.88" />
-                          <stop offset="100%" stopColor="#e0f9ff" stopOpacity="1" />
-                        </linearGradient>
-                        <radialGradient id="projEdgeFlareR" cx="50%" cy="50%" r="50%">
-                          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                          <stop offset="32%" stopColor="#a5f3fc" stopOpacity="0.85" />
-                          <stop offset="68%" stopColor="#38bdf8" stopOpacity="0.32" />
-                          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-                        </radialGradient>
-                      </defs>
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#38bdf8" strokeWidth="14" strokeOpacity="0.22" strokeLinecap="round" className="proj-laser-beam" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#67e8f9" strokeWidth="6.5" strokeOpacity="0.55" strokeLinecap="round" className="proj-laser-beam" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="url(#projLaserR)" strokeWidth="2.8" strokeLinecap="round" />
-                      <line x1="0" y1="0" x2="46.54" y2="100" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-                      <ellipse cx="46.54" cy="100" rx="34" ry="8" fill="url(#projEdgeFlareR)" className="proj-laser-dot" />
-                      <circle cx="46.54" cy="100" r="3.4" fill="#ffffff" />
-                    </svg>
-                  </div>
-
                   <div className="proj-preview-card">
                     <div className="proj-preview-stage" key={previewProject.id}>
                       <div className="proj-preview-media-btn">

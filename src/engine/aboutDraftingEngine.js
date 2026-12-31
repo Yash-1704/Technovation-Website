@@ -40,15 +40,15 @@ function deg(rad) {
   return (rad * 180) / Math.PI;
 }
 
-/** Analytical 2-bone 2D IK solver. */
+/** Analytical 2-bone 2D IK solver — reserves headroom so arm never locks straight like a stick. */
 export function solveIK(bx, by, tx, ty, L1, L2, bendDir = 1) {
   const dx = tx - bx;
   const dy = ty - by;
-  const maxR = Math.max(12, L1 + L2 - 3);
-  const minR = Math.max(10, Math.abs(L1 - L2) + 4);
+  const maxR = Math.max(12, (L1 + L2) * 0.92);
+  const minR = Math.max(10, Math.abs(L1 - L2) + 12);
   const dist = Math.min(maxR, Math.max(minR, Math.hypot(dx, dy)));
   const baseAng = Math.atan2(dy, dx);
-  const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1);
+  const cosA = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -0.96, 0.96);
   const shoulder = baseAng + bendDir * Math.acos(cosA);
   const ex = bx + Math.cos(shoulder) * L1;
   const ey = by + Math.sin(shoulder) * L1;
@@ -208,10 +208,18 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     height = Math.max(1, sRect.height || window.innerHeight);
     isMobile = width <= 768;
 
-    // Temporarily reset laptop transform while measuring exact flat heading lines for stylus tracking!
+    // Temporarily reset ALL ancestor transforms (laptopStage, laptopLid AND queueCards[0])
+    // while measuring exact flat heading lines so resize/fonts.ready at p > 0.39 NEVER poisons
+    // cached character coordinates off the top of the screen!
     const prevTransform = laptopStage.style.transform;
+    const prevLidTransform = laptopLid ? laptopLid.style.transform : '';
+    const prevCard0 = queueCards[0] ? queueCards[0].style.transform : '';
     const prevP = section.style.getPropertyValue('--about-open-t');
+    const prevSecTransform = section.style.transform;
     laptopStage.style.transform = 'none';
+    if (laptopLid) laptopLid.style.transform = 'none';
+    if (queueCards[0]) queueCards[0].style.transform = 'none';
+    section.style.transform = 'none';
     section.style.setProperty('--about-open-t', '0');
 
     const freshSec = section.getBoundingClientRect();
@@ -239,6 +247,9 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     });
 
     laptopStage.style.transform = prevTransform;
+    if (laptopLid) laptopLid.style.transform = prevLidTransform;
+    if (queueCards[0]) queueCards[0].style.transform = prevCard0;
+    section.style.transform = prevSecTransform;
     if (prevP) section.style.setProperty('--about-open-t', prevP);
 
     if (laptopLid) m.lidH = Math.max(120, laptopLid.offsetHeight || 490);
@@ -263,14 +274,14 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       }
     }
 
-    // Base pedestal positioned bottom-right-of-center (exact Kinova silhouette!)
-    m.baseX = isMobile ? width * 0.66 : width * 0.62;
+    // Base pedestal positioned bottom-center-right with generous arm reach so elbow stays gracefully bent
+    m.baseX = isMobile ? width * 0.64 : width * 0.58;
     m.baseY = isMobile ? height + 10 : height - 6;
     m.wristLen = isMobile ? 64 : 92;
 
     const diag = Math.hypot(width, height);
-    m.L1 = isMobile ? clamp(width * 0.62, 220, 320) : clamp(diag * 0.25, 290, 420);
-    m.L2 = isMobile ? clamp(width * 0.54, 195, 290) : clamp(diag * 0.21, 240, 355);
+    m.L1 = isMobile ? clamp(width * 0.64, 230, 340) : clamp(diag * 0.285, 320, 480);
+    m.L2 = isMobile ? clamp(width * 0.56, 205, 305) : clamp(diag * 0.245, 270, 410);
 
     if (armSvg) {
       armSvg.setAttribute('viewBox', `0 0 ${Math.round(width)} ${Math.round(height)}`);
@@ -475,8 +486,9 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       .map((el) => charMeta.find((cm) => cm.el === el))
       .filter((cm) => cm && Number.isFinite(cm.cx));
     const enterT = easeOutCubic(smooth(0.0, writeStart, p));
-    const idleX = width * 0.24;
-    const idleY = height * 0.62;
+    const idlePulse = nowMs * 0.0018;
+    const idleX = (m.head[0] ? m.head[0].x - 18 : width * 0.24) + Math.sin(idlePulse) * 6;
+    const idleY = (m.head[0] ? m.head[0].y + m.head[0].h * 0.62 : height * 0.50) + Math.cos(idlePulse * 0.85) * 5;
 
     let targetGlyphX = m.head[0] ? m.head[0].x : width * 0.24;
     let targetGlyphY = m.head[0] ? m.head[0].y + m.head[0].h * 0.5 : height * 0.48;
@@ -504,15 +516,22 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       }
     }
 
-    const nibTargetX = lerp(idleX, targetGlyphX, enterT);
-    const nibTargetY = lerp(idleY, targetGlyphY, enterT) + armExitT * 180;
+    // Clamp glyph tracking strictly inside the visible headline viewport so arm never aims offscreen
+    targetGlyphX = clamp(targetGlyphX, width * 0.04, width * 0.96);
+    targetGlyphY = clamp(targetGlyphY, height * 0.08, height * 0.88);
+
+    // During entry/exit, fold wrist comfortably toward the pedestal so fast scroll-up never pulls arm straight
+    const rawNibX = lerp(idleX, targetGlyphX, enterT);
+    const rawNibY = lerp(idleY, targetGlyphY, enterT);
+    const nibTargetX = lerp(rawNibX, m.baseX - 180, armExitT * 0.65);
+    const nibTargetY = rawNibY + armExitT * 210;
 
     // Wrist anchor offset slightly down-right from stylus tip so angled 2-jaw gripper points delicately at the letters!
     const gripAngle = -2.35; // points up-left gracefully toward heading like Kinova reference!
     const wristX = nibTargetX - Math.cos(gripAngle) * m.wristLen;
     const wristY = nibTargetY - Math.sin(gripAngle) * m.wristLen;
 
-    // Base smoothly sinks downward off bottom screen during laptop opening
+    // Base smoothly sinks downward together with folded wrist off bottom screen during laptop opening
     const baseYCur = m.baseY + armExitT * 260;
     const ik = solveIK(m.baseX, baseYCur, wristX, wristY, m.L1, m.L2, 1);
 
@@ -699,16 +718,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const bayMoving = deptReady
       ? trayLinT < 0.999 || discLinT < 0.999
       : trayLinT > 0.001 || discLinT > 0.001;
-    const keepRunning =
-      Math.abs(targetP - curP) > 0.0002 ||
-      bayMoving ||
-      swapT > 0 ||
-      sparks.length > 0 ||
-      maxActiveHeat > 0.015 ||
-      Math.abs(pointerNX - smoothPX) > 0.005 ||
-      Math.abs(pointerNY - smoothPY) > 0.005 ||
-      curP > 0.22; // Gentle laptop float + story orbital motion
-    if (keepRunning) {
+    // Keep rAF running smoothly only while About/Departments are in view so idle arm breathing & float stay alive
+    if (active) {
       rafId = requestAnimationFrame(loop);
     }
   }
