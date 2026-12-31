@@ -234,42 +234,77 @@
 /* Attached Laptop Screen Bottom-Right "Our Departments." Title (desktop handoff) */
 .about-lid-dept-title {
   position: absolute;
-  right: 34px;
-  bottom: 36px;
+  right: 58px;
+  bottom: 46px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  text-align: right;
+  align-items: flex-start;
+  gap: 0;
+  text-align: left;
   opacity: 0;
   pointer-events: none;
   z-index: 6;
   will-change: transform, opacity;
 }
 
+@media (min-width: 1520px) {
+  .about-lid-dept-title {
+    right: 110px;
+  }
+}
+
+@media (min-width: 1700px) {
+  .about-lid-dept-title {
+    right: 165px;
+  }
+}
+
+@media (min-width: 1880px) {
+  .about-lid-dept-title {
+    right: 215px;
+  }
+}
+
 .about-lid-dept-eyebrow {
+  margin: 0 0 10px;
   font-family: var(--font-mono);
-  font-size: clamp(11.5px, 0.9vw, 13px);
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #d94618;
+  color: #4f5561;
   text-shadow: none;
 }
 
 .about-lid-dept-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: clamp(40px, 4.4vw, 66px);
-  line-height: 0.94;
-  letter-spacing: -0.04em;
-  color: #141518;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
   white-space: nowrap;
   text-shadow: none;
 }
 
+.about-lid-dept-word-top {
+  display: block;
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 0.9;
+  color: #58606c;
+}
+
+.about-lid-dept-word-main {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(38px, 3.85vw, 56px);
+  line-height: 0.98;
+  color: #141518;
+}
+
 .about-lid-dept-heading .dept-heading-dot {
-  color: #d94618;
+  color: #58606c;
 }
 
 @media (max-width: 768px) {

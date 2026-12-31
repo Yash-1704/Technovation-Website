@@ -706,7 +706,10 @@ function AboutSection() {
               <div className="about-lid-dept-title" ref={lidDeptTitleRef} aria-hidden="true">
                 <span className="about-lid-dept-eyebrow">CORE DIVISIONS</span>
                 <span className="about-lid-dept-heading">
-                  Our<br />Departments<span className="dept-heading-dot">.</span>
+                  <span className="about-lid-dept-word-top">Our</span>
+                  <span className="about-lid-dept-word-main">
+                    Departments<span className="dept-heading-dot">.</span>
+                  </span>
                 </span>
               </div>
               <div className="about-lid-chin" aria-hidden="true">TECHNOVATION</div>

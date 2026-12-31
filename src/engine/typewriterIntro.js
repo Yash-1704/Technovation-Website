@@ -1053,31 +1053,24 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
 
     if (hasOpenOverlay) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (mrStage) {
-      // Show navbar cleanly on the Hero; hide completely in About and below so it never interferes
-      suppressHeaderNav = false;
-      siteHeaderEl.classList.toggle('is-hidden', isBelowHero);
     } else if (isMobileViewport) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
-    } else if (y <= 48) {
-      suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
-    } else if (!isBelowHero) {
+    } else if (y <= 48 || !isBelowHero) {
       suppressHeaderNav = false;
       siteHeaderEl.classList.remove('is-hidden');
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-      if (traveledUp > 24) {
+      if (traveledUp > 16) {
         suppressHeaderNav = false;
         siteHeaderEl.classList.remove('is-hidden');
       }
     } else if (!wasBelowHero && step >= 0) {
-      // Entering below-hero while scrolling down immediately tucks the header away
+      // Entering below-hero while scrolling down smoothly tucks the header away
       siteHeaderEl.classList.add('is-hidden');
-    } else if (traveledDown > 14) {
+    } else if (traveledDown > 12) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (traveledUp > 24) {
+    } else if (traveledUp > 16) {
       siteHeaderEl.classList.remove('is-hidden');
     }
 
