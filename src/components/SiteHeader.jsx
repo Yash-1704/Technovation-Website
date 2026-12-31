@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 const LEFT_LINKS = [
   { href: '#introTrack', track: '#introTrack', label: 'Home' },
   { href: '#aboutSection', track: '#aboutTrack', label: 'About' },
@@ -202,7 +204,7 @@ export default function SiteHeader() {
   const positionSliderRef = useRef(() => {});
   positionSliderRef.current = positionSlider;
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     positionSlider(false);
   }, [positionSlider]);
 

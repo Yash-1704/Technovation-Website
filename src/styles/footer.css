@@ -1315,10 +1315,156 @@
   #siteFooter .ft-brand-col { height:auto; }
 }
 
-#siteFooter .ft-spotlight-wrap { position:relative; display:flex; flex-direction:column; gap:clamp(12px,1.8vw,24px); width:100%; }
-#siteFooter .ft-spotlight-overlay { position:absolute; inset:0; display:flex; flex-direction:column; gap:clamp(12px,1.8vw,24px); width:100%; color:#f4f1e9; pointer-events:none; opacity:0; mask-image:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),#000 0%,transparent 100%); -webkit-mask-image:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),#000 0%,transparent 100%); transition:opacity .12s ease; }
-#siteFooter .ft-spotlight-wrap.is-lit .ft-spotlight-overlay { opacity:1; }
-#siteFooter .ft-spotlight-overlay .ft-wordmark-wrap { position:relative; width:100%; }
-#siteFooter .ft-spotlight-overlay .ft-wordmark-base { color:inherit; }
-#siteFooter .ft-wordmark-reactor-slot { display:inline-flex; width:.86em; height:.86em; flex:0 0 .86em; margin-left:.06em; margin-right:.06em; }
-#siteFooter .ft-spotlight-overlay .ft-kicker { color:inherit; }
+#siteFooter .ft-spotlight-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% + clamp(24px, 5vw, 80px) * 1.1);
+  margin-inline: calc(clamp(24px, 5vw, 80px) * -0.55);
+  margin-top: clamp(24px, 3.4vw, 44px);
+  padding: clamp(6px, 0.8vw, 12px) 0 clamp(22px, 2.6vw, 34px);
+  cursor: default;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#siteFooter .ft-motto-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+#siteFooter .ft-motto-outline,
+#siteFooter .ft-motto-fill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.3vw, 18px);
+  width: 100%;
+  font-family: 'Space Grotesk', var(--font-sans);
+  font-weight: 700;
+  font-size: clamp(32px, 10.2vw, 152px);
+  line-height: 0.96;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#siteFooter .ft-motto-outline {
+  color: rgba(132, 140, 152, 0.16);
+  -webkit-text-fill-color: rgba(132, 140, 152, 0.16);
+  -webkit-text-stroke: 1.25px rgba(190, 198, 210, 0.34);
+}
+#siteFooter .ft-motto-fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #e8edf3 0%, #a6b0bd 38%, #525963 72%, #1a1d21 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.3px rgba(226, 232, 240, 0.36);
+  mask-image: radial-gradient(
+    ellipse 190px 185px at var(--mx, 14%) var(--my, 50%),
+    #000 0%,
+    rgba(0, 0, 0, 0.85) 26%,
+    rgba(0, 0, 0, 0.24) 58%,
+    transparent 86%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 190px 185px at var(--mx, 14%) var(--my, 50%),
+    #000 0%,
+    rgba(0, 0, 0, 0.85) 26%,
+    rgba(0, 0, 0, 0.24) 58%,
+    transparent 86%
+  );
+  opacity: 0;
+  transition: opacity 1.8s cubic-bezier(0.4, 0, 0.6, 1);
+  will-change: opacity;
+}
+#siteFooter .ft-spotlight-wrap.is-lit .ft-motto-fill {
+  opacity: 1;
+  transition: opacity 1.45s cubic-bezier(0.55, 0.05, 0.45, 0.95) 0.1s;
+}
+#siteFooter .ft-motto-single {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#siteFooter .ft-motto-single .tv-reactor-o,
+#siteFooter .ft-motto-single .ft-motto-reactor-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.84em;
+  height: 0.84em;
+  flex: 0 0 0.84em;
+  margin: 0 0.04em 0 0.01em;
+  padding: 0;
+  vertical-align: middle;
+  transform: none !important;
+  perspective: none !important;
+}
+#siteFooter .ft-motto-single .tv-reactor-o {
+  -webkit-text-stroke: 0;
+}
+#siteFooter .ft-motto-single .tv-reactor-o::before,
+#siteFooter .ft-motto-single .tv-reactor-o::after,
+#siteFooter .ft-motto-single .tv-reactor-bloom,
+#siteFooter .ft-motto-single .tv-reactor-flare {
+  display: none !important;
+  animation: none !important;
+  content: none !important;
+}
+#siteFooter .ft-motto-single .tv-reactor-svg {
+  width: 112%;
+  height: 112%;
+  filter: none;
+  transform-origin: 50% 50%;
+  animation: footer-reactor-spin 16s linear infinite;
+}
+#siteFooter .ft-motto-kicker {
+  display: block;
+  font-family: 'Space Grotesk', var(--font-sans);
+  font-size: clamp(13px, 1.75vw, 25px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  text-transform: uppercase;
+  color: #676e78;
+  -webkit-text-fill-color: #676e78;
+  -webkit-text-stroke: 0;
+}
+#siteFooter .ft-motto-fill .ft-motto-kicker {
+  background: linear-gradient(180deg, #f3f6fa 0%, #c0c8d3 55%, #78808c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+}
+@media (max-width: 600px) {
+  #siteFooter .ft-spotlight-wrap {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+    margin-top: 22px;
+    padding: 4px 0 20px;
+  }
+  #siteFooter .ft-motto-outline,
+  #siteFooter .ft-motto-fill {
+    font-size: clamp(26px, 9.6vw, 52px);
+    letter-spacing: 0.025em;
+    -webkit-text-stroke-width: 0.95px;
+  }
+  #siteFooter .ft-motto-kicker {
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+    -webkit-text-stroke: 0;
+  }
+}

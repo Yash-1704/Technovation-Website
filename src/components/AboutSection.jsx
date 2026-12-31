@@ -261,11 +261,6 @@ function AboutSection() {
   const foreGroupRef = useRef(null);
   const wristGroupRef = useRef(null);
   const elbowJointRef = useRef(null);
-  const baseHudGroupRef = useRef(null);
-  const elbowHudGroupRef = useRef(null);
-  const wristHudGroupRef = useRef(null);
-  const baseAngleTextRef = useRef(null);
-  const elbowAngleTextRef = useRef(null);
   const upperLenRefs = useRef([]);
   const foreLenRefs = useRef([]);
   const nibGlowRef = useRef(null);
@@ -518,11 +513,6 @@ function AboutSection() {
             foreGroup: foreGroupRef.current,
             wristGroup: wristGroupRef.current,
             elbowJoint: elbowJointRef.current,
-            baseHudGroup: baseHudGroupRef.current,
-            elbowHudGroup: elbowHudGroupRef.current,
-            wristHudGroup: wristHudGroupRef.current,
-            baseAngleText: baseAngleTextRef.current,
-            elbowAngleText: elbowAngleTextRef.current,
             upperLenEls: upperLenRefs.current.filter(Boolean),
             foreLenEls: foreLenRefs.current.filter(Boolean),
             nibGlow: nibGlowRef.current,
@@ -716,7 +706,7 @@ function AboutSection() {
               <div className="about-lid-dept-title" ref={lidDeptTitleRef} aria-hidden="true">
                 <span className="about-lid-dept-eyebrow">CORE DIVISIONS</span>
                 <span className="about-lid-dept-heading">
-                  Our Departments<span className="dept-heading-dot">.</span>
+                  Our<br />Departments<span className="dept-heading-dot">.</span>
                 </span>
               </div>
               <div className="about-lid-chin" aria-hidden="true">TECHNOVATION</div>
@@ -1178,25 +1168,6 @@ function AboutSection() {
                 style={{ transformOrigin: '92px 0' }}
               />
               <circle cx="92" cy="0" r="3.4" fill="#fff5e4" />
-            </g>
-
-            {/* Delicate Hair-Thin Circular CAD Joint Tracking HUD Rings + Live Degree Angles (Kinova Style!) */}
-            <g ref={baseHudGroupRef} className="about-hud-ring">
-              <circle cx="0" cy="0" r="64" fill="none" stroke="rgba(255,255,255,0.34)" strokeWidth="1" />
-              <path d="M -5 0 H 5 M 0 -5 V 5" stroke="rgba(255,255,255,0.8)" strokeWidth="1" />
-              <text ref={baseAngleTextRef} x="72" y="4" className="about-hud-deg">90.0</text>
-              <rect x="52" y="14" width="7" height="7" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.9" />
-            </g>
-            <g ref={elbowHudGroupRef} className="about-hud-ring">
-              <circle cx="0" cy="0" r="76" fill="none" stroke="rgba(255,255,255,0.36)" strokeWidth="1" />
-              <path d="M -5 0 H 5 M 0 -5 V 5" stroke="rgba(255,255,255,0.8)" strokeWidth="1" />
-              <text ref={elbowAngleTextRef} x="84" y="-6" className="about-hud-deg">281.5</text>
-              <rect x="14" y="8" width="7" height="7" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="0.9" />
-              <rect x="-18" y="42" width="7" height="7" fill="none" stroke="rgba(255,255,255,0.38)" strokeWidth="0.9" />
-            </g>
-            <g ref={wristHudGroupRef} className="about-hud-ring">
-              <circle cx="0" cy="0" r="56" fill="none" stroke="rgba(255,255,255,0.30)" strokeWidth="1" />
-              <path d="M -4 0 H 4 M 0 -4 V 4" stroke="rgba(255,255,255,0.75)" strokeWidth="1" />
             </g>
           </g>
         </svg>
