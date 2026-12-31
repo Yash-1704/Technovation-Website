@@ -276,24 +276,29 @@ export default function LegacySection() {
         const delta = i - p;
         const absD = Math.abs(delta);
 
-        if (absD >= 1.15) {
+        if (absD >= 1.25) {
           card.style.zIndex = '1';
           card.style.opacity = '0';
           card.style.visibility = 'hidden';
           card.style.pointerEvents = 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(${delta < 0 ? -104 : 104}%, 0, 0) scale(0.96)`;
+          const exitSign = delta < 0 ? -1 : 1;
+          card.style.transform = `perspective(1400px) translate3d(${exitSign * 98}%, 0, -260px) rotateY(${-exitSign * 42}deg) scale(0.86)`;
         } else {
-          // Horizontal carousel transition: next slides in from right, prev slides out to left
-          const txPct = delta * 102;
-          const sc = 1 - Math.min(absD, 1) * 0.03;
-          const op = absD >= 1.02 ? 0 : 1;
-          card.style.zIndex = String(50 - Math.round(absD * 10));
+          // True 3D circular orbital transition swinging smoothly around a vertical cylinder
+          const angDeg = delta * 56;
+          const angRad = (angDeg * Math.PI) / 180;
+          const txPct = Math.sin(angRad) * 102;
+          const tzPx = -(1 - Math.cos(angRad)) * 420;
+          const rotY = -angDeg * 0.72;
+          const sc = 1 - Math.min(absD, 1.2) * 0.085;
+          const op = absD >= 1.08 ? 0 : clamp(1 - Math.pow(absD, 1.75) * 0.58, 0, 1);
+          card.style.zIndex = String(50 - Math.round(absD * 14));
           card.style.opacity = op.toFixed(3);
-          card.style.visibility = op > 0 ? 'visible' : 'hidden';
+          card.style.visibility = op > 0.01 ? 'visible' : 'hidden';
           card.style.pointerEvents = absD < 0.25 ? 'auto' : 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(${txPct.toFixed(2)}%, 0, 0) scale(${sc.toFixed(4)})`;
+          card.style.transform = `perspective(1400px) translate3d(${txPct.toFixed(2)}%, 0, ${tzPx.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
         }
       }
     },

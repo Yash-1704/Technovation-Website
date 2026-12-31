@@ -511,7 +511,7 @@ body.has-metallic-hero .site-header.is-visible:not(.is-hidden) {
 body.has-metallic-hero .site-header.is-visible.is-hidden {
   opacity: 0;
   pointer-events: none;
-  transform: translate3d(0, -18px, 0);
+  transform: translate3d(0, -110%, 0);
 }
 
 body.has-metallic-hero .site-header.is-visible.is-hidden .tv-nav-capsule-wrap,

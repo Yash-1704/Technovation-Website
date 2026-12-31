@@ -270,7 +270,17 @@ function AboutSection() {
   const sparkWordRef = useRef(null);
   const queueCardRefs = useRef([]);
   const storyLayerRefs = useRef([]);
+  const ghostLayerRef = useRef(null);
   const ghostRowRefs = useRef([]);
+  const ghostSpotRef = useRef({
+    curX: 0,
+    curY: 0,
+    targetX: 0,
+    targetY: 0,
+    rafId: 0,
+    initialized: false,
+    active: false,
+  });
 
   const engineRef = useRef(null);
   const inViewRef = useRef(false);
@@ -562,19 +572,73 @@ function AboutSection() {
     const deptTrackForIo = document.getElementById('deptTrack');
     if (deptTrackForIo) io.observe(deptTrackForIo);
 
+    const applyGhostSpot = () => {
+      const s = ghostSpotRef.current;
+      const layer = ghostLayerRef.current;
+      if (!layer) return;
+      const fills = layer.querySelectorAll('.about-ghost-fill');
+      for (let i = 0; i < fills.length; i += 1) {
+        const el = fills[i];
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${(s.curX - r.left).toFixed(1)}px`);
+        el.style.setProperty('--my', `${(s.curY - r.top).toFixed(1)}px`);
+      }
+    };
+
+    const tickGhostSpot = () => {
+      const s = ghostSpotRef.current;
+      if (!s.active || !inViewRef.current) {
+        s.rafId = 0;
+        return;
+      }
+      const dx = s.targetX - s.curX;
+      const dy = s.targetY - s.curY;
+      s.curX += dx * 0.065;
+      s.curY += dy * 0.065;
+      applyGhostSpot();
+      // Keep syncing while active so the spotlight stays pinned to the cursor as the marquee glides underneath
+      s.rafId = requestAnimationFrame(tickGhostSpot);
+    };
+
     const onPointerMove = (e) => {
-      if (!engineRef.current || window.innerWidth <= 900 || !inViewRef.current) return;
-      const r = section.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-      const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-      engineRef.current.update({ pointerX: nx, pointerY: ny });
+      if (window.innerWidth <= 900 || !inViewRef.current) return;
+      if (engineRef.current) {
+        const r = section.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+        const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+        engineRef.current.update({ pointerX: nx, pointerY: ny });
+      }
+      const s = ghostSpotRef.current;
+      s.targetX = e.clientX;
+      s.targetY = e.clientY;
+      s.active = true;
+      if (!s.initialized) {
+        s.curX = e.clientX;
+        s.curY = e.clientY;
+        s.initialized = true;
+        applyGhostSpot();
+      }
+      if (ghostLayerRef.current) ghostLayerRef.current.classList.add('is-lit');
+      if (!s.rafId) s.rafId = requestAnimationFrame(tickGhostSpot);
     };
 
     const onPointerLeave = () => {
       engineRef.current?.update({ pointerX: 0, pointerY: 0 });
+      const s = ghostSpotRef.current;
+      s.initialized = false;
+      s.active = false;
+      if (ghostLayerRef.current) ghostLayerRef.current.classList.remove('is-lit');
+    };
+
+    const onGhostScrollUpdate = () => {
+      const s = ghostSpotRef.current;
+      if (s.active && s.initialized && inViewRef.current) {
+        applyGhostSpot();
+      }
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onGhostScrollUpdate, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
@@ -582,8 +646,13 @@ function AboutSection() {
     return () => {
       disposed = true;
       if (raf) cancelAnimationFrame(raf);
+      if (ghostSpotRef.current.rafId) {
+        cancelAnimationFrame(ghostSpotRef.current.rafId);
+        ghostSpotRef.current.rafId = 0;
+      }
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onGhostScrollUpdate);
       window.removeEventListener('resize', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
@@ -616,13 +685,27 @@ function AboutSection() {
         <div className="about-grid-bg" aria-hidden="true" />
         <div className="about-ambient-wells" aria-hidden="true" />
 
-        {/* Opposing Ghost Parallax Wordmarks */}
-        <div className="about-ghost-layer" aria-hidden="true">
+        {/* Infinite Opposing Marquee Ghost Wordmarks (with Footer-style lagging metallic spotlight reveal) */}
+        <div className="about-ghost-layer" aria-hidden="true" ref={ghostLayerRef}>
           <div className="about-ghost-row about-ghost-row--top" ref={(el) => { ghostRowRefs.current[0] = el; }}>
-            NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD
+            <div className="about-ghost-track about-ghost-track--left">
+              {[0, 1].map((copy) => (
+                <span key={copy} className="about-ghost-copy">
+                  <span className="about-ghost-outline">NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
+                  <span className="about-ghost-fill">NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp; NETWORK &nbsp;·&nbsp; CONNECT &nbsp;·&nbsp; BUILD &nbsp;·&nbsp;</span>
+                </span>
+              ))}
+            </div>
           </div>
           <div className="about-ghost-row about-ghost-row--bot" ref={(el) => { ghostRowRefs.current[1] = el; }}>
-            SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE
+            <div className="about-ghost-track about-ghost-track--right">
+              {[0, 1].map((copy) => (
+                <span key={copy} className="about-ghost-copy">
+                  <span className="about-ghost-outline">SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
+                  <span className="about-ghost-fill">SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp; SECURE &nbsp;·&nbsp; ARCHITECT &nbsp;·&nbsp; EVOLVE &nbsp;·&nbsp;</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

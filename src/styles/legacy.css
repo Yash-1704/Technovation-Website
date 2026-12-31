@@ -1712,6 +1712,7 @@
   padding: 0;
   margin: 0;
   border-radius: 18px;
+  perspective: 1400px;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1723,9 +1724,10 @@
   height: clamp(410px, 76vh, 690px);
   max-height: none;
   min-height: 0;
+  transform-style: preserve-3d;
 }
 
-/* Each slide = pure cinema screen on top + sculpted brushed-steel nameplate attached underneath */
+/* Each slide = pure cinema screen on top + feathered blur overlay */
 #legacySection .leg-era-card {
   position: absolute;
   inset: 0;
@@ -1737,6 +1739,9 @@
   border: none;
   box-shadow: none;
   overflow: visible;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 
 /* Full-Bleed Cinema Viewport with Progressive Feathered Bottom Blur */

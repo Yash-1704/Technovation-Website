@@ -148,11 +148,13 @@ function ArcRocketHero() {
       }
 
       // IMPORTANT per user direction: website navbar & dot rail reveal AFTER rocket lands in "O" (or past hero)!
-      const showChrome = sp >= 0.80 || window.scrollY > window.innerHeight * 1.45;
+      const pastHero = window.scrollY > window.innerHeight * 1.45;
+      const showChrome = sp >= 0.80 || pastHero;
       const header = document.getElementById('siteHeader');
       if (header) {
         header.classList.toggle('is-visible', showChrome);
-        if (showChrome && sp >= 0.80) {
+        // Only force header visible during the hero landing; below the hero, typewriterIntro scroll logic owns .is-hidden
+        if (showChrome && sp >= 0.80 && !pastHero && !header.classList.contains('is-below-hero')) {
           header.classList.remove('is-hidden');
         }
         document.body.classList.toggle(

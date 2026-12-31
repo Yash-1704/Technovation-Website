@@ -1040,7 +1040,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
 
     const step = y - lastHeaderScrollY;
-    if (Math.abs(step) > 0.5) {
+    if (Math.abs(step) > 2) {
       const dir = step > 0 ? 1 : -1;
       if (dir !== headerScrollDir) {
         headerScrollDir = dir;
@@ -1066,16 +1066,16 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       siteHeaderEl.classList.remove('is-hidden');
     } else if (suppressHeaderNav) {
       siteHeaderEl.classList.add('is-hidden');
-      if (traveledUp > 16) {
+      if (traveledUp > 18) {
         suppressHeaderNav = false;
         siteHeaderEl.classList.remove('is-hidden');
       }
-    } else if (!wasBelowHero && step >= 0) {
+    } else if (!wasBelowHero && step > 0) {
       // Entering below-hero while scrolling down smoothly tucks the header away
       siteHeaderEl.classList.add('is-hidden');
-    } else if (traveledDown > 12) {
+    } else if (traveledDown > 24) {
       siteHeaderEl.classList.add('is-hidden');
-    } else if (traveledUp > 16) {
+    } else if (traveledUp > 18) {
       siteHeaderEl.classList.remove('is-hidden');
     }
 
