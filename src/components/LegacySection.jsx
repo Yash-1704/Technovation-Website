@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LEGACY_CHAPTERS } from '../constants/legacy';
-import PaperPlaneSvg from './PaperPlaneSvg';
 import {
   LEGACY_FLAG_KEY,
   STORE_EVENT,
@@ -114,11 +113,16 @@ const CUSTOM_CARD_GRADE = {
   cardGlow: 'rgba(146, 153, 163, 0.28)',
 };
 
+const PREVIEW_LIMIT = 4;
+
 export default function LegacySection() {
   const [customPages, setCustomPages] = useState([]);
   const [activeDotIndex, setActiveDotIndex] = useState(0);
   const [isLegacyInView, setIsLegacyInView] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const pendingJumpRef = useRef(null);
+  const pendingInstantRef = useRef(false);
 
   const trackRef = useRef(null);
   const sectionRef = useRef(null);
@@ -255,6 +259,9 @@ export default function LegacySection() {
 
   const chapters = useMemo(() => [...LEGACY_CHAPTERS, ...customPages], [customPages]);
   const chapterCount = chapters.length;
+  const hasMoreBeyondPreview = chapterCount > PREVIEW_LIMIT;
+  const scrollChapterCount = showAll || !hasMoreBeyondPreview ? chapterCount : PREVIEW_LIMIT;
+  const remainingCount = Math.max(0, chapterCount - PREVIEW_LIMIT);
 
   const applyDeckTransforms = useCallback(
     (progressVal) => {
@@ -267,31 +274,26 @@ export default function LegacySection() {
         const card = cardRefs.current[i];
         if (!card) continue;
         const delta = i - p;
+        const absD = Math.abs(delta);
 
-        if (delta >= 0) {
-          const d = Math.min(delta, 2.5);
-          const scale = 1 - d * 0.018;
-          // Fade upcoming cards in cleanly as the active card peels upward; never protrude past bottom corners at rest
-          const op = d >= 0.98 ? 0 : d <= 0.62 ? 1 : clamp(1 - (d - 0.62) / 0.36, 0, 1);
-          const isVisible = d < 0.98;
-          card.style.zIndex = String(50 - i * 4);
-          card.style.opacity = op.toFixed(3);
-          card.style.visibility = isVisible ? 'visible' : 'hidden';
-          card.style.pointerEvents = d < 0.25 ? 'auto' : 'none';
+        if (absD >= 1.15) {
+          card.style.zIndex = '1';
+          card.style.opacity = '0';
+          card.style.visibility = 'hidden';
+          card.style.pointerEvents = 'none';
           card.style.transformOrigin = '50% 50%';
-          card.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
+          card.style.transform = `translate3d(${delta < 0 ? -104 : 104}%, 0, 0) scale(0.96)`;
         } else {
-          const out = Math.min(-delta, 1.25);
-          const liftPct = out * 116;
-          const tiltDeg = out * 16;
-          const flareScale = 1 + out * 0.025;
-          const op = out >= 1.02 ? 0 : clamp(1 - Math.max(0, out - 0.62) * 2.5, 0, 1);
-          card.style.zIndex = String(50 - i * 4);
+          // Horizontal carousel transition: next slides in from right, prev slides out to left
+          const txPct = delta * 102;
+          const sc = 1 - Math.min(absD, 1) * 0.03;
+          const op = absD >= 1.02 ? 0 : 1;
+          card.style.zIndex = String(50 - Math.round(absD * 10));
           card.style.opacity = op.toFixed(3);
-          card.style.visibility = out >= 1.02 ? 'hidden' : 'visible';
-          card.style.pointerEvents = out < 0.2 ? 'auto' : 'none';
-          card.style.transformOrigin = '50% 100%';
-          card.style.transform = `perspective(1400px) translate3d(0, -${liftPct.toFixed(2)}%, 0) scale(${flareScale.toFixed(4)}) rotateX(${tiltDeg.toFixed(2)}deg)`;
+          card.style.visibility = op > 0 ? 'visible' : 'hidden';
+          card.style.pointerEvents = absD < 0.25 ? 'auto' : 'none';
+          card.style.transformOrigin = '50% 50%';
+          card.style.transform = `translate3d(${txPct.toFixed(2)}%, 0, 0) scale(${sc.toFixed(4)})`;
         }
       }
     },
@@ -318,7 +320,7 @@ export default function LegacySection() {
       const endHold = Math.max(startHold + vh * 0.5, soloEndPx - vh * 0.55);
       const scrolledPx = clamp(-rect.top, 0, trackEl.offsetHeight);
       const norm = clamp((scrolledPx - startHold) / Math.max(1, endHold - startHold), 0, 1);
-      const maxIdx = Math.max(0, chapters.length - 1);
+      const maxIdx = Math.max(0, scrollChapterCount - 1);
       const continuous = norm * maxIdx;
       const whole = Math.floor(continuous);
       const frac = continuous - whole;
@@ -368,39 +370,88 @@ export default function LegacySection() {
         rafRef.current = 0;
       }
     };
-  }, [chapters.length, applyDeckTransforms]);
+  }, [scrollChapterCount, applyDeckTransforms]);
 
-  const jumpToPage = (idx) => {
-    const clampedIdx = clamp(idx, 0, Math.max(0, chapters.length - 1));
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      targetProgressRef.current = clampedIdx;
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      const stepMobile = () => {
-        rafRef.current = 0;
-        const cur = currentProgressRef.current;
-        const next = cur + (clampedIdx - cur) * 0.22;
-        if (Math.abs(clampedIdx - next) < 0.002) {
+  const jumpToPage = useCallback(
+    (idx, forceCount, instant = false) => {
+      const targetTotal = forceCount || scrollChapterCount;
+      const clampedIdx = clamp(idx, 0, Math.max(0, targetTotal - 1));
+      if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+        targetProgressRef.current = clampedIdx;
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        if (instant) {
           currentProgressRef.current = clampedIdx;
           applyDeckTransforms(clampedIdx);
           return;
         }
-        currentProgressRef.current = next;
-        applyDeckTransforms(next);
+        const stepMobile = () => {
+          rafRef.current = 0;
+          const cur = currentProgressRef.current;
+          const next = cur + (clampedIdx - cur) * 0.22;
+          if (Math.abs(clampedIdx - next) < 0.002) {
+            currentProgressRef.current = clampedIdx;
+            applyDeckTransforms(clampedIdx);
+            return;
+          }
+          currentProgressRef.current = next;
+          applyDeckTransforms(next);
+          rafRef.current = requestAnimationFrame(stepMobile);
+        };
         rafRef.current = requestAnimationFrame(stepMobile);
-      };
-      rafRef.current = requestAnimationFrame(stepMobile);
+        return;
+      }
+      const trackEl = trackRef.current;
+      if (!trackEl) return;
+      const vh = Math.max(1, window.innerHeight);
+      const soloEndPx = Math.max(vh, trackEl.offsetHeight - 2 * vh);
+      const startHold = vh * 0.25;
+      const endHold = Math.max(startHold + vh * 0.5, soloEndPx - vh * 0.55);
+      const maxStep = Math.max(1, targetTotal - 1);
+      const norm = clampedIdx / maxStep;
+      const targetScrollY = Math.round(trackEl.offsetTop + startHold + norm * (endHold - startHold));
+      if (instant) {
+        window.scrollTo({ top: targetScrollY, behavior: 'auto' });
+        currentProgressRef.current = clampedIdx;
+        targetProgressRef.current = clampedIdx;
+        applyDeckTransforms(clampedIdx);
+      } else {
+        window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+      }
+    },
+    [scrollChapterCount, applyDeckTransforms]
+  );
+
+  // After expanding from preview (4) -> full archive (9), refresh scroll layout and keep/move cleanly to target slide
+  useEffect(() => {
+    if (!showAll) return;
+    const raf = requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+      if (pendingJumpRef.current !== null) {
+        const dest = pendingJumpRef.current;
+        const instant = pendingInstantRef.current;
+        pendingJumpRef.current = null;
+        pendingInstantRef.current = false;
+        requestAnimationFrame(() => jumpToPage(dest, chapterCount, instant));
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [showAll, chapterCount, jumpToPage]);
+
+  // Reveal the full 4th slide in place without jumping straight to the 5th
+  const handleRevealAll = () => {
+    pendingJumpRef.current = PREVIEW_LIMIT - 1;
+    pendingInstantRef.current = true;
+    setShowAll(true);
+  };
+
+  const handleSelectChapter = (idx) => {
+    if (!showAll && hasMoreBeyondPreview && idx >= PREVIEW_LIMIT) {
+      pendingJumpRef.current = clamp(idx, 0, chapterCount - 1);
+      pendingInstantRef.current = false;
+      setShowAll(true);
       return;
     }
-    const trackEl = trackRef.current;
-    if (!trackEl) return;
-    const vh = Math.max(1, window.innerHeight);
-    const soloEndPx = Math.max(vh, trackEl.offsetHeight - 2 * vh);
-    const startHold = vh * 0.25;
-    const endHold = Math.max(startHold + vh * 0.5, soloEndPx - vh * 0.55);
-    const maxStep = Math.max(1, chapters.length - 1);
-    const norm = clampedIdx / maxStep;
-    const targetScrollY = Math.round(trackEl.offsetTop + startHold + norm * (endHold - startHold));
-    window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+    jumpToPage(idx);
   };
 
   const scrollToNextSection = () => {
@@ -418,182 +469,176 @@ export default function LegacySection() {
     }
   };
 
+  const activeChapter = chapters[activeDotIndex] || chapters[0];
+  const stepAngle = chapterCount > 0 ? 360 / chapterCount : 40;
+  // Angle clockwise from 12 o'clock (top): aims cleanly up-right toward the cinema card
+  const pointerClockDeg = 36;
+  // Generous 50° spacing so slightly larger curved text never crowds divider dots
+  const labelSpreadDeg = 50;
+  const rotorRotation = pointerClockDeg - activeDotIndex * stepAngle;
+  // Circular SVG arc geometry (viewBox 0 0 400 400, center 200,200)
+  const arcR = 144;
+  const arcHalfDeg = 36;
+  const rad = (arcHalfDeg * Math.PI) / 180;
+  const arcStartX = (200 - arcR * Math.sin(rad)).toFixed(2);
+  const arcEndX = (200 + arcR * Math.sin(rad)).toFixed(2);
+  const arcY = (200 - arcR * Math.cos(rad)).toFixed(2);
+  const arcPathD = `M ${arcStartX} ${arcY} A ${arcR} ${arcR} 0 0 1 ${arcEndX} ${arcY}`;
+
   return (
     <div
       className="leg-track"
       id="legacyTrack"
       ref={trackRef}
-      style={{ '--leg-chapters': chapterCount }}
+      style={{ '--leg-chapters': scrollChapterCount }}
     >
       <section className="leg-section" id="legacySection" ref={sectionRef} aria-label="Our Legacy Video Archive">
         <div className="leg-ambient-glow" aria-hidden="true" />
-        <div className="leg-shell">
-          {/* Top-Left Header */}
-          <header className="leg-head-left">
-            <p className="leg-eyebrow">CLUB ARCHIVE</p>
-            <h2 className="leg-heading">OUR LEGACY</h2>
-          </header>
 
-          {/* Bottom-Left Corner-Anchored Half-Hidden Tech Dial */}
-          <aside className="leg-dial-corner" aria-label="Our Legacy rotary index dial">
-            {(() => {
-              const r = 332;
-              const polar = (rad, deg) => [
-                (rad * Math.cos((deg * Math.PI) / 180)).toFixed(2),
-                (rad * Math.sin((deg * Math.PI) / 180)).toFixed(2),
-              ];
-              const [sx, sy] = polar(r, -82);
-              const [ex, ey] = polar(r, -8);
-              const arcPath = `M${sx} ${sy}A${r} ${r} 0 0 1 ${ex} ${ey}`;
+        {/* Top-Left Stacked Editorial Masthead */}
+        <header className="leg-head-left">
+          <p className="leg-eyebrow">CLUB ARCHIVE</p>
+          <h2 className="leg-heading">
+            <span className="leg-heading-line">Our</span>
+            <span className="leg-heading-serif">
+              Legacy<span className="leg-heading-dot">.</span>
+            </span>
+          </h2>
+          <span className="leg-head-rule" aria-hidden="true" />
+          <p className="leg-head-sub">
+            Moments from our events, fests, and workshops.
+          </p>
+        </header>
 
-              return (
-                <div className="leg-tech-dial">
-                  <svg
-                    className="leg-tech-dial-svg"
-                    viewBox="-20 -400 460 460"
-                    role="img"
-                    aria-label="Event index dial"
+        {/* Bottom-Left Half-Visible Machined Titanium Rotary Dial */}
+        <aside className="leg-dial-corner" aria-label="Chapter rotary dial">
+          <div className="leg-dial">
+            {/* Knurled machined outer flange */}
+            <div className="leg-dial-knurl" aria-hidden="true" />
+            <div className="leg-dial-ring" aria-hidden="true" />
+            <div className="leg-dial-track-groove" aria-hidden="true" />
+
+            {/* Subtle luminous sweep highlighting the active 38deg sector */}
+            <div className="leg-dial-sector-glow" aria-hidden="true" />
+
+            {/* Rotating outer hairline tick ring synced to activeDotIndex */}
+            <div
+              className="leg-dial-rotor"
+              style={{ transform: `rotate(${rotorRotation}deg)` }}
+            >
+              {/* 72 fine precision-etched ticks */}
+              {Array.from({ length: 72 }).map((_, tIdx) => (
+                <span
+                  key={tIdx}
+                  className={`leg-dial-tick${tIdx % 6 === 0 ? ' is-major' : tIdx % 3 === 0 ? ' is-mid' : ''}`}
+                  style={{ transform: `rotate(${tIdx * 5}deg)` }}
+                  aria-hidden="true"
+                />
+              ))}
+            </div>
+
+            {/* Stationary-frame SVG ring with generous 48° orbital spacing for prev / active / next */}
+            <svg
+              className="leg-dial-arc-svg"
+              viewBox="0 0 400 400"
+              role="group"
+              aria-label="Event chapters on rotary ring"
+            >
+              <defs>
+                <path id="legDialTextArc" d={arcPathD} fill="none" />
+              </defs>
+
+              {/* Thin recessed circular guide rails framing the text band */}
+              <circle cx="200" cy="200" r="127" className="leg-dial-guide-ring" />
+              <circle cx="200" cy="200" r="161" className="leg-dial-guide-ring" />
+
+              {/* Only 2 crisp divider dots midway between prev–active and active–next */}
+              <circle
+                cx="200"
+                cy={200 - arcR}
+                r="2"
+                className={`leg-dial-sep-dot${activeDotIndex > 0 ? '' : ' is-hidden'}`}
+                transform={`rotate(${pointerClockDeg - labelSpreadDeg / 2} 200 200)`}
+              />
+              <circle
+                cx="200"
+                cy={200 - arcR}
+                r="2"
+                className={`leg-dial-sep-dot${activeDotIndex < chapterCount - 1 ? '' : ' is-hidden'}`}
+                transform={`rotate(${pointerClockDeg + labelSpreadDeg / 2} 200 200)`}
+              />
+
+              {chapters.map((ch, idx) => {
+                const offsetIdx = idx - activeDotIndex;
+                const isActive = offsetIdx === 0;
+                const isVisible = Math.abs(offsetIdx) <= 1;
+                const clampedOffset = clamp(offsetIdx, -2, 2);
+                const labelRot = pointerClockDeg + clampedOffset * labelSpreadDeg;
+                return (
+                  <g
+                    key={ch.id}
+                    className={`leg-dial-arc-item${isActive ? ' is-active' : ''}${isVisible ? '' : ' is-hidden'}`}
+                    style={{
+                      transform: `rotate(${labelRot}deg)`,
+                      transformOrigin: '200px 200px',
+                    }}
+                    role="button"
+                    tabIndex={isVisible ? 0 : -1}
+                    aria-hidden={!isVisible}
+                    aria-label={`Jump to chapter ${idx + 1}: ${ch.title}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    onClick={() => handleSelectChapter(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectChapter(idx);
+                      }
+                    }}
                   >
-                    <defs>
-                      <linearGradient id="legDialMetal" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#f4f6f9" />
-                        <stop offset="0.45" stopColor="#4a515c" />
-                        <stop offset="0.7" stopColor="#cfd5df" />
-                        <stop offset="1" stopColor="#171a20" />
-                      </linearGradient>
-                      <radialGradient id="legDialCore">
-                        <stop offset="0" stopColor="#f4f6f9" />
-                        <stop offset="0.3" stopColor="#8492a9" />
-                        <stop offset="0.65" stopColor="#171a20" />
-                        <stop offset="1" stopColor="#0b0c10" />
-                      </radialGradient>
-                      <path id="legDialTrack" fill="none" d={arcPath} />
-                    </defs>
+                    {/* Invisible wide hit-band so clicking near any label selects it reliably */}
+                    <path d={arcPathD} className="leg-dial-arc-hit" />
+                    <text className="leg-dial-arc-text">
+                      <textPath
+                        href="#legDialTextArc"
+                        startOffset="50%"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                      >
+                        {ch.title}
+                      </textPath>
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
 
-                    {/* Outer metallic ring */}
-                    <circle r="385" fill="#0b0c10" stroke="url(#legDialMetal)" strokeWidth="14" />
+            {/* Inner Stationary Pointer anchored on hub rim pointing OUTWARD straight at the active curved text */}
+            <div
+              className="leg-dial-inner-pointer"
+              style={{ transform: `rotate(${pointerClockDeg}deg)` }}
+              aria-hidden="true"
+            >
+              <span className="leg-dial-inner-tip" />
+            </div>
 
-                    {/* Concentric rotating dashed tech rings */}
-                    <circle
-                      r="265"
-                      fill="none"
-                      stroke="url(#legDialMetal)"
-                      strokeWidth="42"
-                      strokeDasharray="34 9"
-                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-slow'}
-                    />
-                    <circle
-                      r="222"
-                      fill="none"
-                      stroke="#8492a9"
-                      strokeWidth="10"
-                      strokeDasharray="90 22 12 22"
-                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-rev'}
-                    />
-                    <circle
-                      r="188"
-                      fill="none"
-                      stroke="url(#legDialMetal)"
-                      strokeWidth="24"
-                      strokeDasharray="6 7"
-                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-med'}
-                    />
-
-                    {/* Glowing core */}
-                    <circle r="150" fill="url(#legDialCore)" />
-
-                    {/* Sweeping radar beam */}
-                    <path
-                      d="M60 0L296 -12V12Z"
-                      fill="#8492a9"
-                      opacity="0.28"
-                      transform="rotate(-42)"
-                    />
-
-                    {/* Curved active event name along the arc (one visible at a time, no overlap) */}
-                    {chapters.map((ch, idx) => {
-                      const isActive = idx === activeDotIndex;
-                      if (!isActive) return null;
-
-                      const labelText = ch.title.toUpperCase();
-                      const activeFontSize = Math.min(28, Math.max(15, Math.round(300 / Math.max(labelText.length, 8))));
-
-                      return (
-                        <g
-                          key={ch.id}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => jumpToPage(idx)}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`Current event: ${ch.title}`}
-                          aria-current="true"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              jumpToPage(idx);
-                            }
-                          }}
-                        >
-                          <text
-                            textAnchor="middle"
-                            fill="#f4f6f9"
-                            fontSize={activeFontSize}
-                            fontWeight={800}
-                            letterSpacing="1"
-                            style={{
-                              filter: 'drop-shadow(0 0 8px rgba(207, 213, 223, 0.65))',
-                            }}
-                          >
-                            <textPath href="#legDialTrack" startOffset="50%">
-                              {labelText}
-                            </textPath>
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
+            {/* Stationary Brushed-Metal Center Cap (readout centered in visible upper half) */}
+            <div className="leg-dial-hub">
+              <div className="leg-dial-hub-readout">
+                <div className="leg-dial-hub-num">
+                  <span className="leg-dial-hub-cur">{String(activeDotIndex + 1).padStart(2, '0')}</span>
+                  <span className="leg-dial-hub-tot">/ {String(chapterCount).padStart(2, '0')}</span>
                 </div>
-              );
-            })()}
-          </aside>
+                {activeChapter && (
+                  <span className="leg-dial-hub-title">{activeChapter.title}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
 
+        {/* Main Stage: Large Pure Video Card + Bottom-Attached Machined Metallic Nameplate */}
+        <div className="leg-stage-shell">
           <div className="leg-deck-wrap">
-            {/* Hacker-style HUD Frame & Corner Brackets */}
-            <div className="leg-hud-frame" aria-hidden="true">
-              <span className="leg-hud-corner leg-hud-corner--tl" />
-              <span className="leg-hud-corner leg-hud-corner--tr" />
-              <span className="leg-hud-corner leg-hud-corner--bl" />
-              <span className="leg-hud-corner leg-hud-corner--br" />
-            </div>
-            <div className="leg-hud-badge" aria-hidden="true">
-              <span>&gt; LEGACY_FEED // ACCESS GRANTED </span>
-              <span className="leg-hud-cursor">_</span>
-            </div>
-
-            <button
-              type="button"
-              className="leg-side-arrow leg-side-arrow--prev"
-              aria-label="Previous legacy page"
-              disabled={activeDotIndex <= 0}
-              onClick={() => jumpToPage(activeDotIndex - 1)}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-
-            <button
-              type="button"
-              className="leg-side-arrow leg-side-arrow--next"
-              aria-label="Next legacy page"
-              disabled={activeDotIndex >= chapterCount - 1}
-              onClick={() => jumpToPage(activeDotIndex + 1)}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
-
             <div className="leg-deck-clip">
               <div className="leg-deck" role="list">
                 {chapters.map((chapter, idx) => {
@@ -602,6 +647,10 @@ export default function LegacySection() {
                     !prefersReducedOrSaveData &&
                     idx === activeDotIndex;
                   const isVideoItem = chapter.media.mediaType === 'video' && Boolean(chapter.media.videoUrl);
+                  const showContinueSplit =
+                    !showAll &&
+                    hasMoreBeyondPreview &&
+                    idx === PREVIEW_LIMIT - 1;
 
                   return (
                     <article
@@ -611,44 +660,68 @@ export default function LegacySection() {
                         cardRefs.current[idx] = el;
                       }}
                       className="leg-era-card leg-era-card--single"
-                      style={{
-                        '--card-bg': chapter.cardBg,
-                        '--card-rim': chapter.cardRim,
-                        '--card-glow': chapter.cardGlow,
-                      }}
                     >
-                      {/* Full Middle Section Covered by Edge-to-Edge Video */}
-                      <div className="leg-stage-box">
+                      {/* Full-Bleed Cinema Viewport with Progressive Feathered Bottom Blur */}
+                      <div className={`leg-stage-box${showContinueSplit ? ' has-continue-split' : ''}`}>
                         <LegacyStageMedia
                           item={chapter.media}
                           shouldPlay={shouldPlayVideo}
                           soundOn={soundOn}
                         />
-                      </div>
 
-                      {/* Bottom Blur Overlay Only */}
-                      <div className="leg-lower-bar">
-                        <div className="leg-lower-copy">
-                          <div className="leg-lower-meta">
-                            <span className="leg-lower-wing">{chapter.wing}</span>
-                            <span className="leg-lower-count">
-                              {String(idx + 1).padStart(2, '0')} / {String(chapterCount).padStart(2, '0')}
-                            </span>
+                        {/* Masked bottom-to-top progressive blur + seamless shadow scrim (zero hard line!) */}
+                        <div className="leg-overlay-blur" aria-hidden="true" />
+                        <div className="leg-overlay-scrim" aria-hidden="true" />
+
+                        <div className="leg-overlay-content">
+                          <div className="leg-overlay-copy">
+                            <h3 className="leg-lower-title">{chapter.title}</h3>
+                            <p className="leg-lower-desc">{chapter.description}</p>
                           </div>
-                          <h3 className="leg-lower-title">{chapter.title}</h3>
-                          <p className="leg-lower-desc">{chapter.description}</p>
+
+                          {!showContinueSplit && (
+                            <div className="leg-controls">
+                              {isVideoItem && (
+                                <button
+                                  type="button"
+                                  className={`leg-stage-sound${soundOn ? ' is-on' : ''}`}
+                                  aria-pressed={soundOn}
+                                  aria-label={soundOn ? `Mute ${chapter.title} video` : `Unmute ${chapter.title} video`}
+                                  onClick={() => setSoundOn((prev) => !prev)}
+                                >
+                                  <SoundIcon isOn={soundOn} />
+                                  <span>{soundOn ? 'Sound' : 'Muted'}</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
 
-                        {isVideoItem && (
+                        {/* Half-video / half-dark "Continue viewing" gate after the 4th slide */}
+                        {hasMoreBeyondPreview && idx === PREVIEW_LIMIT - 1 && (
                           <button
                             type="button"
-                            className={`leg-stage-sound${soundOn ? ' is-on' : ''}`}
-                            aria-pressed={soundOn}
-                            aria-label={soundOn ? `Mute ${chapter.title} video` : `Unmute ${chapter.title} video`}
-                            onClick={() => setSoundOn((prev) => !prev)}
+                            className={`leg-continue-split${showAll ? ' is-dismissed' : ''}`}
+                            tabIndex={showAll ? -1 : 0}
+                            aria-hidden={showAll}
+                            aria-label={`Continue viewing ${remainingCount} more legacy events`}
+                            onClick={handleRevealAll}
                           >
-                            <SoundIcon isOn={soundOn} />
-                            <span>{soundOn ? 'Sound On' : 'Muted'}</span>
+                            <span className="leg-continue-inner">
+                              <span className="leg-continue-eyebrow">
+                                {remainingCount} more in archive
+                              </span>
+                              <span className="leg-continue-title">Continue viewing</span>
+                              <span className="leg-continue-arrow" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M5 12h14" />
+                                  <path d="M13 5l7 7-7 7" />
+                                </svg>
+                              </span>
+                              <span className="leg-continue-hint">
+                                Keep scrolling to skip ahead
+                              </span>
+                            </span>
                           </button>
                         )}
                       </div>
@@ -657,8 +730,61 @@ export default function LegacySection() {
                 })}
               </div>
             </div>
+
+            {/* Stationary Prev / Next buttons centered on the left & right card edges */}
+            <button
+              type="button"
+              className="leg-nav-btn leg-edge-btn is-prev"
+              aria-label="Previous legacy chapter"
+              disabled={activeDotIndex <= 0}
+              onClick={() => handleSelectChapter(activeDotIndex - 1)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="leg-nav-btn leg-edge-btn is-next"
+              aria-label="Next legacy chapter"
+              disabled={activeDotIndex >= chapterCount - 1}
+              onClick={() => handleSelectChapter(activeDotIndex + 1)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+
+            {/* Mobile compact chapter dots */}
+            <div className="leg-mobile-dots" aria-label="Chapter selector">
+              {chapters.map((ch, idx) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className={`leg-mobile-dot${idx === activeDotIndex ? ' is-active' : ''}`}
+                  aria-label={`Chapter ${idx + 1}: ${ch.title}`}
+                  onClick={() => handleSelectChapter(idx)}
+                />
+              ))}
+            </div>
           </div>
         </div>
+
+        {/* Bottom-right small circular down-arrow to jump to next section once user chose "Continue viewing" */}
+        {showAll && (
+          <button
+            type="button"
+            className="leg-skip-next-btn"
+            aria-label="Scroll to next section"
+            title="Skip to Meet The Team"
+            onClick={scrollToNextSection}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12l7 7 7-7" />
+            </svg>
+          </button>
+        )}
       </section>
     </div>
   );
