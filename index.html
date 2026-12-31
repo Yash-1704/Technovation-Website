@@ -14,24 +14,35 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Technovation 2026 — The Networking Club" />
   <meta name="twitter:description" content="Student engineering collective building autonomous robotics, local infrastructure, web platforms, and visual systems." />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="ard" href="/.well-known/ard.json" />
   <link rel="stylesheet" href="/src/styles/index.css" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/manrope-latin-wght-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/ibm-plex-mono-latin-400-normal.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/playwrite-fr-trad-guides-latin-400.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin-700-normal.woff2" crossorigin />
   <link rel="preload" as="image" href="/assets/hero-reactor-mark1.jpg" fetchpriority="high" />
   <link rel="preload" as="image" href="/assets/hero-copper-coil.jpg" />
 </head>
 <body>
   <div class="tv-loader" id="tvBootLoader" role="status" aria-live="polite" aria-label="Loading Technovation">
-    <div class="tv-loader-grid" aria-hidden="true">
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
+    <div class="tv-loader-bg" aria-hidden="true">
+      <div class="tv-loader-grid">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </div>
+    <div class="tv-loader-iris-ring" aria-hidden="true"></div>
+    <div class="tv-loader-spark" aria-hidden="true"></div>
     <div class="tv-loader-stage" aria-hidden="true">
+      <div class="tv-t-ticks">
+        <span class="tv-t-tick tv-t-tick--tl"></span>
+        <span class="tv-t-tick tv-t-tick--tr"></span>
+        <span class="tv-t-tick tv-t-tick--bl"></span>
+        <span class="tv-t-tick tv-t-tick--br"></span>
+      </div>
       <div class="tv-loader-track" id="tvLoaderTrack">
         <div class="tv-loader-bar-fill" id="tvLoaderFill">
           <span class="tv-loader-mantra">Jai Saajan</span>

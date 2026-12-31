@@ -96,7 +96,6 @@ function ssrPrerenderAndInlineCssPlugin() {
         const cssAsset = bundle[cssKey];
         if (cssAsset && typeof cssAsset.source === 'string') {
           html = html.replace(linkMatch[0], () => `<style>${cssAsset.source}</style>`);
-          delete bundle[cssKey];
         }
       }
       // Inject modulepreload hints for critical hero boot chunks to collapse the dynamic import waterfall
@@ -128,6 +127,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
+        assetFileNames: (assetInfo) => {
+          // Move the inlined entry CSS to a fresh URL after its previous URL served a cached 404.
+          const generation = assetInfo.name === 'index.css' ? '-cssfix1' : '';
+          return `assets/[name]-[hash]${generation}[extname]`;
+        },
         manualChunks(id) {
           if (id.includes('node_modules/three/')) return 'three-vendor';
           if (id.includes('node_modules/lenis/')) return 'lenis-vendor';

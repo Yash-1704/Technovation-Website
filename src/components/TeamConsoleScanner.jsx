@@ -1,91 +1,7 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import TeamAvatar from './TeamAvatar';
-import '../styles/teamConsole.css';
-
-const SIDE_CABLES_SVG = (
-  <svg className="tc-side-cables" viewBox="0 0 44 360" fill="none" aria-hidden="true">
-    <path d="M40 32 C10 56, 8 118, 40 144" stroke="#181c24" strokeWidth="9" strokeLinecap="round" />
-    <path d="M40 32 C10 56, 8 118, 40 144" stroke="#475569" strokeWidth="2.5" strokeDasharray="4 6" strokeLinecap="round" />
-    <path d="M40 198 C6 226, 6 286, 40 318" stroke="#141820" strokeWidth="7" strokeLinecap="round" />
-    <path d="M40 198 C6 226, 6 286, 40 318" stroke="#38bdf8" strokeOpacity="0.35" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-
-const VENT_SLITS = (
-  <div className="tc-vents" aria-hidden="true">
-    <span /><span /><span /><span />
-  </div>
-);
-
-const OPT_PADS = (
-  <div className="tc-bay-back" aria-hidden="true">
-    <span className="tc-opt-pad" />
-    <span className="tc-opt-pad" />
-    <span className="tc-opt-pad" />
-    <span className="tc-opt-pad" />
-  </div>
-);
-
-const GOLD_PINS = (
-  <div className="tc-gold-pins" aria-hidden="true">
-    <span /><span /><span /><span /><span />
-    <span /><span /><span /><span /><span />
-  </div>
-);
-
-const FRAME_LOUVERS = (
-  <div className="tc-frame-louvers" aria-hidden="true">
-    <span /><span /><span /><span /><span />
-  </div>
-);
-
-const FRAME_LED_STRIP = (
-  <div className="tc-frame-led-strip" aria-hidden="true">
-    <span /><span /><span /><span /><span />
-    <span /><span /><span /><span /><span />
-    <span /><span />
-  </div>
-);
-
-const FRAME_SIGIL_SVG = (
-  <svg viewBox="0 0 40 40" fill="none">
-    <rect x="2" y="2" width="36" height="36" rx="2" fill="#181b20" stroke="#7f8791" strokeWidth="1.2" />
-    <path d="M8 8L20 18L32 8M8 32L20 22L32 32M12 6V34M28 6V34M6 20H34" stroke="#b8c0c9" strokeWidth="1.4" opacity="0.85" />
-    <polygon points="20,12 26,20 20,28 14,20" fill="#2c313a" stroke="#e2e8f0" strokeWidth="1.2" />
-    <circle cx="20" cy="20" r="2.5" fill="#e2e8f0" />
-  </svg>
-);
-
-const DOSSIER_BARCODE_SVG = (
-  <svg className="tc-dossier-barcode" viewBox="0 0 140 22" aria-hidden="true">
-    <path
-      d="M2 0h3v22H2zm5 0h1v22H7zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h1v22h-1zm3 0h5v22h-5zm7 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h2v22h-2zm4 0h5v22h-5zm7 0h2v22h-2zm4 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h2v22h-2zm4 0h4v22h-4zm6 0h1v22h-1zm3 0h3v22h-3zm5 0h2v22h-2z"
-      fill="currentColor"
-    />
-  </svg>
-);
-
-const BACK_ARROW_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M19 12H5M11 18l-6-6 6-6" />
-  </svg>
-);
-
-const PREV_ARROW_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M15 18l-6-6 6-6" />
-  </svg>
-);
-
-const NEXT_ARROW_ICON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 18l6-6-6-6" />
-  </svg>
-);
-
-const INITIAL_LEDS = ['red', '', '', ''];
 
 function getSocialEntries(member) {
   if (!member) return [];
@@ -105,7 +21,7 @@ function getSocialEntries(member) {
   return entries;
 }
 
-const CardFace = memo(function CardFace({ member, indexLabel }) {
+function CardFace({ member, indexLabel }) {
   return (
     <div className="tc-card-shell">
       <div className="tc-card-top">
@@ -132,7 +48,7 @@ const CardFace = memo(function CardFace({ member, indexLabel }) {
       </div>
     </div>
   );
-});
+}
 
 /**
  * TV-26 ARC-DECK Mechanical Card Scanner & Unlocked Member Dossier.
@@ -144,12 +60,8 @@ const CardFace = memo(function CardFace({ member, indexLabel }) {
  * (fixed flying card -> slot-clipped bay card positioned physically underneath
  * the raised brushed-aluminum clamp shroud) for true mechanical card insertion
  * and reverse eject animation across desktop, tablet, and mobile.
- *
- * Performance: transient hardware indicator updates (LEDs, status text, button
- * press, power/slot/reader flags) mutate DOM refs directly during GSAP playback
- * to avoid ~12 unnecessary full-tree React re-renders per card open.
  */
-function TeamConsoleScanner({
+export default function TeamConsoleScanner({
   member,
   memberIndex,
   totalCount,
@@ -158,9 +70,14 @@ function TeamConsoleScanner({
   onStepMember,
   onPhaseChange,
   onCompleteClose,
-  onMounted,
 }) {
   const [phase, setPhase] = useState('card-selected');
+  const [statusText, setStatusText] = useState('CARD SELECTED');
+  const [ledStates, setLedStates] = useState(['red', '', '', '']);
+  const [powered, setPowered] = useState(false);
+  const [readerLit, setReaderLit] = useState(false);
+  const [slotLit, setSlotLit] = useState(false);
+  const [btnPressed, setBtnPressed] = useState({ select: false, start: false });
 
   const backdropRef = useRef(null);
   const stageGlowRef = useRef(null);
@@ -171,7 +88,6 @@ function TeamConsoleScanner({
   const oledContentRef = useRef(null);
   const progressFillRef = useRef(null);
   const captionRef = useRef(null);
-  const captionTextRef = useRef(null);
   const bayCardRef = useRef(null);
   const bayTargetRef = useRef(null);
   const slotLipRef = useRef(null);
@@ -181,90 +97,76 @@ function TeamConsoleScanner({
   const dossierRef = useRef(null);
   const dossierCardRef = useRef(null);
   const backBtnRef = useRef(null);
-  const btnSelectRef = useRef(null);
-  const btnStartRef = useRef(null);
-  const ledRefs = useRef([null, null, null, null]);
 
   const tlRef = useRef(null);
   const geomRef = useRef(null);
   const ejectingRef = useRef(false);
   const mountedRef = useRef(true);
-  const phaseRef = useRef('card-selected');
-  const handleCloseRef = useRef(null);
-  const onStepMemberRef = useRef(onStepMember);
-  const onPhaseRef = useRef(onPhaseChange);
-  const onMountedRef = useRef(onMounted);
+  const dossierHoverRafRef = useRef(0);
+  const dossierTargetRef = useRef({ mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 });
+  const dossierCurrentRef = useRef({ mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 });
+  const cardCode = `TV-26-${member.num || String(memberIndex + 1).padStart(2, '0')}`;
+  const indexLabel = String(memberIndex + 1).padStart(2, '0');
+  const socials = getSocialEntries(member);
   const initRectRef = useRef(sourceRect);
-
-  onStepMemberRef.current = onStepMember;
-  onPhaseRef.current = onPhaseChange;
-  onMountedRef.current = onMounted;
-
-  const {
-    indexLabel,
-    totalLabel,
-    cardCode,
-    shortName,
-    roleCode,
-    serialCode,
-    deptUpper,
-    socials,
-  } = useMemo(() => {
-    const idxStr = String(memberIndex + 1).padStart(2, '0');
-    const code = `TV-26-${member.num || idxStr}`;
-    return {
-      indexLabel: idxStr,
-      totalLabel: String(totalCount).padStart(2, '0'),
-      cardCode: code,
-      shortName: `(${(member.name || '').split(' ')[0].toUpperCase()})`,
-      roleCode: `TV${member.year || '26'}/${idxStr}:0/0 · ${String(member.group || 'CORE').slice(0, 4).toUpperCase()}`,
-      serialCode: `No:${String(member.num || memberIndex + 1).replace(/\D/g, '').padStart(7, '0') || '0000001'}`,
-      deptUpper: String(member.department || member.group || 'MEMBER').toUpperCase(),
-      socials: getSocialEntries(member),
-    };
-  }, [member, memberIndex, totalCount]);
-
   const initCodeRef = useRef(cardCode);
-
-  const setStatusTextDirect = useCallback((text) => {
-    if (captionTextRef.current && captionTextRef.current.textContent !== text) {
-      captionTextRef.current.textContent = text;
-    }
-  }, []);
-
-  const setLedStatesDirect = useCallback((states) => {
-    const nodes = ledRefs.current;
-    for (let i = 0; i < 4; i += 1) {
-      const node = nodes[i];
-      if (!node) continue;
-      const st = states[i] || '';
-      node.className = st ? `tc-status-led is-${st}` : 'tc-status-led';
-    }
-  }, []);
-
-  const setConsoleFlag = useCallback((cls, on) => {
-    consoleRef.current?.classList.toggle(cls, Boolean(on));
-  }, []);
-
-  const setBtnPressedDirect = useCallback((selectOn, startOn) => {
-    btnSelectRef.current?.classList.toggle('is-pressed', Boolean(selectOn));
-    btnStartRef.current?.classList.toggle('is-pressed', Boolean(startOn));
-  }, []);
-
-  const resetHardwareDom = useCallback(() => {
-    setStatusTextDirect('CARD SELECTED');
-    setLedStatesDirect(INITIAL_LEDS);
-    setConsoleFlag('is-powered', false);
-    setConsoleFlag('is-reader-lit', false);
-    setConsoleFlag('is-slot-lit', false);
-    setBtnPressedDirect(false, false);
-  }, [setBtnPressedDirect, setConsoleFlag, setLedStatesDirect, setStatusTextDirect]);
+  const onPhaseRef = useRef(onPhaseChange);
+  onPhaseRef.current = onPhaseChange;
 
   const reportPhase = useCallback((next) => {
     if (!mountedRef.current) return;
-    phaseRef.current = next;
     setPhase(next);
     onPhaseRef.current?.(next);
+  }, []);
+
+  // Smooth spring-lerp rAF loop for the dossier card spotlight, 3D tilt, and badge parallax
+  const kickDossierMotion = useCallback(() => {
+    if (dossierHoverRafRef.current) return;
+    const step = () => {
+      const card = dossierCardRef.current;
+      if (!card) {
+        dossierHoverRafRef.current = 0;
+        return;
+      }
+      const cur = dossierCurrentRef.current;
+      const tgt = dossierTargetRef.current;
+      const k = 0.11; // smooth responsive easing
+      cur.mx += (tgt.mx - cur.mx) * k;
+      cur.my += (tgt.my - cur.my) * k;
+      cur.tx += (tgt.tx - cur.tx) * k;
+      cur.ty += (tgt.ty - cur.ty) * k;
+      cur.px += (tgt.px - cur.px) * k;
+      cur.py += (tgt.py - cur.py) * k;
+
+      card.style.setProperty('--mx', `${cur.mx.toFixed(2)}%`);
+      card.style.setProperty('--my', `${cur.my.toFixed(2)}%`);
+      card.style.setProperty('--tilt-x', `${cur.tx.toFixed(3)}deg`);
+      card.style.setProperty('--tilt-y', `${cur.ty.toFixed(3)}deg`);
+      card.style.setProperty('--px', `${cur.px.toFixed(2)}px`);
+      card.style.setProperty('--py', `${cur.py.toFixed(2)}px`);
+
+      const settled =
+        Math.abs(tgt.mx - cur.mx) < 0.08 &&
+        Math.abs(tgt.my - cur.my) < 0.08 &&
+        Math.abs(tgt.tx - cur.tx) < 0.01 &&
+        Math.abs(tgt.ty - cur.ty) < 0.01 &&
+        Math.abs(tgt.px - cur.px) < 0.04 &&
+        Math.abs(tgt.py - cur.py) < 0.04;
+
+      if (settled) {
+        dossierHoverRafRef.current = 0;
+        return;
+      }
+      dossierHoverRafRef.current = requestAnimationFrame(step);
+    };
+    dossierHoverRafRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => () => {
+    if (dossierHoverRafRef.current) {
+      cancelAnimationFrame(dossierHoverRafRef.current);
+      dossierHoverRafRef.current = 0;
+    }
   }, []);
 
   // Build exact desktop (horizontal side-loader) vs mobile (vertical top-loader) coordinates
@@ -304,7 +206,6 @@ function TeamConsoleScanner({
   useLayoutEffect(() => {
     mountedRef.current = true;
     ejectingRef.current = false;
-    resetHardwareDom();
 
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -315,10 +216,9 @@ function TeamConsoleScanner({
       gsap.set(backdropRef.current, { opacity: 1 });
       gsap.set(consoleRef.current, { opacity: 0, pointerEvents: 'none' });
       gsap.set(dossierRef.current, { opacity: 1, scale: 1 });
-      setConsoleFlag('is-powered', true);
-      setConsoleFlag('is-reader-lit', true);
-      setConsoleFlag('is-slot-lit', true);
-      onMountedRef.current?.();
+      setPowered(true);
+      setReaderLit(true);
+      setSlotLit(true);
       reportPhase('profile-revealed');
       requestAnimationFrame(() => backBtnRef.current?.focus());
       return () => {
@@ -380,9 +280,6 @@ function TeamConsoleScanner({
       gsap.set(laserRef.current, { opacity: 0, y: 0 });
       gsap.set(scanWashRef.current, { opacity: 0 });
 
-      // Notify parent only once Frame 0 flying clone is precisely positioned (zero flash)
-      onMountedRef.current?.();
-
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out' },
       });
@@ -406,7 +303,7 @@ function TeamConsoleScanner({
         // Phase B: Console arrives from right (or rises smoothly on mobile)
         .call(() => {
           reportPhase('console-entering');
-          setStatusTextDirect('INITIALIZING TV-26 READER');
+          setStatusText('INITIALIZING TV-26 READER');
         }, null, 0.24)
         .to(stageGlowRef.current, { opacity: 0.65, scale: 1.0, duration: 0.56 }, 0.24)
         .to(
@@ -427,9 +324,9 @@ function TeamConsoleScanner({
         // Phase C: Flying card aligns cleanly to console slot mouth & hands off to occluded bay card
         .call(() => {
           reportPhase('card-inserting');
-          setStatusTextDirect('ALIGNING CARD TO SLOT');
-          setConsoleFlag('is-slot-lit', true);
-          setLedStatesDirect(['amber', '', '', '']);
+          setStatusText('ALIGNING CARD TO SLOT');
+          setSlotLit(true);
+          setLedStates(['amber', '', '', '']);
         }, null, 0.58)
         .to(
           flying,
@@ -460,9 +357,9 @@ function TeamConsoleScanner({
         .set(flying, { opacity: 0 }, 1.04)
         // Physical slide horizontally LEFT (or vertically DOWN on mobile) straight UNDER the metal lip!
         .call(() => {
-          setStatusTextDirect('INSERTING CARTRIDGE');
-          setConsoleFlag('is-reader-lit', true);
-          setLedStatesDirect(['amber', 'cyan', '', '']);
+          setStatusText('INSERTING CARTRIDGE');
+          setReaderLit(true);
+          setLedStates(['amber', 'cyan', '', '']);
         }, null, 1.05)
         .to(
           bayCard,
@@ -488,10 +385,10 @@ function TeamConsoleScanner({
         // Phase D: Console powers up, dial rotates, buttons tap, OLED activates, laser scans portrait!
         .call(() => {
           reportPhase('scanning');
-          setConsoleFlag('is-powered', true);
-          setBtnPressedDirect(false, true);
-          setStatusTextDirect(`SCANNING ${activeCode}`);
-          setLedStatesDirect(['cyan', 'cyan', 'cyan', '']);
+          setPowered(true);
+          setBtnPressed({ select: false, start: true });
+          setStatusText(`SCANNING ${activeCode}`);
+          setLedStates(['cyan', 'cyan', 'cyan', '']);
         }, null, 1.56)
         .to(dialKnobRef.current, { rotation: 54, duration: 0.42, ease: 'back.out(1.4)' }, 1.56)
         .to(stageGlowRef.current, { opacity: 1, scale: 1.12, duration: 0.45 }, 1.56)
@@ -509,9 +406,9 @@ function TeamConsoleScanner({
         .to(scanWashRef.current, { opacity: 0, duration: 0.20 }, 2.48)
         // Lock confirmed pulse!
         .call(() => {
-          setBtnPressedDirect(false, false);
-          setStatusTextDirect('ACCESS GRANTED · UNLOCKING');
-          setLedStatesDirect(['white', 'white', 'cyan', 'cyan']);
+          setBtnPressed({ select: false, start: false });
+          setStatusText('ACCESS GRANTED · UNLOCKING');
+          setLedStates(['white', 'white', 'cyan', 'cyan']);
         }, null, 2.48)
         // Phase E: Console expands seamlessly into full character dossier!
         .to(captionRef.current, { opacity: 0, y: 10, duration: 0.20 }, 2.66)
@@ -545,74 +442,23 @@ function TeamConsoleScanner({
 
     return () => {
       mountedRef.current = false;
-      if (tlRef.current) {
-        tlRef.current.kill();
-        tlRef.current = null;
-      }
       ctx.revert();
-      resetHardwareDom();
     };
-  }, [
-    measureGeometry,
-    reportPhase,
-    resetHardwareDom,
-    setBtnPressedDirect,
-    setConsoleFlag,
-    setLedStatesDirect,
-    setStatusTextDirect,
-  ]);
-
-  // Pause active GSAP timeline while tab is hidden
-  useEffect(() => {
-    let pausedByVisibility = false;
-    const onVisibility = () => {
-      const tl = tlRef.current;
-      if (!tl) return;
-      if (document.hidden) {
-        if (tl.isActive?.()) {
-          pausedByVisibility = true;
-          tl.pause();
-        }
-      } else if (pausedByVisibility) {
-        pausedByVisibility = false;
-        tl.resume();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
+  }, [measureGeometry, reportPhase]);
 
   // Reverse Eject Sequence: profile-revealed -> ejecting -> idle
   const handleClose = useCallback(() => {
     if (ejectingRef.current) return;
-    const currentPhase = phaseRef.current;
-    if (
-      currentPhase === 'card-selected' ||
-      currentPhase === 'console-entering' ||
-      currentPhase === 'card-inserting' ||
-      currentPhase === 'scanning'
-    ) {
+    if (phase === 'card-selected' || phase === 'console-entering' || phase === 'card-inserting' || phase === 'scanning') {
       // Allow immediate safe cancel/exit if user presses Escape mid-sequence
       tlRef.current?.kill();
       ejectingRef.current = true;
-      tlRef.current = gsap.to(
-        [
-          backdropRef.current,
-          stageGlowRef.current,
-          consoleRef.current,
-          flyingRef.current,
-          captionRef.current,
-          dossierRef.current,
-        ],
-        {
-          opacity: 0,
-          duration: 0.22,
-          ease: 'power2.in',
-          onComplete: () => {
-            if (mountedRef.current) onCompleteClose();
-          },
-        }
-      );
+      gsap.to([backdropRef.current, stageGlowRef.current, consoleRef.current, flyingRef.current, captionRef.current, dossierRef.current], {
+        opacity: 0,
+        duration: 0.22,
+        ease: 'power2.in',
+        onComplete: () => onCompleteClose(),
+      });
       return;
     }
 
@@ -630,8 +476,8 @@ function TeamConsoleScanner({
     ejectingRef.current = true;
     tlRef.current?.kill();
     reportPhase('ejecting');
-    setStatusTextDirect('EJECTING CARTRIDGE');
-    setBtnPressedDirect(true, false);
+    setStatusText('EJECTING CARTRIDGE');
+    setBtnPressed({ select: true, start: false });
 
     // Reset console transform momentarily so eject slot rect is unscaled & exact
     gsap.set(consoleRef.current, { scale: 1, x: 0, y: 0, rotateY: 0, rotateX: 0 });
@@ -666,8 +512,8 @@ function TeamConsoleScanner({
       .to(captionRef.current, { opacity: 1, y: 0, duration: 0.20 }, 0.22)
       // 2) Power down indicators, release dial & unclamp rails
       .call(() => {
-        setConsoleFlag('is-powered', false);
-        setLedStatesDirect(['amber', '', '', '']);
+        setPowered(false);
+        setLedStates(['amber', '', '', '']);
       }, null, 0.34)
       .to(oledContentRef.current, { opacity: 0, duration: 0.18 }, 0.34)
       .to(dialKnobRef.current, { rotation: 0, duration: 0.26, ease: 'power2.out' }, 0.34)
@@ -684,27 +530,23 @@ function TeamConsoleScanner({
         0.46
       )
       .call(() => {
-        setConsoleFlag('is-reader-lit', false);
-        setConsoleFlag('is-slot-lit', false);
-        setBtnPressedDirect(false, false);
-        setLedStatesDirect(['red', '', '', '']);
+        setReaderLit(false);
+        setSlotLit(false);
+        setBtnPressed({ select: false, start: false });
+        setLedStates(['red', '', '', '']);
       }, null, 0.72)
       // Zero-seam handoff back to flying card -> glides home to carousel slot!
-      .set(
-        flyingRef.current,
-        {
-          width: g.w,
-          height: g.h,
-          x: g.stageX,
-          y: g.stageY,
-          scaleX: 1,
-          scaleY: 1,
-          rotateY: 0,
-          rotateZ: 0,
-          opacity: 1,
-        },
-        0.80
-      )
+      .set(flyingRef.current, {
+        width: g.w,
+        height: g.h,
+        x: g.stageX,
+        y: g.stageY,
+        scaleX: 1,
+        scaleY: 1,
+        rotateY: 0,
+        rotateZ: 0,
+        opacity: 1,
+      }, 0.80)
       .set(bayCardRef.current, { opacity: 0 }, 0.80)
       .to(captionRef.current, { opacity: 0, y: 8, duration: 0.16 }, 0.80)
       .to(
@@ -735,35 +577,23 @@ function TeamConsoleScanner({
       )
       .to([backdropRef.current, stageGlowRef.current], { opacity: 0, duration: 0.34, ease: 'power2.in' }, 0.92)
       .set(flyingRef.current, { opacity: 0 }, 1.26);
-  }, [
-    getReturnRect,
-    measureGeometry,
-    onCompleteClose,
-    reportPhase,
-    setBtnPressedDirect,
-    setConsoleFlag,
-    setLedStatesDirect,
-    setStatusTextDirect,
-    sourceRect,
-  ]);
+  }, [getReturnRect, measureGeometry, onCompleteClose, phase, reportPhase, sourceRect]);
 
-  handleCloseRef.current = handleClose;
-
-  // Bind keyboard navigation once via refs
+  // Keyboard navigation & focus management
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        handleCloseRef.current?.();
-      } else if (e.key === 'ArrowRight' && phaseRef.current === 'profile-revealed') {
-        onStepMemberRef.current?.(1);
-      } else if (e.key === 'ArrowLeft' && phaseRef.current === 'profile-revealed') {
-        onStepMemberRef.current?.(-1);
+        handleClose();
+      } else if (e.key === 'ArrowRight' && phase === 'profile-revealed') {
+        onStepMember?.(1);
+      } else if (e.key === 'ArrowLeft' && phase === 'profile-revealed') {
+        onStepMember?.(-1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [handleClose, onStepMember, phase]);
 
   // Subtle reveal animation when stepping prev/next inside dossier
   useEffect(() => {
@@ -774,23 +604,6 @@ function TeamConsoleScanner({
       { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' }
     );
   }, [member.id, phase]);
-
-  const handlePortalWheel = useCallback((e) => {
-    if (phaseRef.current !== 'profile-revealed') e.preventDefault();
-  }, []);
-
-  const handleBackdropClick = useCallback(() => {
-    if (phaseRef.current === 'profile-revealed') handleCloseRef.current?.();
-  }, []);
-
-  const handleDossierWrapClick = useCallback((e) => {
-    if (e.target === e.currentTarget && phaseRef.current === 'profile-revealed') {
-      handleCloseRef.current?.();
-    }
-  }, []);
-
-  const handlePrevClick = useCallback(() => onStepMemberRef.current?.(-1), []);
-  const handleNextClick = useCallback(() => onStepMemberRef.current?.(1), []);
 
   if (typeof document === 'undefined') return null;
 
@@ -803,12 +616,16 @@ function TeamConsoleScanner({
       aria-labelledby="candidateProfileName"
       data-lenis-prevent
       data-phase={phase}
-      onWheel={handlePortalWheel}
+      onWheel={(e) => {
+        if (phase !== 'profile-revealed') e.preventDefault();
+      }}
     >
       <div
         className="tc-backdrop"
         ref={backdropRef}
-        onClick={handleBackdropClick}
+        onClick={() => {
+          if (phase === 'profile-revealed') handleClose();
+        }}
       />
       <div className="tc-stage-glow" ref={stageGlowRef} aria-hidden="true" />
 
@@ -816,9 +633,17 @@ function TeamConsoleScanner({
           TV-26 ARC-DECK MECHANICAL CARD SCANNER
           ============================================================ */}
       <div className="tc-console-wrap" aria-hidden={phase === 'profile-revealed'}>
-        <div className="tc-console" ref={consoleRef}>
+        <div
+          className={`tc-console${powered ? ' is-powered' : ''}${readerLit ? ' is-reader-lit' : ''}${slotLit ? ' is-slot-lit' : ''}`}
+          ref={consoleRef}
+        >
           {/* Braided left-side armored cables */}
-          {SIDE_CABLES_SVG}
+          <svg className="tc-side-cables" viewBox="0 0 44 360" fill="none" aria-hidden="true">
+            <path d="M40 32 C10 56, 8 118, 40 144" stroke="#181c24" strokeWidth="9" strokeLinecap="round" />
+            <path d="M40 32 C10 56, 8 118, 40 144" stroke="#475569" strokeWidth="2.5" strokeDasharray="4 6" strokeLinecap="round" />
+            <path d="M40 198 C6 226, 6 286, 40 318" stroke="#141820" strokeWidth="7" strokeLinecap="round" />
+            <path d="M40 198 C6 226, 6 286, 40 318" stroke="#38bdf8" strokeOpacity="0.35" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
 
           {/* Top & Bottom (or Left & Right on mobile) Armored Clamp Brackets */}
           <div className="tc-clamp tc-clamp--top" ref={clampTopRef}>
@@ -850,12 +675,7 @@ function TeamConsoleScanner({
                   <div className="tc-oled-screen">
                     <div className="tc-oled-content" ref={oledContentRef}>
                       {member.photo ? (
-                        <img
-                          src={member.photo}
-                          alt=""
-                          className="tc-oled-photo"
-                          decoding="async"
-                        />
+                        <img src={member.photo} alt="" className="tc-oled-photo" />
                       ) : (
                         <TeamAvatar member={member} />
                       )}
@@ -870,17 +690,19 @@ function TeamConsoleScanner({
                     </div>
                   </div>
                 </div>
-                {VENT_SLITS}
+                <div className="tc-vents" aria-hidden="true">
+                  <span /><span /><span /><span />
+                </div>
                 <div className="tc-model-label">Member Scanner</div>
               </div>
 
               <div className="tc-deck-controls">
                 <div className="tc-buttons-row">
-                  <div className="tc-hw-btn" ref={btnSelectRef}>
+                  <div className={`tc-hw-btn${btnPressed.select ? ' is-pressed' : ''}`}>
                     <span className="tc-hw-cap" />
                     <span className="tc-hw-lbl">EJECT</span>
                   </div>
-                  <div className="tc-hw-btn" ref={btnStartRef}>
+                  <div className={`tc-hw-btn${btnPressed.start ? ' is-pressed' : ''}`}>
                     <span className="tc-hw-cap" />
                     <span className="tc-hw-lbl">SCAN</span>
                   </div>
@@ -894,12 +716,9 @@ function TeamConsoleScanner({
                   </div>
 
                   <div className="tc-status-strip">
-                    {INITIAL_LEDS.map((st, idx) => (
+                    {ledStates.map((st, idx) => (
                       <span
                         key={idx}
-                        ref={(el) => {
-                          ledRefs.current[idx] = el;
-                        }}
                         className={`tc-status-led${st ? ` is-${st}` : ''}`}
                       />
                     ))}
@@ -916,9 +735,18 @@ function TeamConsoleScanner({
 
               <div className="tc-bay-cavity">
                 {/* Back Optical Sensor Array (visible BEFORE card slides in) */}
-                {OPT_PADS}
+                <div className="tc-bay-back" aria-hidden="true">
+                  <span className="tc-opt-pad" />
+                  <span className="tc-opt-pad" />
+                  <span className="tc-opt-pad" />
+                  <span className="tc-opt-pad" />
+                </div>
                 <div className="tc-bay-lens" aria-hidden="true" />
-                {GOLD_PINS}
+                <div className="tc-gold-pins" aria-hidden="true">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <span key={i} />
+                  ))}
+                </div>
 
                 {/* Slot-clipped card track (card enters physically UNDER the raised slot lip!) */}
                 <div className="tc-card-clip">
@@ -947,7 +775,7 @@ function TeamConsoleScanner({
       {/* Live Status Caption */}
       <div className="tc-console-caption" ref={captionRef} aria-live="polite">
         <span className="tc-caption-dot" aria-hidden="true" />
-        <span ref={captionTextRef}>CARD SELECTED</span>
+        <span>{statusText}</span>
       </div>
 
       {/* Free-flying Card Clone (seamless zero-gap handoff into tc-bay-card at slot mouth) */}
@@ -961,7 +789,11 @@ function TeamConsoleScanner({
       <div
         className={`tc-dossier-wrap${phase === 'profile-revealed' ? ' is-interactive' : ''}`}
         ref={dossierRef}
-        onClick={handleDossierWrapClick}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && phase === 'profile-revealed') {
+            handleClose();
+          }
+        }}
       >
         <div className="tc-dossier-shell">
           <header className="tc-dossier-topbar">
@@ -972,7 +804,9 @@ function TeamConsoleScanner({
               aria-label="Eject card and return to exhibition"
               onClick={handleClose}
             >
-              {BACK_ARROW_ICON}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 12H5M11 18l-6-6 6-6" />
+              </svg>
               <span>Eject &amp; Return</span>
             </button>
 
@@ -981,25 +815,53 @@ function TeamConsoleScanner({
                 type="button"
                 className="tc-dossier-step"
                 aria-label="Previous team member"
-                onClick={handlePrevClick}
+                onClick={() => onStepMember?.(-1)}
               >
-                {PREV_ARROW_ICON}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
               </button>
               <span className="tc-dossier-counter">
-                {indexLabel} / {totalLabel}
+                {String(memberIndex + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
               </span>
               <button
                 type="button"
                 className="tc-dossier-step"
                 aria-label="Next team member"
-                onClick={handleNextClick}
+                onClick={() => onStepMember?.(1)}
               >
-                {NEXT_ARROW_ICON}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
               </button>
             </div>
           </header>
 
-          <article className="tc-dossier-card" ref={dossierCardRef}>
+          <article
+            className={`tc-dossier-card${member.favoriteCharacterImage ? ' has-favorite-avatar' : ''}`}
+            ref={dossierCardRef}
+            onPointerMove={(e) => {
+              const card = dossierCardRef.current;
+              if (!card) return;
+              const rect = card.getBoundingClientRect();
+              const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+              const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+              dossierTargetRef.current = {
+                mx: nx * 100,
+                my: ny * 100,
+                tx: (0.5 - ny) * 2.6,
+                ty: (nx - 0.5) * 3.0,
+                px: (nx - 0.5) * 14,
+                py: (ny - 0.5) * 10,
+              };
+              kickDossierMotion();
+            }}
+            onPointerLeave={() => {
+              dossierTargetRef.current = { mx: 82, my: 20, tx: 0, ty: 0, px: 0, py: 0 };
+              kickDossierMotion();
+            }}
+          >
+            <div className="tc-dossier-ring-inner" aria-hidden="true" />
             <div className="tc-dossier-portrait-col">
               <div className="tc-dossier-portrait-frame">
                 <div className="tc-frame-side-fin" aria-hidden="true" />
@@ -1011,7 +873,10 @@ function TeamConsoleScanner({
                     <span className="tc-frame-tag">#{member.department || member.group}</span>
                     <span className="tc-frame-subtag">TECHNOVATION · {cardCode}</span>
                   </div>
-                  {FRAME_LOUVERS}
+                  <div className="tc-frame-louvers" aria-hidden="true">
+                    <span /><span /><span /><span /><span />
+                    <span /><span /><span /><span /><span />
+                  </div>
                 </div>
 
                 <div className="tc-dossier-portrait-well">
@@ -1031,14 +896,22 @@ function TeamConsoleScanner({
                 </div>
 
                 <div className="tc-frame-plate">
-                  {FRAME_LED_STRIP}
+                  <div className="tc-frame-led-strip" aria-hidden="true">
+                    <span /><span /><span /><span /><span />
+                    <span /><span /><span /><span /><span />
+                    <span /><span />
+                  </div>
 
                   <div className="tc-frame-plate-main">
                     <div className="tc-frame-plate-top">
-                      <span className="tc-frame-shortname">{shortName}</span>
+                      <span className="tc-frame-shortname">
+                        ({(member.name || '').split(' ')[0].toUpperCase()})
+                      </span>
                       <div className="tc-frame-role-block">
                         <span className="tc-frame-role">{member.role}</span>
-                        <span className="tc-frame-role-code">{roleCode}</span>
+                        <span className="tc-frame-role-code">
+                          TV{member.year || '26'}/{String(memberIndex + 1).padStart(2, '0')}:0/0 · {String(member.group || 'CORE').slice(0, 4).toUpperCase()}
+                        </span>
                       </div>
                     </div>
 
@@ -1052,15 +925,22 @@ function TeamConsoleScanner({
                         AUTHENTICATED // ID: {cardCode}
                       </span>
                       <span className="tc-frame-telemetry-micro">
-                        VERIFIED: {deptUpper} · BATCH {member.year || '2026'}
+                        VERIFIED: {String(member.department || member.group || 'MEMBER').toUpperCase()} · BATCH {member.year || '2026'}
                       </span>
                     </div>
                   </div>
 
                   <div className="tc-frame-serial-col">
-                    <span className="tc-frame-serial">{serialCode}</span>
+                    <span className="tc-frame-serial">
+                      No:{String(member.num || memberIndex + 1).replace(/\D/g, '').padStart(7, '0') || '0000001'}
+                    </span>
                     <div className="tc-frame-sigil" aria-hidden="true">
-                      {FRAME_SIGIL_SVG}
+                      <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="2" y="2" width="36" height="36" rx="2" fill="#181b20" stroke="#7f8791" strokeWidth="1.2" />
+                        <path d="M8 8L20 18L32 8M8 32L20 22L32 32M12 6V34M28 6V34M6 20H34" stroke="#b8c0c9" strokeWidth="1.4" opacity="0.85" />
+                        <polygon points="20,12 26,20 20,28 14,20" fill="#2c313a" stroke="#e2e8f0" strokeWidth="1.2" />
+                        <circle cx="20" cy="20" r="2.5" fill="#e2e8f0" />
+                      </svg>
                     </div>
                   </div>
                 </div>
@@ -1079,10 +959,15 @@ function TeamConsoleScanner({
                 )}
               </div>
 
+              <p className="tc-dossier-greeting">Hello, I&apos;m</p>
               <h2 className="tc-dossier-name" id="candidateProfileName">
                 {member.name}
               </h2>
-              <p className="tc-dossier-role">{member.role}</p>
+              <p className="tc-dossier-role-line">
+                <span className="tc-dossier-role-prefix">And I&apos;m a </span>
+                <span className="tc-dossier-role">{member.role}</span>
+                <span className="tc-dossier-cursor" aria-hidden="true">|</span>
+              </p>
 
               <div className="tc-dossier-divider" aria-hidden="true" />
 
@@ -1124,12 +1009,27 @@ function TeamConsoleScanner({
               )}
 
               <div className="tc-dossier-footer">
-                {DOSSIER_BARCODE_SVG}
+                <svg className="tc-dossier-barcode" viewBox="0 0 140 22" aria-hidden="true">
+                  <path
+                    d="M2 0h3v22H2zm5 0h1v22H7zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h1v22h-1zm3 0h5v22h-5zm7 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h2v22h-2zm4 0h5v22h-5zm7 0h2v22h-2zm4 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h2v22h-2zm4 0h4v22h-4zm6 0h1v22h-1zm3 0h3v22h-3zm5 0h2v22h-2z"
+                    fill="currentColor"
+                  />
+                </svg>
                 <span className="tc-dossier-footer-label">
                   THE NETWORKING CLUB · ARCHIVE
                 </span>
               </div>
             </div>
+            {member.favoriteCharacterImage && (
+              <div className="tc-dossier-favorite-avatar" aria-label={`Favorite character: ${member.favoriteCharacter}`}>
+                <div className="tc-dossier-favorite-avatar-glow" aria-hidden="true" />
+                <img
+                  src={member.favoriteCharacterImage}
+                  alt={member.favoriteCharacter}
+                  className="tc-dossier-favorite-avatar-image"
+                />
+              </div>
+            )}
           </article>
         </div>
       </div>
@@ -1137,5 +1037,3 @@ function TeamConsoleScanner({
     document.body
   );
 }
-
-export default memo(TeamConsoleScanner);

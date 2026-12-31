@@ -1,6 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1b1815"/>
-  <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#df5a12" stroke-width="3"/>
-  <path d="M18 22h28v7h-10.5v21h-7V29H18z" fill="#fbf7ee"/>
-  <circle cx="46" cy="46" r="4" fill="#df5a12"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="tvSilverGrad-icon" x1="10%" y1="0%" x2="90%" y2="100%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity="1">
+</stop>
+<stop offset="22%" stop-color="#e8edf5" stop-opacity="0.96">
+</stop>
+<stop offset="50%" stop-color="#9aa5b8" stop-opacity="0.88">
+</stop>
+<stop offset="76%" stop-color="#f2f6fc" stop-opacity="0.95">
+</stop>
+<stop offset="100%" stop-color="#778296" stop-opacity="0.88">
+</stop>
+</linearGradient>
+<linearGradient id="tvSilverSheen-icon" x1="0%" y1="0%" x2="100%" y2="85%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity="0.72">
+</stop>
+<stop offset="32%" stop-color="#ffffff" stop-opacity="0.14">
+</stop>
+<stop offset="54%" stop-color="#d4deee" stop-opacity="0.04">
+</stop>
+<stop offset="78%" stop-color="#ffffff" stop-opacity="0.24">
+</stop>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0.46">
+</stop>
+</linearGradient>
+<linearGradient id="tvSilverRim-icon" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity="0.96">
+</stop>
+<stop offset="48%" stop-color="#cfd8e6" stop-opacity="0.42">
+</stop>
+<stop offset="100%" stop-color="#ffffff" stop-opacity="0.70">
+</stop>
+</linearGradient>
+</defs>
+<path d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z" fill="url(#tvSilverGrad-icon)" stroke="url(#tvSilverRim-icon)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<path d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z" fill="url(#tvSilverSheen-icon)">
+</path>
+<path d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z" fill="url(#tvSilverGrad-icon)" stroke="url(#tvSilverRim-icon)" stroke-width="1.8" stroke-linejoin="round">
+</path>
+<path d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z" fill="url(#tvSilverSheen-icon)">
+</path>
 </svg>

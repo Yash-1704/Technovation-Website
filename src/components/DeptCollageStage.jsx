@@ -110,20 +110,43 @@ export const DeptStickerEmblem = memo(function DeptStickerEmblem({ deptId }) {
     case 'pr-outreach':
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
-          <path d="M13 18 L34 10 V34 L13 26 Z" fill="#dce7f8" stroke="#334155" strokeWidth="1.5" strokeLinejoin="round" />
-          <rect x="9" y="18" width="5" height="8" rx="1.5" fill="#9299a3" stroke="#334155" strokeWidth="1.3" />
-          <path d="M40 16 C44 19 44 25 40 28" stroke="#9299a3" strokeWidth="1.9" strokeLinecap="round" />
-          <path d="M46 12 C52 17 52 27 46 32" stroke="#7c8798" strokeWidth="1.9" strokeLinecap="round" />
+          <defs>
+            <linearGradient id="micChrome">
+              <stop stopColor="#838589" />
+              <stop offset=".3" stopColor="#fff" />
+              <stop offset=".62" stopColor="#d7d8da" />
+              <stop offset=".9" stopColor="#8c8e91" />
+              <stop offset="1" stopColor="#eee" />
+            </linearGradient>
+          </defs>
+          <path d="M17 18v2a15 15 0 0 0 30 0v-2M32 35v6m-8 0h16" stroke="#ddd" strokeWidth="3" strokeLinecap="round" />
+          <rect x="21" y="2" width="22" height="28" rx="10" fill="url(#micChrome)" stroke="#17181a" />
+          <path d="M23 10h6m6 0h6m-18 4h6m6 0h6m-18 4h6m6 0h6" stroke="#303134" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="32" cy="24" r="1.8" fill="#38393b" />
         </svg>
       );
     case 'graphics':
       return (
         <svg className="dept-sticker-emblem" viewBox="0 0 64 44" fill="none">
-          <path d="M12 32 C19 10, 45 10, 52 32" stroke="#7c8798" strokeWidth="1.8" strokeLinecap="round" />
-          <line x1="16" y1="13" x2="48" y2="13" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 3" />
-          <circle cx="32" cy="13" r="3.2" fill="#9299a3" stroke="#334155" strokeWidth="1.3" />
-          <rect x="9.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
-          <rect x="49.5" y="29.5" width="5" height="5" rx="1" fill="#dce7f8" stroke="#334155" strokeWidth="1.3" />
+          <defs>
+            <linearGradient id="paletteSilver" x2=".4" y2="1">
+              <stop stopColor="#fff" />
+              <stop offset=".55" stopColor="#e4e5e7" />
+              <stop offset="1" stopColor="#999b9f" />
+            </linearGradient>
+          </defs>
+          <path d="M30 3C17 3 7 12 7 23s9 18 20 18c5 0 7-3 5-7-2-5 1-8 6-8h4c6 0 9-4 7-10C46 8 39 3 30 3Z"
+            fill="url(#paletteSilver)" stroke="#fafafa" strokeWidth="1.2" />
+          <g fill="#303134">
+            <circle cx="18" cy="30" r="3.4" />
+            <circle cx="15" cy="20" r="3.4" />
+            <circle cx="22" cy="12" r="3.4" />
+            <circle cx="33" cy="10" r="3.4" />
+          </g>
+          <g stroke="#212225" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M35 28 55 3c2-2 5 0 4 3L42 33Z" fill="#f5f5f5" />
+            <path d="M43 32c-1 8-7 10-15 9 7-4 2-12 10-14Z" fill="url(#paletteSilver)" />
+          </g>
         </svg>
       );
     case 'production':
