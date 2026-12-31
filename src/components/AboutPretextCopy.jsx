@@ -268,7 +268,7 @@ const AboutPretextCopy = memo(function AboutPretextCopy({ revealed }) {
       if (s.dinoActive && s.dinoY < h + 46 && s.dinoY > -46) {
         obsX[0] = s.dinoX; obsY[0] = s.dinoY; obsR[0] = 54; obsCount = 1;
       } else if (s.ptrOn) {
-        obsX[0] = s.ptrX; obsY[0] = s.ptrY; obsR[0] = 46; obsCount = 1;
+        obsX[0] = s.ptrX; obsY[0] = s.ptrY; obsR[0] = 26; obsCount = 1;
       }
 
       // Add up to 4 meteors currently intersecting the About Us text box
@@ -291,7 +291,7 @@ const AboutPretextCopy = memo(function AboutPretextCopy({ revealed }) {
       const paraGap = 18;
       const padX = 12;
       const maxSlotW = w - padX * 2;
-      const gap = 14;
+      const gap = 10;
       let y = 12 + lineHeight * 0.78;
 
       for (let p = 0; p < prepared.length; p += 1) {
@@ -388,7 +388,7 @@ const AboutPretextCopy = memo(function AboutPretextCopy({ revealed }) {
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
-        ctx.arc(s.ptrX, s.ptrY, 32, 0, Math.PI * 2);
+        ctx.arc(s.ptrX, s.ptrY, 18, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       }
