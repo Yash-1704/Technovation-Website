@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 const COIL_ANGLES = Array.from({ length: 10 }, (_, i) => i * 36);
 const LUG_ANGLES = Array.from({ length: 12 }, (_, i) => i * 30);
 
-function ArcReactor() {
+function ArcReactor({ idPrefix = 'tvReactor' }) {
   const [overdrive, setOverdrive] = useState(false);
   const timerRef = useRef(0);
 
@@ -18,7 +18,7 @@ function ArcReactor() {
   return (
     <span
       className={`tv-reactor-o${overdrive ? ' is-overdrive' : ''}`}
-      id="tvReactorO"
+      id={`${idPrefix}O`}
       onClick={triggerOverdrive}
       onMouseEnter={triggerOverdrive}
       title="Pulse Arc Core"
@@ -32,31 +32,31 @@ function ArcReactor() {
         aria-hidden="true"
       >
         <defs>
-          <radialGradient id="arcReactorBloom" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`${idPrefix}Bloom`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#f4f6f9" stopOpacity="0.9" />
             <stop offset="28%" stopColor="#cfd5df" stopOpacity="0.64" />
             <stop offset="60%" stopColor="#aeb5bf" stopOpacity="0.28" />
             <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
           </radialGradient>
 
-          <linearGradient id="arcReactorBezel" x1="15%" y1="10%" x2="85%" y2="90%">
+          <linearGradient id={`${idPrefix}Bezel`} x1="15%" y1="10%" x2="85%" y2="90%">
             <stop offset="0%" stopColor="#353840" />
             <stop offset="45%" stopColor="#16161a" />
             <stop offset="100%" stopColor="#050507" />
           </linearGradient>
 
-          <linearGradient id="arcReactorInnerMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`${idPrefix}InnerMetal`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#26282e" />
             <stop offset="100%" stopColor="#0b0b0d" />
           </linearGradient>
 
-          <linearGradient id="arcReactorCoil" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id={`${idPrefix}Coil`} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#cfd5df" />
             <stop offset="45%" stopColor="#aeb5bf" />
             <stop offset="100%" stopColor="#7a2608" />
           </linearGradient>
 
-          <radialGradient id="arcReactorCore" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`${idPrefix}Core`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#ffffff" />
             <stop offset="28%" stopColor="#f4f6f9" />
             <stop offset="62%" stopColor="#cfd5df" />
@@ -64,7 +64,7 @@ function ArcReactor() {
             <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
           </radialGradient>
 
-          <linearGradient id="arcReactorRingGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`${idPrefix}RingGlow`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#f4f6f9" />
             <stop offset="50%" stopColor="#aeb5bf" />
             <stop offset="100%" stopColor="#cfd5df" />
@@ -72,11 +72,11 @@ function ArcReactor() {
         </defs>
 
         {/* Ambient Reactor Aura & Stage-2 Ignition Shockwave */}
-        <circle className="tv-reactor-bloom" cx="60" cy="60" r="84" fill="url(#arcReactorBloom)" />
+        <circle className="tv-reactor-bloom" cx="60" cy="60" r="84" fill={`url(#${idPrefix}Bloom)`} />
         <circle className="tv-reactor-flare" cx="60" cy="60" r="54" stroke="#cfd5df" strokeWidth="3" opacity="0" />
 
         {/* Outer Machined Titanium-Charcoal Bezel */}
-        <circle cx="60" cy="60" r="51" fill="url(#arcReactorBezel)" stroke="rgba(255, 255, 255, 0.24)" strokeWidth="1.4" />
+        <circle cx="60" cy="60" r="51" fill={`url(#${idPrefix}Bezel)`} stroke="rgba(255, 255, 255, 0.24)" strokeWidth="1.4" />
         <circle cx="60" cy="60" r="46.5" fill="none" stroke="#08090c" strokeWidth="1.6" />
 
         {/* 12 Precision Perimeter Mounting Lugs */}
@@ -101,7 +101,7 @@ function ArcReactor() {
               {/* Glowing Copper-Orange Coil Block */}
               <path
                 d="M55.2 21.8 H64.8 L63.1 33.8 H56.9 Z"
-                fill="url(#arcReactorCoil)"
+                fill={`url(#${idPrefix}Coil)`}
                 stroke="#221006"
                 strokeWidth="0.8"
                 strokeLinejoin="round"
@@ -123,7 +123,7 @@ function ArcReactor() {
             cy="60"
             r="26.5"
             fill="none"
-            stroke="url(#arcReactorInnerMetal)"
+            stroke={`url(#${idPrefix}InnerMetal)`}
             strokeWidth="4.6"
             strokeDasharray="16 5.5 6 5.5"
           />
@@ -139,11 +139,11 @@ function ArcReactor() {
         </g>
 
         {/* Glowing Secondary Energy Ring */}
-        <circle cx="60" cy="60" r="21.5" fill="#0d0e13" stroke="url(#arcReactorRingGlow)" strokeWidth="2.8" />
+        <circle cx="60" cy="60" r="21.5" fill="#0d0e13" stroke={`url(#${idPrefix}RingGlow)`} strokeWidth="2.8" />
         <circle cx="60" cy="60" r="18.2" fill="none" stroke="rgba(207, 213, 2234, 0.45)" strokeWidth="0.9" />
 
         {/* Radiant Plasma Core */}
-        <circle className="tv-reactor-core" cx="60" cy="60" r="17.5" fill="url(#arcReactorCore)" />
+        <circle className="tv-reactor-core" cx="60" cy="60" r="17.5" fill={`url(#${idPrefix}Core)`} />
 
         {/* 3 Emitter Struts & Central Triangle Aperture */}
         <g stroke="#1b1d24" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

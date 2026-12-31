@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import FooterPhotoStrip from './FooterPhotoStrip.jsx';
+import ArcReactor from './hero/ArcReactor.jsx';
 import {
   FOOTER_BRAND,
   FOOTER_COLUMNS,
   FOOTER_CONTACT,
-  FOOTER_COPYRIGHT,
   FOOTER_SOCIALS,
 } from '../constants/footer';
 
@@ -128,147 +128,14 @@ function FooterAccordion({ id, title, defaultOpen = false, children, className =
 
 export default function Footer() {
   const [isLit, setIsLit] = useState(false);
-  const wideGradRef = useRef(null);
-  const mobileGradRef = useRef(null);
-  const targetRef = useRef({ x: 50, y: 50 });
-  const currentRef = useRef({ x: 50, y: 50 });
-  const rafRef = useRef(0);
-  const touchFadeTimerRef = useRef(0);
-  const lastInputRef = useRef('mouse');
-  const mottoLine = FOOTER_BRAND.taglines.join(' ');
-
-  const clearTouchFade = () => {
-    if (touchFadeTimerRef.current) {
-      window.clearTimeout(touchFadeTimerRef.current);
-      touchFadeTimerRef.current = 0;
-    }
-  };
-
-  const scheduleTouchFade = () => {
-    clearTouchFade();
-    touchFadeTimerRef.current = window.setTimeout(() => {
-      touchFadeTimerRef.current = 0;
-      setIsLit(false);
-    }, 1500);
-  };
-
-  const applyGradientCoords = (xPct, yPct) => {
-    const wx = ((xPct / 100) * 1400).toFixed(1);
-    const wy = ((yPct / 100) * 118).toFixed(1);
-    const wg = wideGradRef.current;
-    if (wg) {
-      wg.setAttribute('cx', wx);
-      wg.setAttribute('cy', wy);
-      wg.setAttribute('fx', wx);
-      wg.setAttribute('fy', wy);
-    }
-
-    const mx = ((xPct / 100) * 680).toFixed(1);
-    const my = ((yPct / 100) * 184).toFixed(1);
-    const mg = mobileGradRef.current;
-    if (mg) {
-      mg.setAttribute('cx', mx);
-      mg.setAttribute('cy', my);
-      mg.setAttribute('fx', mx);
-      mg.setAttribute('fy', my);
-    }
-  };
-
-  useEffect(() => () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    clearTouchFade();
-  }, []);
-
-  const stepGlow = () => {
-    const cur = currentRef.current;
-    const tgt = targetRef.current;
-    const dx = tgt.x - cur.x;
-    const dy = tgt.y - cur.y;
-    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
-      cur.x = tgt.x;
-      cur.y = tgt.y;
-      applyGradientCoords(cur.x, cur.y);
-      rafRef.current = 0;
-      return;
-    }
-    cur.x += dx * 0.24;
-    cur.y += dy * 0.24;
-    applyGradientCoords(cur.x, cur.y);
-    rafRef.current = requestAnimationFrame(stepGlow);
-  };
-
-  const getClientPct = (currentTarget, clientX, clientY) => {
-    const rect = currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    return {
-      x: Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)),
-      y: Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)),
-    };
-  };
-
-  const snapGlowTo = (pt) => {
-    if (!pt) return;
-    targetRef.current = pt;
-    currentRef.current = { ...pt };
-    applyGradientCoords(pt.x, pt.y);
+  const mottoLine = FOOTER_BRAND.taglines.map((word) => word.replace(/\.$/, '')).join(' · ').toUpperCase();
+  const handleSpotlightMove = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--mx', `${event.clientX - bounds.left}px`);
+    event.currentTarget.style.setProperty('--my', `${event.clientY - bounds.top}px`);
     setIsLit(true);
   };
-
-  const trackGlowTo = (pt) => {
-    if (!pt) return;
-    targetRef.current = pt;
-    if (!isLit) setIsLit(true);
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(stepGlow);
-    }
-  };
-
-  const handleMegaEnter = (e) => {
-    if (e?.pointerType) lastInputRef.current = e.pointerType;
-    clearTouchFade();
-    snapGlowTo(getClientPct(e.currentTarget, e.clientX, e.clientY));
-  };
-
-  const handleMegaMove = (e) => {
-    if (e?.pointerType) lastInputRef.current = e.pointerType;
-    clearTouchFade();
-    trackGlowTo(getClientPct(e.currentTarget, e.clientX, e.clientY));
-  };
-
-  const handleMegaLeave = (e) => {
-    const pType = e?.pointerType || lastInputRef.current;
-    if (pType !== 'mouse') {
-      scheduleTouchFade();
-      return;
-    }
-    clearTouchFade();
-    setIsLit(false);
-  };
-
-  const handleMegaTouchStart = (e) => {
-    lastInputRef.current = e?.pointerType || 'touch';
-    clearTouchFade();
-    const touch = e.touches?.[0];
-    const clientX = touch ? touch.clientX : e.clientX;
-    const clientY = touch ? touch.clientY : e.clientY;
-    if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
-    snapGlowTo(getClientPct(e.currentTarget, clientX, clientY));
-  };
-
-  const handleMegaTouchMove = (e) => {
-    lastInputRef.current = e?.pointerType || 'touch';
-    clearTouchFade();
-    const touch = e.touches?.[0];
-    const clientX = touch ? touch.clientX : e.clientX;
-    const clientY = touch ? touch.clientY : e.clientY;
-    if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
-    trackGlowTo(getClientPct(e.currentTarget, clientX, clientY));
-  };
-
-  const handleMegaTouchEnd = (e) => {
-    if (e?.pointerType === 'mouse') return;
-    scheduleTouchFade();
-  };
+  const hideSpotlight = () => setIsLit(false);
 
   return (
     <footer className="site-footer" id="siteFooter" aria-label="Site footer">
@@ -348,172 +215,28 @@ export default function Footer() {
                       <p className="ft-contact-value">{FOOTER_CONTACT.campusBase}</p>
                     </div>
 
-                    <div className="ft-contact-block">
-                      <a href={FOOTER_CONTACT.collabHref} className="ft-link ft-contact-link ft-contact-action">
-                        <span className="ft-link-text">{FOOTER_CONTACT.actionLabel} ↗</span>
-                      </a>
-                    </div>
+                    <a href="#teamSection" className="ft-join-btn">Join Us ↗</a>
                   </address>
                 </FooterAccordion>
               </div>
             </div>
           </div>
 
-          {/* Full-Width Vector Outlined & Cursor/Touch-Lit Consolidated Motto (Color on Hover/Touch Only) */}
           <div
-            className={`ft-mega-stage${isLit ? ' is-lit' : ''}`}
-            onMouseEnter={handleMegaEnter}
-            onMouseMove={handleMegaMove}
-            onMouseLeave={handleMegaLeave}
-            onPointerEnter={handleMegaEnter}
-            onPointerMove={handleMegaMove}
-            onPointerDown={handleMegaTouchStart}
-            onPointerUp={handleMegaTouchEnd}
-            onPointerLeave={handleMegaLeave}
-            onPointerCancel={handleMegaTouchEnd}
-            onTouchStart={handleMegaTouchStart}
-            onTouchMove={handleMegaTouchMove}
-            onTouchEnd={handleMegaTouchEnd}
+            className={`ft-spotlight-wrap${isLit ? ' is-lit' : ''}`}
+            onMouseMove={handleSpotlightMove}
+            onMouseLeave={hideSpotlight}
           >
-            {/* Desktop / Tablet Single-Line Vector SVG */}
-            <svg
-              className="ft-mega-svg ft-mega-svg--wide"
-              viewBox="0 0 1400 118"
-              role="img"
-              aria-label={mottoLine}
-            >
-              <defs>
-                <radialGradient
-                  ref={wideGradRef}
-                  id="ftMegaEmberWide"
-                  gradientUnits="userSpaceOnUse"
-                  cx="700"
-                  cy="59"
-                  r="135"
-                  fx="700"
-                  fy="59"
-                >
-                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
-                  <stop offset="28%" stopColor="#7e858f" stopOpacity="0.86" />
-                  <stop offset="56%" stopColor="#444950" stopOpacity="0.5" />
-                  <stop offset="82%" stopColor="#2b0c03" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              <text
-                x="50%"
-                y="90"
-                textAnchor="middle"
-                className="ft-mega-svg-outline"
-                paintOrder="stroke fill"
-              >
-                {mottoLine}
-              </text>
-              <text
-                x="50%"
-                y="90"
-                textAnchor="middle"
-                className="ft-mega-svg-fill"
-                fill="url(#ftMegaEmberWide)"
-                aria-hidden="true"
-              >
-                {mottoLine}
-              </text>
-            </svg>
-
-            {/* Mobile Stacked Vector SVG */}
-            <svg
-              className="ft-mega-svg ft-mega-svg--mobile"
-              viewBox="0 0 680 184"
-              aria-hidden="true"
-            >
-              <defs>
-                <radialGradient
-                  ref={mobileGradRef}
-                  id="ftMegaEmberMobile"
-                  gradientUnits="userSpaceOnUse"
-                  cx="340"
-                  cy="92"
-                  r="118"
-                  fx="340"
-                  fy="92"
-                >
-                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
-                  <stop offset="30%" stopColor="#7e858f" stopOpacity="0.86" />
-                  <stop offset="60%" stopColor="#444950" stopOpacity="0.48" />
-                  <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              <text
-                x="50%"
-                y="76"
-                textAnchor="middle"
-                className="ft-mega-svg-outline ft-mega-svg-outline--sm"
-                paintOrder="stroke fill"
-              >
-                Learn. Build.
-              </text>
-              <text
-                x="50%"
-                y="156"
-                textAnchor="middle"
-                className="ft-mega-svg-outline ft-mega-svg-outline--sm"
-                paintOrder="stroke fill"
-              >
-                Innovate. Lead.
-              </text>
-              <text
-                x="50%"
-                y="76"
-                textAnchor="middle"
-                className="ft-mega-svg-fill ft-mega-svg-fill--sm"
-                fill="url(#ftMegaEmberMobile)"
-              >
-                Learn. Build.
-              </text>
-              <text
-                x="50%"
-                y="156"
-                textAnchor="middle"
-                className="ft-mega-svg-fill ft-mega-svg-fill--sm"
-                fill="url(#ftMegaEmberMobile)"
-              >
-                Innovate. Lead.
-              </text>
-            </svg>
-          </div>
-
-          {/* Bottom Copyright Bar */}
-          <div className="ft-bottom-bar">
-            <p className="ft-copyright">
-              <span className="ft-copyright-label">{FOOTER_COPYRIGHT.prefix}</span>
-              <span className="ft-copyright-sep" aria-hidden="true">·</span>
-              <span>{FOOTER_COPYRIGHT.statement}</span>
-            </p>
-
-            <a
-              href="#mainSite"
-              className="ft-back-top"
-              aria-label="Back to top"
-              title="Back to top"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 19V5" />
-                <path d="m5 12 7-7 7 7" />
-              </svg>
-            </a>
+            <div className="ft-wordmark-wrap" role="img" aria-label="TECHNOVATION">
+              <div className="ft-wordmark-base"><span>TECHN</span><ArcReactor idPrefix="footerReactor" /><span>VATION</span></div>
+            </div>
+            <p className="ft-kicker">{mottoLine}</p>
+            <div className="ft-spotlight-overlay" aria-hidden="true">
+              <div className="ft-wordmark-wrap">
+                <div className="ft-wordmark-base"><span>TECHN</span><i className="ft-wordmark-reactor-slot" /><span>VATION</span></div>
+              </div>
+              <p className="ft-kicker">{mottoLine}</p>
+            </div>
           </div>
         </div>
       </div>
