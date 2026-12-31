@@ -332,7 +332,7 @@ export default function Footer() {
               <div className="ft-motto-outline">
                 <span className="ft-motto-single">
                   <span>TECHN</span>
-                  <ArcReactor idPrefix="footerReactor" disableShockwave silverTheme />
+                  <ArcReactor idPrefix="footerReactor" disableShockwave silverTheme useNLogo />
                   <span>VATION</span>
                 </span>
                 <span className="ft-motto-kicker">{kickerLine}</span>
