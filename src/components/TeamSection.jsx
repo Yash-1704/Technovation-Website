@@ -112,22 +112,23 @@ export default function TeamSection() {
         card.style.setProperty('--z-idx', String(Math.round(60 - absDelta * 12)));
         card.classList.toggle('is-centered', isCenter);
       } else {
-        const scale = Math.max(0.74, 1.11 - absDelta * 0.13);
-        const rotateY = Math.max(-28, Math.min(28, clampedDelta * -13));
-        const rotateZ = Math.max(-8, Math.min(8, clampedDelta * 2.8));
-        const translateZ = Math.max(-180, 84 - absDelta * 80);
-        const translateY = Math.min(72, absDelta * absDelta * 15);
-        const brightness = Math.max(0.48, 1.05 - absDelta * 0.19);
-        const saturate = Math.max(0.66, 1.06 - absDelta * 0.13);
+        const scale = Math.max(0.76, 1.08 - absDelta * 0.16);
+        const rotateY = Math.max(-28, Math.min(28, clampedDelta * -18));
+        const rotateZ = 0;
+        const translateZ = Math.max(-180, 65 - absDelta * 95);
+        const translateY = 0;
+        const brightness = Math.max(0.42, 1.06 - absDelta * 0.24);
+        const saturate = Math.max(0.68, 1.04 - absDelta * 0.14);
 
         card.style.setProperty('--scale', scale.toFixed(3));
         card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
-        card.style.setProperty('--rz', `${rotateZ.toFixed(2)}deg`);
+        card.style.setProperty('--rz', `${rotateZ}deg`);
         card.style.setProperty('--tz', `${translateZ.toFixed(1)}px`);
-        card.style.setProperty('--ty', `${translateY.toFixed(1)}px`);
+        card.style.setProperty('--ty', `${translateY}px`);
         card.style.setProperty('--card-bright', brightness.toFixed(3));
         card.style.setProperty('--card-sat', saturate.toFixed(3));
-        card.style.setProperty('--z-idx', String(Math.round(70 - absDelta * 14)));
+        card.style.setProperty('--card-blur', '0px');
+        card.style.setProperty('--z-idx', String(Math.round(90 - absDelta * 20)));
         card.classList.toggle('is-centered', absDelta < 0.42);
       }
     }

@@ -344,6 +344,13 @@ export default function Footer() {
                   <span>VATION</span>
                 </span>
                 <span className="ft-motto-kicker">{kickerLine}</span>
+            <div className="ft-wordmark-wrap" role="img" aria-label="TECHNOVATION">
+              <div className="ft-wordmark-base"><span>TECHN</span><ArcReactor idPrefix="footerReactor" /><span>VATION</span></div>
+            </div>
+            <p className="ft-kicker">{mottoLine}</p>
+            <div className="ft-spotlight-overlay" aria-hidden="true">
+              <div className="ft-wordmark-wrap">
+                <div className="ft-wordmark-base"><span>TECHN</span><i className="ft-wordmark-reactor-slot" /><span>VATION</span></div>
               </div>
             </div>
           </div>
