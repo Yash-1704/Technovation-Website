@@ -119,6 +119,7 @@
   gap: 4px;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
@@ -322,6 +323,7 @@
   align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
@@ -360,23 +362,22 @@
   color: var(--metal-ink, #f4f6f9);
   text-align: left;
   cursor: pointer;
+  scroll-snap-align: center;
   transform-style: preserve-3d;
   transform:
     translate3d(0, calc(var(--ty, 0px) + var(--hover-lift)), var(--tz, 0px))
     rotateY(var(--ry, 0deg))
     rotateZ(var(--rz, 0deg))
     scale(calc(var(--scale, 1) * var(--hover-scale)));
-  filter: brightness(var(--card-bright, 1)) saturate(var(--card-sat, 1));
+  filter: blur(var(--card-blur, 0px)) brightness(var(--card-bright, 1)) saturate(var(--card-sat, 1));
   z-index: var(--z-idx, 10);
   box-shadow:
     0 24px 54px -20px rgba(0, 0, 0, 0.94),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 240ms ease,
-    border-color 220ms ease,
-    box-shadow 260ms ease,
-    opacity 260ms ease;
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    opacity 180ms ease;
   will-change: transform, filter;
   -webkit-tap-highlight-color: transparent;
 }
