@@ -128,7 +128,6 @@ const TeamMemberCard = memo(function TeamMemberCard({
       style={hideForScanner ? HIDDEN_CARD_STYLE : undefined}
       aria-current={isCentered ? 'true' : undefined}
       aria-label={`${member.name}, ${member.role}. Click to open member dossier`}
-      onPointerDown={onCardPointerDown}
       onClick={handleClick}
     >
       <div className="team-spot-topbar">
@@ -627,7 +626,7 @@ function TeamSection() {
     if (!d.active) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
-    if (Math.hypot(dx, dy) > 6) d.moved = true;
+    if (Math.hypot(dx, dy) > 14) d.moved = true;
     if (d.moved && viewportRef.current) {
       const vp = viewportRef.current;
       const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);

@@ -70,6 +70,7 @@ export default function TeamConsoleScanner({
   onStepMember: requestStep,
   onPhaseChange,
   onCompleteClose,
+  onMounted,
 }) {
   const [{ member, memberIndex }, setProfile] = useState({
     member: requestedMember, memberIndex: requestedIndex,
@@ -88,6 +89,7 @@ export default function TeamConsoleScanner({
   const [slotLit, setSlotLit] = useState(false);
   const [btnPressed, setBtnPressed] = useState({ select: false, start: false });
 
+  const portalRef = useRef(null);
   const backdropRef = useRef(null);
   const stageGlowRef = useRef(null);
   const consoleRef = useRef(null);
@@ -117,6 +119,8 @@ export default function TeamConsoleScanner({
   const initCodeRef = useRef(cardCode);
   const onPhaseRef = useRef(onPhaseChange);
   onPhaseRef.current = onPhaseChange;
+  const onMountedRef = useRef(onMounted);
+  onMountedRef.current = onMounted;
 
   const reportPhase = useCallback((next) => {
     if (!mountedRef.current) return;
@@ -161,6 +165,7 @@ export default function TeamConsoleScanner({
   useLayoutEffect(() => {
     mountedRef.current = true;
     ejectingRef.current = false;
+    onMountedRef.current?.();
 
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -567,10 +572,21 @@ export default function TeamConsoleScanner({
     return () => { cancelled = true; };
   }, [requestedMember, requestedIndex, member, memberIndex]);
 
+  useEffect(() => {
+    const el = portalRef.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      if (phase !== 'profile-revealed') e.preventDefault();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [phase]);
+
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div
+      ref={portalRef}
       className="tc-portal"
       id="teamCandidatePage"
       role="dialog"
@@ -578,9 +594,6 @@ export default function TeamConsoleScanner({
       aria-labelledby="candidateProfileName"
       data-lenis-prevent
       data-phase={phase}
-      onWheel={(e) => {
-        if (phase !== 'profile-revealed') e.preventDefault();
-      }}
     >
       <div
         className="tc-backdrop"

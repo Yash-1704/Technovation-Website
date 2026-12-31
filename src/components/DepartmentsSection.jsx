@@ -317,9 +317,9 @@ export default function DepartmentsSection() {
       // NEVER reads the rotating `.dept-wall-panel.is-active` rect so the beam NEVER drifts or skews!
       const beam = beamRef.current;
       const arm = armShellRef.current;
-      if (beam && arm) {
+      if (beam && arm && isDesktop) {
         const vw = window.innerWidth;
-        const ceilingW = Math.min(vw - 752, 700);
+        const ceilingW = Math.max(1, Math.min(vw - 752, 700));
         const armW = arm.offsetWidth || Math.min(382, Math.max(300, vw * 0.265));
         const armH = arm.offsetHeight || armW * 0.5035;
         const lensX = ceilingW - armW * (1 - 0.0648);
@@ -365,7 +365,7 @@ export default function DepartmentsSection() {
         if (rim) {
           rim.setAttribute('cx', ((targetL + targetR) * 0.5).toFixed(1));
           rim.setAttribute('cy', String(y1));
-          rim.setAttribute('rx', (span * 0.48).toFixed(1));
+          rim.setAttribute('rx', Math.max(0, span * 0.48).toFixed(1));
         }
       }
     };
