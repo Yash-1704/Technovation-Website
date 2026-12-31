@@ -220,7 +220,9 @@ function ArcRocketHero() {
         return;
       }
 
-      lastRippleState = `${Math.round(radiusPx)}`;
+      const nextKey = `${Math.round(radiusPx)}`;
+      if (nextKey === lastRippleState) return;
+      lastRippleState = nextKey;
       const wmRect = wm.getBoundingClientRect();
       const hostRect = canvasHost.getBoundingClientRect();
       const localX = (hostRect.left + cx) - wmRect.left;

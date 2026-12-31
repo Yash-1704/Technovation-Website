@@ -1265,7 +1265,7 @@ function buildModularRocketStages(rMats, lowEnd) {
 }
 
 function buildStarfield(lowEnd) {
-  const count = lowEnd ? 560 : 1350;
+  const count = lowEnd ? 400 : 820;
   const rng = makeRng(4411);
   const positions = new Float32Array(count * 3);
   const seeds = new Float32Array(count);
@@ -1323,7 +1323,7 @@ function buildStarfield(lowEnd) {
         float twinkle = 0.72 + 0.28 * sin(uTime * 1.9 + aSeed * 12.0);
         vAlpha = uOpacity * twinkle * smoothstep(-45.0, -28.0, p.z) * smoothstep(-3.0, -9.0, p.z);
         vColor = aTint;
-        gl_PointSize = aSize * uPixelRatio * (46.0 / max(4.0, -mv.z));
+        gl_PointSize = min(6.0 * uPixelRatio, aSize * uPixelRatio * (46.0 / max(4.0, -mv.z)));
       }
     `,
     fragmentShader: `
@@ -1477,97 +1477,116 @@ function createCraterMoonTexture(size = 256) {
 function buildSpaceJourneyEnvironment(lowEnd) {
   const group = new THREE.Group();
 
-  // 1) Milky Way galactic dust arch (FBM star-clouds + dark rift + warm galactic core)
-  const milkyMat = new THREE.ShaderMaterial({
+  // 0 & 1) Pre-baked velvet cosmic Nebula + Milky Way CanvasTextures (ZERO per-frame FBM noise -> 60 FPS everywhere!)
+  const bakeNebulaTexture = (w = 512, h = 256) => {
+    const rng = makeRng(4099);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'screen';
+    const blobs = [
+      // Indigo deep cosmic clouds
+      { cx: 0.24, cy: 0.42, rx: 0.34, col: 'rgba(32,68,162,0.44)' },
+      { cx: 0.72, cy: 0.56, rx: 0.36, col: 'rgba(30,62,152,0.40)' },
+      { cx: 0.50, cy: 0.26, rx: 0.32, col: 'rgba(26,56,142,0.34)' },
+      // Cosmic teal pillars
+      { cx: 0.38, cy: 0.60, rx: 0.28, col: 'rgba(20,128,150,0.36)' },
+      { cx: 0.68, cy: 0.34, rx: 0.25, col: 'rgba(20,136,154,0.32)' },
+      // Restrained ionized rose & amber dust knots
+      { cx: 0.18, cy: 0.64, rx: 0.20, col: 'rgba(138,56,112,0.28)' },
+      { cx: 0.80, cy: 0.42, rx: 0.22, col: 'rgba(142,60,114,0.26)' },
+      { cx: 0.46, cy: 0.52, rx: 0.18, col: 'rgba(176,94,64,0.20)' },
+    ];
+    blobs.forEach(({ cx, cy, rx, col }) => {
+      const x = cx * w, y = cy * h, r = rx * w;
+      const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+      g.addColorStop(0, col);
+      g.addColorStop(0.55, col.replace(/[\d.]+\)$/, '0.14)'));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+    for (let i = 0; i < 34; i += 1) {
+      const x = (0.12 + rng() * 0.76) * w;
+      const y = (0.16 + rng() * 0.68) * h;
+      const r = (0.04 + rng() * 0.11) * w;
+      const pick = i % 3 === 0 ? 'rgba(38,140,164,0.16)' : i % 3 === 1 ? 'rgba(48,78,174,0.18)' : 'rgba(148,68,118,0.14)';
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, pick); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'destination-in';
+    const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.12, w * 0.5, h * 0.5, w * 0.50);
+    vg.addColorStop(0, 'rgba(255,255,255,1)');
+    vg.addColorStop(0.72, 'rgba(255,255,255,0.78)');
+    vg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  const bakeMilkyWayTexture = (w = 512, h = 256) => {
+    const rng = makeRng(7331);
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.rotate(-0.34);
+    ctx.globalCompositeOperation = 'screen';
+    const bg = ctx.createLinearGradient(0, -h * 0.28, 0, h * 0.28);
+    bg.addColorStop(0, 'rgba(0,0,0,0)');
+    bg.addColorStop(0.32, 'rgba(64,104,198,0.22)');
+    bg.addColorStop(0.50, 'rgba(176,158,142,0.34)');
+    bg.addColorStop(0.68, 'rgba(72,58,148,0.22)');
+    bg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = bg; ctx.fillRect(-w * 0.65, -h * 0.28, w * 1.3, h * 0.56);
+    const cg = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 0.24);
+    cg.addColorStop(0, 'rgba(220,196,172,0.40)');
+    cg.addColorStop(0.55, 'rgba(92,124,204,0.18)');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.28, h * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 42; i += 1) {
+      const px = (rng() - 0.5) * w * 0.96;
+      const py = (rng() - 0.5) * h * 0.22;
+      const rr = (0.03 + rng() * 0.08) * w;
+      const g = ctx.createRadialGradient(px, py, 1, px, py, rr);
+      g.addColorStop(0, i % 2 === 0 ? 'rgba(96,136,220,0.16)' : 'rgba(130,96,184,0.14)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalCompositeOperation = 'destination-in';
+    const eg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.10, w * 0.5, h * 0.5, w * 0.48);
+    eg.addColorStop(0, 'rgba(255,255,255,1)');
+    eg.addColorStop(0.75, 'rgba(255,255,255,0.72)');
+    eg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = eg; ctx.fillRect(0, 0, w, h);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+
+  const nebulaTex = bakeNebulaTexture(lowEnd ? 256 : 512, lowEnd ? 128 : 256);
+  const milkyTex = bakeMilkyWayTexture(lowEnd ? 256 : 512, lowEnd ? 128 : 256);
+
+  const nebulaMat = new THREE.MeshBasicMaterial({
+    map: nebulaTex,
     transparent: true,
+    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: `
-      uniform float uOpacity;
-      uniform float uTime;
-      varying vec2 vUv;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p); vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0; float a = 0.5;
-        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-        return v;
-      }
-      void main() {
-        if (uOpacity < 0.005) discard;
-        vec2 p = vUv - 0.5;
-        float diag = p.y * 0.86 + p.x * 0.36;
-        float band = exp(-pow(diag * 5.0, 2.0));
-        float n = fbm(vUv * vec2(5.2, 3.0) + vec2(uTime * 0.012, 0.0));
-        float rift = smoothstep(0.32, 0.72, fbm(vUv * vec2(9.0, 5.5) + 3.1));
-        float edgeFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
-        float glow = band * (0.28 + n * 0.92) * (0.55 + rift * 0.45) * edgeFade * uOpacity;
-        vec3 colCool = vec3(0.24, 0.44, 0.86);
-        vec3 colCore = vec3(0.84, 0.74, 0.64);
-        vec3 colViolet = vec3(0.32, 0.22, 0.60);
-        float centerCore = exp(-pow(length(p * vec2(2.2, 4.0)), 2.0));
-        vec3 col = mix(colViolet, colCool, n);
-        col = mix(col, colCore, centerCore * 0.52);
-        gl_FragColor = vec4(col * glow * 0.78, glow * 0.72);
-      }
-    `,
   });
-  // 0) Deep-space volumetric cosmic Nebula (domain-warped FBM dust pillars in indigo, teal & subtle ionized rose-copper)
-  const nebulaMat = new THREE.ShaderMaterial({
+  const milkyMat = new THREE.MeshBasicMaterial({
+    map: milkyTex,
     transparent: true,
+    opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: `
-      uniform float uOpacity;
-      uniform float uTime;
-      varying vec2 vUv;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p); vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-      }
-      float fbm(vec2 p) {
-        float v = 0.0; float a = 0.5;
-        for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.06; a *= 0.5; }
-        return v;
-      }
-      void main() {
-        if (uOpacity < 0.004) discard;
-        vec2 uv = vUv * vec2(3.6, 2.2) + vec2(uTime * 0.008, -uTime * 0.005);
-        vec2 warp = vec2(fbm(uv + 1.7), fbm(uv + 5.2));
-        float cloud = fbm(uv + warp * 1.45);
-        float knots = smoothstep(0.46, 0.88, fbm(uv * 1.8 - warp * 0.9 + 2.4));
-        float dustLane = 1.0 - 0.52 * smoothstep(0.38, 0.70, fbm(uv * 2.7 + 8.1));
-        vec2 p = vUv - 0.5;
-        float vignette = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.20, vUv.y) * smoothstep(1.0, 0.80, vUv.y);
-        float density = smoothstep(0.28, 0.82, cloud) * dustLane * vignette * (0.65 + 0.55 * knots) * (1.0 - 0.22 * length(p));
-        float alpha = density * uOpacity * 1.12;
-        if (alpha < 0.003) discard;
-        vec3 cIndigo = vec3(0.14, 0.25, 0.62);
-        vec3 cTeal = vec3(0.08, 0.52, 0.60);
-        vec3 cRose = vec3(0.58, 0.24, 0.46);
-        vec3 cAmber = vec3(0.70, 0.38, 0.26);
-        vec3 col = mix(cIndigo, cTeal, smoothstep(0.28, 0.76, warp.x));
-        col = mix(col, cRose, smoothstep(0.42, 0.84, warp.y) * 0.68);
-        col = mix(col, cAmber, knots * smoothstep(0.52, 0.90, cloud) * 0.42);
-        gl_FragColor = vec4(col * alpha, alpha);
-      }
-    `,
   });
   const nebulaMesh = new THREE.Mesh(new THREE.PlaneGeometry(136, 68), nebulaMat);
   nebulaMesh.position.set(0, 0.6, -50);
@@ -1768,8 +1787,12 @@ function buildSpaceJourneyEnvironment(lowEnd) {
 
   return {
     group,
+    nebulaMesh,
     nebulaMat,
+    milkyMesh,
     milkyMat,
+    auroraL,
+    auroraR,
     auroraUniforms,
     auroraMat,
     planetGroup,
@@ -1777,7 +1800,7 @@ function buildSpaceJourneyEnvironment(lowEnd) {
     ringMat,
     moonMesh,
     moonMat,
-    textures: [gasTex, moonTex],
+    textures: [gasTex, moonTex, nebulaTex, milkyTex],
   };
 }
 
@@ -2073,7 +2096,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     return null;
   }
 
-  const maxDpr = lowEnd ? 1.25 : 1.75;
+  const maxDpr = lowEnd ? 1.2 : 1.5;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2721,6 +2744,15 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (typeof getORect === 'function' && rect.width > 0 && rect.height > 0) {
+      const liveRect = getORect();
+      if (liveRect && liveRect.width > 0 && liveRect.height > 0) {
+        oTarget.cx = liveRect.left - rect.left + liveRect.width * 0.5;
+        oTarget.cy = liveRect.top - rect.top + liveRect.height * 0.5;
+        oTarget.size = Math.min(liveRect.width, liveRect.height);
+        oTarget.valid = true;
+      }
+    }
   };
 
   const rMatList = Object.values(rMats);
@@ -2743,20 +2775,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
   };
 
   const applyFrame = (nowSec) => {
-    const hostRect = container.getBoundingClientRect();
-    if (hostRect.width > 0 && hostRect.height > 0 && (Math.abs(hostRect.width - width) > 1 || Math.abs(hostRect.height - height) > 1)) {
-      resize();
-    }
-    if (typeof getORect === 'function') {
-      const liveRect = getORect();
-      if (liveRect && liveRect.width > 0 && liveRect.height > 0 && hostRect.width > 0) {
-        oTarget.cx = liveRect.left - hostRect.left + liveRect.width * 0.5;
-        oTarget.cy = liveRect.top - hostRect.top + liveRect.height * 0.5;
-        oTarget.size = Math.min(liveRect.width, liveRect.height);
-        oTarget.valid = true;
-      }
-    }
-
+    // Use cached width/height & oTarget updated by resize() / setTargetORect() — ZERO per-frame layout reflow!
     const aspect = width / Math.max(1, height);
     const isPortrait = aspect < 0.72;
     const p = curScrollP;
@@ -2825,6 +2844,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     starfield.mat.uniforms.uOpacity.value = 0.86 + hyperFactor * 0.14;
     starfield.mat.uniforms.uTime.value = nowSec;
     starfield.mat.uniforms.uTravelZ.value = starTravelZ;
+    horizonPlane.visible = planetsVis > 0.01;
     horizonMat.uniforms.uOpacity.value = planetsVis * 0.24;
 
     // Hyperdrive radial light-year streak tunnel rushing past rocket & camera!
@@ -2834,10 +2854,15 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     hyperdrive.mat.uniforms.uStretch.value = 0.35 + hyperFactor * 16.0;
 
     spaceJourney.group.visible = true;
-    spaceJourney.nebulaMat.uniforms.uOpacity.value = nebulaVis * 0.90;
-    spaceJourney.nebulaMat.uniforms.uTime.value = nowSec;
-    spaceJourney.milkyMat.uniforms.uOpacity.value = milkyVis * 0.86;
-    spaceJourney.milkyMat.uniforms.uTime.value = nowSec;
+    spaceJourney.nebulaMesh.visible = nebulaVis > 0.01;
+    spaceJourney.nebulaMat.opacity = nebulaVis * 0.42;
+    spaceJourney.nebulaMesh.position.x = Math.sin(nowSec * 0.06) * 1.6;
+    spaceJourney.milkyMesh.visible = milkyVis > 0.01;
+    spaceJourney.milkyMat.opacity = milkyVis * 0.44;
+    spaceJourney.milkyMesh.position.x = Math.cos(nowSec * 0.05) * 1.2;
+    const auroraShow = auroraVis > 0.01;
+    spaceJourney.auroraL.visible = auroraShow;
+    spaceJourney.auroraR.visible = auroraShow;
     spaceJourney.auroraUniforms.uOpacity.value = auroraVis * 0.88;
     spaceJourney.auroraUniforms.uTime.value = nowSec;
     spaceJourney.planetGroup.visible = planetsVis > 0.01;
@@ -3105,9 +3130,9 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
-    // Slew-capped damping governor: prevents a single hard scroll flick from blinking past the rocket journey!
-    const rawStep = (targetScrollP - curScrollP) * 0.095;
-    const maxStep = dt * 0.34;
+    // Slew-capped damping governor: prevents wild flicks from blinking past the rocket while staying responsive!
+    const rawStep = (targetScrollP - curScrollP) * 0.11;
+    const maxStep = dt * 0.58;
     curScrollP += clamp(rawStep, -maxStep, maxStep);
     if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
 
@@ -3250,7 +3275,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
         reactorSpinDeg: Number(((head.rotation.y * 180) / Math.PI % 360).toFixed(1)),
         nLogoRotDeg: Number(((nCenterGroup.rotation.y * 180) / Math.PI).toFixed(1)),
         auroraOpacity: Number(spaceJourney.auroraUniforms.uOpacity.value.toFixed(2)),
-        nebulaOpacity: Number(spaceJourney.nebulaMat.uniforms.uOpacity.value.toFixed(2)),
+        nebulaOpacity: Number(spaceJourney.nebulaMat.opacity.toFixed(2)),
         starsOpacity: Number(starfield.mat.uniforms.uOpacity.value.toFixed(2)),
         hyperFactor: Number(lastHyper.toFixed(2)),
         horizRoll: Number(lastHorizRoll.toFixed(2)),

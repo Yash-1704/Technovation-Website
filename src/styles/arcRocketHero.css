@@ -73,8 +73,15 @@ body:has(.ar-stage) .hud-sound {
   background-image: var(--fx-noise);
   background-repeat: repeat;
   background-size: var(--studio-grain-size);
-  opacity: 0.14;
-  mix-blend-mode: screen;
+  opacity: 0.09;
+  mix-blend-mode: normal;
+}
+
+/* Stop compositor from blurring the live 1440x900 WebGL canvas while navbar is hidden */
+body.has-arc-rocket-hero .site-header:not(.is-visible) {
+  visibility: hidden !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html.is-low-end .ar-space-grain {
@@ -132,8 +139,8 @@ html.is-low-end .ar-space-grain {
   text-transform: uppercase;
   color: #f4f7fb;
   text-shadow: none;
-  filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.78));
-  /* Exact circular boundary mask locked 1:1 to the 3D dust shockwave ring! Letters ONLY show inside! */
+  /* Remove heavy filter: drop-shadow + keep crisp radial dust-ripple boundary mask */
+  filter: none;
   -webkit-mask-image: radial-gradient(
     circle at var(--ar-rip-x, 50%) var(--ar-rip-y, 50%),
     #000 0px,
@@ -150,15 +157,12 @@ html.is-low-end .ar-space-grain {
 
 .ar-word-seg {
   display: inline-block;
-<<<<<<< Updated upstream
-=======
   background: linear-gradient(180deg, #ffffff 0%, #e4ecf6 54%, #9aa8bc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
   text-shadow: none;
->>>>>>> Stashed changes
 }
 
 .ar-word-seg--right {
@@ -178,35 +182,12 @@ html.is-low-end .ar-space-grain {
   position: relative;
 }
 
-<<<<<<< Updated upstream
-/* Subtle machined circular detent ring hinting the landing pad before touchdown */
-.ar-o-slot::before {
-  content: '';
-  position: absolute;
-  inset: 0.06em;
-  border-radius: 999px;
-  border: 1px solid rgba(130, 194, 255, 0.24);
-  box-shadow: inset 0 0 18px rgba(72, 162, 255, 0.12);
-}
-
-.ar-sub-rule {
-  display: block;
-  width: 56px;
-  height: 1.5px;
-  margin: 28px auto 16px;
-  background: var(--editorial-cobalt, #2563eb);
-  box-shadow: 0 0 14px rgba(37, 99, 235, 0.55);
-  opacity: 0;
-  transform: scaleX(0);
-  transform-origin: center center;
-=======
 .ar-greeting-slot {
   min-height: clamp(34px, 4.2vw, 52px);
   margin-top: clamp(20px, 2.8vw, 34px);
   display: flex;
   align-items: center;
   justify-content: center;
->>>>>>> Stashed changes
 }
 
 .ar-sub {
@@ -220,13 +201,9 @@ html.is-low-end .ar-space-grain {
   color: rgba(232, 238, 248, 0.88);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.78);
   opacity: 0;
-<<<<<<< Updated upstream
-  transform: translate3d(0, 14px, 0);
-=======
   transform: translate3d(0, var(--ar-sub-y, 14px), 0) scale(1);
   transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, font-size 0.3s ease, letter-spacing 0.3s ease, text-shadow 0.3s ease;
   will-change: transform, opacity;
->>>>>>> Stashed changes
 }
 
 .ar-sub.is-switching {
