@@ -1044,15 +1044,15 @@
       overflow: visible;
     }
 
-    /* Vertically Dead-Centered Right Wall Board (independent of left keyboard/header!) */
+    /* Vertically Centered Right Wall Board (tracks centered .dept-shell & keeps arm beam clear) */
     @media (min-width: 769px) {
       .dept-wall-board {
         position: absolute;
-        top: calc(50% + 56px);
+        top: calc(50% + 14px);
         right: calc(-1 * var(--site-gutter, clamp(20px, 4.2vw, 60px)));
         transform: translateY(-50%);
         width: min(calc(100vw - 752px), 700px);
-        height: clamp(370px, 55vh, 456px);
+        height: clamp(360px, 52vh, 452px);
         margin-right: 0;
         z-index: 6;
         /* Hidden until projector arm fires the beam — materializes top-to-bottom out of light! */
@@ -3339,15 +3339,16 @@
 }
 
 /* Desktop displays "Our Departments." strictly inside the attached laptop screen;
-   keep a compact top reserve so the laptop, disc bay AND full cassette shelf fit on screen! */
+   vertically center the whole composition so the laptop lid, disc bay, cassette shelf & right wall board sit balanced in the viewport! */
 @media (min-width: 769px) {
   #departmentsSection {
-    padding-top: clamp(12px, 1.8vh, 22px);
-    padding-bottom: clamp(14px, 2vh, 22px);
+    align-items: center;
+    padding-top: clamp(36px, 5vh, 64px);
+    padding-bottom: clamp(18px, 2.8vh, 36px);
   }
   #departmentsSection .dept-header {
     visibility: hidden;
-    height: clamp(74px, 10.5vh, 104px);
+    height: clamp(78px, 10.5vh, 106px);
     margin: 0 0 clamp(8px, 1.2vh, 14px);
     padding: 0;
     border-bottom: none;
