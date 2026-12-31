@@ -2243,6 +2243,151 @@
   font-weight: 700;
 }
 
+.about-runner-shield {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #234b8a;
+  color: #f4f6f9;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.about-pretext-wrap {
+  position: relative;
+  z-index: 2;
+  width: min(680px, 90vw);
+  overflow: visible;
+  contain: layout style;
+  cursor: default;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 0.65s ease 0.16s, transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.about-pretext-wrap.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.about-pretext-canvas {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.about-zerog-dino {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 8;
+  will-change: transform;
+}
+
+.about-runner-slowmo,
+.about-runner-meteor,
+.about-runner-zerog {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.about-runner-zerog {
+  background: #7c3aed;
+  color: #f4f6f9;
+}
+
+.about-runner-slowmo {
+  background: #141518;
+  color: #f4f6f9;
+}
+
+.about-runner-meteor {
+  background: #d94618;
+  color: #f4f6f9;
+}
+
+.about-meteor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Crisp hardware micro-tooltips on HUD buttons, keycaps & metrics */
+.about-tip {
+  position: relative;
+}
+
+.about-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #141518;
+  border: 1px solid rgba(217, 70, 24, 0.45);
+  color: #f4f6f9;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 4px, 0);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 30;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+}
+
+.about-tip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  border: 5px solid transparent;
+  border-top-color: #141518;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 4px, 0);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 30;
+}
+
+.about-tip:hover::after,
+.about-tip:hover::before,
+.about-tip:focus-visible::after,
+.about-tip:focus-visible::before {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+/* Keep rightmost metric tooltips inside viewport bounds */
+.about-runner-right .about-tip::after {
+  left: auto;
+  right: 0;
+  transform: translate3d(0, 4px, 0);
+}
+
+.about-runner-right .about-tip:hover::after,
+.about-runner-right .about-tip:focus-visible::after {
+  transform: translate3d(0, 0, 0);
+}
+
 .about-runner-metric {
   display: inline-flex;
   align-items: baseline;
@@ -2324,7 +2469,8 @@
   top: clamp(92px, 16vh, 148px);
   width: clamp(190px, 18vw, 272px);
   height: clamp(234px, 22vw, 334px);
-  z-index: 1;
+  z-index: 4;
+  contain: layout style;
   pointer-events: auto;
   cursor: crosshair;
   opacity: 0;
@@ -2343,9 +2489,10 @@
   top: clamp(114px, 18.5vh, 174px);
   width: clamp(178px, 16.8vw, 248px);
   height: clamp(178px, 16.8vw, 248px);
-  z-index: 1;
+  z-index: 4;
+  contain: layout style;
   pointer-events: auto;
-  cursor: grab;
+  cursor: crosshair;
   opacity: 0;
   transform: translate3d(26px, 0, 0) scale(0.92);
   transition: opacity 0.85s ease 0.32s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
@@ -2354,10 +2501,6 @@
 .about-side-earth.is-in {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-}
-
-.about-side-earth:active {
-  cursor: grabbing;
 }
 
 .about-side-canvas {
@@ -3299,6 +3442,12 @@
 #aboutSection.is-bay-docked .about-topo-hub-halo,
 #aboutSection.is-bay-docked .about-man-beam,
 #aboutSection.is-bay-docked .about-man-step {
+  animation-play-state: paused;
+}
+
+#aboutSection.is-about-offscreen .about-side-canvas--dino,
+#aboutSection.is-bay-docked .about-side-canvas--dino,
+#aboutSection.is-combo-offscreen .about-side-canvas--dino {
   animation-play-state: paused;
 }
 

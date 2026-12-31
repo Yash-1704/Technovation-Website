@@ -18,7 +18,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
     hx: null, hy: null, x: null, y: null, vx: null, vy: null, sx: null, sy: null,
     size: null, color: null,
     width: 0, height: 0, dpr: 1,
-    rectLeft: 0, rectTop: 0,
+    rectLeft: 0, rectTop: 0, dirtyRect: true,
     rafId: 0,
     pointerX: -9999, pointerY: -9999, pointerActive: false,
     revealed: false, assembledT: 0, lastTs: 0, reduced: false,
@@ -40,6 +40,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
       const r = wrap.getBoundingClientRect();
       s.rectLeft = r.left;
       s.rectTop = r.top;
+      s.dirtyRect = false;
     };
 
     const drawBatch = (pxArr, pyArr, alpha) => {
@@ -269,6 +270,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
     const onPointerEnter = () => { syncRect(); };
     const onPointerMove = (e) => {
       if (s.reduced || !s.revealed) return;
+      if (s.dirtyRect) syncRect();
       s.pointerX = e.clientX - s.rectLeft;
       s.pointerY = e.clientY - s.rectTop;
       s.pointerActive = true;
@@ -285,6 +287,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
       triggerBlast(e.clientX - s.rectLeft, e.clientY - s.rectTop, 14);
     };
     const onPulse = () => triggerBlast(undefined, undefined, 9.5);
+    const onScroll = () => { s.dirtyRect = true; };
     const onVisibility = () => {
       if (document.hidden && s.rafId) {
         cancelAnimationFrame(s.rafId);
@@ -302,6 +305,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
     wrap.addEventListener('pointermove', onPointerMove, { passive: true });
     wrap.addEventListener('pointerleave', onPointerLeave, { passive: true });
     wrap.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('technovation:about-pulse', onPulse);
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
@@ -319,6 +323,7 @@ const AboutParticleTitle = memo(function AboutParticleTitle({ revealed, classNam
       wrap.removeEventListener('pointermove', onPointerMove);
       wrap.removeEventListener('pointerleave', onPointerLeave);
       wrap.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('technovation:about-pulse', onPulse);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);

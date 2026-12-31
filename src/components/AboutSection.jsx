@@ -1,8 +1,9 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEPARTMENTS } from '../constants/departments';
 import AboutParticleTitle from './AboutParticleTitle.jsx';
+import AboutPretextCopy from './AboutPretextCopy.jsx';
 import AboutRunnerGame from './AboutRunnerGame.jsx';
-import { AboutParticleDino, AboutParticleEarth } from './AboutSideParticles.jsx';
+import { AboutMeteorShower, AboutParticleDino, AboutParticleEarth } from './AboutSideParticles.jsx';
 
 const SLIDE_PROGRESS_STOPS = [0.16, 0.40, 0.88];
 
@@ -251,22 +252,6 @@ const emitAboutPulse = () => {
 };
 
 const AboutEditorialCopy = memo(function AboutEditorialCopy({ revealed = false, compact = false }) {
-  const kw = (text, ping, cls = 'about-accent-ink', color = '#141518') => {
-    if (compact) return <span className={cls}>{text}</span>;
-    return (
-      <span
-        className={`${cls} about-kw`}
-        onPointerEnter={() => pingRunner(ping, color)}
-        onClick={() => {
-          pingRunner(ping, color);
-          emitAboutPulse();
-        }}
-      >
-        {text}
-      </span>
-    );
-  };
-
   return (
     <div className={`about-ed${compact ? ' is-compact' : ''}${revealed ? ' is-revealed' : ''}`}>
       <div className="about-ed-head">
@@ -281,34 +266,38 @@ const AboutEditorialCopy = memo(function AboutEditorialCopy({ revealed = false, 
         )}
       </div>
 
-      <div className="about-ed-body">
-        <span className="about-ed-mask">
-          <p className="about-ed-p" style={{ '--rev-i': '0' }}>
-            We&apos;re {kw('Technovation', 'SYN // TV', 'about-accent-orange', '#d94618')}, the Networking Club of{' '}
-            {kw('ABES Engineering College', 'ASN: ABESEC', 'about-accent-ink', '#141518')}, where connections{' '}
-            {kw('spark ideas', 'TX +1', 'about-accent-orange', '#d94618')} and ideas turn into{' '}
-            {kw('opportunities', '200 OK', 'about-accent-orange', '#d94618')}.
-          </p>
-        </span>
+      {compact ? (
+        <div className="about-ed-body">
+          <span className="about-ed-mask">
+            <p className="about-ed-p" style={{ '--rev-i': '0' }}>
+              We&apos;re <span className="about-accent-orange">Technovation</span>, the Networking Club of{' '}
+              <span className="about-accent-ink">ABES Engineering College</span>, where connections{' '}
+              <span className="about-accent-orange">spark ideas</span> and ideas turn into{' '}
+              <span className="about-accent-orange">opportunities</span>.
+            </p>
+          </span>
 
-        <span className="about-ed-mask">
-          <p className="about-ed-p" style={{ '--rev-i': '1' }}>
-            With a focus on {kw('Networking', 'BGP READY', 'about-accent-ink', '#234b8a')},{' '}
-            {kw('Cybersecurity', 'TLS 1.3', 'about-accent-ink', '#141518')},{' '}
-            {kw('Cloud Computing', 'K8S UP', 'about-accent-ink', '#234b8a')}, and{' '}
-            {kw('AWS', 'us-east-1', 'about-accent-orange', '#d94618')}, we bring together curious minds to
-            explore technology, build skills, collaborate, and grow beyond the classroom.
-          </p>
-        </span>
+          <span className="about-ed-mask">
+            <p className="about-ed-p" style={{ '--rev-i': '1' }}>
+              With a focus on <span className="about-accent-ink">Networking</span>,{' '}
+              <span className="about-accent-ink">Cybersecurity</span>,{' '}
+              <span className="about-accent-ink">Cloud Computing</span>, and{' '}
+              <span className="about-accent-orange">AWS</span>, we bring together curious minds to
+              explore technology, build skills, collaborate, and grow beyond the classroom.
+            </p>
+          </span>
 
-        <span className="about-ed-mask">
-          <p className="about-ed-p" style={{ '--rev-i': '2' }}>
-            More than just a club, we&apos;re a community driven by{' '}
-            {kw('learning', 'BUILD OK', 'about-accent-ink', '#141518')},{' '}
-            {kw('innovation', 'SHIP v2', 'about-accent-orange', '#d94618')}, and the people who make it happen.
-          </p>
-        </span>
-      </div>
+          <span className="about-ed-mask">
+            <p className="about-ed-p" style={{ '--rev-i': '2' }}>
+              More than just a club, we&apos;re a community driven by{' '}
+              <span className="about-accent-ink">learning</span>,{' '}
+              <span className="about-accent-orange">innovation</span>, and the people who make it happen.
+            </p>
+          </span>
+        </div>
+      ) : (
+        <AboutPretextCopy revealed={revealed} />
+      )}
 
       <p className="about-ed-close">
         <span className="about-ed-mask about-ed-mask--inline">
@@ -853,6 +842,7 @@ function AboutSection() {
   const engineRef = useRef(null);
   const inViewRef = useRef(false);
   const aboutInViewRef = useRef(false);
+  const storyRevealedRef = useRef(false);
   const tabHiddenRef = useRef(false);
 
   const [reduced, setReduced] = useState(false);
@@ -1242,7 +1232,7 @@ function AboutSection() {
 
     const tickGhostSpot = () => {
       const s = ghostSpotRef.current;
-      if (!s.active || !aboutInViewRef.current || tabHiddenRef.current || section.classList.contains('is-bay-docked')) {
+      if (!s.active || !aboutInViewRef.current || tabHiddenRef.current || storyRevealedRef.current || section.classList.contains('is-bay-docked')) {
         s.rafId = 0;
         return;
       }
@@ -1264,7 +1254,7 @@ function AboutSection() {
         const st = computeState();
         engineRef.current?.update({ p: st.p, deptReady: st.deptReady });
         const s = ghostSpotRef.current;
-        if (s.active && s.initialized && aboutInViewRef.current && !tabHiddenRef.current && !section.classList.contains('is-bay-docked')) {
+        if (s.active && s.initialized && aboutInViewRef.current && !tabHiddenRef.current && !storyRevealedRef.current && !section.classList.contains('is-bay-docked')) {
           applyGhostSpot();
         }
       });
@@ -1289,7 +1279,7 @@ function AboutSection() {
         const st = computeState();
         engineRef.current?.update({ p: st.p, deptReady: st.deptReady, isActive: vis });
         const s = ghostSpotRef.current;
-        if (aboutInViewRef.current && s.active && !tabHiddenRef.current && !s.rafId) {
+        if (aboutInViewRef.current && s.active && !tabHiddenRef.current && !storyRevealedRef.current && !s.rafId) {
           s.rafId = requestAnimationFrame(tickGhostSpot);
         }
       },
@@ -1303,7 +1293,7 @@ function AboutSection() {
       syncOffscreenClasses();
       engineRef.current?.update({ isTabHidden: tabHiddenRef.current });
       const s = ghostSpotRef.current;
-      if (!tabHiddenRef.current && aboutInViewRef.current && s.active && !s.rafId) {
+      if (!tabHiddenRef.current && aboutInViewRef.current && s.active && !storyRevealedRef.current && !s.rafId) {
         s.rafId = requestAnimationFrame(tickGhostSpot);
       }
     };
@@ -1316,7 +1306,7 @@ function AboutSection() {
         const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
         engineRef.current.update({ pointerX: nx, pointerY: ny });
       }
-      if (!aboutInViewRef.current || section.classList.contains('is-bay-docked')) return;
+      if (!aboutInViewRef.current || storyRevealedRef.current || section.classList.contains('is-bay-docked')) return;
       const s = ghostSpotRef.current;
       s.targetX = e.clientX;
       s.targetY = e.clientY;
@@ -1354,6 +1344,7 @@ function AboutSection() {
           const nextVis = storyEl.style.visibility === 'visible' && op > 0.25;
           if (nextVis !== lastStoryVis) {
             lastStoryVis = nextVis;
+            storyRevealedRef.current = nextVis;
             setStoryRevealed(nextVis);
           }
         })
@@ -1592,9 +1583,10 @@ function AboutSection() {
           <div
             className="about-story-layer about-story-layer--typo"
             ref={(el) => { storyLayerRefs.current[0] = el; }}
-            aria-hidden="true"
+            aria-hidden={!storyRevealed}
           >
             <div className="about-typo-backdrop" />
+            <AboutMeteorShower revealed={storyRevealed} />
             <AboutParticleDino revealed={storyRevealed} />
             <AboutParticleEarth revealed={storyRevealed} />
             <div className="about-typo-stage about-ed-stage">
