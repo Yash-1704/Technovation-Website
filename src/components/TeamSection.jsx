@@ -20,10 +20,10 @@ const DEPARTMENTS = [
   { id: 'ALL', label: 'ALL' },
   { id: 'Core Team', label: 'CORE TEAM' },
   { id: 'Technical', label: 'TECHNICAL' },
+  { id: 'Content', label: 'CONTENT' },
   { id: 'Graphics', label: 'GRAPHICS' },
   { id: 'Production', label: 'PRODUCTION' },
   { id: 'Events', label: 'EVENTS' },
-  { id: 'Content', label: 'CONTENT' },
   { id: 'PR & Outreach', label: 'PR & OUTREACH' },
   { id: 'Advisory Board', label: 'ADVISORY BOARD' },
 ];
@@ -31,10 +31,10 @@ const DEPARTMENTS = [
 const DEPARTMENT_ORDER = [
   'Core Team',
   'Technical',
+  'Content',
   'Graphics',
   'Production',
   'Events',
-  'Content',
   'PR & Outreach',
   'Advisory Board',
 ];

@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 
 // Strictly monochrome 3-color tonal palette (dark-mode mirror of AboutParticleTitle).
-const PALETTE = ['#FFFFFF', '#D4D4D8', '#A1A1AA'];
+const PALETTE = ['#FFFFFF', '#E2E8F0', '#CBD5E1'];
 
 /**
  * HeroParticleWord — exact mirror of AboutParticleTitle's typed-array Canvas2D
@@ -218,30 +218,39 @@ const HeroParticleWord = memo(function HeroParticleWord({
 
       const grad = octx.createLinearGradient(0, height * 0.12, 0, height * 0.88);
       grad.addColorStop(0, '#FFFFFF');
-      grad.addColorStop(0.5, '#D4D4D8');
-      grad.addColorStop(1, '#A1A1AA');
+      grad.addColorStop(0.5, '#E2E8F0');
+      grad.addColorStop(1, '#CBD5E1');
       octx.fillStyle = grad;
       octx.fillText(text, width * 0.5, height * 0.52);
 
       const img = octx.getImageData(0, 0, width, height).data;
       const step = width < 480 ? 3 : 4;
+      // Symmetrically center the uniform integer grid within the canvas bounding box
+      const cols = Math.floor((width - 1) / step) + 1;
+      const rows = Math.floor((height - 1) / step) + 1;
+      const gridW = (cols - 1) * step;
+      const gridH = (rows - 1) * step;
+      const offsetX = Math.floor((width - gridW) * 0.5);
+      const offsetY = Math.floor((height - gridH) * 0.5);
+
       const tmpHx = [];
       const tmpHy = [];
       const tmpC = [];
-      for (let py = 0; py < height; py += step) {
-        for (let px = 0; px < width; px += step) {
+      for (let row = 0; row < rows; row += 1) {
+        const py = offsetY + row * step;
+        for (let col = 0; col < cols; col += 1) {
+          const px = offsetX + col * step;
           const idx = (py * width + px) * 4;
-          if (img[idx + 3] < 130) continue;
+          if (img[idx + 3] <= 128) continue;
           const lum = img[idx];
           tmpHx.push(px);
           tmpHy.push(py);
-          tmpC.push(lum > 224 ? 0 : lum > 180 ? 1 : 2);
+          tmpC.push(lum > 235 ? 0 : lum > 210 ? 1 : 2);
         }
       }
 
-      const maxParticles = 1500;
-      const stride = tmpHx.length > maxParticles ? tmpHx.length / maxParticles : 1;
-      const n = stride > 1 ? maxParticles : tmpHx.length;
+      const n = tmpHx.length;
+      const dotSize = Math.max(2, Math.round(step * 0.72));
 
       const hx = new Float32Array(n);
       const hy = new Float32Array(n);
@@ -253,15 +262,14 @@ const HeroParticleWord = memo(function HeroParticleWord({
       const color = new Uint8Array(n);
 
       for (let i = 0; i < n; i += 1) {
-        const src = Math.min(tmpHx.length - 1, Math.floor(i * stride));
-        const tx = tmpHx[src];
-        const ty = tmpHy[src];
+        const tx = tmpHx[i];
+        const ty = tmpHy[i];
         hx[i] = tx;
         hy[i] = ty;
         x[i] = tx;
         y[i] = ty;
-        size[i] = stride > 1.2 ? Math.round(step * 0.85) : Math.round(step * 0.75);
-        color[i] = tmpC[src];
+        size[i] = dotSize;
+        color[i] = tmpC[i];
       }
 
       s.count = n;

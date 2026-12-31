@@ -150,7 +150,8 @@
   width: 100%;
   max-width: 100%;
   align-self: center;
-  margin-top: clamp(20px, 2.8vh, 30px);
+  margin-top: clamp(28px, 3.8vh, 36px);
+  margin-bottom: clamp(28px, 3.8vh, 36px);
 }
 
 .team-dept-track {
@@ -235,7 +236,7 @@
   background: transparent;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   overflow: visible;
   box-shadow: none;
   transition:
@@ -356,7 +357,7 @@
   flex: 1 1 auto;
   width: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -364,7 +365,7 @@
   -webkit-overflow-scrolling: touch;
   perspective: 1300px;
   perspective-origin: 50% 46%;
-  padding: clamp(18px, 2.6vh, 30px) 0 clamp(10px, 1.6vh, 18px);
+  padding: 0 0 clamp(10px, 1.6vh, 18px);
   outline: none;
 }
 
