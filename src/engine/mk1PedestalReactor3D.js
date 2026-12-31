@@ -1264,11 +1264,7 @@ export function buildStudioRing3D(lowEnd) {
   const ringGroup = new THREE.Group();
   const tubSegs = lowEnd ? 10 : 18;
   const radSegs = lowEnd ? 64 : 112;
-<<<<<<< Updated upstream
-  const R = 2.42;
-=======
   const R = 2.46;
->>>>>>> Stashed changes
 
   const coreMat = new THREE.MeshBasicMaterial({
     color: 0xf8fbff,
@@ -1308,23 +1304,10 @@ export function buildStudioRing3D(lowEnd) {
         float tightGlow = exp(-d * 52.0) * 0.62;
         float softRim = exp(-d * 20.0) * 0.16;
 
-<<<<<<< Updated upstream
-        // Whisper-faint precision optical dial ticks etched just outside the halo core
-        float ang = atan(p.y, p.x);
-        float minorTick = smoothstep(0.965, 0.995, abs(sin(ang * 24.0))) * (1.0 - smoothstep(0.0, 0.012, abs(dist - uRingR * 1.12)));
-        float majorTick = smoothstep(0.988, 0.999, abs(sin(ang * 6.0))) * (1.0 - smoothstep(0.0, 0.022, abs(dist - uRingR * 1.132)));
-        float dialTicks = (minorTick * 0.16 + majorTick * 0.26);
-
-        // Clean edge feather so glow never clips the quad boundary
-        float edgeMask = 1.0 - smoothstep(0.76, 1.0, dist);
-        float glow = (tightGlow + midHalo + broadBloom + chamberFill + dialTicks) * edgeMask * uOpacity;
-        if (glow < 0.002) discard;
-=======
         // Clean outer mask keeping all glow closely hugging the ring circumference
         float edgeMask = 1.0 - smoothstep(0.76, 0.98, dist);
         float glow = (tightGlow + softRim) * edgeMask * uOpacity;
         if (glow < 0.003) discard;
->>>>>>> Stashed changes
 
         vec3 tint = mix(vec3(0.84, 0.90, 1.0), vec3(1.0, 1.0, 1.0), clamp(tightGlow * 1.5, 0.0, 1.0));
         gl_FragColor = vec4(tint * glow, clamp(glow, 0.0, 1.0));
@@ -1633,24 +1616,12 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
   // - p=0.44..0.64: Calm reading plateau holding balanced Golden Ratio asymmetry beside the unmasked typography.
   // - p=0.64..1.00: Stratified optical depth exit — rear ring recedes slower & expands softly while reactor gently pulls back & dims.
   const KF_DESKTOP = [
-<<<<<<< Updated upstream
-    { p: 0.00, cx:  0.00, cy: 0.56, cz: 9.80, lx: 0.00, ly: -0.02, gx: 0.00, gy: -0.08, gyaw: -0.22, gpitch:  0.04, htilt: 0.66, scale: 1.02, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 1.48, ry: -0.18, rz: -1.78, rYaw: 0.00, rPitch:  0.00, rOp: 1.00 },
-    { p: 0.14, cx: -0.35, cy: 0.48, cz: 9.15, lx: 0.08, ly: -0.02, gx: 0.72, gy: -0.05, gyaw: -0.52, gpitch:  0.02, htilt: 0.52, scale: 1.05, rimX: 3.0, rimY: 2.6, rimZ: -4.6, rx: 3.10, ry: 0.36, rz: -1.72, rYaw: 0.14, rPitch:  0.00, rOp: 1.00 },
-    { p: 0.24, cx: -0.68, cy: 0.40, cz: 8.55, lx: 0.16, ly: -0.05, gx: 1.55, gy: -0.06, gyaw: -0.82, gpitch:  0.00, htilt: 0.44, scale: 1.06, rimX: 5.2, rimY: 2.2, rimZ: -3.6, rx: 6.10, ry: 0.42, rz: -1.75, rYaw: 0.26, rPitch:  0.00, rOp: 0.85 },
-    { p: 0.34, cx: -0.82, cy: 0.42, cz: 8.80, lx: 0.20, ly: -0.08, gx: 2.22, gy: -0.10, gyaw: -1.10, gpitch: -0.01, htilt: 0.34, scale: 1.00, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.80, ry: 0.50, rz: -1.80, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
-    { p: 0.52, cx: -0.82, cy: 0.44, cz: 8.80, lx: 0.20, ly: -0.08, gx: 2.22, gy: -0.10, gyaw: -1.06, gpitch: -0.01, htilt: 0.36, scale: 1.00, rimX: 5.6, rimY: 2.0, rimZ: -3.2, rx: 8.80, ry: 0.50, rz: -1.80, rYaw: 0.32, rPitch:  0.00, rOp: 0.00 },
-    { p: 0.64, cx: -0.35, cy: 1.48, cz: 7.45, lx: 0.22, ly:  0.08, gx: 1.32, gy:  0.02, gyaw: -0.58, gpitch:  0.08, htilt: 0.56, scale: 1.08, rimX: 3.4, rimY: 3.4, rimZ: -4.2, rx: 5.20, ry: 0.62, rz: -1.85, rYaw: 0.16, rPitch: -0.06, rOp: 0.90 },
-    { p: 0.78, cx: -0.22, cy: 0.88, cz: 7.95, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.00, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.05, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.54, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
-    { p: 0.92, cx: -0.22, cy: 0.88, cz: 7.95, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.00, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.05, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.54, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 1.00 },
-    { p: 1.00, cx: -0.22, cy: 0.88, cz: 8.15, lx: 0.16, ly:  0.02, gx: 1.56, gy:  0.22, gyaw: -0.36, gpitch:  0.04, htilt: 0.62, scale: 1.02, rimX: 1.9, rimY: 3.0, rimZ: -4.8, rx: 1.92, ry: 0.76, rz: -1.85, rYaw: 0.06, rPitch: -0.04, rOp: 0.85 },
-=======
     { p: 0.00, cx: 0.00, cy: 0.56, cz: 10.0, lx: 0.00, ly: -0.04, gx: 0.00, gy: -0.06, gyaw: -0.08, gpitch:  0.03, htilt: 0.60, scale: 1.02, rimX: 0.4, rimY: 2.8, rimZ: -5.2, rx: 0.00, ry:  0.14, rz: -1.70, rYaw:  0.00, rPitch: 0.00, rScale: 1.02, rOp: 1.00 },
     { p: 0.24, cx: 0.06, cy: 0.58, cz: 10.1, lx: 0.06, ly: -0.04, gx: 1.18, gy: -0.06, gyaw: -0.34, gpitch:  0.02, htilt: 0.56, scale: 0.99, rimX: 1.4, rimY: 2.7, rimZ: -5.1, rx: 1.24, ry:  0.14, rz: -1.80, rYaw: -0.08, rPitch: 0.02, rScale: 1.00, rOp: 1.00 },
     { p: 0.44, cx: 0.10, cy: 0.59, cz: 10.2, lx: 0.10, ly: -0.05, gx: 1.66, gy: -0.06, gyaw: -0.50, gpitch:  0.02, htilt: 0.54, scale: 0.96, rimX: 2.0, rimY: 2.6, rimZ: -5.0, rx: 1.78, ry:  0.14, rz: -1.90, rYaw: -0.14, rPitch: 0.03, rScale: 0.97, rOp: 1.00 },
     { p: 0.64, cx: 0.12, cy: 0.60, cz: 10.3, lx: 0.12, ly: -0.06, gx: 1.74, gy: -0.07, gyaw: -0.56, gpitch:  0.01, htilt: 0.53, scale: 0.95, rimX: 2.2, rimY: 2.5, rimZ: -4.9, rx: 1.88, ry:  0.13, rz: -1.96, rYaw: -0.17, rPitch: 0.04, rScale: 0.96, rOp: 0.96 },
     { p: 0.84, cx: 0.16, cy: 0.64, cz: 11.1, lx: 0.14, ly: -0.14, gx: 2.08, gy: -0.44, gyaw: -0.68, gpitch: -0.01, htilt: 0.46, scale: 0.86, rimX: 2.6, rimY: 2.2, rimZ: -4.8, rx: 2.18, ry: -0.06, rz: -2.42, rYaw: -0.22, rPitch: 0.06, rScale: 1.06, rOp: 0.24 },
     { p: 1.00, cx: 0.18, cy: 0.68, cz: 11.7, lx: 0.16, ly: -0.20, gx: 2.26, gy: -0.78, gyaw: -0.76, gpitch: -0.02, htilt: 0.40, scale: 0.78, rimX: 2.9, rimY: 2.0, rimZ: -4.7, rx: 2.38, ry: -0.20, rz: -2.85, rYaw: -0.26, rPitch: 0.08, rScale: 1.12, rOp: 0.00 },
->>>>>>> Stashed changes
   ];
 
   // Portrait mobile: vertical center-to-top glide clearing generous space below for centered masked lockup
@@ -1732,13 +1703,8 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
 
     // Position and subtly parallax the true 3D white halo ring with the weighted camera glide
     studioRing.ringGroup.position.set(kf.rx * gxScale, kf.ry, kf.rz);
-<<<<<<< Updated upstream
-    studioRing.ringGroup.rotation.set(kf.rPitch, kf.rYaw, 0);
-    studioRing.ringGroup.scale.setScalar(isPortrait ? 0.78 : (isTablet ? 0.88 : 1.0));
-=======
     studioRing.ringGroup.rotation.set(kf.rPitch + curPy * 0.03, kf.rYaw + curPx * 0.05, 0);
     studioRing.ringGroup.scale.setScalar((isPortrait ? 0.80 : (isTablet ? 0.88 : 1.0)) * (kf.rScale ?? 1.0));
->>>>>>> Stashed changes
     studioRing.setOpacity(ringRimP * kf.rOp);
 
     // Smoothly exhale internal plasma & light intensity as the reactor recedes during exit (p = 0.68 -> 0.96)
@@ -1788,11 +1754,7 @@ export function initMk1PedestalReactor3D(container, { onReady } = {}) {
       moving = true;
     }
     if (Math.abs(dp) > 0.0003) {
-<<<<<<< Updated upstream
-      curScrollP += dp * 0.095;
-=======
       curScrollP += dp * 0.11;
->>>>>>> Stashed changes
       needsRender = true;
       moving = true;
     } else if (curScrollP !== targetScrollP) {

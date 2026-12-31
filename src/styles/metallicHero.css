@@ -102,24 +102,14 @@ html.is-low-end .mr-metal-grain {
    ============================================================ */
 .mr-hero-lockup {
   position: absolute;
-<<<<<<< Updated upstream
-  left: clamp(58px, 4.8vw, 76px);
-  top: 63%;
-  transform: translate3d(0, calc(-50% + var(--mr-act1-y)), 0);
-=======
   left: 9.5%;
   top: 50%;
   transform: translate3d(0, -50%, 0);
   max-width: min(38vw, 520px);
->>>>>>> Stashed changes
   z-index: 7;
   visibility: hidden;
   pointer-events: none;
   text-align: left;
-<<<<<<< Updated upstream
-  will-change: opacity, transform;
-=======
->>>>>>> Stashed changes
 }
 
 .mr-line-mask {
@@ -138,81 +128,7 @@ html.is-low-end .mr-metal-grain {
   font-family: var(--font-sans);
   font-weight: 800;
   font-style: normal;
-<<<<<<< Updated upstream
-  font-size: clamp(58px, 7.6vw, 114px);
-  line-height: 0.9;
-  letter-spacing: -0.048em;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(224, 232, 244, 0.90) 58%,
-    rgba(148, 160, 180, 0.56) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.72));
-  white-space: nowrap;
-}
-
-.mr-act2-lockup {
-  --mr-act2-y: 0vh;
-  position: absolute;
-  left: 20%;
-  top: 50%;
-  transform: translate3d(0, calc(-50% + var(--mr-act2-y)), 0);
-  max-width: min(44vw, 560px);
-  z-index: 7;
-  opacity: 0;
-  pointer-events: none;
-  text-align: left;
-  will-change: opacity, transform;
-}
-
-.mr-act2-row {
-  margin: -18px 0 calc(clamp(14px, 2.2vh, 26px) - 22px);
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
-  font-style: normal;
-  font-size: clamp(54px, 6.2vw, 92px);
-  line-height: 1.02;
-  letter-spacing: -0.022em;
-  color: #f6f8fb;
-  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
-}
-
-.mr-act2-row--lead {
-  font-size: clamp(38px, 4.2vw, 60px);
-  color: rgba(236, 240, 248, 0.86);
-  margin-bottom: calc(clamp(10px, 1.4vh, 18px) - 22px);
-}
-
-.mr-act2-row:last-child {
-  margin-bottom: -22px;
-}
-
-.mr-act3-lockup {
-  position: absolute;
-  left: 15%;
-  top: 58%;
-  transform: translate3d(0, -50%, 0);
-  max-width: min(44vw, 560px);
-  z-index: 7;
-  opacity: 0;
-  pointer-events: none;
-  text-align: left;
-  will-change: opacity;
-}
-
-.mr-act3-title {
-  margin: -18px 0 -22px;
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
-  font-style: normal;
-  font-size: clamp(48px, 5.5vw, 82px);
-=======
   font-size: clamp(54px, 6.2vw, 96px);
->>>>>>> Stashed changes
   line-height: 0.96;
   letter-spacing: -0.025em;
   color: #f8fafd;
@@ -1073,27 +989,9 @@ body.has-metallic-hero .hud-sound {
     padding: 10px;
   }
 
-<<<<<<< Updated upstream
-  .mr-act1-lockup {
-    left: 50%;
-    top: 72%;
-    transform: translate3d(-50%, calc(-50% + var(--mr-act1-y)), 0);
-    text-align: center;
-  }
-
-  .mr-act1-title {
-    font-size: clamp(46px, 13.5vw, 72px);
-  }
-
-  .mr-act2-lockup,
-  .mr-act3-lockup {
-    left: 22px;
-    right: 22px;
-=======
   .mr-hero-lockup {
     left: 20px;
     right: 20px;
->>>>>>> Stashed changes
     top: auto;
     bottom: clamp(92px, 14vh, 134px);
     transform: none;
