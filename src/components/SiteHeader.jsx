@@ -199,23 +199,36 @@ export default function SiteHeader() {
     }
   }, [litHref]);
 
+  const positionSliderRef = useRef(() => {});
+  positionSliderRef.current = positionSlider;
+
   useLayoutEffect(() => {
     positionSlider(false);
   }, [positionSlider]);
 
+  // Run ResizeObserver / resize / initial snap ONCE on mount so hover never triggers transition:'none'
   useEffect(() => {
-    const onResize = () => positionSlider(true);
-    window.addEventListener('resize', onResize, { passive: true });
-    const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => positionSlider(true)) : null;
-    if (ro && capsuleRef.current) ro.observe(capsuleRef.current);
-    const raf = requestAnimationFrame(() => positionSlider(true));
+    const snap = () => positionSliderRef.current(true);
+    window.addEventListener('resize', snap, { passive: true });
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && capsuleRef.current) {
+      let lastW = capsuleRef.current.offsetWidth;
+      ro = new ResizeObserver(() => {
+        const w = capsuleRef.current?.offsetWidth || 0;
+        if (w && w !== lastW) {
+          lastW = w;
+          snap();
+        }
+      });
+      ro.observe(capsuleRef.current);
+    }
+    const raf = requestAnimationFrame(snap);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', snap);
       ro?.disconnect();
     };
-  }, [positionSlider]);
+  }, []);
 
   // Track active section continuously on scroll
   useEffect(() => {
