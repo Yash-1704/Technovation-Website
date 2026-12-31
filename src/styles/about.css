@@ -1620,7 +1620,7 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 58% at 50% 46%, #f8f8f6 0%, #efefed 62%, #e5e5e2 100%);
+    radial-gradient(ellipse 68% 58% at 50% 46%, #dfe4ea 0%, #cacfd7 62%, #b5bcc6 100%);
 }
 
 .about-typo-stage {
@@ -1734,7 +1734,7 @@
 
 /* Matching Inside-Laptop Slide 1 Card (seamless zoom in <-> zoom out!) */
 #aboutSection .about-slide--typo {
-  background: radial-gradient(ellipse 72% 62% at 50% 46%, #f8f8f6 0%, #efefed 70%, #e5e5e2 100%);
+  background: radial-gradient(ellipse 72% 62% at 50% 46%, #dfe4ea 0%, #cacfd7 68%, #b5bcc6 100%);
   border: none;
   box-shadow: none;
   display: flex;
@@ -2472,23 +2472,23 @@
 
 /* Post-hero art direction: alternating exhibition rooms, archival typography, silver details. */
 :root {
-  --gallery-paper: #efefed;
-  --gallery-white: #fafaf8;
+  --gallery-paper: #cdd2d9;
+  --gallery-white: #e3e7ed;
   --gallery-ink: #141518;
   --gallery-graphite: #1b1d21;
   --gallery-silver: #aab0b8;
   --gallery-steel: #788395;
-  --gallery-rule: rgba(20, 21, 24, 0.2);
+  --gallery-rule: rgba(20, 21, 24, 0.22);
 }
 
-/* ABOUT — quiet white room; preserve the animated laptop, arm and scroll sequence. */
+/* ABOUT — brushed satin silver room; preserve the animated laptop, arm and scroll sequence. */
 #aboutSection {
-  background: var(--gallery-paper);
+  background: radial-gradient(ellipse 74% 62% at 50% 42%, #dfe4ea 0%, #cacfd7 62%, #b5bcc6 100%);
   color: var(--gallery-ink);
   isolation: isolate;
 }
 
-/* Smoothly crossfades light gallery -> dark #1b1d21 exhibition room behind the shared keyboard! */
+/* Smoothly crossfades satin silver -> dark #1b1d21 exhibition room behind the shared keyboard! */
 #aboutSection::before {
   content: '';
   position: absolute;
@@ -2500,27 +2500,27 @@
 }
 
 #aboutSection .about-grid-bg {
-  opacity: calc(0.32 * (1 - var(--about-bay-t, 0)));
+  opacity: calc(0.36 * (1 - var(--about-bay-t, 0)));
   background-image:
-    linear-gradient(to right, rgba(20, 21, 24, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 21, 24, 0.065) 1px, transparent 1px),
-    linear-gradient(to right, rgba(120, 131, 149, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(120, 131, 149, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(20, 21, 24, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 21, 24, 0.085) 1px, transparent 1px),
+    linear-gradient(to right, rgba(84, 96, 114, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(84, 96, 114, 0.11) 1px, transparent 1px);
   background-size: 46px 46px, 46px 46px, 230px 230px, 230px 230px;
 }
 
 #aboutSection .about-ambient-wells {
-  background: radial-gradient(ellipse 48% 48% at 70% 44%, rgba(255, 255, 255, 0.88), transparent 72%);
+  background: radial-gradient(ellipse 52% 48% at 68% 42%, rgba(242, 246, 252, 0.42), transparent 72%);
   opacity: calc(1 - var(--about-bay-t, 0));
 }
 
 #aboutSection .about-screen-texture {
   background:
-    radial-gradient(ellipse 72% 58% at 16% 18%, rgba(255, 255, 255, 0.92), transparent 70%),
-    radial-gradient(ellipse 72% 58% at 88% 82%, rgba(120, 131, 149, 0.16), transparent 72%),
-    repeating-linear-gradient(0deg, rgba(20, 21, 24, 0.018) 0 1px, transparent 1px 4px),
-    linear-gradient(148deg, #f7f7f5, #dedfdf 72%, #c9cbd0);
-  box-shadow: inset 0 0 0 1px rgba(20, 21, 24, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    radial-gradient(ellipse 72% 58% at 16% 18%, rgba(244, 247, 252, 0.72), transparent 70%),
+    radial-gradient(ellipse 72% 58% at 88% 82%, rgba(92, 104, 122, 0.22), transparent 72%),
+    repeating-linear-gradient(0deg, rgba(20, 21, 24, 0.022) 0 1px, transparent 1px 4px),
+    linear-gradient(148deg, #e5e9ef, #cfd4dc 72%, #b6bcc6);
+  box-shadow: inset 0 0 0 1px rgba(20, 21, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 #aboutSection .about-ghost-row {
