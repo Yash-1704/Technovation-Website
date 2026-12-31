@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import FooterPhotoStrip from './FooterPhotoStrip.jsx';
 import ArcReactor from './hero/ArcReactor.jsx';
 import {
@@ -127,15 +127,113 @@ function FooterAccordion({ id, title, defaultOpen = false, children, className =
 }
 
 export default function Footer() {
-  const [isLit, setIsLit] = useState(false);
-  const mottoLine = FOOTER_BRAND.taglines.map((word) => word.replace(/\.$/, '')).join(' · ').toUpperCase();
-  const handleSpotlightMove = (event) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty('--mx', `${event.clientX - bounds.left}px`);
-    event.currentTarget.style.setProperty('--my', `${event.clientY - bounds.top}px`);
-    setIsLit(true);
+  const [hasHover, setHasHover] = useState(false);
+  const spotWrapRef = useRef(null);
+  const spotStateRef = useRef({
+    curX: 0,
+    curY: 0,
+    targetX: 0,
+    targetY: 0,
+    rafId: 0,
+    initialized: false,
+  });
+
+  useEffect(() => {
+    const state = spotStateRef.current;
+    return () => {
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+    };
+  }, []);
+
+  const tickSpotlight = () => {
+    const el = spotWrapRef.current;
+    const s = spotStateRef.current;
+    if (!el) {
+      s.rafId = 0;
+      return;
+    }
+    const dx = s.targetX - s.curX;
+    const dy = s.targetY - s.curY;
+    s.curX += dx * 0.048;
+    s.curY += dy * 0.048;
+    el.style.setProperty('--mx', `${s.curX.toFixed(1)}px`);
+    el.style.setProperty('--my', `${s.curY.toFixed(1)}px`);
+
+    if (Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35) {
+      s.rafId = requestAnimationFrame(tickSpotlight);
+    } else {
+      s.curX = s.targetX;
+      s.curY = s.targetY;
+      el.style.setProperty('--mx', `${s.curX.toFixed(1)}px`);
+      el.style.setProperty('--my', `${s.curY.toFixed(1)}px`);
+      s.rafId = 0;
+    }
   };
-  const hideSpotlight = () => setIsLit(false);
+
+  const handleSpotlightEnter = (event) => {
+    const el = spotWrapRef.current;
+    if (!el) return;
+    const bounds = el.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const s = spotStateRef.current;
+    s.targetX = x;
+    s.targetY = y;
+    if (!s.initialized) {
+      s.curX = x;
+      s.curY = y;
+      s.initialized = true;
+      el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+      el.style.setProperty('--my', `${y.toFixed(1)}px`);
+    }
+    setHasHover(true);
+    if (!s.rafId) s.rafId = requestAnimationFrame(tickSpotlight);
+  };
+
+  const handleSpotlightMove = (event) => {
+    const el = spotWrapRef.current;
+    if (!el) return;
+    const bounds = el.getBoundingClientRect();
+    const s = spotStateRef.current;
+    s.targetX = event.clientX - bounds.left;
+    s.targetY = event.clientY - bounds.top;
+    if (!s.initialized) {
+      s.curX = s.targetX;
+      s.curY = s.targetY;
+      s.initialized = true;
+      el.style.setProperty('--mx', `${s.curX.toFixed(1)}px`);
+      el.style.setProperty('--my', `${s.curY.toFixed(1)}px`);
+    }
+    if (!hasHover) setHasHover(true);
+    if (!s.rafId) s.rafId = requestAnimationFrame(tickSpotlight);
+  };
+
+  const handleSpotlightPointerDown = (event) => {
+    const el = spotWrapRef.current;
+    if (!el) return;
+    const bounds = el.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const s = spotStateRef.current;
+    s.targetX = x;
+    s.targetY = y;
+    s.curX = x;
+    s.curY = y;
+    s.initialized = true;
+    el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+    el.style.setProperty('--my', `${y.toFixed(1)}px`);
+    setHasHover(true);
+  };
+
+  const hideSpotlight = () => {
+    spotStateRef.current.initialized = false;
+    setHasHover(false);
+  };
+
+  const kickerLine = FOOTER_BRAND.taglines
+    .map((word) => word.replace(/\.$/, ''))
+    .join(' · ')
+    .toUpperCase();
 
   return (
     <footer className="site-footer" id="siteFooter" aria-label="Site footer">
@@ -215,17 +313,6 @@ export default function Footer() {
                       <p className="ft-contact-value">{FOOTER_CONTACT.campusBase}</p>
                     </div>
 
-                    <div className="ft-contact-block">
-                      <a href={FOOTER_CONTACT.collabHref} className="ft-link ft-contact-link ft-contact-action">
-                        <span className="ft-link-text">{FOOTER_CONTACT.actionLabel} ↗</span>
-                      </a>
-                    </div>
-
-                    <div className="ft-contact-block">
-                      <span className="ft-contact-label">{FOOTER_CONTACT.campusBaseLabel}</span>
-                      <p className="ft-contact-value">{FOOTER_CONTACT.campusBase}</p>
-                    </div>
-
                     <a href="#teamSection" className="ft-join-btn">Join Us ↗</a>
                   </address>
                 </FooterAccordion>
@@ -234,158 +321,30 @@ export default function Footer() {
           </div>
 
           <div
-            className={`ft-spotlight-wrap${isLit ? ' is-lit' : ''}`}
+            ref={spotWrapRef}
+            className={`ft-spotlight-wrap${hasHover ? ' is-lit' : ''}`}
+            onMouseEnter={handleSpotlightEnter}
             onMouseMove={handleSpotlightMove}
             onMouseLeave={hideSpotlight}
+            onPointerDown={handleSpotlightPointerDown}
           >
-            {/* Desktop / Tablet Single-Line Vector SVG */}
-            <svg
-              className="ft-mega-svg ft-mega-svg--wide"
-              viewBox="0 0 1400 118"
-              role="img"
-              aria-label={mottoLine}
-            >
-              <defs>
-                <radialGradient
-                  ref={wideGradRef}
-                  id="ftMegaEmberWide"
-                  gradientUnits="userSpaceOnUse"
-                  cx="700"
-                  cy="59"
-                  r="135"
-                  fx="700"
-                  fy="59"
-                >
-                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
-                  <stop offset="28%" stopColor="#7e858f" stopOpacity="0.86" />
-                  <stop offset="56%" stopColor="#444950" stopOpacity="0.5" />
-                  <stop offset="82%" stopColor="#2b0c03" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              <text
-                x="50%"
-                y="90"
-                textAnchor="middle"
-                className="ft-mega-svg-outline"
-                paintOrder="stroke fill"
-              >
-                {mottoLine}
-              </text>
-              <text
-                x="50%"
-                y="90"
-                textAnchor="middle"
-                className="ft-mega-svg-fill"
-                fill="url(#ftMegaEmberWide)"
-                aria-hidden="true"
-              >
-                {mottoLine}
-              </text>
-            </svg>
-
-            {/* Mobile Stacked Vector SVG */}
-            <svg
-              className="ft-mega-svg ft-mega-svg--mobile"
-              viewBox="0 0 680 184"
-              aria-hidden="true"
-            >
-              <defs>
-                <radialGradient
-                  ref={mobileGradRef}
-                  id="ftMegaEmberMobile"
-                  gradientUnits="userSpaceOnUse"
-                  cx="340"
-                  cy="92"
-                  r="118"
-                  fx="340"
-                  fy="92"
-                >
-                  <stop offset="0%" stopColor="#9299a3" stopOpacity="0.98" />
-                  <stop offset="30%" stopColor="#7e858f" stopOpacity="0.86" />
-                  <stop offset="60%" stopColor="#444950" stopOpacity="0.48" />
-                  <stop offset="100%" stopColor="#0a090b" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              <text
-                x="50%"
-                y="76"
-                textAnchor="middle"
-                className="ft-mega-svg-outline ft-mega-svg-outline--sm"
-                paintOrder="stroke fill"
-              >
-                Learn. Build.
-              </text>
-              <text
-                x="50%"
-                y="156"
-                textAnchor="middle"
-                className="ft-mega-svg-outline ft-mega-svg-outline--sm"
-                paintOrder="stroke fill"
-              >
-                Innovate. Lead.
-              </text>
-              <text
-                x="50%"
-                y="76"
-                textAnchor="middle"
-                className="ft-mega-svg-fill ft-mega-svg-fill--sm"
-                fill="url(#ftMegaEmberMobile)"
-              >
-                Learn. Build.
-              </text>
-              <text
-                x="50%"
-                y="156"
-                textAnchor="middle"
-                className="ft-mega-svg-fill ft-mega-svg-fill--sm"
-                fill="url(#ftMegaEmberMobile)"
-              >
-                Innovate. Lead.
-              </text>
-            </svg>
-          </div>
-
-          {/* Bottom Copyright Bar */}
-          <div className="ft-bottom-bar">
-            <p className="ft-copyright">
-              <span className="ft-copyright-label">{FOOTER_COPYRIGHT.prefix}</span>
-              <span className="ft-copyright-sep" aria-hidden="true">·</span>
-              <span>{FOOTER_COPYRIGHT.statement}</span>
-            </p>
-
-            <a
-              href="#mainSite"
-              className="ft-back-top"
-              aria-label="Back to top"
-              title="Back to top"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 19V5" />
-                <path d="m5 12 7-7 7 7" />
-              </svg>
-            </a>
-            <div className="ft-wordmark-wrap" role="img" aria-label="TECHNOVATION">
-              <div className="ft-wordmark-base"><span>TECHN</span><ArcReactor idPrefix="footerReactor" /><span>VATION</span></div>
-            </div>
-            <p className="ft-kicker">{mottoLine}</p>
-            <div className="ft-spotlight-overlay" aria-hidden="true">
-              <div className="ft-wordmark-wrap">
-                <div className="ft-wordmark-base"><span>TECHN</span><i className="ft-wordmark-reactor-slot" /><span>VATION</span></div>
+            <div className="ft-motto-stage" role="img" aria-label={`TECHNOVATION — ${kickerLine}`}>
+              <div className="ft-motto-outline">
+                <span className="ft-motto-single">
+                  <span>TECHN</span>
+                  <ArcReactor idPrefix="footerReactor" disableShockwave silverTheme />
+                  <span>VATION</span>
+                </span>
+                <span className="ft-motto-kicker">{kickerLine}</span>
               </div>
-              <p className="ft-kicker">{mottoLine}</p>
+              <div className="ft-motto-fill" aria-hidden="true">
+                <span className="ft-motto-single">
+                  <span>TECHN</span>
+                  <i className="ft-motto-reactor-slot" />
+                  <span>VATION</span>
+                </span>
+                <span className="ft-motto-kicker">{kickerLine}</span>
+              </div>
             </div>
           </div>
         </div>

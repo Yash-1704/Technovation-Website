@@ -3,6 +3,7 @@ import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource-variable/manrope';
+import '@fontsource/space-grotesk/latin-700.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { KEY_ROWS } from '../constants/keyboard';

@@ -85,9 +85,17 @@ export default function ProjectsSection() {
   const openProject = (idx, triggerEl) => {
     openerRef.current = triggerEl || document.activeElement;
     setPreviewIndex(idx);
-    setModalMediaMode(allProjects[idx]?.url ? 'live' : 'image');
+    const proj = allProjects[idx];
+    setModalMediaMode(proj?.url && proj.allowIframe !== false ? 'live' : 'image');
     setActiveIndex(idx);
   };
+
+  // Sync modal media mode whenever switching between projects via tabs/arrows/Next Project
+  useEffect(() => {
+    if (activeIndex === null) return;
+    const proj = allProjects[activeIndex];
+    setModalMediaMode(proj?.url && proj.allowIframe !== false ? 'live' : 'image');
+  }, [activeIndex, allProjects]);
 
   const closeProject = () => {
     setActiveIndex(null);
@@ -311,8 +319,8 @@ export default function ProjectsSection() {
                   <div className="proj-preview-card">
                     <div className="proj-preview-stage" key={previewProject.id}>
                       <div className="proj-preview-media-btn">
-                        <figure className={`proj-preview-frame${showLiveIframe ? ' is-live' : ''}`}>
-                          {showLiveIframe && previewProject.url ? (
+                        <figure className={`proj-preview-frame${showLiveIframe && previewProject.allowIframe ? ' is-live' : ''}`}>
+                          {showLiveIframe && previewProject.url && previewProject.allowIframe ? (
                             <>
                               <iframe
                                 src={previewProject.url}
@@ -345,12 +353,12 @@ export default function ProjectsSection() {
                                 type="button"
                                 className="proj-preview-img-trigger"
                                 aria-label={
-                                  previewProject.url
+                                  previewProject.url && previewProject.allowIframe
                                     ? `Launch live preview of ${previewProject.title}`
                                     : `Open ${previewProject.title} details`
                                 }
                                 onClick={(e) => {
-                                  if (previewProject.url) {
+                                  if (previewProject.url && previewProject.allowIframe) {
                                     setShowLiveIframe(true);
                                   } else {
                                     openProject(safePreviewIdx, e.currentTarget);
@@ -460,7 +468,7 @@ export default function ProjectsSection() {
                         loading="eager"
                         decoding="async"
                       />
-                      {modalMediaMode === 'live' && activeProject.url && (
+                      {modalMediaMode === 'live' && activeProject.url && activeProject.allowIframe && (
                         <iframe
                           src={activeProject.url}
                           title={`${activeProject.title} live preview`}
@@ -470,7 +478,7 @@ export default function ProjectsSection() {
                           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                         />
                       )}
-                      {activeProject.url && (
+                      {activeProject.url && activeProject.allowIframe && (
                         <div className="proj-modal-media-switch" role="group" aria-label="Preview mode">
                           <button
                             type="button"

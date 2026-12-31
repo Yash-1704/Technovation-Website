@@ -123,28 +123,34 @@ html.is-low-end .mr-metal-grain {
 .mr-act1-lockup {
   --mr-act1-y: 0px;
   position: absolute;
-  left: 50%;
+  left: clamp(58px, 4.8vw, 76px);
   top: 63%;
-  transform: translate3d(-50%, calc(-50% + var(--mr-act1-y)), 0);
+  transform: translate3d(0, calc(-50% + var(--mr-act1-y)), 0);
   z-index: 7;
   opacity: 0;
   pointer-events: none;
-  text-align: center;
+  text-align: left;
   will-change: opacity, transform;
 }
 
 .mr-act1-title {
   margin: 0;
-  font-family: 'Instrument Serif', Georgia, serif;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-weight: 800;
   font-style: normal;
-  font-size: clamp(64px, 9.6vw, 146px);
+  font-size: clamp(58px, 7.6vw, 114px);
   line-height: 0.9;
-  letter-spacing: -0.025em;
-  color: #f8fafd;
-  text-shadow:
-    0 14px 48px rgba(0, 0, 0, 0.94),
-    0 2px 18px rgba(0, 0, 0, 0.72);
+  letter-spacing: -0.048em;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(224, 232, 244, 0.90) 58%,
+    rgba(148, 160, 180, 0.56) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.72));
   white-space: nowrap;
 }
 
@@ -245,6 +251,102 @@ html.is-low-end .mr-metal-grain {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+/* Whisper-minimal architectural corner registration marks & micro-metadata (Frame 1 only) */
+.mr-details-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.mr-corner-tick {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+}
+
+.mr-corner-tick::before,
+.mr-corner-tick::after {
+  content: '';
+  position: absolute;
+  background: rgba(232, 238, 248, 0.22);
+}
+
+.mr-corner-tick::before {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.mr-corner-tick::after {
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.mr-corner-tick--tl { top: 26px; left: clamp(22px, 3.2vw, 44px); }
+.mr-corner-tick--tr { top: 26px; right: clamp(22px, 3.2vw, 44px); }
+.mr-corner-tick--bl { bottom: 26px; left: clamp(22px, 3.2vw, 44px); }
+.mr-corner-tick--br { bottom: 26px; right: clamp(22px, 3.2vw, 44px); }
+
+.mr-meta {
+  position: absolute;
+  bottom: clamp(22px, 3.2vh, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.mr-meta--left {
+  left: clamp(46px, 5vw, 72px);
+  align-items: flex-start;
+}
+
+.mr-meta--right {
+  right: clamp(46px, 5vw, 72px);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.mr-meta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: rgba(232, 238, 248, 0.48);
+}
+
+.mr-meta-sub {
+  font-size: 8.5px;
+  font-weight: 500;
+  color: rgba(206, 214, 228, 0.28);
+}
+
+.mr-status-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #60a5fa;
+  box-shadow: 0 0 8px rgba(96, 165, 250, 0.85);
+}
+
+@media (max-width: 768px) {
+  .mr-details-layer {
+    display: none;
+  }
 }
 
 /* Whisper-minimal bottom scroll hairline */
@@ -912,7 +1014,10 @@ body.has-metallic-hero .hud-sound {
   }
 
   .mr-act1-lockup {
+    left: 50%;
     top: 72%;
+    transform: translate3d(-50%, calc(-50% + var(--mr-act1-y)), 0);
+    text-align: center;
   }
 
   .mr-act1-title {
