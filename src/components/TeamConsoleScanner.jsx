@@ -62,15 +62,24 @@ function CardFace({ member, indexLabel }) {
  * and reverse eject animation across desktop, tablet, and mobile.
  */
 export default function TeamConsoleScanner({
-  member,
-  memberIndex,
+  member: requestedMember,
+  memberIndex: requestedIndex,
   totalCount,
   sourceRect,
   getReturnRect,
-  onStepMember,
+  onStepMember: requestStep,
   onPhaseChange,
   onCompleteClose,
 }) {
+  const [{ member, memberIndex }, setProfile] = useState({
+    member: requestedMember, memberIndex: requestedIndex,
+  });
+  const direction = useRef(1);
+  const onStepMember = useCallback((delta) => {
+    direction.current = delta;
+    requestStep?.(delta);
+  }, [requestStep]);
+
   const [phase, setPhase] = useState('card-selected');
   const [statusText, setStatusText] = useState('CARD SELECTED');
   const [ledStates, setLedStates] = useState(['red', '', '', '']);
@@ -95,7 +104,6 @@ export default function TeamConsoleScanner({
   const scanWashRef = useRef(null);
   const flyingRef = useRef(null);
   const dossierRef = useRef(null);
-  const dossierCardRef = useRef(null);
   const backBtnRef = useRef(null);
 
   const tlRef = useRef(null);
@@ -542,15 +550,22 @@ export default function TeamConsoleScanner({
     return () => window.removeEventListener('keydown', onKey);
   }, [handleClose, onStepMember, phase]);
 
-  // Subtle reveal animation when stepping prev/next inside dossier
+  // Keep the previous profile intact until the next portrait is ready.
   useEffect(() => {
-    if (phase !== 'profile-revealed' || !dossierCardRef.current) return;
-    gsap.fromTo(
-      dossierCardRef.current,
-      { opacity: 0.65, y: 8 },
-      { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out' }
-    );
-  }, [member.id, phase]);
+    if (requestedMember === member && requestedIndex === memberIndex) return;
+    let cancelled = false;
+    const show = () => {
+      if (!cancelled) setProfile({ member: requestedMember, memberIndex: requestedIndex });
+    };
+    if (requestedMember.photo) {
+      const image = new Image();
+      image.src = requestedMember.photo;
+      image.decode().then(show, show);
+    } else {
+      show();
+    }
+    return () => { cancelled = true; };
+  }, [requestedMember, requestedIndex, member, memberIndex]);
 
   if (typeof document === 'undefined') return null;
 
@@ -736,6 +751,7 @@ export default function TeamConsoleScanner({
       <div
         className={`tc-dossier-wrap${phase === 'profile-revealed' ? ' is-interactive' : ''}`}
         ref={dossierRef}
+        data-lenis-prevent
         onClick={(e) => {
           if (e.target === e.currentTarget && phase === 'profile-revealed') {
             handleClose();
@@ -748,13 +764,13 @@ export default function TeamConsoleScanner({
               ref={backBtnRef}
               type="button"
               className="tc-dossier-back"
-              aria-label="Eject card and return to exhibition"
+              aria-label="Back to team"
               onClick={handleClose}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5M11 18l-6-6 6-6" />
               </svg>
-              <span>Eject &amp; Return</span>
+              <span>Back to team</span>
             </button>
 
             <div className="tc-dossier-nav">
@@ -784,26 +800,21 @@ export default function TeamConsoleScanner({
             </div>
           </header>
 
-          <article className="tc-dossier-card" ref={dossierCardRef}>
-            <div className="tc-dossier-portrait-col">
+          <article
+            className="tc-dossier-card"
+            style={{ '--member-offset': direction.current * 26 + 'px' }}
+          >
+            {member.favoriteCharacterImage && (
+              <img
+                key={`avatar-${member.id}`}
+                className="tc-dossier-favorite-avatar"
+                src={member.favoriteCharacterImage}
+                alt={`Favorite character: ${member.favoriteCharacter}`}
+              />
+            )}
+            <div key={`portrait-${member.id}`} className="tc-dossier-portrait-col">
               <div className="tc-dossier-portrait-frame">
-                <div className="tc-frame-side-fin" aria-hidden="true" />
-                <div className="tc-frame-edge-glow tc-frame-edge-glow--left" aria-hidden="true" />
-                <div className="tc-frame-edge-glow tc-frame-edge-glow--bottom" aria-hidden="true" />
-
-                <div className="tc-frame-header">
-                  <div className="tc-frame-brand">
-                    <span className="tc-frame-tag">#{member.department || member.group}</span>
-                    <span className="tc-frame-subtag">TECHNOVATION · {cardCode}</span>
-                  </div>
-                  <div className="tc-frame-louvers" aria-hidden="true">
-                    <span /><span /><span /><span /><span />
-                    <span /><span /><span /><span /><span />
-                  </div>
-                </div>
-
                 <div className="tc-dossier-portrait-well">
-                  <div className="tc-frame-halftone" aria-hidden="true" />
                   {member.photo ? (
                     <img
                       src={member.photo}
@@ -818,59 +829,10 @@ export default function TeamConsoleScanner({
                   )}
                 </div>
 
-                <div className="tc-frame-plate">
-                  <div className="tc-frame-led-strip" aria-hidden="true">
-                    <span /><span /><span /><span /><span />
-                    <span /><span /><span /><span /><span />
-                    <span /><span />
-                  </div>
-
-                  <div className="tc-frame-plate-main">
-                    <div className="tc-frame-plate-top">
-                      <span className="tc-frame-shortname">
-                        ({(member.name || '').split(' ')[0].toUpperCase()})
-                      </span>
-                      <div className="tc-frame-role-block">
-                        <span className="tc-frame-role">{member.role}</span>
-                        <span className="tc-frame-role-code">
-                          TV{member.year || '26'}/{String(memberIndex + 1).padStart(2, '0')}:0/0 · {String(member.group || 'CORE').slice(0, 4).toUpperCase()}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="tc-frame-dotted-line" aria-hidden="true" />
-
-                    <div className="tc-frame-telemetry">
-                      <span className="tc-frame-telemetry-strong">
-                        TECHNOVATION [TV] %100 · {member.year || '2026'}
-                      </span>
-                      <span>
-                        AUTHENTICATED // ID: {cardCode}
-                      </span>
-                      <span className="tc-frame-telemetry-micro">
-                        VERIFIED: {String(member.department || member.group || 'MEMBER').toUpperCase()} · BATCH {member.year || '2026'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="tc-frame-serial-col">
-                    <span className="tc-frame-serial">
-                      No:{String(member.num || memberIndex + 1).replace(/\D/g, '').padStart(7, '0') || '0000001'}
-                    </span>
-                    <div className="tc-frame-sigil" aria-hidden="true">
-                      <svg viewBox="0 0 40 40" fill="none">
-                        <rect x="2" y="2" width="36" height="36" rx="2" fill="#181b20" stroke="#7f8791" strokeWidth="1.2" />
-                        <path d="M8 8L20 18L32 8M8 32L20 22L32 32M12 6V34M28 6V34M6 20H34" stroke="#b8c0c9" strokeWidth="1.4" opacity="0.85" />
-                        <polygon points="20,12 26,20 20,28 14,20" fill="#2c313a" stroke="#e2e8f0" strokeWidth="1.2" />
-                        <circle cx="20" cy="20" r="2.5" fill="#e2e8f0" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
 
-            <div className="tc-dossier-info-col">
+            <div key={`details-${member.id}`} className="tc-dossier-info-col" aria-live="polite">
               <div className="tc-dossier-badge-row">
                 <span className="tc-dossier-dept-pill">
                   {member.department || member.group}
@@ -887,22 +849,12 @@ export default function TeamConsoleScanner({
               </h2>
               <p className="tc-dossier-role">{member.role}</p>
 
-              <div className="tc-dossier-divider" aria-hidden="true" />
-
               <p className="tc-dossier-bio">{member.bio}</p>
 
               <dl className="tc-dossier-specs">
                 <div className="tc-dossier-spec">
                   <dt>ID NUMBER</dt>
                   <dd>{cardCode}</dd>
-                </div>
-                <div className="tc-dossier-spec">
-                  <dt>DEPARTMENT</dt>
-                  <dd>{member.department || member.group}</dd>
-                </div>
-                <div className="tc-dossier-spec">
-                  <dt>DESIGNATION</dt>
-                  <dd>{member.role}</dd>
                 </div>
                 <div className="tc-dossier-spec">
                   <dt>BATCH</dt>
@@ -926,17 +878,6 @@ export default function TeamConsoleScanner({
                 </div>
               )}
 
-              <div className="tc-dossier-footer">
-                <svg className="tc-dossier-barcode" viewBox="0 0 140 22" aria-hidden="true">
-                  <path
-                    d="M2 0h3v22H2zm5 0h1v22H7zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h1v22h-1zm3 0h5v22h-5zm7 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h1v22h-1zm3 0h2v22h-2zm4 0h5v22h-5zm7 0h2v22h-2zm4 0h1v22h-1zm3 0h4v22h-4zm6 0h2v22h-2zm4 0h3v22h-3zm5 0h2v22h-2zm4 0h4v22h-4zm6 0h1v22h-1zm3 0h3v22h-3zm5 0h2v22h-2z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <span className="tc-dossier-footer-label">
-                  THE NETWORKING CLUB · ARCHIVE
-                </span>
-              </div>
             </div>
           </article>
         </div>

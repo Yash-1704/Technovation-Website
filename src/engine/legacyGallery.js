@@ -597,7 +597,23 @@ const THEMES = {
   },
 };
 
+const THEMES_RGB = {
+  dark: {
+    page: new Float32Array(hexToRgbNorm(THEMES.dark.page)),
+    ink: new Float32Array(hexToRgbNorm(THEMES.dark.ink)),
+    dot: new Float32Array(hexToRgbNorm(THEMES.dark.dot)),
+  },
+  light: {
+    page: new Float32Array(hexToRgbNorm(THEMES.light.page)),
+    ink: new Float32Array(hexToRgbNorm(THEMES.light.ink)),
+    dot: new Float32Array(hexToRgbNorm(THEMES.light.dot)),
+  },
+};
+
+const _upVec = [0, 1, 0];
+
 export function initLegacyGallery() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
   const section = document.getElementById('legacySection');
   const canvas = document.getElementById('legacyCanvas');
   const numbersLayer = document.getElementById('legacyNumbers');
@@ -859,7 +875,19 @@ export function initLegacyGallery() {
 
   const numSpans = numbersLayer ? Array.from(numbersLayer.querySelectorAll('.leg-num')) : [];
   const numHidden = new Float32Array(24);
+  const numStyleCache = [];
   const thumbBtns = thumbsEl ? Array.from(thumbsEl.querySelectorAll('.leg-thumb')) : [];
+  let cachedThumbW = 72;
+  let cachedThumbH = 54;
+  let cachedThumbsRowW = 324;
+  let lastThumbsTransform = '';
+  let lastVideoTransform = '';
+  let lastVideoWidth = '';
+  let lastVideoHeight = '';
+  let isDestroyed = false;
+  let rafId = 0;
+  let isTabVisible = !document.hidden;
+  let wake = () => {};
 
   function syncNumberSpans() {
     if (!numbersLayer) return;
@@ -962,6 +990,15 @@ export function initLegacyGallery() {
         const r = el.getBoundingClientRect();
         return { left: r.left - 8, right: r.right + 8, top: r.top - 6, bottom: r.bottom + 6 };
       });
+
+    // Cache thumbnail dimensions outside per-frame render loop
+    if (thumbBtns[0]) {
+      cachedThumbW = thumbBtns[0].offsetWidth || 72;
+      cachedThumbH = thumbBtns[0].offsetHeight || 54;
+    }
+    if (thumbsEl) {
+      cachedThumbsRowW = thumbsEl.offsetWidth || 324;
+    }
   }
 
   function arcPosFromPrintPos(posVal) {
@@ -1165,15 +1202,15 @@ export function initLegacyGallery() {
     }
 
     // Populate 4 wrapped thumbnail background crops
-    const gap = 12;
+    const printCount = prints.length;
     thumbBtns.forEach((btn, slot) => {
-      const tIdx = (idx + slot) % N;
+      const tIdx = (idx + slot) % printCount;
       const tItem = prints[tIdx];
       btn.dataset.printIdx = String(tIdx);
       btn.classList.toggle('is-active', slot === 0);
       btn.style.setProperty('--thumb-delay', `${(0.3 + slot * 0.07).toFixed(3)}s`);
-      const tw = btn.offsetWidth || 72;
-      const th = btn.offsetHeight || 54;
+      const tw = cachedThumbW;
+      const th = cachedThumbH;
       const bgW = tw;
       const cellH = tw * 1.5;
       const spareY = Math.max(0, cellH - th);
@@ -1204,21 +1241,40 @@ export function initLegacyGallery() {
       const ph = prints[openIndex].h * box.zoom;
       const vx = box.centreX - pw * 0.5 + openPanOffset;
       const vy = box.top;
-      videoStageEl.hidden = false;
-      videoStageEl.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
-      videoStageEl.style.width = `${pw.toFixed(1)}px`;
-      videoStageEl.style.height = `${ph.toFixed(1)}px`;
-      if (openVideoEl.src !== activeOpenItem.videoUrl) {
-        openVideoEl.src = activeOpenItem.videoUrl;
-        openVideoEl.play().catch(() => {});
+      const tr = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
+      const wStr = `${pw.toFixed(1)}px`;
+      const hStr = `${ph.toFixed(1)}px`;
+      if (videoStageEl.hidden) videoStageEl.hidden = false;
+      if (lastVideoTransform !== tr) {
+        lastVideoTransform = tr;
+        videoStageEl.style.transform = tr;
       }
-      videoStageEl.classList.add('is-active');
+      if (lastVideoWidth !== wStr) {
+        lastVideoWidth = wStr;
+        videoStageEl.style.width = wStr;
+      }
+      if (lastVideoHeight !== hStr) {
+        lastVideoHeight = hStr;
+        videoStageEl.style.height = hStr;
+      }
+      if (openVideoEl.getAttribute('src') !== activeOpenItem.videoUrl) {
+        openVideoEl.src = activeOpenItem.videoUrl;
+        const p = openVideoEl.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+      if (!videoStageEl.classList.contains('is-active')) {
+        videoStageEl.classList.add('is-active');
+      }
     } else {
       if (!videoStageEl.hidden) {
         videoStageEl.classList.remove('is-active');
         videoStageEl.hidden = true;
       }
       if (!openVideoEl.paused) openVideoEl.pause();
+      if (openVideoEl.hasAttribute('src')) {
+        openVideoEl.removeAttribute('src');
+        openVideoEl.load();
+      }
     }
   }
 
@@ -1237,26 +1293,31 @@ export function initLegacyGallery() {
     thumbBtns.forEach((b, k) => b.classList.toggle('is-active', k === slotIdx));
     populateProjectCopy(targetIdx);
     syncOpenVideoBox();
-    needsRender = true;
+    wake();
   }
 
+  const thumbListeners = [];
   thumbBtns.forEach((btn, slot) => {
-    btn.addEventListener('pointerenter', () => {
+    const onEnter = () => {
       if (openState !== 'open' && openState !== 'opening') return;
       clearTimeout(thumbHoverTimer);
       const tIdx = Number(btn.dataset.printIdx);
       thumbHoverTimer = setTimeout(() => triggerSoak(tIdx, slot), 60);
-    });
-    btn.addEventListener('pointerleave', () => {
+    };
+    const onLeave = () => {
       clearTimeout(thumbHoverTimer);
-    });
-    btn.addEventListener('click', (e) => {
+    };
+    const onClick = (e) => {
       e.stopPropagation();
       if (openState !== 'open' && openState !== 'opening') return;
       clearTimeout(thumbHoverTimer);
       const tIdx = Number(btn.dataset.printIdx);
       triggerSoak(tIdx, slot);
-    });
+    };
+    btn.addEventListener('pointerenter', onEnter);
+    btn.addEventListener('pointerleave', onLeave);
+    btn.addEventListener('click', onClick);
+    thumbListeners.push({ btn, onEnter, onLeave, onClick });
   });
 
   function updateThumbsPosition(idx) {
@@ -1266,7 +1327,7 @@ export function initLegacyGallery() {
     const halfW = item.w * 0.5 * box.zoom;
     let leftX = box.centreX - halfW + openPanOffset;
     const topY = box.top + item.h * box.zoom + (tier === 'wide' ? 16 : 8);
-    const rowW = thumbsEl.offsetWidth || 324;
+    const rowW = cachedThumbsRowW;
     if (tier === 'short') {
       leftX = clamp(leftX, 12, Math.max(12, W * 0.47 - rowW - 10));
     } else if (tier === 'tall') {
@@ -1274,7 +1335,11 @@ export function initLegacyGallery() {
     }
     lastThumbAnchorX = leftX;
     lastThumbAnchorY = topY;
-    thumbsEl.style.transform = `translate3d(${leftX.toFixed(1)}px, ${topY.toFixed(1)}px, 0)`;
+    const tr = `translate3d(${leftX.toFixed(1)}px, ${topY.toFixed(1)}px, 0)`;
+    if (lastThumbsTransform !== tr) {
+      lastThumbsTransform = tr;
+      thumbsEl.style.transform = tr;
+    }
   }
 
   /* ============================================================
@@ -1293,7 +1358,7 @@ export function initLegacyGallery() {
       applied: 0,
       bezier: BEZ_GLIDE,
     });
-    needsRender = true;
+    wake();
   }
 
   function openProject(idx) {
@@ -1334,7 +1399,7 @@ export function initLegacyGallery() {
       thumbsEl.classList.remove('is-closing');
       thumbsEl.classList.add('is-open');
     }
-    needsRender = true;
+    wake();
   }
 
   function closeProject() {
@@ -1370,7 +1435,7 @@ export function initLegacyGallery() {
       snapCameraToClosedRest();
     }
     canvas.focus({ preventScroll: true });
-    needsRender = true;
+    wake();
   }
 
   /* ============================================================
@@ -1386,7 +1451,7 @@ export function initLegacyGallery() {
     return Math.max(40, c1 - c0);
   }
 
-  section.addEventListener('wheel', (e) => {
+  const onWheel = (e) => {
     if (e.ctrlKey || e.metaKey) return;
     const nowSec = performance.now() * 0.001;
     if (openState === 'open' || openState === 'opening') {
@@ -1412,17 +1477,18 @@ export function initLegacyGallery() {
     clearTimeout(wheelSnapTimer);
     wheelSnapTimer = setTimeout(() => {
       ringTarget = Math.round(ringTarget);
-      needsRender = true;
+      wake();
     }, 160);
-    needsRender = true;
-  }, { passive: false });
+    wake();
+  };
+  section.addEventListener('wheel', onWheel, { passive: false });
 
   // Drag & Click Hit-Test
   let dragInfo = null;
   let lastScreenPolys = [];
   let hoveredPrint = null;
 
-  canvas.addEventListener('pointerdown', (e) => {
+  const onPointerDown = (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     canvas.setPointerCapture(e.pointerId);
     const pos = ringSpring.val + glides.reduce((s, g) => s + g.applied, 0);
@@ -1440,9 +1506,10 @@ export function initLegacyGallery() {
       velPrintsPerSec: 0,
       lastPos: pos,
     };
-  });
+  };
+  canvas.addEventListener('pointerdown', onPointerDown);
 
-  window.addEventListener('pointermove', (e) => {
+  const onPointerMove = (e) => {
     if (dragInfo && e.pointerId === dragInfo.id) {
       const dx = e.clientX - dragInfo.sx;
       const dy = e.clientY - dragInfo.sy;
@@ -1460,7 +1527,7 @@ export function initLegacyGallery() {
         const maxOff = W - 24 - halfW - box.centreX;
         openPanOffset = minOff > maxOff ? 0 : clamp(dragInfo.startPan + dx, minOff, maxOff);
         updateThumbsPosition(openIndex);
-        needsRender = true;
+        wake();
         return;
       }
 
@@ -1474,7 +1541,7 @@ export function initLegacyGallery() {
       ringTarget = nextTarget;
       ringGoal = nextTarget;
       pitchTargetDeg = clamp(dragInfo.startTilt + dy * 0.28, -78, 84);
-      needsRender = true;
+      wake();
       return;
     }
 
@@ -1491,9 +1558,12 @@ export function initLegacyGallery() {
         hit = i;
       }
     }
-    hoveredPrint = hit;
-    canvas.classList.toggle('is-hover-print', hit !== null);
-  });
+    if (hoveredPrint !== hit) {
+      hoveredPrint = hit;
+      canvas.classList.toggle('is-hover-print', hit !== null);
+    }
+  };
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
 
   function finishDrag(e) {
     if (!dragInfo || e.pointerId !== dragInfo.id) return;
@@ -1516,7 +1586,7 @@ export function initLegacyGallery() {
         }
         ringGoal = ringTarget;
       }
-      needsRender = true;
+      wake();
       return;
     }
 
@@ -1540,10 +1610,10 @@ export function initLegacyGallery() {
     if (hit !== null) openProject(hit);
   }
 
-  window.addEventListener('pointerup', finishDrag);
-  window.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('pointerup', finishDrag, { passive: true });
+  window.addEventListener('pointercancel', finishDrag, { passive: true });
 
-  section.addEventListener('keydown', (e) => {
+  const onKeyDown = (e) => {
     if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
     if (e.key === 'Escape' && (openState === 'open' || openState === 'opening')) {
       e.preventDefault();
@@ -1566,19 +1636,21 @@ export function initLegacyGallery() {
     } else if (e.key === 'ArrowUp' && e.target === canvas) {
       e.preventDefault();
       pitchTargetDeg = clamp(pitchTargetDeg - 12, -78, 84);
-      needsRender = true;
+      wake();
     } else if (e.key === 'ArrowDown' && e.target === canvas) {
       e.preventDefault();
       pitchTargetDeg = clamp(pitchTargetDeg + 12, -78, 84);
-      needsRender = true;
+      wake();
     } else if ((e.key === 'Enter' || e.key === ' ') && e.target === canvas) {
       e.preventDefault();
       openProject(currentCaptionIdx);
     }
-  });
+  };
+  section.addEventListener('keydown', onKeyDown);
 
+  const onFrontClick = () => { pitchTargetDeg = 0; wake(); };
   if (backBtn) backBtn.addEventListener('click', closeProject);
-  if (frontBtn) frontBtn.addEventListener('click', () => { pitchTargetDeg = 0; needsRender = true; });
+  if (frontBtn) frontBtn.addEventListener('click', onFrontClick);
 
   /* ============================================================
      LIQUID DROP DARK / LIGHT BUTTON (SECTION 16)
@@ -1598,7 +1670,10 @@ export function initLegacyGallery() {
     ...Array.from(section.querySelectorAll('.leg-fact-key .leg-mask-in')),
   ].filter(Boolean);
 
+  let dropTextRects = [];
+
   function clearDropTextStyles() {
+    dropTextRects = [];
     section.classList.remove('is-dropping');
     dropTextNodes.forEach((el) => {
       el.classList.remove('leg-drop-text');
@@ -1614,57 +1689,77 @@ export function initLegacyGallery() {
     });
   }
 
+  function snapshotDropTextRects() {
+    dropTextRects = [];
+    const allEls = [...dropTextNodes, ...numSpans.slice(0, prints.length)];
+    for (let i = 0; i < allEls.length; i += 1) {
+      const el = allEls[i];
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const isMuted =
+        el.classList.contains('leg-cap-count') ||
+        el.classList.contains('leg-proj-no') ||
+        (el.classList.contains('leg-num') && !el.classList.contains('is-front')) ||
+        Boolean(el.closest('.leg-fact-key'));
+      dropTextRects.push({
+        el,
+        left: rect.left,
+        top: rect.top,
+        cx: rect.left + rect.width * 0.5,
+        cy: rect.top + rect.height * 0.5,
+        isMuted,
+      });
+    }
+  }
+
   function updateDropTextEdge(nowTime) {
     const oldPal = THEMES[drop.oldTheme];
     const newPal = THEMES[drop.newTheme];
-    const allEls = [...dropTextNodes, ...numSpans.slice(0, prints.length)];
-    allEls.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const ang = Math.atan2(cy - drop.originY, cx - drop.originX);
+    for (let i = 0; i < dropTextRects.length; i += 1) {
+      const rec = dropTextRects[i];
+      const ang = Math.atan2(rec.cy - drop.originY, rec.cx - drop.originX);
       const r = drop.baseRad * (1 + 0.05 * (1 - drop.e) * Math.sin(3 * ang + nowTime * 1.4));
-      const isMuted = el.classList.contains('leg-cap-count') || el.classList.contains('leg-proj-no') || (el.classList.contains('leg-num') && !el.classList.contains('is-front')) || Boolean(el.closest('.leg-fact-key'));
-      const newCol = isMuted ? newPal.muted : newPal.ink;
-      const oldCol = isMuted ? oldPal.muted : oldPal.ink;
-      el.classList.add('leg-drop-text');
-      el.style.backgroundSize = `${W}px ${H}px`;
-      el.style.backgroundPosition = `${-rect.left}px ${-rect.top}px`;
-      el.style.backgroundImage = `radial-gradient(circle at ${drop.originX}px ${drop.originY}px, ${newCol} 0px, ${newCol} ${r.toFixed(1)}px, ${oldCol} ${(r + 1.5).toFixed(1)}px, ${oldCol} 100%)`;
-    });
+      const newCol = rec.isMuted ? newPal.muted : newPal.ink;
+      const oldCol = rec.isMuted ? oldPal.muted : oldPal.ink;
+      rec.el.classList.add('leg-drop-text');
+      rec.el.style.backgroundSize = `${W}px ${H}px`;
+      rec.el.style.backgroundPosition = `${-rec.left}px ${-rec.top}px`;
+      rec.el.style.backgroundImage = `radial-gradient(circle at ${drop.originX}px ${drop.originY}px, ${newCol} 0px, ${newCol} ${r.toFixed(1)}px, ${oldCol} ${(r + 1.5).toFixed(1)}px, ${oldCol} 100%)`;
+    }
   }
 
+  const onThemeClick = () => {
+    if (drop.active) return;
+    const rect = themeBtn.getBoundingClientRect();
+    const ox = rect.left + rect.width * 0.5;
+    const oy = rect.top + rect.height * 0.5;
+    const maxCorner = Math.max(
+      Math.hypot(ox, oy),
+      Math.hypot(W - ox, oy),
+      Math.hypot(ox, H - oy),
+      Math.hypot(W - ox, H - oy)
+    );
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    drop = {
+      active: true,
+      elapsed: 0,
+      dur: reducedMQ.matches ? 0.01 : 1.9,
+      originX: ox,
+      originY: oy,
+      maxR: 1.12 * maxCorner + 8,
+      oldTheme: currentTheme,
+      newTheme: nextTheme,
+      e: 0,
+      baseRad: 0,
+    };
+    currentTheme = nextTheme;
+    themeBtn.textContent = currentTheme === 'dark' ? 'Light' : 'Dark';
+    snapshotDropTextRects();
+    section.classList.add('is-dropping');
+    wake();
+  };
   if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      if (drop.active) return;
-      const rect = themeBtn.getBoundingClientRect();
-      const ox = rect.left + rect.width * 0.5;
-      const oy = rect.top + rect.height * 0.5;
-      const maxCorner = Math.max(
-        Math.hypot(ox, oy),
-        Math.hypot(W - ox, oy),
-        Math.hypot(ox, H - oy),
-        Math.hypot(W - ox, H - oy)
-      );
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      drop = {
-        active: true,
-        elapsed: 0,
-        dur: reducedMQ.matches ? 0.01 : 1.9,
-        originX: ox,
-        originY: oy,
-        maxR: 1.12 * maxCorner + 8,
-        oldTheme: currentTheme,
-        newTheme: nextTheme,
-        e: 0,
-        baseRad: 0,
-      };
-      currentTheme = nextTheme;
-      themeBtn.textContent = currentTheme === 'dark' ? 'Light' : 'Dark';
-      section.classList.add('is-dropping');
-      needsRender = true;
-    });
+    themeBtn.addEventListener('click', onThemeClick);
   }
 
   /* ============================================================
@@ -1678,6 +1773,7 @@ export function initLegacyGallery() {
     }
 
     function hydrateAdminLegacyPhotos() {
+      if (isDestroyed) return;
       if (!hasCustomLegacyPhotos()) {
         revokeAdminUrls();
         if (userMode) {
@@ -1693,13 +1789,17 @@ export function initLegacyGallery() {
         setCaption(REST_PRINT, false);
         prevRailX = prevRailX2 = arcPosFromPrintPos(REST_PRINT);
         if (openState !== 'closed') closeProject();
-        needsRender = true;
+        wake();
       }
       return;
     }
 
     const token = showDataLoader(220);
     loadLegacyPhotos().then((records) => {
+      if (isDestroyed) {
+        hideDataLoader(token);
+        return;
+      }
       if (!records || !records.length) {
         hideDataLoader(token);
         return;
@@ -1733,6 +1833,7 @@ export function initLegacyGallery() {
         img.onerror = () => resolve(null);
         img.src = rec.dataUrl;
       }))).then((loaded) => {
+        if (isDestroyed) return;
         const valid = loaded.filter(Boolean);
         if (!valid.length) return;
         revokeAdminUrls();
@@ -1773,7 +1874,7 @@ export function initLegacyGallery() {
         setCaption(0, false);
         prevRailX = prevRailX2 = arcPosFromPrintPos(0);
         if (openState !== 'closed') closeProject();
-        needsRender = true;
+        wake();
       }).finally(() => {
         hideDataLoader(token);
       });
@@ -1783,37 +1884,54 @@ export function initLegacyGallery() {
   }
 
   hydrateAdminLegacyPhotos();
-  window.addEventListener('storage', (e) => {
+  const onStorage = (e) => {
     if (e.key === LEGACY_FLAG_KEY) hydrateAdminLegacyPhotos();
-  });
-  window.addEventListener(STORE_EVENT, (e) => {
+  };
+  const onStore = (e) => {
     if (!e.detail?.scope || e.detail.scope === 'legacy') hydrateAdminLegacyPhotos();
-  });
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(STORE_EVENT, onStore);
 
   /* ============================================================
      RESIZE, CONTEXT LOSS & VISIBILITY GATE
      ============================================================ */
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     computeLayout();
     snapCameraToClosedRest();
     prevRailX = prevRailX2 = arcPosFromPrintPos(ringSpring.val + glides.reduce((s, g) => s + g.applied, 0));
     if (openState === 'open' || openState === 'opening') updateThumbsPosition(openIndex);
-    needsRender = true;
-  });
+    wake();
+  };
+  window.addEventListener('resize', onResize, { passive: true });
 
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => window.location.reload());
+  const onContextLost = (e) => e.preventDefault();
+  const onContextRestored = () => window.location.reload();
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
 
   let isVisible = true;
+  let io = null;
   if ('IntersectionObserver' in window) {
-    const obs = new IntersectionObserver((entries) => {
+    io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         isVisible = entry.isIntersecting;
-        if (isVisible) needsRender = true;
+        if (isVisible && isTabVisible) wake();
       });
     }, { rootMargin: '480px 0px' });
-    obs.observe(section);
+    io.observe(section);
   }
+
+  const onVisibilityChange = () => {
+    isTabVisible = !document.hidden;
+    if (isTabVisible && isVisible) {
+      wake();
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   /* ============================================================
      MAIN RENDER & SIMULATION LOOP (2 SUB-STEPS / FRAME)
@@ -1821,6 +1939,12 @@ export function initLegacyGallery() {
   const viewMat = new Float32Array(16);
   const projMat = new Float32Array(16);
   const viewProjMat = new Float32Array(16);
+  const eyeScratch = [0, 0, 0];
+  const targetScratch = [0, 0, 0];
+  const arcScratch = { x: 0, y: 0, z: 0, tx: 1, tz: 0, cos: 1 };
+  const scrScratch = [0, 0, 0];
+  const dotNearMarkerScratch = [];
+  const soakCornersScratch = [[0, 0], [0, 0], [0, 0], [0, 0]];
 
   function mulMat4(out, a, b) {
     for (let c = 0; c < 4; c++) {
@@ -2078,25 +2202,25 @@ export function initLegacyGallery() {
     const lensShiftPx = 0;
     const shiftNDCY = 0;
 
-    const eye = [
-      panSpring.val,
-      liftSpring.val + Math.sin(pRad) * distSpring.val,
-      Math.cos(pRad) * distSpring.val,
-    ];
-    const target = [panSpring.val, liftSpring.val, 0];
+    eyeScratch[0] = panSpring.val;
+    eyeScratch[1] = liftSpring.val + Math.sin(pRad) * distSpring.val;
+    eyeScratch[2] = Math.cos(pRad) * distSpring.val;
+    targetScratch[0] = panSpring.val;
+    targetScratch[1] = liftSpring.val;
+    targetScratch[2] = 0;
 
-    mat4LookAt(viewMat, eye, target, [0, 1, 0]);
+    mat4LookAt(viewMat, eyeScratch, targetScratch, _upVec);
     mat4PerspectiveShift(projMat, Math.PI / 6, W / Math.max(1, H), 20, 16000, shiftNDCY);
     mulMat4(viewProjMat, projMat, viewMat);
 
-    const oldPal = THEMES[drop.active ? drop.oldTheme : currentTheme];
-    const newPal = THEMES[drop.active ? drop.newTheme : currentTheme];
-    const oldPageRGB = hexToRgbNorm(oldPal.page);
-    const newPageRGB = hexToRgbNorm(newPal.page);
-    const oldInkRGB = hexToRgbNorm(oldPal.ink);
-    const newInkRGB = hexToRgbNorm(newPal.ink);
-    const oldDotRGB = hexToRgbNorm(oldPal.dot);
-    const newDotRGB = hexToRgbNorm(newPal.dot);
+    const oldRgb = THEMES_RGB[drop.active ? drop.oldTheme : currentTheme];
+    const newRgb = THEMES_RGB[drop.active ? drop.newTheme : currentTheme];
+    const oldPageRGB = oldRgb.page;
+    const newPageRGB = newRgb.page;
+    const oldInkRGB = oldRgb.ink;
+    const newInkRGB = newRgb.ink;
+    const oldDotRGB = oldRgb.dot;
+    const newDotRGB = newRgb.dot;
 
     // 1. Draw Page Background Pass (no depth)
     gl.disable(gl.DEPTH_TEST);
@@ -2123,35 +2247,45 @@ export function initLegacyGallery() {
     const N = prints.length;
     const avgStepDt = rippleDtHistory[rippleHistHead] || (1 / 120);
 
-    // Helper: place arc s onto curve (X, Y, Z)
+    // Helper: place arc s onto curve (X, Y, Z) reusing scratch object
     function placeArc(s, y) {
-      if (curv < 1e-6) return { x: s, y, z: R, tx: 1, tz: 0, cos: 1 };
+      if (curv < 1e-6) {
+        arcScratch.x = s;
+        arcScratch.y = y;
+        arcScratch.z = R;
+        arcScratch.tx = 1;
+        arcScratch.tz = 0;
+        arcScratch.cos = 1;
+        return arcScratch;
+      }
       const a = curv * s;
       const sinA = Math.sin(a);
       const cosA = Math.cos(a);
       const sh = Math.sin(a * 0.5);
-      return {
-        x: sinA / curv,
-        y,
-        z: R - (2 * sh * sh) / curv,
-        tx: cosA,
-        tz: -sinA,
-        cos: cosA,
-      };
+      arcScratch.x = sinA / curv;
+      arcScratch.y = y;
+      arcScratch.z = R - (2 * sh * sh) / curv;
+      arcScratch.tx = cosA;
+      arcScratch.tz = -sinA;
+      arcScratch.cos = cosA;
+      return arcScratch;
     }
 
-    function projectWorldToScreen(wx, wy, wz) {
-      const [cx, cy, cz, cw] = mulMat4Vec4(viewProjMat, wx, wy, wz, 1);
+    function projectWorldToScreen(wx, wy, wz, out) {
+      const vec = mulMat4Vec4(viewProjMat, wx, wy, wz, 1);
+      const cw = vec[3];
       if (cw <= 1e-3) return null;
-      return [
-        ((cx / cw) * 0.5 + 0.5) * W,
-        (0.5 - (cy / cw) * 0.5) * H,
-        cz / cw,
-      ];
+      const targetArr = out || scrScratch;
+      targetArr[0] = ((vec[0] / cw) * 0.5 + 0.5) * W;
+      targetArr[1] = (0.5 - (vec[1] / cw) * 0.5) * H;
+      targetArr[2] = vec[2] / cw;
+      return targetArr;
     }
 
-    // Build screen outlines for occlusion & click hit-testing
-    lastScreenPolys = new Array(N);
+    // Build screen outlines for occlusion & click hit-testing (reusing slots across frames)
+    if (lastScreenPolys.length !== N) {
+      lastScreenPolys = new Array(N);
+    }
     gl.useProgram(progPrint);
     gl.bindVertexArray(printVao);
 
@@ -2189,15 +2323,33 @@ export function initLegacyGallery() {
       // Project silhouette perimeter for click & number occlusion
       const cosAng = Math.cos(angle);
       const centerWorld = placeArc(sCenter, -item.h * 0.5);
-      const depthFromEye = Math.hypot(centerWorld.x - eye[0], centerWorld.y - eye[1], centerWorld.z - eye[2]);
+      const depthFromEye = Math.hypot(
+        centerWorld.x - eyeScratch[0],
+        centerWorld.y - eyeScratch[1],
+        centerWorld.z - eyeScratch[2]
+      );
 
-      const outline = [];
+      let slot = lastScreenPolys[i];
+      if (!slot) {
+        slot = { cos: 0, depth: 0, poly: [], effRoll: 0 };
+        lastScreenPolys[i] = slot;
+      }
+      const outline = slot.poly;
+      let oIdx = 0;
+      const pushScr = (wx, wy, wz) => {
+        let ptArr = outline[oIdx];
+        if (!ptArr) {
+          ptArr = [0, 0, 0];
+          outline[oIdx] = ptArr;
+        }
+        const res = projectWorldToScreen(wx, wy, wz, ptArr);
+        if (res) oIdx += 1;
+      };
       const steps = 5;
       // Top edge u 0->1
       for (let k = 0; k <= steps; k++) {
         const pt = placeArc(sCenter + (k / steps - 0.5) * item.w, 0);
-        const scr = projectWorldToScreen(pt.x, pt.y, pt.z);
-        if (scr) outline.push(scr);
+        pushScr(pt.x, pt.y, pt.z);
       }
       // Right edge v 0->1
       for (let k = 1; k <= steps; k++) {
@@ -2206,16 +2358,14 @@ export function initLegacyGallery() {
         const pt = placeArc(sCenter + 0.5 * item.w + dSway * l, -item.h * v + hem * v * v);
         const nX = pt.tz * -1; // outward normal along arc
         const nZ = pt.tx;
-        const scr = projectWorldToScreen(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
-        if (scr) outline.push(scr);
+        pushScr(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
       }
       // Bottom edge u 1->0
       for (let k = steps - 1; k >= 0; k--) {
         const pt = placeArc(sCenter + (k / steps - 0.5) * item.w + dSway, -item.h + hem);
         const nX = -pt.tz;
         const nZ = pt.tx;
-        const scr = projectWorldToScreen(pt.x + nX * dFlare, pt.y, pt.z + nZ * dFlare);
-        if (scr) outline.push(scr);
+        pushScr(pt.x + nX * dFlare, pt.y, pt.z + nZ * dFlare);
       }
       // Left edge v 1->0
       for (let k = steps - 1; k >= 1; k--) {
@@ -2224,10 +2374,12 @@ export function initLegacyGallery() {
         const pt = placeArc(sCenter - 0.5 * item.w + dSway * l, -item.h * v + hem * v * v);
         const nX = -pt.tz;
         const nZ = pt.tx;
-        const scr = projectWorldToScreen(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
-        if (scr) outline.push(scr);
+        pushScr(pt.x + nX * dFlare * l, pt.y, pt.z + nZ * dFlare * l);
       }
-      lastScreenPolys[i] = { cos: cosAng, depth: depthFromEye, poly: outline, effRoll };
+      outline.length = oIdx;
+      slot.cos = cosAng;
+      slot.depth = depthFromEye;
+      slot.effRoll = effRoll;
 
       if (effRoll >= 0.993) continue;
 
@@ -2259,24 +2411,23 @@ export function initLegacyGallery() {
 
       if (isOpenPrint && soak.active) {
         const box = getOpenPrintBox(openIndex);
-        const tw = thumbBtns[0]?.offsetWidth || 72;
-        const th = thumbBtns[0]?.offsetHeight || 54;
+        const tw = cachedThumbW;
+        const th = cachedThumbH;
         const rowShift = lastThumbAnchorX - (box.centreX - item.w * 0.5 * box.zoom + openPanOffset);
         const ox = (rowShift + soak.slot * (tw + (tier === 'short' ? 6 : 12)) + tw * 0.5) / (box.zoom * item.h);
         const oy = 1 + ((tier === 'wide' ? 16 : 8) + th * 0.5) / (box.zoom * item.h);
-        const corners = [
-          [0, 0],
-          [item.w / item.h, 0],
-          [0, 1],
-          [item.w / item.h, 1],
-        ];
+        const wh = item.w / item.h;
+        soakCornersScratch[0][0] = 0;  soakCornersScratch[0][1] = 0;
+        soakCornersScratch[1][0] = wh; soakCornersScratch[1][1] = 0;
+        soakCornersScratch[2][0] = 0;  soakCornersScratch[2][1] = 1;
+        soakCornersScratch[3][0] = wh; soakCornersScratch[3][1] = 1;
         let nearD = Infinity;
         let farD = 0;
-        corners.forEach(([cx, cy]) => {
-          const d = Math.hypot(cx - ox, cy - oy);
+        for (let ci = 0; ci < 4; ci++) {
+          const d = Math.hypot(soakCornersScratch[ci][0] - ox, soakCornersScratch[ci][1] - oy);
           if (d < nearD) nearD = d;
           if (d > farD) farD = d;
-        });
+        }
         const eSoak = BEZ_SOAK(clamp(soak.elapsed / soak.dur, 0, 1));
         const frontMin = nearD - 0.5 * 0.56 - 0.03;
         const frontMax = farD + 0.34 + 0.03 + 0.01;
@@ -2321,7 +2472,7 @@ export function initLegacyGallery() {
     gl.uniform1f(uRClip, 0);
     gl.uniform2f(uRSz, dotRadius, dotRadius);
 
-    const dotNearMarker = [];
+    dotNearMarkerScratch.length = 0;
     for (let i = 0; i < railDots.length; i++) {
       const sDot = wrapSym(railDots[i] - ringCenterArc, circumference);
       const ang = sDot / R;
@@ -2339,14 +2490,17 @@ export function initLegacyGallery() {
       gl.drawArrays(gl.TRIANGLE_FAN, 0, 12);
 
       if (Math.abs(sDot) < 16 * U) {
-        dotNearMarker.push({ pt, shear, sDot });
+        dotNearMarkerScratch.push({ x: pt.x, y: pt.y, tx: pt.tx, tz: pt.tz, shear });
       }
     }
 
     // 3b. Fixed Front Hollow Square Marker at s = 0
     const mHalf = 8 * U;
     const mInnerHalf = 4.5 * U;
-    const frontCenter = placeArc(0, dotCenterY);
+    const fc = placeArc(0, dotCenterY);
+    const fcX = fc.x;
+    const fcY = fc.y;
+    const fcZ = fc.z;
     gl.bindVertexArray(markerVao);
     gl.uniform1f(uRId, 0);
     gl.uniform1f(uRSh, 0);
@@ -2356,7 +2510,7 @@ export function initLegacyGallery() {
     // Outer marker in ink (+1.5 ahead of rail)
     gl.uniform3fv(uROS, oldInkRGB);
     gl.uniform3fv(uRNS, newInkRGB);
-    gl.uniform3f(uRCW, frontCenter.x, frontCenter.y, frontCenter.z + 1.5);
+    gl.uniform3f(uRCW, fcX, fcY, fcZ + 1.5);
     gl.uniform2f(uRTg, 1, 0);
     gl.uniform2f(uRSz, mHalf, mHalf);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -2364,14 +2518,14 @@ export function initLegacyGallery() {
     // Inner hollow cutout in page color (+2.5 ahead of rail)
     gl.uniform3fv(uROS, oldPageRGB);
     gl.uniform3fv(uRNS, newPageRGB);
-    gl.uniform3f(uRCW, frontCenter.x, frontCenter.y, frontCenter.z + 2.5);
+    gl.uniform3f(uRCW, fcX, fcY, fcZ + 2.5);
     gl.uniform2f(uRSz, mInnerHalf, mInnerHalf);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // Redraw dots overlapping inside marker (+3.5 ahead) in page color clipped strictly to inner hollow
-    const scrMarkCenter = projectWorldToScreen(frontCenter.x, frontCenter.y, frontCenter.z + 2.5);
-    const scrMarkEdge = projectWorldToScreen(frontCenter.x + mInnerHalf, frontCenter.y + mInnerHalf, frontCenter.z + 2.5);
-    if (scrMarkCenter && scrMarkEdge && dotNearMarker.length) {
+    const scrMarkCenter = projectWorldToScreen(fcX, fcY, fcZ + 2.5, [0, 0, 0]);
+    const scrMarkEdge = projectWorldToScreen(fcX + mInnerHalf, fcY + mInnerHalf, fcZ + 2.5);
+    if (scrMarkCenter && scrMarkEdge && dotNearMarkerScratch.length) {
       const mScreenHalfW = Math.abs(scrMarkEdge[0] - scrMarkCenter[0]);
       const mScreenHalfH = Math.abs(scrMarkEdge[1] - scrMarkCenter[1]);
       gl.bindVertexArray(dotVao);
@@ -2379,45 +2533,71 @@ export function initLegacyGallery() {
       gl.uniform1f(uRClip, 1);
       gl.uniform4f(uRRect, scrMarkCenter[0], scrMarkCenter[1], mScreenHalfW, mScreenHalfH);
       gl.uniform2f(uRSz, dotRadius, dotRadius);
-      dotNearMarker.forEach(({ pt, shear }) => {
-        gl.uniform3f(uRCW, pt.x, pt.y, frontCenter.z + 3.5);
-        gl.uniform2f(uRTg, pt.tx, pt.tz);
-        gl.uniform1f(uRSh, shear);
+      for (let dmi = 0; dmi < dotNearMarkerScratch.length; dmi++) {
+        const dm = dotNearMarkerScratch[dmi];
+        gl.uniform3f(uRCW, dm.x, dm.y, fcZ + 3.5);
+        gl.uniform2f(uRTg, dm.tx, dm.tz);
+        gl.uniform1f(uRSh, dm.shear);
         gl.drawArrays(gl.TRIANGLE_FAN, 0, 12);
-      });
+      }
     }
 
-    // 4. Update Floating DOM Print Numbers (Section 10)
+    // 4. Update Floating DOM Print Numbers (Section 10, dirty-checked)
     const frontRounded = ((Math.round(totalPos) % N) + N) % N;
     for (let i = 0; i < N; i++) {
       const sp = numSpans[i];
       if (!sp) continue;
+      let nCache = numStyleCache[i];
+      if (!nCache) {
+        nCache = { opacity: '', transform: '', isFront: false };
+        numStyleCache[i] = nCache;
+      }
       const item = prints[i];
       const sCenter = wrapSym(railCenters[i] - ringCenterArc, circumference);
       const sLead = sCenter - item.w * 0.5 + 8 * U;
       const anchor = placeArc(sLead, 30 * U);
       const scr = projectWorldToScreen(anchor.x, anchor.y, anchor.z);
       if (!scr) {
-        sp.style.opacity = '0';
+        if (nCache.opacity !== '0') {
+          nCache.opacity = '0';
+          sp.style.opacity = '0';
+        }
         continue;
       }
       const nx = scr[0];
       const ny = scr[1] - 8;
 
       if (nx < 0 || nx > W - 24 || ny < 0 || ny > H - 16) {
-        sp.style.opacity = '0';
+        if (nCache.opacity !== '0') {
+          nCache.opacity = '0';
+          sp.style.opacity = '0';
+        }
         continue;
       }
 
-      const hitsHud = hudExcludeRects.some((r) => nx >= r.left && nx <= r.right && ny >= r.top && ny <= r.bottom);
+      let hitsHud = false;
+      for (let hi = 0; hi < hudExcludeRects.length; hi++) {
+        const r = hudExcludeRects[hi];
+        if (nx >= r.left && nx <= r.right && ny >= r.top && ny <= r.bottom) {
+          hitsHud = true;
+          break;
+        }
+      }
       if (hitsHud) {
-        sp.style.opacity = '0';
+        if (nCache.opacity !== '0') {
+          nCache.opacity = '0';
+          sp.style.opacity = '0';
+        }
         continue;
       }
 
       // Compute occlusion against nearer front-facing prints
       let maxHidden = 0;
-      const anchorDepth = Math.hypot(anchor.x - eye[0], anchor.y - eye[1], anchor.z - eye[2]);
+      const anchorDepth = Math.hypot(
+        anchor.x - eyeScratch[0],
+        anchor.y - eyeScratch[1],
+        anchor.z - eyeScratch[2]
+      );
       for (let j = 0; j < N; j++) {
         if (j === i) continue;
         const pj = lastScreenPolys[j];
@@ -2436,9 +2616,21 @@ export function initLegacyGallery() {
       const ang = sCenter / R;
       const frontWeight = 0.28 + 0.72 * smoothstep(-0.2, 0.5, Math.cos(ang * (1 - flat)));
       const op = frontWeight * (1 - rollProgress[i]) * (1 - numHidden[i]);
-      sp.classList.toggle('is-front', i === frontRounded);
-      sp.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
-      sp.style.opacity = op.toFixed(3);
+      const opStr = op.toFixed(3);
+      const trStr = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+      const isFront = i === frontRounded;
+      if (nCache.isFront !== isFront) {
+        nCache.isFront = isFront;
+        sp.classList.toggle('is-front', isFront);
+      }
+      if (nCache.transform !== trStr) {
+        nCache.transform = trStr;
+        sp.style.transform = trStr;
+      }
+      if (nCache.opacity !== opStr) {
+        nCache.opacity = opStr;
+        sp.style.opacity = opStr;
+      }
     }
 
     if (openState === 'opening' || openState === 'closing') {
@@ -2463,18 +2655,20 @@ export function initLegacyGallery() {
   // Re-run layout cleanly once fonts are ready
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
+      if (isDestroyed) return;
       computeLayout();
       if (openState === 'open' || openState === 'opening') updateThumbsPosition(openIndex);
-      needsRender = true;
+      wake();
     });
   }
 
   // Initial synchronous frame (nothing moves on load, Section 22)
   renderFrame(REST_PRINT, 0);
+  needsRender = false;
 
   function frame(now) {
-    requestAnimationFrame(frame);
-    if (!isVisible) {
+    rafId = 0;
+    if (isDestroyed || !isVisible || !isTabVisible) {
       lastNow = now;
       return;
     }
@@ -2488,7 +2682,75 @@ export function initLegacyGallery() {
     stepSimulation(h, nowSec);
     const totalPos = stepSimulation(h, nowSec + h);
     renderFrame(totalPos, nowSec);
-    needsRender = !isAtRest();
+    const active = !isAtRest();
+    needsRender = active;
+    if (active) {
+      rafId = requestAnimationFrame(frame);
+    }
   }
-  requestAnimationFrame(frame);
+
+  wake = () => {
+    if (isDestroyed) return;
+    needsRender = true;
+    if (!isVisible || !isTabVisible || rafId) return;
+    lastNow = performance.now();
+    rafId = requestAnimationFrame(frame);
+  };
+
+  return function disposeLegacyGallery() {
+    isDestroyed = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    clearTimeout(wheelSnapTimer);
+    clearTimeout(thumbHoverTimer);
+    if (io) {
+      io.disconnect();
+      io = null;
+    }
+    thumbListeners.forEach(({ btn, onEnter, onLeave, onClick }) => {
+      btn.removeEventListener('pointerenter', onEnter);
+      btn.removeEventListener('pointerleave', onLeave);
+      btn.removeEventListener('click', onClick);
+    });
+    section.removeEventListener('wheel', onWheel);
+    section.removeEventListener('keydown', onKeyDown);
+    canvas.removeEventListener('pointerdown', onPointerDown);
+    canvas.removeEventListener('webglcontextlost', onContextLost);
+    canvas.removeEventListener('webglcontextrestored', onContextRestored);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', finishDrag);
+    window.removeEventListener('pointercancel', finishDrag);
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(STORE_EVENT, onStore);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (backBtn) backBtn.removeEventListener('click', closeProject);
+    if (frontBtn) frontBtn.removeEventListener('click', onFrontClick);
+    if (themeBtn) themeBtn.removeEventListener('click', onThemeClick);
+    if (openVideoEl) {
+      openVideoEl.pause();
+      if (openVideoEl.hasAttribute('src')) {
+        openVideoEl.removeAttribute('src');
+        openVideoEl.load();
+      }
+    }
+    revokeAdminUrls();
+    prints.forEach((p) => { if (p.texture) gl.deleteTexture(p.texture); });
+    defaultItems.forEach((p) => { if (p.texture && !prints.includes(p)) gl.deleteTexture(p.texture); });
+    gl.deleteBuffer(quadBuf);
+    gl.deleteBuffer(dotBuf);
+    gl.deleteBuffer(markerBuf);
+    gl.deleteBuffer(printVbo);
+    gl.deleteBuffer(printIbo);
+    gl.deleteVertexArray(quadVao);
+    gl.deleteVertexArray(dotVao);
+    gl.deleteVertexArray(markerVao);
+    gl.deleteVertexArray(printVao);
+    gl.deleteProgram(progBg);
+    gl.deleteProgram(progRail);
+    gl.deleteProgram(progPrint);
+    delete canvas.dataset.mounted;
+  };
 }

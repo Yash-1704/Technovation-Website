@@ -1,8 +1,6 @@
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/latin-600.css';
-import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
-import '@fontsource-variable/manrope';
 import '@fontsource/space-grotesk/latin-700.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -28,7 +26,8 @@ ScrollTrigger.config({ limitCallbacks: true, ignoreMobileResize: true });
 export function initTypewriterIntro(lenis, callbacks = {}) {
   const { onNeedOrigami, onNeedLegacyGallery } = callbacks;
   const lowEnd = isLowEndDevice();
-  const scrubMode = (lowEnd || !lenis) ? true : 0.16;
+  // When Lenis smooths scroll externally, frame-locked scrub (true) eliminates double-smoothing lag
+  const scrubMode = true;
   if (lowEnd && typeof document !== 'undefined') {
     document.documentElement.classList.add('is-low-end');
   }
@@ -410,33 +409,34 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
   }
 
-  window.addEventListener('keydown', (e) => {
-    if (hrStage || rhStage || mrStage) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
+  if (!hrStage && !rhStage && !mrStage) {
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
 
-    if (e.key === 'Backspace') {
-      e.preventDefault();
-      audio.wake();
-      pressVisualKey('backspace', 135);
-      audio.playClack(false);
-      handleInteractiveBackspace();
-      return;
-    }
-
-    if (e.key.length === 1 || e.key === 'Enter' || e.key === ' ') {
-      if (e.key === ' ') e.preventDefault();
-      audio.wake();
-      pressVisualKey(e.key === 'Enter' ? '/' : e.key);
-      audio.playClack(e.key === 'Enter');
-      if (e.key === 'Enter') {
-        handleInteractiveChar('\n');
-        nudgePaper(-4.5);
-      } else {
-        handleInteractiveChar(e.key);
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        audio.wake();
+        pressVisualKey('backspace', 135);
+        audio.playClack(false);
+        handleInteractiveBackspace();
+        return;
       }
-    }
-  });
+
+      if (e.key.length === 1 || e.key === 'Enter' || e.key === ' ') {
+        if (e.key === ' ') e.preventDefault();
+        audio.wake();
+        pressVisualKey(e.key === 'Enter' ? '/' : e.key);
+        audio.playClack(e.key === 'Enter');
+        if (e.key === 'Enter') {
+          handleInteractiveChar('\n');
+          nudgePaper(-4.5);
+        } else {
+          handleInteractiveChar(e.key);
+        }
+      }
+    });
+  }
 
   let lastCharCount = 0;
   let lastSoundAt = 0;
@@ -446,6 +446,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   let rafId = 0;
   let cachedScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
   let cachedTrackTop = track.offsetTop;
+  let cachedHeroEndY = cachedTrackTop + Math.max(0, track.offsetHeight - window.innerHeight);
   let cachedPaperMatch = null;
   let lastPaperMatchP = -1;
   let lastShowCue = null;
@@ -455,8 +456,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   window.__origamiBridge = { update: null };
 
   function updateLayoutCache() {
-    cachedScrollable = Math.max(1, track.offsetHeight - window.innerHeight);
+    const trackH = track.offsetHeight;
+    cachedScrollable = Math.max(1, trackH - window.innerHeight);
     cachedTrackTop = track.offsetTop;
+    cachedHeroEndY = cachedTrackTop + Math.max(0, trackH - window.innerHeight);
     cachedPaperMatch = null;
     lastPaperMatchP = -1;
     measureHomeReactorTarget();
@@ -1027,17 +1030,25 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     '.is-modal-open',
   ].join(', ');
 
+  let hasOpenOverlayCache = false;
+  let headerScrollRaf = 0;
+  let mobileTabBarEl = null;
+
+  const refreshOverlayFlag = () => {
+    hasOpenOverlayCache = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
+  };
+  refreshOverlayFlag();
+
   function updateHeaderScrollState() {
+    headerScrollRaf = 0;
     if (!siteHeaderEl) return;
     const y = window.scrollY;
-    const heroEndY = track
-      ? track.offsetTop + Math.max(0, track.offsetHeight - window.innerHeight)
-      : 0;
-    const pastHeroTrack = Boolean((rhStage || mrStage) && track && track.getBoundingClientRect().bottom <= window.innerHeight + 4);
-    const isBelowHero = (y > heroEndY + 16) || pastHeroTrack || (currentExitT > 0.06 && currentProgress >= 0.94);
+    const pastHeroTrack = Boolean((rhStage || mrStage) && y >= cachedHeroEndY - 4);
+    const isBelowHero = (y > cachedHeroEndY + 16) || pastHeroTrack || (currentExitT > 0.06 && currentProgress >= 0.94);
     const isMobileViewport = window.innerWidth <= 768;
-    siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
-    const hasOpenOverlay = Boolean(document.querySelector(DETAIL_OVERLAY_SELECTOR));
+    if (siteHeaderEl.classList.contains('is-below-hero') !== isBelowHero) {
+      siteHeaderEl.classList.toggle('is-below-hero', isBelowHero);
+    }
 
     const step = y - lastHeaderScrollY;
     if (Math.abs(step) > 2) {
@@ -1052,47 +1063,100 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     const traveledDown = headerScrollDir === 1 ? y - headerScrollAnchorY : 0;
     const traveledUp = headerScrollDir === -1 ? headerScrollAnchorY - y : 0;
 
-    if (hasOpenOverlay) {
-      siteHeaderEl.classList.add('is-hidden');
+    let shouldHide = siteHeaderEl.classList.contains('is-hidden');
+    if (hasOpenOverlayCache) {
+      shouldHide = true;
     } else if (isArcRocket && !isBelowHero) {
       // During the rocket launch sequence, ArcRocketHero controls deferred reveal via .is-visible (p >= 0.80)
       suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
+      shouldHide = false;
     } else if (isMobileViewport && !mrStage) {
       suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
+      shouldHide = false;
     } else if (y <= 48 || !isBelowHero) {
       suppressHeaderNav = false;
-      siteHeaderEl.classList.remove('is-hidden');
+      shouldHide = false;
     } else if (suppressHeaderNav) {
-      siteHeaderEl.classList.add('is-hidden');
+      shouldHide = true;
       if (traveledUp > 18) {
         suppressHeaderNav = false;
-        siteHeaderEl.classList.remove('is-hidden');
+        shouldHide = false;
       }
     } else if (!wasBelowHero && step > 0) {
       // Entering below-hero while scrolling down smoothly tucks the header away
-      siteHeaderEl.classList.add('is-hidden');
+      shouldHide = true;
     } else if (traveledDown > 24) {
-      siteHeaderEl.classList.add('is-hidden');
+      shouldHide = true;
     } else if (traveledUp > 18) {
-      siteHeaderEl.classList.remove('is-hidden');
+      shouldHide = false;
+    }
+
+    if (siteHeaderEl.classList.contains('is-hidden') !== shouldHide) {
+      siteHeaderEl.classList.toggle('is-hidden', shouldHide);
     }
 
     wasBelowHero = isBelowHero;
     const isHeaderActive =
-      siteHeaderEl.classList.contains('is-visible') && !siteHeaderEl.classList.contains('is-hidden');
-    document.body.classList.toggle('is-header-active', isHeaderActive);
-    const mobileTabBar = document.getElementById('mobileTabBar');
-    if (mobileTabBar) {
-      mobileTabBar.classList.toggle('is-visible', isHeaderActive);
+      siteHeaderEl.classList.contains('is-visible') && !shouldHide;
+    if (document.body.classList.contains('is-header-active') !== isHeaderActive) {
+      document.body.classList.toggle('is-header-active', isHeaderActive);
+    }
+    if (!mobileTabBarEl || !mobileTabBarEl.isConnected) {
+      mobileTabBarEl = document.getElementById('mobileTabBar');
+    }
+    if (mobileTabBarEl && mobileTabBarEl.classList.contains('is-visible') !== isHeaderActive) {
+      mobileTabBarEl.classList.toggle('is-visible', isHeaderActive);
+    }
+
+    // Safety guard: if a jump/fling bypasses Lenis/ScrollTrigger past #introTrack's end,
+    // immediately hide the sticky Hero stage so it never overlaps AboutSection.
+    if ((rhStage || mrStage) && y >= cachedHeroEndY - 2 && currentExitT < 1) {
+      heroTrigger.scrollTrigger?.update();
+      scrollState.p = 1;
+      if (rhStage) renderFrame(1);
+      applyHeroExit(1);
     }
   }
 
-  window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
+  function scheduleHeaderUpdate() {
+    if (!headerScrollRaf) {
+      headerScrollRaf = requestAnimationFrame(updateHeaderScrollState);
+    }
+  }
 
-  const headerOverlayObs = new MutationObserver(() => {
-    updateHeaderScrollState();
+  window.addEventListener('scroll', scheduleHeaderUpdate, { passive: true });
+
+  const headerOverlayObs = new MutationObserver((mutations) => {
+    let relevant = false;
+    for (let i = 0; i < mutations.length; i++) {
+      const m = mutations[i];
+      if (m.type === 'attributes') {
+        relevant = true;
+        break;
+      }
+      if (m.addedNodes.length || m.removedNodes.length) {
+        for (let j = 0; j < m.addedNodes.length; j++) {
+          const n = m.addedNodes[j];
+          if (n.nodeType === 1 && (n.matches?.(DETAIL_OVERLAY_SELECTOR) || n.querySelector?.(DETAIL_OVERLAY_SELECTOR))) {
+            relevant = true;
+            break;
+          }
+        }
+        if (!relevant) {
+          for (let j = 0; j < m.removedNodes.length; j++) {
+            const n = m.removedNodes[j];
+            if (n.nodeType === 1 && (n.matches?.(DETAIL_OVERLAY_SELECTOR) || n.querySelector?.(DETAIL_OVERLAY_SELECTOR))) {
+              relevant = true;
+              break;
+            }
+          }
+        }
+        if (relevant) break;
+      }
+    }
+    if (!relevant) return;
+    refreshOverlayFlag();
+    scheduleHeaderUpdate();
   });
   headerOverlayObs.observe(document.body, { childList: true, subtree: false });
   const legacySecNode = document.getElementById('legacySection');
@@ -1293,119 +1357,117 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     },
   });
 
-  // Safety guard: if a jump/fling bypasses Lenis or Scrub lag past #introTrack's end,
-  // immediately hide the sticky Hero stage so it never overlaps AboutSection.
+  // Run initial past-hero sync using cached coordinates (no duplicate scroll listener)
   if ((rhStage || mrStage) && track) {
-    const syncPastHero = () => {
-      const r = track.getBoundingClientRect();
-      if (r.bottom <= window.innerHeight + 2 && currentExitT < 1) {
-        heroTrigger.scrollTrigger?.update();
-        scrollState.p = 1;
-        if (rhStage) renderFrame(1);
-        applyHeroExit(1);
-      }
-    };
-    window.addEventListener('scroll', syncPastHero, { passive: true });
-    syncPastHero();
+    if (window.scrollY >= cachedHeroEndY - 2 && currentExitT < 1) {
+      heroTrigger.scrollTrigger?.update();
+      scrollState.p = 1;
+      if (rhStage) renderFrame(1);
+      applyHeroExit(1);
+    }
   }
 
-  // Capture-phase wheel gate so Lenis inertia and tiny touchpad bounce/zero-delta
-  // events cannot stall or kill the auto-unzip before Hero lands cleanly.
-  window.addEventListener(
-    'wheel',
-    (e) => {
-      if (heroBypassDwell) return;
-      const now = performance.now();
+  // Only register blocking non-passive capture wheel & legacy touch listeners for the old typewriter/origami hero
+  if (!hrStage && !rhStage && !mrStage) {
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (heroBypassDwell) return;
+        const now = performance.now();
 
-      if (hrStage || rhStage || mrStage) return;
-      if (autoZipTween) {
-        if (e.deltaY < -14) {
-          cancelAutoUnzip();
+        if (autoZipTween) {
+          if (e.deltaY < -14) {
+            cancelAutoUnzip();
+            return;
+          }
+          e.preventDefault();
+          e.stopImmediatePropagation();
           return;
         }
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
 
-      if (e.deltaY <= 0) return;
+        if (e.deltaY <= 0) return;
 
-      if (now < heroDwellUntil) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        return;
-      }
+        if (now < heroDwellUntil) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
 
-      if (!autoZipTween && currentProgress >= 0.585 && currentProgress < 0.93 && e.deltaY > 3) {
-        unzipAutoArmed = true;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        startAutoUnzip();
-        return;
-      }
+        if (!autoZipTween && currentProgress >= 0.585 && currentProgress < 0.93 && e.deltaY > 3) {
+          unzipAutoArmed = true;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          startAutoUnzip();
+          return;
+        }
 
-      const heroSettleY = Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P);
-      if (heroDwellArmed && currentProgress >= 0.93 && window.scrollY <= heroSettleY + window.innerHeight * 0.25) {
-        heroDwellArmed = false;
-        heroDwellUntil = now + 950;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        scrollToHomepage(true);
-      }
-    },
-    { passive: false, capture: true }
-  );
+        const heroSettleY = Math.round(cachedTrackTop + cachedScrollable * HERO_REST_P);
+        if (heroDwellArmed && currentProgress >= 0.93 && window.scrollY <= heroSettleY + window.innerHeight * 0.25) {
+          heroDwellArmed = false;
+          heroDwellUntil = now + 950;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          scrollToHomepage(true);
+        }
+      },
+      { passive: false, capture: true }
+    );
 
-  let touchGestureStartY = 0;
-  window.addEventListener(
-    'touchstart',
-    (e) => {
-      if (e.touches && e.touches.length) {
-        touchGestureStartY = e.touches[0].clientY;
-      }
-    },
-    { passive: true }
-  );
+    let touchGestureStartY = 0;
+    window.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches && e.touches.length) {
+          touchGestureStartY = e.touches[0].clientY;
+        }
+      },
+      { passive: true }
+    );
 
-  window.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!autoZipTween || !e.touches || !e.touches.length) return;
-      const dyFromStart = e.touches[0].clientY - touchGestureStartY;
-      if (dyFromStart > 28) {
-        cancelAutoUnzip();
-      }
-    },
-    { passive: true }
-  );
+    window.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!autoZipTween || !e.touches || !e.touches.length) return;
+        const dyFromStart = e.touches[0].clientY - touchGestureStartY;
+        if (dyFromStart > 28) {
+          cancelAutoUnzip();
+        }
+      },
+      { passive: true }
+    );
 
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (currentProgress < 0.85) {
-        heroDwellArmed = true;
-        heroDwellUntil = 0;
-      }
-    },
-    { passive: true }
-  );
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (currentProgress < 0.85) {
+          heroDwellArmed = true;
+          heroDwellUntil = 0;
+        }
+      },
+      { passive: true }
+    );
+  }
 
+  let resizeTimer = 0;
   window.addEventListener('resize', () => {
-    const wasAtHero = (currentProgress >= 0.96 && currentExitT <= 0.05) || window.location.hash === '#mainSite';
-    updateLayoutCache();
-    ScrollTrigger.refresh();
-    if (wasAtHero) {
-      applyHeroExit(0);
-      scrollToHomepage(false);
-      renderFrame(0.975);
-      requestAnimationFrame(() => {
-        updateLayoutCache();
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      const wasAtHero = (currentProgress >= 0.96 && currentExitT <= 0.05) || window.location.hash === '#mainSite';
+      updateLayoutCache();
+      ScrollTrigger.refresh();
+      if (wasAtHero) {
+        applyHeroExit(0);
         scrollToHomepage(false);
         renderFrame(0.975);
-      });
-    } else {
-      scheduleRender();
-    }
+        requestAnimationFrame(() => {
+          updateLayoutCache();
+          scrollToHomepage(false);
+          renderFrame(0.975);
+        });
+      } else {
+        scheduleRender();
+      }
+    }, 120);
   }, { passive: true });
 
   function scrollToTarget(target, smooth = true, hideNavOnArrival = false) {
@@ -1423,7 +1485,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       lastHeaderScrollY = window.scrollY;
     }, 900);
     if (lenis) {
-      lenis.scrollTo(target, { immediate: !smooth });
+      lenis.scrollTo(target, { immediate: !smooth, duration: smooth ? 0.85 : 0 });
     } else if (typeof target === 'number') {
       window.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
     } else if (target && typeof target.scrollIntoView === 'function') {
@@ -1639,6 +1701,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       // The zoomed About laptop keyboard + optical disc bay STAYS PINNED at top: 0 across Departments,
       // while Our Departments' heading, 6-cassette shelf, and right collage rise UP from the bottom!
       const deptHandoffTl = gsap.timeline({
+        defaults: { force3D: true },
         scrollTrigger: {
           trigger: deptTrackEl,
           start: 'top bottom',
@@ -1684,6 +1747,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       const projFolders = projObserverEl.querySelectorAll('.proj-folder');
 
       const projTl = gsap.timeline({
+        defaults: { force3D: true },
         scrollTrigger: {
           trigger: projTrackEl,
           start: 'top bottom',
@@ -1717,6 +1781,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     // Continuous handoff: Projects dissolves upward while Our Legacy rises cleanly in place
     if ((legacyTrackEl || legacyObserverEl) && legacyObserverEl) {
       const legTl = gsap.timeline({
+        defaults: { force3D: true },
         scrollTrigger: {
           trigger: legacyTrackEl || legacyObserverEl,
           start: 'top bottom',
@@ -1759,6 +1824,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     // Continuous handoff: Our Legacy dissolves upward while Meet The Team glides seamlessly in
     if (teamObserverEl) {
       const teamTl = gsap.timeline({
+        defaults: { force3D: true },
         scrollTrigger: {
           trigger: teamObserverEl,
           start: 'top bottom',

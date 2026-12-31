@@ -38,6 +38,75 @@ const KEY_ROWS = [
   ],
 ];
 
+const KBD_GRID = (
+  <div className="dept-kbd-grid" aria-hidden="true">
+    {KEY_ROWS.map((row, rIdx) => (
+      <div key={rIdx} className="dept-kbd-row">
+        {row.map((key) => (
+          <span
+            key={key.label}
+            className={`dept-kbd-key${key.accent ? ' is-accent' : ''}`}
+            style={{ '--key-grow': key.w }}
+          >
+            {key.label}
+          </span>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+const TRAY_CHASSIS_SVG = (
+  <svg className="dept-tray-chassis-svg" viewBox="0 0 280 248" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="trayDarkFrame" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#090c14" />
+        <stop offset="85%" stopColor="#141b2d" />
+        <stop offset="100%" stopColor="#1e293b" />
+      </linearGradient>
+      <linearGradient id="steelPlate" x1="15%" y1="0%" x2="85%" y2="100%">
+        <stop offset="0%" stopColor="#e2e8f0" />
+        <stop offset="45%" stopColor="#94a3b8" />
+        <stop offset="100%" stopColor="#cbd5e1" />
+      </linearGradient>
+    </defs>
+
+    {/* Outer Black Polymer Tray Bed With Crisp Mechanical Rim */}
+    <rect x="0" y="14" width="246" height="220" rx="10" fill="url(#trayDarkFrame)" stroke="#64748b" strokeWidth="1.8" />
+    <line x1="2" y1="16" x2="240" y2="16" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+    {/* Guide Rails */}
+    <rect x="0" y="7" width="224" height="7" rx="2" fill="#334155" stroke="#64748b" strokeWidth="1.2" />
+    <rect x="0" y="234" width="224" height="7" rx="2" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
+
+    {/* Circular Disc Recess Cavity */}
+    <circle cx="128" cy="124" r="98" fill="#060911" stroke="#475569" strokeWidth="1.8" />
+
+    {/* Brushed Steel Internal Pickup Plate */}
+    <path
+      d="M40 54 C64 28, 140 24, 186 58 L218 108 C222 124, 218 146, 196 168 L150 206 C98 218, 46 188, 34 140 Z"
+      fill="url(#steelPlate)"
+      fillOpacity="0.92"
+      stroke="rgba(255,255,255,0.48)"
+      strokeWidth="1.1"
+    />
+    {/* Flex Ribbon Track & Optical Laser Lens Window */}
+    <path d="M140 134 L190 176 L166 196 L118 154 Z" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+    <rect x="126" y="122" width="24" height="18" rx="3" fill="#1e293b" stroke="#94a3b8" strokeWidth="1" />
+    <circle cx="138" cy="131" r="4.8" fill="#727b88" stroke="#aab0b8" strokeWidth="1.2" />
+    <circle cx="138" cy="131" r="2" fill="#e0f2fe" />
+
+    {/* Corner Phillips Micro Screws */}
+    <circle cx="100" cy="46" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+    <circle cx="64" cy="176" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+    <circle cx="202" cy="112" r="3.2" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
+
+    {/* Outer Drive Bezel Faceplate */}
+    <rect x="242" y="2" width="32" height="244" rx="5" fill="#131b2c" stroke="#64748b" strokeWidth="2" />
+    <line x1="244" y1="5" x2="244" y2="243" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+    <rect x="248" y="8" width="4" height="232" rx="2" fill="#020617" />
+  </svg>
+);
+
 /**
  * Interactive Laptop Edge + Extending Optical Drive Tray holding the active Department Disc.
  * Inspired by overhead mechanical optical-bay photography, crafted with zero watermarks.
@@ -49,8 +118,9 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
   const isFirstRenderRef = useRef(true);
 
   useEffect(() => {
+    // Hidden via display: none on desktop (> 768px) — skip GSAP timelines completely there
+    if (typeof window === 'undefined' || window.innerWidth > 768) return undefined;
     const reduced =
-      typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || !trayRef.current || !discRef.current) return undefined;
@@ -105,23 +175,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
       <div className="dept-laptop-chassis">
         <div className="dept-laptop-deck">
           <div className="dept-laptop-speaker" aria-hidden="true" />
-
-          <div className="dept-kbd-grid" aria-hidden="true">
-            {KEY_ROWS.map((row, rIdx) => (
-              <div key={rIdx} className="dept-kbd-row">
-                {row.map((key) => (
-                  <span
-                    key={key.label}
-                    className={`dept-kbd-key${key.accent ? ' is-accent' : ''}`}
-                    style={{ '--key-grow': key.w }}
-                  >
-                    {key.label}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-
+          {KBD_GRID}
           <div className="dept-palm-grip" aria-hidden="true">
             <span className="dept-palm-tag">TNV · OPTIC-BAY · {dept.num}</span>
           </div>
@@ -138,54 +192,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
       <div className="dept-tray-bay">
         <div className="dept-tray-sled" ref={trayRef}>
           {/* Stamped Steel Carriage & Laser Lens Assembly SVG */}
-          <svg className="dept-tray-chassis-svg" viewBox="0 0 280 248" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="trayDarkFrame" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#090c14" />
-                <stop offset="85%" stopColor="#141b2d" />
-                <stop offset="100%" stopColor="#1e293b" />
-              </linearGradient>
-              <linearGradient id="steelPlate" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stopColor="#e2e8f0" />
-                <stop offset="45%" stopColor="#94a3b8" />
-                <stop offset="100%" stopColor="#cbd5e1" />
-              </linearGradient>
-            </defs>
-
-            {/* Outer Black Polymer Tray Bed With Crisp Mechanical Rim */}
-            <rect x="0" y="14" width="246" height="220" rx="10" fill="url(#trayDarkFrame)" stroke="#64748b" strokeWidth="1.8" />
-            <line x1="2" y1="16" x2="240" y2="16" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-            {/* Guide Rails */}
-            <rect x="0" y="7" width="224" height="7" rx="2" fill="#334155" stroke="#64748b" strokeWidth="1.2" />
-            <rect x="0" y="234" width="224" height="7" rx="2" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
-
-            {/* Circular Disc Recess Cavity */}
-            <circle cx="128" cy="124" r="98" fill="#060911" stroke="#475569" strokeWidth="1.8" />
-
-            {/* Brushed Steel Internal Pickup Plate */}
-            <path
-              d="M40 54 C64 28, 140 24, 186 58 L218 108 C222 124, 218 146, 196 168 L150 206 C98 218, 46 188, 34 140 Z"
-              fill="url(#steelPlate)"
-              fillOpacity="0.92"
-              stroke="rgba(255,255,255,0.48)"
-              strokeWidth="1.1"
-            />
-            {/* Flex Ribbon Track & Optical Laser Lens Window */}
-            <path d="M140 134 L190 176 L166 196 L118 154 Z" fill="#0f172a" stroke="#475569" strokeWidth="1" />
-            <rect x="126" y="122" width="24" height="18" rx="3" fill="#1e293b" stroke="#94a3b8" strokeWidth="1" />
-            <circle cx="138" cy="131" r="4.8" fill="#727b88" stroke="#aab0b8" strokeWidth="1.2" />
-            <circle cx="138" cy="131" r="2" fill="#e0f2fe" />
-
-            {/* Corner Phillips Micro Screws */}
-            <circle cx="100" cy="46" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
-            <circle cx="64" cy="176" r="3.4" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
-            <circle cx="202" cy="112" r="3.2" fill="#475569" stroke="#e2e8f0" strokeWidth="0.8" />
-
-            {/* Outer Drive Bezel Faceplate */}
-            <rect x="242" y="2" width="32" height="244" rx="5" fill="#131b2c" stroke="#64748b" strokeWidth="2" />
-            <line x1="244" y1="5" x2="244" y2="243" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
-            <rect x="248" y="8" width="4" height="232" rx="2" fill="#020617" />
-          </svg>
+          {TRAY_CHASSIS_SVG}
 
           {/* Tray Front Eject Button */}
           <button
@@ -218,7 +225,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
                   alt=""
                   width="180"
                   height="180"
-                  loading="eager"
+                  loading="lazy"
                   decoding="async"
                 />
               </div>

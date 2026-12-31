@@ -1249,6 +1249,17 @@
         transition: none;
         animation: none;
       }
+      #legacySection .leg-dial-rotor,
+      #legacySection .leg-dial-sep-dot,
+      #legacySection .leg-dial-arc-item,
+      #legacySection .leg-continue-split,
+      #legacySection .leg-skip-next-btn,
+      #legacySection .leg-stage-sound,
+      #legacySection .leg-nav-btn,
+      #legacySection .leg-mobile-dot {
+        transition: none;
+        animation: none;
+      }
     }
 
 /* ============================================================
@@ -1298,6 +1309,7 @@
   padding: 0;
   margin: 0;
   pointer-events: none;
+  contain: layout style;
 }
 
 #legacySection .leg-eyebrow {
@@ -1556,7 +1568,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   fill: rgba(226, 232, 242, 0.56);
-  transition: fill 0.25s ease, filter 0.25s ease;
+  transition: fill 0.25s ease;
   user-select: none;
 }
 
@@ -1622,6 +1634,7 @@
   box-sizing: border-box;
   pointer-events: none;
   z-index: 8;
+  contain: layout style;
 }
 
 #legacySection .leg-dial-hub-readout {
@@ -1752,6 +1765,7 @@
   width: 100%;
   border-radius: 18px;
   overflow: hidden;
+  contain: layout style paint;
   background: #07080a;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -1761,6 +1775,7 @@
   position: absolute;
   inset: 0;
   border-radius: 18px;
+  contain: layout style paint;
 }
 
 #legacySection .leg-stage-poster,

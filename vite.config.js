@@ -35,13 +35,11 @@ function ssrPrerenderAndInlineCssPlugin() {
           fs.readFileSync(path.resolve('src/styles/hero.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/metallicHero.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/arcRocketHero.css'), 'utf8'),
-          fs.readFileSync(path.resolve('src/styles/reactorHero.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/about.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/departments.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/projects.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/legacy.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/team.css'), 'utf8'),
-          fs.readFileSync(path.resolve('src/styles/teamConsole.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/footer.css'), 'utf8'),
           fs.readFileSync(path.resolve('src/styles/designSystem.css'), 'utf8'),
         ].join('\n');
@@ -64,7 +62,7 @@ function ssrPrerenderAndInlineCssPlugin() {
               {
                 name: 'ssr-stub-client-scripts',
                 setup(build) {
-                  build.onResolve({ filter: /^\.\/engine\// }, (args) => ({
+                  build.onResolve({ filter: /^\.\/engine\/|\.css$/ }, (args) => ({
                     path: args.path,
                     namespace: 'ssr-stub',
                   }));
@@ -97,9 +95,24 @@ function ssrPrerenderAndInlineCssPlugin() {
         const cssKey = linkMatch[1].replace(/^\//, '');
         const cssAsset = bundle[cssKey];
         if (cssAsset && typeof cssAsset.source === 'string') {
-          html = html.replace(linkMatch[0], `<style>${cssAsset.source}</style>`);
-          delete bundle[cssKey];
+          html = html.replace(linkMatch[0], () => `<style>${cssAsset.source}</style>`);
         }
+      }
+      // Inject modulepreload hints for critical hero boot chunks to collapse the dynamic import waterfall
+      const preloads = [];
+      for (const [fileName, chunk] of Object.entries(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        if (
+          /^(assets\/)?(App|arcRocketHero3D|three-vendor|smoothScroll|ScrollTrigger|lenis-vendor)-/.test(fileName)
+        ) {
+          const href = `/${fileName}`;
+          if (!html.includes(`href="${href}"`)) {
+            preloads.push(`<link rel="modulepreload" crossorigin href="${href}" />`);
+          }
+        }
+      }
+      if (preloads.length) {
+        html = html.replace('</head>', () => `  ${preloads.join('\n  ')}\n</head>`);
       }
       htmlAsset.source = html;
     },
@@ -108,6 +121,25 @@ function ssrPrerenderAndInlineCssPlugin() {
 
 export default defineConfig({
   plugins: [react(), ssrPrerenderAndInlineCssPlugin()],
+  build: {
+    target: 'es2020',
+    cssCodeSplit: true,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        assetFileNames: (assetInfo) => {
+          // Move the inlined entry CSS to a fresh URL after its previous URL served a cached 404.
+          const generation = assetInfo.name === 'index.css' ? '-cssfix1' : '';
+          return `assets/[name]-[hash]${generation}[extname]`;
+        },
+        manualChunks(id) {
+          if (id.includes('node_modules/three/')) return 'three-vendor';
+          if (id.includes('node_modules/lenis/')) return 'lenis-vendor';
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

@@ -24,7 +24,6 @@
       align-items: flex-start;
       overflow: hidden;
       box-sizing: border-box;
-      will-change: transform, opacity;
       pointer-events: none;
     }
 
@@ -64,7 +63,6 @@
       width: 100%;
       max-width: var(--site-max-w, 1420px);
       margin: 0 auto;
-      will-change: transform, opacity;
     }
 
     .dept-split-grid {
@@ -569,6 +567,7 @@
       width: 100%;
       max-width: 525px;
       height: clamp(196px, 25vh, 238px);
+      contain: layout style;
     }
 
     .dept-jewel-item {
@@ -770,6 +769,7 @@
       flex-direction: column;
       gap: 4px;
       overflow: hidden;
+      contain: layout paint style;
     }
 
     .dept-jcard-header {
@@ -1102,6 +1102,7 @@
       cursor: grab;
       touch-action: pan-y;
       isolation: isolate;
+      contain: layout paint style;
     }
 
     .dept-wall-viewport.is-dragging {
@@ -1423,6 +1424,7 @@
       display: flex;
       text-align: left;
       color: #f8fafc;
+      contain: layout paint style;
       transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, filter 180ms ease;
     }
 
@@ -2358,6 +2360,7 @@
       flex-direction: column;
       gap: 18px;
       overflow: hidden;
+      contain: layout paint style;
     }
 
     .dept-cf-folder::after {
@@ -3744,4 +3747,15 @@
     .division-copy h3 { grid-row: 4; margin: 14px 0 10px; padding-top: 12px; }
     .division-copy ul { grid-row: 5; }
   }
+}
+
+/* Pause infinite ambient animations when Departments or curved wall is offscreen / tab hidden */
+.dept-section.is-offscreen .dept-disc-hologram,
+.dept-section.is-offscreen .dept-wall-panel.is-active .dept-wall-scan,
+.dept-section.is-offscreen .dept-wall-panel.is-active .dept-wall-eq span,
+.dept-section.is-offscreen .dept-orbit-svg,
+.dept-section.is-offscreen .dept-prop-bob,
+.dept-wall-board.is-offscreen .dept-wall-panel.is-active .dept-wall-scan,
+.dept-wall-board.is-offscreen .dept-wall-panel.is-active .dept-wall-eq span {
+  animation-play-state: paused;
 }

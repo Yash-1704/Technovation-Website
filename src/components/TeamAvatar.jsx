@@ -1,4 +1,6 @@
-export default function TeamAvatar({ member }) {
+import { memo } from 'react';
+
+function TeamAvatar({ member }) {
   const { backdrop, avatar, id } = member;
   const gradBgId = `av-bg-${id}`;
   const gradSkinId = `av-sk-${id}`;
@@ -139,3 +141,5 @@ export default function TeamAvatar({ member }) {
     </svg>
   );
 }
+
+export default memo(TeamAvatar);

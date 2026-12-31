@@ -39,6 +39,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  contain: strict;
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
@@ -74,6 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  contain: layout style;
 }
 
 .team-header-top {
@@ -398,7 +400,8 @@
     border-color 180ms ease,
     box-shadow 200ms ease,
     opacity 180ms ease;
-  will-change: transform, filter;
+  will-change: transform;
+  contain: style;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -456,6 +459,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--metal-ink-muted, #989da6);
+  contain: layout style;
 }
 
 .team-spot-num {
@@ -476,6 +480,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: #14161c;
+  contain: layout paint style;
 }
 
 .team-spot-frame {
@@ -557,6 +562,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  contain: layout style;
 }
 
 
@@ -1272,6 +1278,16 @@
     grid-template-columns: 1fr;
     gap: 10px;
   }
+}
+
+.team-section.is-offscreen *,
+.team-section.is-offscreen *::before,
+.team-section.is-offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+.team-section.is-offscreen .team-spot-card {
+  will-change: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

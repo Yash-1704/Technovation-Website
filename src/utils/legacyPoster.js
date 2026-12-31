@@ -1,16 +1,25 @@
 /**
  * Renders crisp architectural & hardware schematic exhibition posters sized dynamically
  * to the milestone's exact aspect ratio so WebGL textures never clip or stretch.
+ * Offscreen poster bitmaps are cached in a bounded module-level Map to prevent regeneration.
  */
+const MAX_POSTER_CACHE = 32;
+const posterCache = new Map();
+
 function seeded(idx, offset) {
   const x = Math.sin(idx * 127.1 + offset * 311.7) * 43758.5453;
   return x - Math.floor(x);
 }
 
-export function renderLegacyPlateToCanvas(canvas, milestone, index) {
-  const w = canvas.width;
-  const h = canvas.height;
-  const ctx = canvas.getContext('2d');
+function makeCacheKey(milestone, index, w, h) {
+  return `${milestone?.id || milestone?.scene || ''}|${index}|${w}x${h}|${milestone?.year || ''}|${milestone?.title || ''}|${milestone?.subtitle || ''}`;
+}
+
+export function clearLegacyPosterCache() {
+  posterCache.clear();
+}
+
+function drawPoster(ctx, w, h, milestone, index) {
   const unit = h / 900;
   const W = w / unit; // Logical width at 900px height (varies cleanly with aspect ratio)
   const cx = W * 0.5;
@@ -338,4 +347,40 @@ export function renderLegacyPlateToCanvas(canvas, milestone, index) {
   ctx.fillText(cleanSub, padX, 840);
 
   ctx.restore();
+}
+
+export function renderLegacyPlateToCanvas(canvas, milestone, index) {
+  if (typeof document === 'undefined' || !canvas || typeof canvas.getContext !== 'function' || !milestone) {
+    return;
+  }
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || w <= 0 || h <= 0) return;
+
+  const key = makeCacheKey(milestone, index, w, h);
+  const cached = posterCache.get(key);
+  if (cached) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(cached, 0, 0);
+    return;
+  }
+
+  const offscreen = document.createElement('canvas');
+  offscreen.width = w;
+  offscreen.height = h;
+  const offCtx = offscreen.getContext('2d');
+  if (!offCtx) {
+    drawPoster(ctx, w, h, milestone, index);
+    return;
+  }
+
+  drawPoster(offCtx, w, h, milestone, index);
+  if (posterCache.size >= MAX_POSTER_CACHE) {
+    const oldestKey = posterCache.keys().next().value;
+    if (oldestKey !== undefined) posterCache.delete(oldestKey);
+  }
+  posterCache.set(key, offscreen);
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(offscreen, 0, 0);
 }
