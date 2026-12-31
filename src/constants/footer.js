@@ -136,6 +136,11 @@ export const FOOTER_COLUMNS = [
   },
   {
     id: 'ft-builds',
+    title: 'Projects & Platforms',
+    links: [
+      { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
+      { label: 'Secret Santa', href: 'https://technovation-secretsanta.vercel.app/#home', external: true },
+      { label: 'Legacy Archive Reels', href: '#legacySection' },
     title: 'Platforms',
     links: [
       { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
