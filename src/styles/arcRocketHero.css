@@ -130,10 +130,11 @@ html.is-low-end .ar-space-grain {
   align-items: center;
   justify-content: center;
   gap: 0.02em;
-  /* Heavy sculptural Space Grotesk 700 with machined 3D steel extrusion & beveled titanium face */
+  /* Heavy sculptural Space Grotesk 700 normalized by min(vw, vh/dvh) for Mac, Windows, Linux & Chromebook parity */
   font-family: 'Space Grotesk', var(--font-sans);
   font-weight: 700;
-  font-size: clamp(30px, 9.5vw, 146px);
+  font-size: clamp(28px, min(9.2vw, 15.2vh), 156px);
+  font-size: clamp(28px, min(9.2vw, 15.2dvh), 156px);
   line-height: 0.96;
   letter-spacing: 0.068em;
   text-transform: uppercase;
@@ -170,7 +171,7 @@ html.is-low-end .ar-space-grain {
   pointer-events: none;
 }
 
-/* 8-step solid steel 3D extrusion slab + grounded depth shadow (zero blur filter cost!) */
+/* Proportional em-based 8-step solid steel 3D extrusion slab (identical thickness ratio across all OS viewports!) */
 .ar-word-seg::before {
   content: attr(data-text);
   position: absolute;
@@ -182,16 +183,16 @@ html.is-low-end .ar-space-grain {
   background: none;
   pointer-events: none;
   text-shadow:
-    0 1px 0 #7a889d,
-    0 2px 0 #657286,
-    0 3px 0 #525e70,
-    0 4px 0 #414b5b,
-    0 5px 0 #333c49,
-    0 6px 0 #262e39,
-    0 7px 0 #1c222b,
-    0 8px 0 #13171e,
-    0 10px 14px rgba(0, 0, 0, 0.72),
-    0 20px 34px rgba(0, 0, 0, 0.90);
+    0 0.007em 0 #7a889d,
+    0 0.014em 0 #657286,
+    0 0.021em 0 #525e70,
+    0 0.028em 0 #414b5b,
+    0 0.035em 0 #333c49,
+    0 0.042em 0 #262e39,
+    0 0.049em 0 #1c222b,
+    0 0.056em 0 #13171e,
+    0 0.072em 0.10em rgba(0, 0, 0, 0.72),
+    0 0.145em 0.24em rgba(0, 0, 0, 0.90);
 }
 
 .ar-word-seg--right {
@@ -212,8 +213,8 @@ html.is-low-end .ar-space-grain {
 }
 
 .ar-greeting-slot {
-  min-height: clamp(34px, 4.2vw, 52px);
-  margin-top: clamp(24px, 3.2vw, 38px);
+  min-height: clamp(30px, 4.2dvh, 52px);
+  margin-top: clamp(18px, 3.2dvh, 38px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -222,8 +223,9 @@ html.is-low-end .ar-space-grain {
 .ar-sub {
   margin: 0;
   font-family: 'Space Grotesk', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', var(--font-sans);
-  font-size: clamp(13px, 1.35vw, 19px);
+  font-size: clamp(12px, min(1.35vw, 2.2dvh), 19px);
   font-weight: 500;
+  line-height: 1.25;
   letter-spacing: 0.26em;
   text-indent: 0.26em;
   text-transform: uppercase;
@@ -289,11 +291,11 @@ html.is-low-end .ar-space-grain {
 
   .ar-word-seg::before {
     text-shadow:
-      0 1px 0 #7a889d,
-      0 2px 0 #5b677a,
-      0 3px 0 #3a4454,
-      0 4px 0 #202731,
-      0 8px 16px rgba(0, 0, 0, 0.88);
+      0 0.012em 0 #7a889d,
+      0 0.024em 0 #5b677a,
+      0 0.036em 0 #3a4454,
+      0 0.048em 0 #202731,
+      0 0.11em 0.22em rgba(0, 0, 0, 0.88);
   }
 
   .ar-o-slot {

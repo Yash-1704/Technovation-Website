@@ -11,8 +11,10 @@
       straight onto the live floating Arc Reactor (.is-iris-open)
    ============================================================ */
 .tv-loader {
-  --tv-half: clamp(104px, 9.2vw, 132px);
-  --tv-bar-h: clamp(48px, 4.2vw, 58px);
+  --tv-half: clamp(96px, min(9.2vw, 14.5vh), 132px);
+  --tv-half: clamp(96px, min(9.2vw, 14.5dvh), 132px);
+  --tv-bar-h: clamp(44px, min(4.2vw, 6.4vh), 58px);
+  --tv-bar-h: clamp(44px, min(4.2vw, 6.4dvh), 58px);
   --tv-bar-w: calc(var(--tv-half) * 2);
   --tv-load-p: 0;
   --tv-iris-r: -20px;

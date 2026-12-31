@@ -8,6 +8,7 @@
   width: 100%;
   margin-top: -100vh;
   isolation: isolate;
+  overflow-x: clip;
   z-index: 8;
 }
 

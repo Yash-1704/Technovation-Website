@@ -142,6 +142,14 @@
       }
     }
 
+    @media (max-height: 660px) {
+      :root {
+        --section-py: clamp(1.25rem, 3vh, 2.25rem);
+        --text-h2: clamp(1.55rem, 3.2vw, 2.4rem);
+        --header-gap: clamp(0.75rem, 1.8vh, 1.25rem);
+      }
+    }
+
     @media (max-width: 1024px) {
       :root {
         --section-px: clamp(1.25rem, 4vw, 2.5rem);
@@ -313,8 +321,12 @@
       scroll-behavior: auto;
       background: #000000;
       color: #ffffff;
+      overflow-x: clip;
       scrollbar-width: none;
       -ms-overflow-style: none;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      overscroll-behavior-y: none;
       cursor: auto;
     }
 
@@ -327,11 +339,13 @@
       font-family: var(--font-sans);
       background: #000000;
       color: #ffffff;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overscroll-behavior-y: none;
       scrollbar-width: none;
       -ms-overflow-style: none;
-      overflow-x: clip;
     }
 
     html::-webkit-scrollbar,

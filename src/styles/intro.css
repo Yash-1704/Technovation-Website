@@ -12,6 +12,7 @@
       position: sticky;
       top: 0;
       height: 100vh;
+      height: 100dvh;
       width: 100%;
       overflow: hidden;
       display: flex;
@@ -40,6 +41,7 @@
       inset: 0;
       z-index: 7;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       opacity: 0;
       visibility: hidden;

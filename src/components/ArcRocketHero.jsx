@@ -397,6 +397,10 @@ function ArcRocketHero() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    window.visualViewport?.addEventListener('resize', onResize, { passive: true });
+    document.fonts?.ready?.then(() => {
+      if (!disposed) syncTargetORect();
+    });
 
     const trackEl = document.getElementById('introTrack') || stageEl;
     const io = typeof IntersectionObserver !== 'undefined'
@@ -423,6 +427,7 @@ function ArcRocketHero() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
       io?.disconnect();
       clearGreetTimers();
       if (bootRaf) cancelAnimationFrame(bootRaf);

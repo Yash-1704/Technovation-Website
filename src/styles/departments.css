@@ -942,7 +942,7 @@
       position: fixed;
       top: 0;
       right: 0;
-      width: min(calc(100vw - 752px), 700px);
+      width: min(calc(100% - 752px), 700px);
       height: 100vh;
       height: 100dvh;
       z-index: 42;

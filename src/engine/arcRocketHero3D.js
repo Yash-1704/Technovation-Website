@@ -2862,6 +2862,9 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     const rect = container.getBoundingClientRect();
     width = Math.max(1, Math.round(rect.width));
     height = Math.max(1, Math.round(rect.height));
+    const nextDpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.2 : 1.5);
+    if (renderer.getPixelRatio() !== nextDpr) renderer.setPixelRatio(nextDpr);
+    starfield.mat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -2931,8 +2934,10 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
       camera.fov = targetFov;
       camera.updateProjectionMatrix();
     }
-    const baseCamZ = isPortrait ? 10.6 : 8.2;
-    const flightZoom = isPortrait ? 14.8 : 11.4;
+    // Aspect-ratio horizontal compensation: preserves identical framing across Mac 16:10, Windows/Linux 16:9, Chromebook 1280x600 & Linux 4:3/5:4!
+    const aspectComp = isPortrait ? 1 : clamp(1.60 / Math.max(0.72, aspect), 1.0, 1.55);
+    const baseCamZ = (isPortrait ? 10.6 : 8.2) * aspectComp;
+    const flightZoom = (isPortrait ? 14.8 : 11.4) * aspectComp;
     const burnFrame = standBackUpT * (1 - horizRollT);
     const camZ =
       baseCamZ +
