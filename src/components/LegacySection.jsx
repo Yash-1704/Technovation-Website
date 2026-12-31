@@ -144,7 +144,9 @@ export default function LegacySection() {
     let intersecting = false;
     const syncVisibility = () => {
       const styleHidden = secEl.style.visibility === 'hidden' || secEl.style.opacity === '0';
-      setIsLegacyInView(intersecting && !styleHidden);
+      const visible = intersecting && !styleHidden;
+      setIsLegacyInView(visible);
+      document.body.classList.toggle('in-legacy-section', visible);
     };
 
     const io = new IntersectionObserver(
@@ -162,6 +164,7 @@ export default function LegacySection() {
     return () => {
       io.disconnect();
       mo.disconnect();
+      document.body.classList.remove('in-legacy-section');
     };
   }, []);
 
@@ -431,84 +434,142 @@ export default function LegacySection() {
             <h2 className="leg-heading">OUR LEGACY</h2>
           </header>
 
-          {/* Bottom-Left Corner-Anchored Rotary Metallic Index Dial */}
+          {/* Bottom-Left Corner-Anchored Half-Hidden Tech Dial */}
           <aside className="leg-dial-corner" aria-label="Our Legacy rotary index dial">
             {(() => {
-              const stepDeg = 18; // spacing between radial labels along the visible upper-right arc
-              const pointerAngle = -42; // ~42 deg up-right where the glowing square indicator sits
-              const dialRotation = pointerAngle - activeDotIndex * stepDeg;
-              const tickCount = 60;
+              const r = 332;
+              const polar = (rad, deg) => [
+                (rad * Math.cos((deg * Math.PI) / 180)).toFixed(2),
+                (rad * Math.sin((deg * Math.PI) / 180)).toFixed(2),
+              ];
+              const [sx, sy] = polar(r, -82);
+              const [ex, ey] = polar(r, -8);
+              const arcPath = `M${sx} ${sy}A${r} ${r} 0 0 1 ${ex} ${ey}`;
 
               return (
-                <div className="leg-rotary-dial">
-                  {/* Brushed metallic outer bezel */}
-                  <div className="leg-dial-bezel" aria-hidden="true" />
-
-                  {/* Rotating dial plate: radial ticks + radial event names */}
-                  <div
-                    className="leg-dial-rotor"
-                    style={{ transform: `rotate(${dialRotation}deg)` }}
+                <div className="leg-tech-dial">
+                  <svg
+                    className="leg-tech-dial-svg"
+                    viewBox="-20 -400 460 460"
+                    role="img"
+                    aria-label="Event index dial"
                   >
-                    <svg className="leg-dial-ticks" viewBox="0 0 460 460" aria-hidden="true">
-                      {Array.from({ length: tickCount }).map((_, i) => {
-                        const a = (i / tickCount) * 360;
-                        const rad = (a * Math.PI) / 180;
-                        const isMajor = i % 5 === 0;
-                        const r1 = isMajor ? 186 : 194;
-                        const r2 = 205;
-                        return (
-                          <line
-                            key={i}
-                            x1={(230 + Math.cos(rad) * r1).toFixed(1)}
-                            y1={(230 + Math.sin(rad) * r1).toFixed(1)}
-                            x2={(230 + Math.cos(rad) * r2).toFixed(1)}
-                            y2={(230 + Math.sin(rad) * r2).toFixed(1)}
-                            stroke={isMajor ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.16)'}
-                            strokeWidth={isMajor ? '1.5' : '1'}
-                          />
-                        );
-                      })}
-                    </svg>
+                    <defs>
+                      <linearGradient id="legDialMetal" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor="#f4f6f9" />
+                        <stop offset="0.45" stopColor="#4a515c" />
+                        <stop offset="0.7" stopColor="#cfd5df" />
+                        <stop offset="1" stopColor="#171a20" />
+                      </linearGradient>
+                      <radialGradient id="legDialCore">
+                        <stop offset="0" stopColor="#f4f6f9" />
+                        <stop offset="0.3" stopColor="#8492a9" />
+                        <stop offset="0.65" stopColor="#171a20" />
+                        <stop offset="1" stopColor="#0b0c10" />
+                      </radialGradient>
+                      <path id="legDialTrack" fill="none" d={arcPath} />
+                    </defs>
 
+                    {/* Outer metallic ring */}
+                    <circle r="385" fill="#0b0c10" stroke="url(#legDialMetal)" strokeWidth="14" />
+
+                    {/* Concentric rotating dashed tech rings */}
+                    <circle
+                      r="265"
+                      fill="none"
+                      stroke="url(#legDialMetal)"
+                      strokeWidth="42"
+                      strokeDasharray="34 9"
+                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-slow'}
+                    />
+                    <circle
+                      r="222"
+                      fill="none"
+                      stroke="#8492a9"
+                      strokeWidth="10"
+                      strokeDasharray="90 22 12 22"
+                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-rev'}
+                    />
+                    <circle
+                      r="188"
+                      fill="none"
+                      stroke="url(#legDialMetal)"
+                      strokeWidth="24"
+                      strokeDasharray="6 7"
+                      className={prefersReducedOrSaveData ? '' : 'leg-dial-spin-med'}
+                    />
+
+                    {/* Glowing core */}
+                    <circle r="150" fill="url(#legDialCore)" />
+
+                    {/* Sweeping radar beam */}
+                    <path
+                      d="M60 0L296 -12V12Z"
+                      fill="#8492a9"
+                      opacity="0.28"
+                      transform="rotate(-42)"
+                    />
+
+                    {/* Curved active event name along the arc (one visible at a time, no overlap) */}
                     {chapters.map((ch, idx) => {
                       const isActive = idx === activeDotIndex;
-                      const itemAngle = idx * stepDeg;
+                      if (!isActive) return null;
+
+                      const labelText = ch.title.toUpperCase();
+                      const activeFontSize = Math.min(28, Math.max(15, Math.round(300 / Math.max(labelText.length, 8))));
+
                       return (
-                        <button
+                        <g
                           key={ch.id}
-                          type="button"
-                          className={`leg-dial-spoke${isActive ? ' is-active' : ''}`}
-                          style={{ transform: `rotate(${itemAngle}deg)` }}
-                          aria-current={isActive ? 'true' : undefined}
+                          style={{ cursor: 'pointer' }}
                           onClick={() => jumpToPage(idx)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Current event: ${ch.title}`}
+                          aria-current="true"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              jumpToPage(idx);
+                            }
+                          }}
                         >
-                          <span className="leg-dial-label">{ch.title.toUpperCase()}</span>
-                        </button>
+                          <text
+                            textAnchor="middle"
+                            fill="#f4f6f9"
+                            fontSize={activeFontSize}
+                            fontWeight={800}
+                            letterSpacing="1"
+                            style={{
+                              filter: 'drop-shadow(0 0 8px rgba(207, 213, 223, 0.65))',
+                            }}
+                          >
+                            <textPath href="#legDialTrack" startOffset="50%">
+                              {labelText}
+                            </textPath>
+                          </text>
+                        </g>
                       );
                     })}
-                  </div>
-
-                  {/* Fixed glowing square indicator notch at top-right arc */}
-                  <div className="leg-dial-pointer" aria-hidden="true">
-                    <span className="leg-dial-pointer-line" />
-                    <span className="leg-dial-pointer-gem" />
-                  </div>
-
-                  {/* Fixed Center Hub: INDEX + 01 / 09 */}
-                  <div className="leg-dial-hub" aria-live="polite">
-                    <span className="leg-dial-hub-eyebrow">INDEX</span>
-                    <div className="leg-dial-hub-count">
-                      <span className="leg-dial-hub-cur">{String(activeDotIndex + 1).padStart(2, '0')}</span>
-                      <span className="leg-dial-hub-sep">/</span>
-                      <span className="leg-dial-hub-tot">{String(chapterCount).padStart(2, '0')}</span>
-                    </div>
-                  </div>
+                  </svg>
                 </div>
               );
             })()}
           </aside>
 
           <div className="leg-deck-wrap">
+            {/* Hacker-style HUD Frame & Corner Brackets */}
+            <div className="leg-hud-frame" aria-hidden="true">
+              <span className="leg-hud-corner leg-hud-corner--tl" />
+              <span className="leg-hud-corner leg-hud-corner--tr" />
+              <span className="leg-hud-corner leg-hud-corner--bl" />
+              <span className="leg-hud-corner leg-hud-corner--br" />
+            </div>
+            <div className="leg-hud-badge" aria-hidden="true">
+              <span>&gt; LEGACY_FEED // ACCESS GRANTED </span>
+              <span className="leg-hud-cursor">_</span>
+            </div>
+
             <button
               type="button"
               className="leg-side-arrow leg-side-arrow--prev"

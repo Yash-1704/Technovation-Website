@@ -787,11 +787,23 @@ export default function TeamConsoleScanner({
           <article className="tc-dossier-card" ref={dossierCardRef}>
             <div className="tc-dossier-portrait-col">
               <div className="tc-dossier-portrait-frame">
-                <div className="tc-dossier-portrait-meta">
-                  <span>{cardCode}</span>
-                  <span>BATCH {member.year || '2026'}</span>
+                <div className="tc-frame-side-fin" aria-hidden="true" />
+                <div className="tc-frame-edge-glow tc-frame-edge-glow--left" aria-hidden="true" />
+                <div className="tc-frame-edge-glow tc-frame-edge-glow--bottom" aria-hidden="true" />
+
+                <div className="tc-frame-header">
+                  <div className="tc-frame-brand">
+                    <span className="tc-frame-tag">#{member.department || member.group}</span>
+                    <span className="tc-frame-subtag">TECHNOVATION · {cardCode}</span>
+                  </div>
+                  <div className="tc-frame-louvers" aria-hidden="true">
+                    <span /><span /><span /><span /><span />
+                    <span /><span /><span /><span /><span />
+                  </div>
                 </div>
+
                 <div className="tc-dossier-portrait-well">
+                  <div className="tc-frame-halftone" aria-hidden="true" />
                   {member.photo ? (
                     <img
                       src={member.photo}
@@ -805,9 +817,55 @@ export default function TeamConsoleScanner({
                     <TeamAvatar member={member} />
                   )}
                 </div>
-                <div className="tc-dossier-portrait-foot">
-                  <span>{member.department || member.group}</span>
-                  <span className="tc-status-ok">AUTHENTICATED</span>
+
+                <div className="tc-frame-plate">
+                  <div className="tc-frame-led-strip" aria-hidden="true">
+                    <span /><span /><span /><span /><span />
+                    <span /><span /><span /><span /><span />
+                    <span /><span />
+                  </div>
+
+                  <div className="tc-frame-plate-main">
+                    <div className="tc-frame-plate-top">
+                      <span className="tc-frame-shortname">
+                        ({(member.name || '').split(' ')[0].toUpperCase()})
+                      </span>
+                      <div className="tc-frame-role-block">
+                        <span className="tc-frame-role">{member.role}</span>
+                        <span className="tc-frame-role-code">
+                          TV{member.year || '26'}/{String(memberIndex + 1).padStart(2, '0')}:0/0 · {String(member.group || 'CORE').slice(0, 4).toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="tc-frame-dotted-line" aria-hidden="true" />
+
+                    <div className="tc-frame-telemetry">
+                      <span className="tc-frame-telemetry-strong">
+                        TECHNOVATION [TV] %100 · {member.year || '2026'}
+                      </span>
+                      <span>
+                        AUTHENTICATED // ID: {cardCode}
+                      </span>
+                      <span className="tc-frame-telemetry-micro">
+                        VERIFIED: {String(member.department || member.group || 'MEMBER').toUpperCase()} · BATCH {member.year || '2026'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="tc-frame-serial-col">
+                    <span className="tc-frame-serial">
+                      No:{String(member.num || memberIndex + 1).replace(/\D/g, '').padStart(7, '0') || '0000001'}
+                    </span>
+                    <div className="tc-frame-sigil" aria-hidden="true">
+                      <svg viewBox="0 0 40 40" fill="none">
+                        <rect x="2" y="2" width="36" height="36" rx="2" fill="#181b20" stroke="#7f8791" strokeWidth="1.2" />
+                        <path d="M8 8L20 18L32 8M8 32L20 22L32 32M12 6V34M28 6V34M6 20H34" stroke="#b8c0c9" strokeWidth="1.4" opacity="0.85" />
+                        <polygon points="20,12 26,20 20,28 14,20" fill="#2c313a" stroke="#e2e8f0" strokeWidth="1.2" />
+                        <circle cx="20" cy="20" r="2.5" fill="#e2e8f0" />
+                      </svg>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

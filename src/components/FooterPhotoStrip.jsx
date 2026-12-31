@@ -59,6 +59,7 @@ function DispatchBadge() {
  */
 export default function FooterPhotoStrip({ items = FOOTER_SHELF_ITEMS }) {
   const [activeId, setActiveId] = useState(null);
+  const stripItems = items.length >= 10 ? items : [...items, ...items.slice(0, 5).map((item, index) => ({ ...item, id: `${item.id}-placeholder-${index}`, caption: `${item.caption} · Archive` }))];
 
   const handleToggle = (id) => {
     setActiveId((prev) => (prev === id ? null : id));
@@ -78,7 +79,7 @@ export default function FooterPhotoStrip({ items = FOOTER_SHELF_ITEMS }) {
           className="ft-shelf-row"
           onMouseLeave={() => setActiveId(null)}
         >
-          {items.map((item, idx) => {
+          {stripItems.map((item, idx) => {
             const isActive = activeId === item.id;
             const style = {
               '--ft-tilt': `${item.tilt}deg`,

@@ -446,6 +446,17 @@
       transform: translate3d(0, -108%, 0);
     }
 
+    body.in-legacy-section .site-header.is-visible.is-hidden {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+    }
+
+    body.in-legacy-section .site-header.is-visible.is-hidden .tv-nav-capsule-wrap,
+    body.in-legacy-section .site-header.is-visible.is-hidden .tv-nav-right {
+      pointer-events: auto;
+    }
+
     .site-header.is-visible.is-hidden .tv-nav-capsule-wrap,
     .site-header.is-visible.is-hidden .tv-nav-right {
       pointer-events: none;

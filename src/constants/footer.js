@@ -129,10 +129,8 @@ export const FOOTER_COLUMNS = [
     title: 'Explore',
     links: [
       { label: 'Home', href: '#mainSite' },
-      { label: 'About Us', href: '#aboutSection' },
-      { label: 'Departments', href: '#departmentsSection' },
+      { label: 'Legacy', href: '#legacySection' },
       { label: 'Projects', href: '#projectsSection' },
-      { label: 'Our Legacy', href: '#legacySection' },
       { label: 'Meet the Team', href: '#teamSection' },
     ],
   },
@@ -143,6 +141,12 @@ export const FOOTER_COLUMNS = [
       { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
       { label: 'Secret Santa', href: 'https://technovation-secretsanta.vercel.app/#home', external: true },
       { label: 'Legacy Archive Reels', href: '#legacySection' },
+    title: 'Platforms',
+    links: [
+      { label: 'DSA-vation', href: 'https://dsavation.vercel.app/', external: true },
+      { label: 'Secret Santa', href: 'https://technovation-secretsanta.vercel.app/#home', external: true },
+      { label: 'CoderLands', href: '#projectsSection' },
+      { label: 'Technovation Website', href: '#mainSite' },
     ],
   },
 ];
