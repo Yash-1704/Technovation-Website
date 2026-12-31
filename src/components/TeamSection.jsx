@@ -399,21 +399,6 @@ export default function TeamSection() {
         >
           <div className="team-zone-spotlight" aria-hidden="true" />
 
-          {/* Subtle Curved Exhibition Wire */}
-          <svg
-            className="team-arc-wire"
-            viewBox="0 0 1440 200"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M -40 190 Q 720 -20 1480 190"
-              fill="none"
-              stroke="rgba(207, 213, 223, 0.2)"
-              strokeWidth="1.25"
-            />
-          </svg>
-
           {/* Prev / Next Controls */}
           <button
             type="button"
@@ -474,11 +459,11 @@ export default function TeamSection() {
                     onClick={(e) => handleCardClick(member.id, idx, e.currentTarget)}
                   >
                     <div className="team-spot-topbar">
-                      <span className="team-spot-num">{member.num || String(idx + 1).padStart(2, '0')}</span>
                       <span className="team-spot-dept">{member.department || member.group}</span>
                     </div>
 
                     <div className="team-spot-media">
+                      <div className="team-spot-frame" aria-hidden="true" />
                       {member.photo ? (
                         <img
                           src={member.photo}
@@ -493,10 +478,6 @@ export default function TeamSection() {
                         <TeamAvatar member={member} />
                       )}
                       <div className="team-spot-sheen" aria-hidden="true" />
-                      <div className="team-spot-prompt" aria-hidden="true">
-                        <span>SCAN &amp; OPEN</span>
-                        <span>↗</span>
-                      </div>
                     </div>
 
                     <div className="team-spot-footer">
@@ -504,6 +485,15 @@ export default function TeamSection() {
                         <span className="team-spot-name">{member.name}</span>
                         <span className="team-spot-role">{member.role}</span>
                       </div>
+                      <span className="team-spot-scan-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+                          <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+                          <path d="M20 16v2a2 2 0 0 1-2 2h-2" />
+                          <path d="M8 20H6a2 2 0 0 1-2-2v-2" />
+                          <line x1="7" y1="12" x2="17" y2="12" />
+                        </svg>
+                      </span>
                     </div>
                   </button>
                 );
@@ -518,7 +508,7 @@ export default function TeamSection() {
                 <span className="team-carousel-caption-dept">
                   {activeGroup === 'ALL' ? (focusedMember.department || focusedMember.group) : activeGroup}
                 </span>
-                <span className="team-carousel-caption-sep" aria-hidden="true">·</span>
+                <span className="team-carousel-caption-sep" aria-hidden="true">/</span>
                 <span className="team-carousel-caption-name">{focusedMember.name}</span>
               </div>
               <div className={`team-carousel-hint${hasInteracted ? ' is-hidden' : ''}`}>
