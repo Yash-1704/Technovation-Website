@@ -268,16 +268,10 @@ export default function ProjectsSection() {
                                 className="proj-preview-img-trigger"
                                 aria-label={
                                   previewProject.url && previewProject.allowIframe
-                                    ? `Launch live preview of ${previewProject.title}`
+                                    ? `Open ${previewProject.title} details`
                                     : `Open ${previewProject.title} details`
                                 }
-                                onClick={(e) => {
-                                  if (previewProject.url && previewProject.allowIframe) {
-                                    setShowLiveIframe(true);
-                                  } else {
-                                    openProject(safePreviewIdx, e.currentTarget);
-                                  }
-                                }}
+                                onClick={(e) => openProject(safePreviewIdx, e.currentTarget)}
                               >
                                 <img
                                   src={previewProject.image}
@@ -287,6 +281,20 @@ export default function ProjectsSection() {
                                   decoding="async"
                                 />
                               </button>
+
+                              {previewProject.url && (
+                                <a
+                                  href={previewProject.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="proj-preview-open-arrow"
+                                  aria-label={`Open ${previewProject.title} website`}
+                                >
+                                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                                    <path d="M8 24L24 8M12 8H24V20" />
+                                  </svg>
+                                </a>
+                              )}
 
                               <div className="proj-preview-card-overlay">
                                 <h3 className="proj-preview-title">{previewProject.title}</h3>
@@ -392,15 +400,26 @@ export default function ProjectsSection() {
                           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                         />
                       )}
-                      {activeProject.url && activeProject.allowIframe && (
+                      {activeProject.url && (
                         <div className="proj-modal-media-switch" role="group" aria-label="Preview mode">
-                          <button
-                            type="button"
-                            className={`proj-media-switch-btn${modalMediaMode === 'live' ? ' is-active' : ''}`}
-                            onClick={() => setModalMediaMode('live')}
-                          >
-                            Live
-                          </button>
+                          {activeProject.allowIframe ? (
+                            <button
+                              type="button"
+                              className={`proj-media-switch-btn${modalMediaMode === 'live' ? ' is-active' : ''}`}
+                              onClick={() => setModalMediaMode('live')}
+                            >
+                              Live
+                            </button>
+                          ) : (
+                            <a
+                              href={activeProject.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="proj-media-switch-btn"
+                            >
+                              Live
+                            </a>
+                          )}
                           <button
                             type="button"
                             className={`proj-media-switch-btn${modalMediaMode === 'image' ? ' is-active' : ''}`}
