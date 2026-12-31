@@ -685,31 +685,30 @@ function AboutSection() {
                     </h2>
                   </article>
 
-                  {/* Slide 1 — Who We Are (Visual-first, minimal text!) */}
+                  {/* Slide 1 — Exact Same Pure Gallery Editorial Typography as Zoomed Story 01 (seamless zoom in/out!) */}
                   <article
                     ref={(el) => { queueCardRefs.current[1] = el; }}
-                    className="about-slide about-slide--content"
+                    className="about-slide about-slide--content about-slide--typo"
                     onClick={() => jumpToSlide(1)}
                   >
-                    <span className="about-slide-tag">01 · WHO WE ARE</span>
-                    <h3 className="about-slide-title">We Connect <em>What Matters</em>.</h3>
-                    <div className="about-card-mini-mesh" aria-hidden="true">
-                      <svg viewBox="0 0 360 110" className="about-mini-svg">
-                        <path d="M 32 76 Q 112 20 180 56 T 328 36" className="about-mesh-edge about-mesh-edge--blue" />
-                        <path d="M 32 76 Q 112 20 180 56 T 328 36" className="about-mesh-packet about-mesh-packet--blue" />
-                        <path d="M 76 30 Q 150 90 250 76 T 328 36" className="about-mesh-edge" />
-                        <circle cx="32" cy="76" r="6" fill="#60a5fa" />
-                        <circle cx="180" cy="56" r="8" fill="#cfd5df" />
-                        <circle cx="250" cy="76" r="5" fill="#aeb5bf" />
-                        <circle cx="328" cy="36" r="6" fill="#60a5fa" />
-                      </svg>
-                    </div>
-                    <div className="about-slide-circuit" aria-hidden="true">
-                      <span className="about-c-node"><i /> NETWORKING</span>
-                      <span className="about-c-wire" />
-                      <span className="about-c-node"><i /> SECURITY</span>
-                      <span className="about-c-wire" />
-                      <span className="about-c-node"><i /> CLOUD</span>
+                    <span className="about-typo-card-kicker">01 &mdash; WHO WE ARE</span>
+                    <h3 className="about-typo-card-headline">
+                      <span>Where connections</span>
+                      <span>
+                        <em>spark</em> real systems.
+                      </span>
+                    </h3>
+                    <span className="about-typo-card-rule" aria-hidden="true" />
+                    <p className="about-typo-card-sub">
+                      A student collective building resilient networks, security tools,
+                      and cloud infrastructure — side by side.
+                    </p>
+                    <div className="about-typo-card-index" aria-hidden="true">
+                      <span>Networking</span>
+                      <i />
+                      <span>Security</span>
+                      <i />
+                      <span>Cloud</span>
                     </div>
                   </article>
                 </div>
@@ -1202,84 +1201,45 @@ function AboutSection() {
           </g>
         </svg>
 
-        {/* Full-Screen Zoomed Story Visual Overlays (2 Visual-First Stories Inside Laptop Screens!) */}
+        {/* Full-Screen Zoomed Story 01: Pure Gallery Editorial Kinetic Typography */}
         <div className="about-stories-stage">
-          {/* Story 01 — WHO WE ARE: Minimal Text, Maximum Live Mesh Constellation Visual */}
           <div
-            className="about-story-layer about-story-layer--mesh"
+            className="about-story-layer about-story-layer--typo"
             ref={(el) => { storyLayerRefs.current[0] = el; }}
             aria-hidden="true"
           >
-            <div className="about-story-backdrop about-story-backdrop--warm" />
-            <svg className="about-mesh-svg" viewBox="0 0 1200 680" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="meshNodeOrange" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#f4f6f9" stopOpacity="1" />
-                  <stop offset="45%" stopColor="#cfd5df" stopOpacity="0.88" />
-                  <stop offset="100%" stopColor="#aeb5bf" stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id="meshNodeBlue" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#e0f2fe" stopOpacity="1" />
-                  <stop offset="45%" stopColor="#60a5fa" stopOpacity="0.88" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <circle cx="600" cy="340" r="165" className="about-mesh-ring" />
-              <circle cx="600" cy="340" r="275" className="about-mesh-ring about-mesh-ring--2" />
-              <circle cx="600" cy="340" r="395" className="about-mesh-ring about-mesh-ring--3" />
-              <path d="M 160 190 Q 375 155 600 340" className="about-mesh-edge" />
-              <path d="M 1040 185 Q 825 150 600 340" className="about-mesh-edge about-mesh-edge--blue" />
-              <path d="M 200 505 Q 395 475 600 340" className="about-mesh-edge about-mesh-edge--blue" />
-              <path d="M 1000 510 Q 805 475 600 340" className="about-mesh-edge" />
-              <path d="M 160 190 Q 600 58 1040 185" className="about-mesh-edge about-mesh-edge--dim" />
-              <path d="M 200 505 Q 600 622 1000 510" className="about-mesh-edge about-mesh-edge--dim" />
-              <path d="M 160 190 Q 150 350 200 505" className="about-mesh-edge about-mesh-edge--dim" />
-              <path d="M 1040 185 Q 1050 350 1000 510" className="about-mesh-edge about-mesh-edge--dim" />
-              <path d="M 160 190 Q 375 155 600 340" className="about-mesh-packet" />
-              <path d="M 1040 185 Q 825 150 600 340" className="about-mesh-packet about-mesh-packet--blue" />
-              <path d="M 200 505 Q 395 475 600 340" className="about-mesh-packet about-mesh-packet--blue" />
-              <path d="M 1000 510 Q 805 475 600 340" className="about-mesh-packet" />
-              <path d="M 160 190 Q 600 58 1040 185" className="about-mesh-packet about-mesh-packet--blue" />
-              <g transform="translate(160,190)">
-                <circle r="28" fill="url(#meshNodeBlue)" />
-                <circle r="5.5" fill="#eff6ff" />
-                <text y="-20" className="about-mesh-label">MESH · 01</text>
-              </g>
-              <g transform="translate(1040,185)">
-                <circle r="28" fill="url(#meshNodeOrange)" />
-                <circle r="5.5" fill="#f4f6f9" />
-                <text y="-20" className="about-mesh-label">FIREWALL</text>
-              </g>
-              <g transform="translate(200,505)">
-                <circle r="28" fill="url(#meshNodeOrange)" />
-                <circle r="5.5" fill="#f4f6f9" />
-                <text y="32" className="about-mesh-label">PACKET LAB</text>
-              </g>
-              <g transform="translate(1000,510)">
-                <circle r="28" fill="url(#meshNodeBlue)" />
-                <circle r="5.5" fill="#eff6ff" />
-                <text y="32" className="about-mesh-label">CLOUD GATE</text>
-              </g>
-              <g transform="translate(600,340)" opacity="0.18">
-                <circle r="56" fill="url(#meshNodeOrange)" />
-              </g>
-            </svg>
-            <img
-              src="/assets/technovation-crest.png"
-              alt=""
-              className="about-story-crest-bg"
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="about-story-content about-story-content--center">
-              <span className="about-story-eyebrow">01 · WHO WE ARE</span>
-              <h3 className="about-story-title">
-                We Build <em>Connected</em> Systems.
+            <div className="about-typo-backdrop" />
+            <div className="about-typo-stage">
+              <div className="about-typo-mask">
+                <span className="about-typo-kicker">01 &mdash; WHO WE ARE</span>
+              </div>
+
+              <h3 className="about-typo-headline">
+                <span className="about-typo-mask">
+                  <span className="about-typo-line about-typo-line--1">Where connections</span>
+                </span>
+                <span className="about-typo-mask">
+                  <span className="about-typo-line about-typo-line--2">
+                    <em>spark</em> real systems.
+                  </span>
+                </span>
               </h3>
-              <div className="about-story-stats">
-                <div className="about-stat-chip"><b>NET</b><span>Routing</span></div>
-                <div className="about-stat-chip"><b>SEC</b><span>Defense</span></div>
-                <div className="about-stat-chip"><b>CLD</b><span>Cloud</span></div>
+
+              <span className="about-typo-rule" />
+
+              <div className="about-typo-mask">
+                <p className="about-typo-sub">
+                  A student collective building resilient networks, security tools,
+                  and cloud infrastructure — side by side.
+                </p>
+              </div>
+
+              <div className="about-typo-index">
+                <span className="about-typo-idx-item">Networking</span>
+                <span className="about-typo-sep" />
+                <span className="about-typo-idx-item">Security</span>
+                <span className="about-typo-sep" />
+                <span className="about-typo-idx-item">Cloud</span>
               </div>
             </div>
           </div>

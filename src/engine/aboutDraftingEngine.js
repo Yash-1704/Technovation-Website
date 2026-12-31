@@ -375,18 +375,18 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     smoothPX += (pointerNX * pMult - smoothPX) * Math.min(1, dt * 6.5);
     smoothPY += (pointerNY * pMult - smoothPY) * Math.min(1, dt * 6.5);
 
-    // Core normalized phase transitions (440vh desktop):
-    // 0.00-0.28: Kinova writes headline | 0.28-0.38: Laptop unfolds
-    // 0.38-0.49: Slide 1 glides in -> 0.49-0.57: ZOOM IN -> 0.57-0.70: Story 1 hold -> 0.70-0.77: ZOOM OUT
-    // 0.77-0.98: Keyboard slides DOWN & flattens into #deptDriveSlot (tray CLOSED!)
-    // THEN #deptTrack scrolls UP Our Departments elements, opens tray (trayT), inserts Technical disc & PLAYS (discT)!
-    const openT = easeInOutCubic(smooth(0.26, 0.36, p));
-    const armExitT = easeInOutCubic(smooth(0.24, 0.33, p));
+    // Core normalized phase transitions (620vh desktop — plush, unhurried zoom in/hold/out!):
+    // 0.00-0.20: Kinova writes headline | 0.20-0.28: Laptop unfolds
+    // 0.27-0.35: Slide 1 glides in -> 0.35-0.50: SLOW silky ZOOM IN (~78vh)
+    // 0.50-0.62: Story 1 hold (~62vh) -> 0.62-0.82: SLOW buttery ZOOM OUT (~104vh!)
+    // 0.81-0.99: Slide cleanly into Departments optical bay (~94vh)
+    const openT = easeInOutCubic(smooth(0.20, 0.28, p));
+    const armExitT = easeInOutCubic(smooth(0.19, 0.27, p));
     // Scroll the story vertically within the laptop display, like one webpage.
-    const queuePos = smooth(0.36, 0.50, p);
+    const queuePos = smooth(0.27, 0.35, p);
 
-    const story1Z = easeInOutCubic(smooth(0.46, 0.54, p)) * (1 - easeInOutCubic(smooth(0.68, 0.75, p)));
-    const bayT = easeInOutCubic(smooth(0.76, 0.98, p));
+    const story1Z = easeInOutCubic(smooth(0.35, 0.50, p)) * (1 - easeInOutCubic(smooth(0.62, 0.82, p)));
+    const bayT = easeInOutCubic(smooth(0.81, 0.99, p));
     const trayT = easeInOutCubic(trayLinT);
     const discInsertT = easeInOutCubic(discLinT);
     const isDiscPlaying = deptReady && discInsertT >= 0.96 && swapT <= 0.05;
@@ -416,8 +416,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const lineTs = [];
     let activeIdx = 0;
     let activeLineT = 0;
-    const writeStart = 0.025;
-    const writeEnd = 0.235;
+    const writeStart = 0.02;
+    const writeEnd = 0.195;
     const totalSpan = writeEnd - writeStart;
     const segSpan = totalSpan / headCount;
     const gapSpan = headCount > 1 ? 0.012 : 0;
@@ -578,7 +578,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const shiftY = lerp(0, bayShiftY, bayT) + smoothPY * (isMobile ? 0 : -2) * bayT;
 
     const floatY = Math.sin(performance.now() * 0.0014) * 4.5 * openT * (1 - maxZoomT) * (1 - bayT);
-    const laptopOpacity = 1 - smooth(0.42, 0.88, maxZoomT);
+    const laptopOpacity = 1 - smooth(0.22, 0.88, maxZoomT);
     laptopStage.style.opacity = laptopOpacity.toFixed(3);
     laptopStage.style.visibility = laptopOpacity <= 0.01 ? 'hidden' : 'visible';
     laptopStage.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(1)}px, ${(shiftY + floatY).toFixed(1)}px, 0) scale(${scaleLap.toFixed(3)}) rotateY(${tiltY.toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${tiltZ.toFixed(2)}deg)`;
@@ -640,7 +640,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
       }
 
       const ad = Math.abs(delta);
-      const storyFade = 1 - smooth(0.4, 0.82, maxZoomT);
+      const storyFade = 1 - smooth(0.22, 0.84, maxZoomT);
       const bayFade = 1 - smooth(0.05, 0.55, bayT);
       card.style.transform = `translate3d(0, ${(delta * 100).toFixed(2)}%, 0px)`;
       card.style.opacity = (storyFade * bayFade * openT).toFixed(3);
@@ -653,8 +653,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     storyLayers.forEach((layer, idx) => {
       if (!layer) return;
       const w = zoomWeights[idx] ?? 0;
-      const visOp = smooth(0.32, 0.88, w);
-      const lScale = lerp(0.84, 1.0, easeOutCubic(smooth(0.18, 0.95, w)));
+      const visOp = smooth(0.18, 0.86, w);
+      const lScale = lerp(0.76, 1.0, easeOutCubic(smooth(0.08, 0.96, w)));
       const parX = smoothPX * (isMobile ? 0 : 10) * visOp;
       const parY = smoothPY * (isMobile ? 0 : 8) * visOp;
       layer.style.setProperty('--story-t', visOp.toFixed(4));
@@ -682,12 +682,12 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
-    // Tighten catch-up when jumping far across sections so the keyboard/room crossfade stays synced!
+    // Plush weighted cinematic interpolation; snap only on big anchor jumps
     const deltaP = targetP - curP;
-    if (Math.abs(deltaP) > 0.28) {
+    if (Math.abs(deltaP) > 0.42) {
       curP = targetP;
     } else {
-      curP += deltaP * Math.min(1, dt * 14);
+      curP += deltaP * Math.min(1, dt * 6.5);
     }
 
     // Automatic mechanical open -> disc drop -> play sequence (never stuck half-open!)
