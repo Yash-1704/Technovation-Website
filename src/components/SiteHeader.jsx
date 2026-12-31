@@ -1,123 +1,155 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
-// Ordered strictly to match the vertical section order in App.jsx
-const NAV_ITEMS = [
-  { href: '#introTrack', track: '#introTrack', label: 'Home', kind: 'home' },
-  { href: '#aboutSection', track: '#aboutTrack', label: 'About', kind: 'about' },
-  { href: '#departmentsSection', track: '#deptTrack', label: 'Domains', kind: 'domains' },
-  { href: '#projectsSection', track: '#projectsTrack', label: 'Projects', kind: 'projects' },
-  { href: '#legacySection', track: '#legacyTrack', label: 'Events', kind: 'events' },
-  { href: '#teamSection', track: '#teamSection', label: 'Team', kind: 'team' },
-  { href: '#siteFooter', track: '#siteFooter', label: 'Contact', kind: 'contact' },
+const LEFT_LINKS = [
+  { href: '#introTrack', track: '#introTrack', label: 'Home' },
+  { href: '#aboutSection', track: '#aboutTrack', label: 'About' },
+  { href: '#departmentsSection', track: '#deptTrack', label: 'Domains' },
 ];
 
-const TAB_ITEMS = [
-  { href: '#introTrack', track: '#introTrack', label: 'Home', kind: 'home' },
-  { href: '#aboutSection', track: '#aboutTrack', label: 'About', kind: 'about' },
-  { href: '#departmentsSection', track: '#deptTrack', label: 'Domains', kind: 'domains' },
-  { href: '#projectsSection', track: '#projectsTrack', label: 'Projects', kind: 'projects' },
+const RIGHT_LINKS = [
+  { href: '#projectsSection', track: '#projectsTrack', label: 'Projects' },
+  { href: '#legacySection', track: '#legacyTrack', label: 'Events' },
+  { href: '#teamSection', track: '#teamSection', label: 'Team' },
 ];
 
-function NavIcon({ kind, className = 'tv-spot-icon' }) {
-  const strokeProps = {
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '1.95',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  };
+const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
 
-  switch (kind) {
-    case 'home':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            className="tv-icon-fill"
-            d="M4.5 10.6 11.2 4.95a1.25 1.25 0 0 1 1.6 0l6.7 5.65v7.4a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 18v-7.4Z"
-            fill="currentColor"
-          />
-          <path {...strokeProps} d="M3.25 10.9 11.15 4.2a1.3 1.3 0 0 1 1.7 0l7.9 6.7" />
-          <path {...strokeProps} d="M5.25 9.75V18a2.25 2.25 0 0 0 2.25 2.25h9A2.25 2.25 0 0 0 18.75 18V9.75" />
-          <path {...strokeProps} d="M9.75 20.25v-4.35a2.25 2.25 0 0 1 4.5 0v4.35" />
-        </svg>
-      );
-    case 'about':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <circle className="tv-icon-fill" cx="12" cy="12" r="8.75" fill="currentColor" />
-          <circle {...strokeProps} cx="12" cy="12" r="8.75" />
-          <path {...strokeProps} d="M12 11.35v4.55" />
-          <circle cx="12" cy="7.9" r="1.2" fill="currentColor" />
-        </svg>
-      );
-    case 'domains':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <rect className="tv-icon-fill" x="3.5" y="3.5" width="7" height="7" rx="2.1" fill="currentColor" />
-          <rect className="tv-icon-fill" x="13.5" y="13.5" width="7" height="7" rx="2.1" fill="currentColor" />
-          <rect {...strokeProps} x="3.5" y="3.5" width="7" height="7" rx="2.1" />
-          <rect {...strokeProps} x="13.5" y="3.5" width="7" height="7" rx="2.1" />
-          <rect {...strokeProps} x="3.5" y="13.5" width="7" height="7" rx="2.1" />
-          <rect {...strokeProps} x="13.5" y="13.5" width="7" height="7" rx="2.1" />
-        </svg>
-      );
-    case 'projects':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            className="tv-icon-fill"
-            d="M12 2.9 20.1 7.45v9.1L12 21.1l-8.1-4.55v-9.1L12 2.9Z"
-            fill="currentColor"
-          />
-          <path {...strokeProps} d="M12 2.9 20.1 7.45v9.1L12 21.1l-8.1-4.55v-9.1L12 2.9Z" />
-          <path {...strokeProps} d="m3.9 7.45 8.1 4.55 8.1-4.55M12 12v9.1" />
-        </svg>
-      );
-    case 'events':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            className="tv-icon-fill"
-            d="M4.2 9.65h15.6v8.1a2.6 2.6 0 0 1-2.6 2.6H6.8a2.6 2.6 0 0 1-2.6-2.6v-8.1Z"
-            fill="currentColor"
-          />
-          <rect {...strokeProps} x="3.75" y="5.15" width="16.5" height="15.2" rx="2.6" />
-          <path {...strokeProps} d="M8.1 3.1v3.25M15.9 3.1v3.25M3.75 9.65h16.5" />
-          <path {...strokeProps} d="M8.25 14h2.5M13.75 14h2M8.25 17h4.5" />
-        </svg>
-      );
-    case 'team':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <circle className="tv-icon-fill" cx="9.25" cy="8.15" r="3.45" fill="currentColor" />
-          <path
-            className="tv-icon-fill"
-            d="M3.15 19.35c0-3.1 2.74-5.15 6.1-5.15s6.1 2.05 6.1 5.15H3.15Z"
-            fill="currentColor"
-          />
-          <circle {...strokeProps} cx="9.25" cy="8.15" r="3.45" />
-          <path {...strokeProps} d="M3.15 19.35c0-3.1 2.74-5.15 6.1-5.15s6.1 2.05 6.1 5.15" />
-          <path {...strokeProps} d="M16.15 5.65a3.05 3.05 0 0 1 0 5.5" />
-          <path {...strokeProps} d="M17.4 14.4c2.05.55 3.55 2.2 3.55 4.55" />
-        </svg>
-      );
-    case 'contact':
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <rect className="tv-icon-fill" x="3.25" y="5.5" width="17.5" height="13" rx="2.6" fill="currentColor" />
-          <rect {...strokeProps} x="3.25" y="5.5" width="17.5" height="13" rx="2.6" />
-          <path {...strokeProps} d="m4.35 7.35 6.72 5.04a1.55 1.55 0 0 0 1.86 0l6.72-5.04" />
-        </svg>
-      );
-    default:
-      return (
-        <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="5.75" cy="12" r="1.75" fill="currentColor" />
-          <circle cx="12" cy="12" r="1.75" fill="currentColor" />
-          <circle cx="18.25" cy="12" r="1.75" fill="currentColor" />
-        </svg>
-      );
-  }
+const MOBILE_LINKS = [
+  { href: '#introTrack', label: 'Home' },
+  { href: '#aboutSection', label: 'About' },
+  { href: '#departmentsSection', label: 'Domains' },
+  { href: '#projectsSection', label: 'Projects' },
+];
+
+/**
+ * Silver liquid-glass inline SVG traced directly from the uploaded geometric N-mark.
+ * Uses a unique React ID per instance so hidden mobile copies never shadow desktop gradients.
+ */
+function SilverGlassNLogo() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `tvSilverGrad-${uid}`;
+  const sheenId = `tvSilverSheen-${uid}`;
+  const rimId = `tvSilverRim-${uid}`;
+
+  return (
+    <svg
+      className="tv-notch-logo-svg"
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="10%" y1="0%" x2="90%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="22%" stopColor="#e8edf5" stopOpacity="0.96" />
+          <stop offset="50%" stopColor="#9aa5b8" stopOpacity="0.88" />
+          <stop offset="76%" stopColor="#f2f6fc" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#778296" stopOpacity="0.88" />
+        </linearGradient>
+        <linearGradient id={sheenId} x1="0%" y1="0%" x2="100%" y2="85%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.72" />
+          <stop offset="32%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="54%" stopColor="#d4deee" stopOpacity="0.04" />
+          <stop offset="78%" stopColor="#ffffff" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.46" />
+        </linearGradient>
+        <linearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+          <stop offset="48%" stopColor="#cfd8e6" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.70" />
+        </linearGradient>
+      </defs>
+
+      {/* Main N body */}
+      <path
+        d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+        fill={`url(#${gradId})`}
+        stroke={`url(#${rimId})`}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5 3.5 H23.5 Q26.5 3.5 28.4 5.9 L95.3 91.6 Q97.6 94.5 93.9 96.5 Q93.1 96.9 92 96.9 H71.5 Q68.4 96.9 66.5 94.4 L32.2 48.2 Q30 45.2 30 48.9 V93.2 Q30 96.9 26.3 96.9 H6.7 Q3 96.9 3 93.2 V7.2 Q3 3.5 5 3.5 Z"
+        fill={`url(#${sheenId})`}
+      />
+
+      {/* Top-right detached wing triangle */}
+      <path
+        d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+        fill={`url(#${gradId})`}
+        stroke={`url(#${rimId})`}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M67.2 3.5 H93.2 Q96.9 3.5 96.9 7.2 V34.8 Q96.9 38.8 93.5 37.8 Q92.4 37.5 91.5 36.4 L64.8 7.9 Q62.3 5.2 65.5 3.7 Q66.3 3.5 67.2 3.5 Z"
+        fill={`url(#${sheenId})`}
+      />
+    </svg>
+  );
+}
+
+/**
+ * Cup-like bottom notch shell (NO upper surface protrusion — flat top rim stays unbroken).
+ * Concave tangent fillets (r=14) flow smoothly off the 44px capsule bottom edge (y=43.5)
+ * into a rounded cup cradle (R=28, center 56,26, bottom apex y=54) below the N medallion.
+ */
+function NotchCradleShell() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const cupFill = `tvCupFill-${uid}`;
+  const cupRim = `tvCupRim-${uid}`;
+  const cupInnerGlow = `tvCupGlow-${uid}`;
+
+  return (
+    <svg
+      className="tv-notch-shell"
+      viewBox="0 0 112 58"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={cupFill} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#0f1218" stopOpacity="0" />
+          <stop offset="22%" stopColor="#0e1116" stopOpacity="0.92" />
+          <stop offset="56%" stopColor="#141820" stopOpacity="0.97" />
+          <stop offset="100%" stopColor="#1c212c" stopOpacity="0.98" />
+        </linearGradient>
+        <linearGradient id={cupRim} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="16%" stopColor="#d8e1ef" stopOpacity="0.13" />
+          <stop offset="32%" stopColor="#dce5f2" stopOpacity="0.22" />
+          <stop offset="50%" stopColor="#eef4ff" stopOpacity="0.40" />
+          <stop offset="68%" stopColor="#dce5f2" stopOpacity="0.22" />
+          <stop offset="84%" stopColor="#d8e1ef" stopOpacity="0.13" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={cupInnerGlow} cx="50%" cy="68%" r="48%">
+          <stop offset="0%" stopColor="#c8d8f2" stopOpacity="0.14" />
+          <stop offset="60%" stopColor="#7a8ba8" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Masks out the straight capsule bottom border directly under the cup so the glass feels continuous */}
+      <path
+        d="M27.8 41.2 L84.2 41.2 L84.2 43.5 L83.78 43.5 A14 14 0 0 0 74.52 47.00 A28 28 0 0 1 37.48 47.00 A14 14 0 0 0 28.22 43.5 L27.8 43.5 Z"
+        fill={`url(#${cupFill})`}
+      />
+
+      {/* Subtle glass thickness bounce glow inside the cup belly */}
+      <path
+        d="M28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 Z"
+        fill={`url(#${cupInnerGlow})`}
+      />
+
+      {/* Single continuous specular bottom hairline curving off the bar into the cup and back */}
+      <path
+        d="M12 43.5 L28.22 43.5 A14 14 0 0 1 37.48 47.00 A28 28 0 0 0 74.52 47.00 A14 14 0 0 1 83.78 43.5 L100 43.5"
+        fill="none"
+        stroke={`url(#${cupRim})`}
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 export default function SiteHeader() {
@@ -127,234 +159,89 @@ export default function SiteHeader() {
 
   const headerRef = useRef(null);
   const capsuleRef = useRef(null);
-  const desktopItemRefs = useRef({});
-  const beamTrackRef = useRef(null);
-  const lampTrackRef = useRef(null);
-  const desktopAnimRef = useRef({ left: 0, width: 0, ready: false });
+  const sliderRef = useRef(null);
+  const linkRefs = useRef({});
+  const sliderReadyRef = useRef(false);
 
   const mobileBarRef = useRef(null);
-  const mobileItemRefs = useRef({});
-  const mobileBeamTrackRef = useRef(null);
-  const mobileLampTrackRef = useRef(null);
-  const mobileAnimRef = useRef({ left: 0, width: 0, ready: false });
-
   const clickLockUntilRef = useRef(0);
-  const trackRafRef = useRef(0);
   const scrollRafRef = useRef(0);
-  const lastPointerRef = useRef({ x: -1, y: -1 });
 
-  const desktopLightHref = hoveredHref || activeHref;
-  const mobileActiveKey = mobileOpen ? '__more__' : activeHref;
-  const activeTabMatchesMobile = TAB_ITEMS.some((item) => item.href === mobileActiveKey);
+  const litHref = hoveredHref || activeHref;
 
-  // Compute exact layout offset inside container (transform-invariant)
-  const measureBox = useCallback((container, el) => {
-    if (!container || !el) return null;
+  const positionSlider = useCallback((instant = false) => {
+    const cap = capsuleRef.current;
+    const slider = sliderRef.current;
+    const el = linkRefs.current[litHref];
+    if (!cap || !slider || !el) return;
+
     let left = 0;
     let node = el;
-    while (node && node !== container) {
+    while (node && node !== cap) {
       left += node.offsetLeft;
       node = node.offsetParent;
     }
     const width = el.offsetWidth;
-    if (!width || node !== container) return null;
-    return { left, width };
-  }, []);
+    if (!width || node !== cap) return;
 
-  const writeTrackBox = useCallback((beamEl, lampEl, left, width) => {
-    if (!beamEl || !lampEl) return;
-    const transform = `translate3d(${left.toFixed(2)}px, 0, 0)`;
-    const widthStr = `${width.toFixed(2)}px`;
-    beamEl.style.transform = transform;
-    beamEl.style.width = widthStr;
-    beamEl.style.opacity = '1';
-    lampEl.style.transform = transform;
-    lampEl.style.width = widthStr;
-    lampEl.style.opacity = '1';
-  }, []);
+    if (instant || !sliderReadyRef.current) {
+      slider.style.transition = 'none';
+      slider.style.transform = `translate3d(${left.toFixed(1)}px, -50%, 0)`;
+      slider.style.width = `${width.toFixed(1)}px`;
+      slider.style.opacity = '1';
+      void slider.offsetWidth;
+      slider.style.transition = '';
+      sliderReadyRef.current = true;
+    } else {
+      slider.style.transform = `translate3d(${left.toFixed(1)}px, -50%, 0)`;
+      slider.style.width = `${width.toFixed(1)}px`;
+      slider.style.opacity = '1';
+    }
+  }, [litHref]);
 
-  // Critically-damped rAF follower keeps the lamp & beam 100% locked as buttons slide & expand
-  const syncSpotlights = useCallback(
-    (animate = false) => {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const shouldAnimate = animate && !reduced;
-
-      const stepOne = (container, el, beamEl, lampEl, state, alpha) => {
-        const target = measureBox(container, el);
-        if (!target || !beamEl || !lampEl) return true;
-        if (!state.ready || !shouldAnimate) {
-          state.left = target.left;
-          state.width = target.width;
-          state.ready = true;
-          writeTrackBox(beamEl, lampEl, state.left, state.width);
-          return true;
-        }
-        state.left += (target.left - state.left) * alpha;
-        state.width += (target.width - state.width) * alpha;
-        const settled =
-          Math.abs(target.left - state.left) < 0.12 &&
-          Math.abs(target.width - state.width) < 0.12;
-        if (settled) {
-          state.left = target.left;
-          state.width = target.width;
-        }
-        writeTrackBox(beamEl, lampEl, state.left, state.width);
-        return settled;
-      };
-
-      if (trackRafRef.current) {
-        cancelAnimationFrame(trackRafRef.current);
-        trackRafRef.current = 0;
-      }
-
-      if (!shouldAnimate) {
-        stepOne(
-          capsuleRef.current,
-          desktopItemRefs.current[desktopLightHref],
-          beamTrackRef.current,
-          lampTrackRef.current,
-          desktopAnimRef.current,
-          1
-        );
-        const mobileTarget =
-          mobileItemRefs.current[mobileActiveKey] || mobileItemRefs.current.__more__;
-        stepOne(
-          mobileBarRef.current,
-          mobileTarget,
-          mobileBeamTrackRef.current,
-          mobileLampTrackRef.current,
-          mobileAnimRef.current,
-          1
-        );
-        return;
-      }
-
-      let lastTs = performance.now();
-      const startTs = lastTs;
-      const tick = (now) => {
-        const dt = Math.min(0.05, Math.max(0.004, (now - lastTs) * 0.001));
-        lastTs = now;
-        // Critically-damped velvety glide synced to 0.40s CSS expand (zero bounce/overshoot)
-        const alpha = 1 - Math.exp(-dt * 12);
-
-        const dDone = stepOne(
-          capsuleRef.current,
-          desktopItemRefs.current[desktopLightHref],
-          beamTrackRef.current,
-          lampTrackRef.current,
-          desktopAnimRef.current,
-          alpha
-        );
-        const mobileTarget =
-          mobileItemRefs.current[mobileActiveKey] || mobileItemRefs.current.__more__;
-        const mDone = stepOne(
-          mobileBarRef.current,
-          mobileTarget,
-          mobileBeamTrackRef.current,
-          mobileLampTrackRef.current,
-          mobileAnimRef.current,
-          alpha
-        );
-
-        if (!dDone || !mDone || now - startTs < 640) {
-          trackRafRef.current = requestAnimationFrame(tick);
-        } else {
-          trackRafRef.current = 0;
-        }
-      };
-      trackRafRef.current = requestAnimationFrame(tick);
-    },
-    [measureBox, writeTrackBox, desktopLightHref, mobileActiveKey]
-  );
+  const positionSliderRef = useRef(() => {});
+  positionSliderRef.current = positionSlider;
 
   useLayoutEffect(() => {
-    syncSpotlights(true);
-  }, [syncSpotlights]);
+    positionSlider(false);
+  }, [positionSlider]);
 
+  // Run ResizeObserver / resize / initial snap ONCE on mount so hover never triggers transition:'none'
   useEffect(() => {
-    const onResize = () => syncSpotlights(false);
-    window.addEventListener('resize', onResize, { passive: true });
-    const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => syncSpotlights(false)) : null;
-    if (ro && capsuleRef.current) ro.observe(capsuleRef.current);
-    if (ro && mobileBarRef.current) ro.observe(mobileBarRef.current);
+    const snap = () => positionSliderRef.current(true);
+    window.addEventListener('resize', snap, { passive: true });
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && capsuleRef.current) {
+      let lastW = capsuleRef.current.offsetWidth;
+      ro = new ResizeObserver(() => {
+        const w = capsuleRef.current?.offsetWidth || 0;
+        if (w && w !== lastW) {
+          lastW = w;
+          snap();
+        }
+      });
+      ro.observe(capsuleRef.current);
+    }
+    const raf = requestAnimationFrame(snap);
     return () => {
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', snap);
       ro?.disconnect();
-      if (trackRafRef.current) cancelAnimationFrame(trackRafRef.current);
     };
-  }, [syncSpotlights]);
+  }, []);
 
-  // Continuous scroll-linked active section tracking using outer sticky track bounds
+  // Track active section continuously on scroll
   useEffect(() => {
     const resolveTargets = () =>
-      NAV_ITEMS.map((item) => ({
+      ALL_LINKS.map((item) => ({
         href: item.href,
         el: document.querySelector(item.track) || document.querySelector(item.href),
       })).filter((entry) => entry.el);
 
-    const parseColorLuminance = (str) => {
-      if (!str) return null;
-      const matches = [...str.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/g)];
-      if (!matches.length) return null;
-      let weighted = 0;
-      let totalA = 0;
-      for (const m of matches) {
-        const a = m[4] === undefined ? 1 : Number(m[4]);
-        if (a < 0.55) continue;
-        weighted += (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) * a;
-        totalA += a;
-      }
-      return totalA > 0 ? weighted / totalA : null;
-    };
-
-    const sampleBackdropLuminance = (chosenHref) => {
-      // Check the active section element directly so pointer-events:none sections (e.g. #aboutSection) are never skipped
-      let nextOnLight = false;
-      const chosenSec = chosenHref ? document.querySelector(chosenHref) : null;
-      if (chosenSec && chosenHref !== '#siteFooter') {
-        const st = getComputedStyle(chosenSec);
-        const bgLum = parseColorLuminance(st.backgroundColor);
-        if (bgLum !== null) {
-          nextOnLight = bgLum > 148;
-        } else {
-          const imgLum = parseColorLuminance(st.backgroundImage);
-          if (imgLum !== null) nextOnLight = imgLum > 148;
-        }
-      } else {
-        const cap = capsuleRef.current || mobileBarRef.current;
-        if (cap && typeof document.elementsFromPoint === 'function') {
-          const rect = cap.getBoundingClientRect();
-          const sx = rect.width ? rect.left + rect.width / 2 : window.innerWidth / 2;
-          const sy = rect.height ? rect.top + rect.height / 2 : 36;
-          const stack = document.elementsFromPoint(sx, sy);
-          for (const node of stack) {
-            if (node.closest('#siteHeader') || node.closest('#mobileTabBar')) continue;
-            const st = getComputedStyle(node);
-            if (Number(st.opacity) < 0.4 || st.visibility === 'hidden') continue;
-            const bgLum = parseColorLuminance(st.backgroundColor);
-            if (bgLum !== null) {
-              nextOnLight = bgLum > 148;
-              break;
-            }
-            const imgLum = parseColorLuminance(st.backgroundImage);
-            if (imgLum !== null) {
-              nextOnLight = imgLum > 148;
-              break;
-            }
-          }
-        }
-      }
-      // Toggle imperatively so React never overwrites is-visible / is-below-hero / is-hidden
-      headerRef.current?.classList.toggle('is-on-light', nextOnLight);
-      mobileBarRef.current?.classList.toggle('is-on-light', nextOnLight);
-    };
-
     const updateFromScroll = () => {
       scrollRafRef.current = 0;
+      if (performance.now() < clickLockUntilRef.current) return;
+
       const targets = resolveTargets();
       if (!targets.length) return;
 
@@ -362,7 +249,7 @@ export default function SiteHeader() {
       const docHeight = document.documentElement.scrollHeight;
       let chosen = targets[0].href;
       if (docHeight - scrollBottom <= 48) {
-        chosen = '#siteFooter';
+        chosen = '#teamSection';
       } else {
         const probeY = window.innerHeight * 0.36;
         for (const entry of targets) {
@@ -372,8 +259,6 @@ export default function SiteHeader() {
           }
         }
       }
-      sampleBackdropLuminance(chosen);
-      if (performance.now() < clickLockUntilRef.current) return;
       setActiveHref((prev) => (prev === chosen ? prev : chosen));
     };
 
@@ -409,49 +294,27 @@ export default function SiteHeader() {
     setHoveredHref(null);
   }, []);
 
-  // Track pointer movement across the glass bar: drives live caustic refraction AND flicker-free hover spotlight
-  const handleGlassMove = useCallback((e) => {
-    const cap = e.currentTarget;
-    const rect = cap.getBoundingClientRect();
-    if (!rect.width) return;
-    const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    cap.style.setProperty('--glass-mx', `${pct.toFixed(1)}%`);
-
-    // Ignore synthetic/layout-shift events where the cursor didn't physically move
-    const prev = lastPointerRef.current;
-    if (Math.abs(e.clientX - prev.x) < 1.5 && Math.abs(e.clientY - prev.y) < 1.5) return;
-    lastPointerRef.current = { x: e.clientX, y: e.clientY };
-
-    // Pick the nearest nav icon by horizontal center so padding/edge transitions feel seamless
-    let closestHref = null;
-    let closestDist = Infinity;
-    for (const item of NAV_ITEMS) {
-      const el = desktopItemRefs.current[item.href];
-      if (!el) continue;
-      const er = el.getBoundingClientRect();
-      if (e.clientX >= er.left && e.clientX <= er.right) {
-        closestHref = item.href;
-        closestDist = 0;
-        break;
-      }
-      const dist = Math.abs(e.clientX - (er.left + er.width / 2));
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestHref = item.href;
-      }
-    }
-    if (closestHref) {
-      setHoveredHref((curr) => (curr === closestHref ? curr : closestHref));
-    }
-  }, []);
-
-  const handleGlassLeave = useCallback(() => {
-    lastPointerRef.current = { x: -1, y: -1 };
-    setHoveredHref(null);
-    if (capsuleRef.current) {
-      capsuleRef.current.style.removeProperty('--glass-mx');
-    }
-  }, []);
+  const renderLink = (item) => {
+    const isActive = activeHref === item.href;
+    const isLit = litHref === item.href;
+    return (
+      <a
+        key={item.href}
+        ref={(el) => {
+          linkRefs.current[item.href] = el;
+        }}
+        href={item.href}
+        aria-current={isActive ? 'location' : undefined}
+        className={`tv-nav-link${isActive ? ' is-active' : ''}${isLit ? ' is-lit' : ''}`}
+        onPointerEnter={() => setHoveredHref(item.href)}
+        onFocus={() => setHoveredHref(item.href)}
+        onBlur={() => setHoveredHref(null)}
+        onClick={() => handleNavClick(item.href)}
+      >
+        {item.label}
+      </a>
+    );
+  };
 
   return (
     <>
@@ -462,7 +325,6 @@ export default function SiteHeader() {
         aria-label="Primary navigation"
       >
         <div className="tv-nav-inner">
-          {/* Minimal editorial desktop wordmark */}
           <a
             href="#introTrack"
             className="tv-nav-minimal-brand"
@@ -472,79 +334,51 @@ export default function SiteHeader() {
             Technovation
           </a>
 
-          {/* Mobile-only compact brand mark (hidden on desktop > 768px) */}
           <a
             href="#introTrack"
             className="tv-mobile-brand"
             aria-label="Technovation home"
             onClick={() => handleNavClick('#introTrack')}
           >
-            <img
-              src="/assets/technovation-crest.png"
-              alt=""
-              width="28"
-              height="28"
-              className="tv-mobile-brand-logo"
-              decoding="async"
-            />
+            <span className="tv-mobile-logo-wrap">
+              <SilverGlassNLogo />
+            </span>
             <span className="tv-mobile-brand-name">Technovation</span>
           </a>
 
-          {/* Centered Ultra-Slim Liquid Glass Spotlight Pill Navbar */}
+          {/* Compact Glass Pill with Sculpted Center Silver-Glass Logo Notch & Sliding White Pill */}
           <div className="tv-nav-capsule-wrap">
             <nav
               className="tv-nav-capsule"
               ref={capsuleRef}
               aria-label="Sections"
-              onPointerMove={handleGlassMove}
-              onPointerLeave={handleGlassLeave}
+              onPointerLeave={() => setHoveredHref(null)}
             >
-              {/* Clipped liquid glass sheen + volumetric light cone */}
-              <div className="tv-nav-glass-stage" aria-hidden="true">
-                <div className="tv-nav-glass-sheen" />
-                <div className="tv-nav-glass-caustic" />
-                <div className="tv-nav-glass-grain" />
-                <div className="tv-nav-beam-track" ref={beamTrackRef}>
-                  <span className="tv-nav-beam-cone" />
-                  <span className="tv-nav-beam-pool" />
-                  <span className="tv-nav-beam-rim" />
-                </div>
+              {/* Clipped frosted glass bar body + sliding white highlight */}
+              <div className="tv-pill-bar-clip" aria-hidden="true">
+                <span className="tv-pill-slider" ref={sliderRef} />
               </div>
 
-              {/* Sliding slender glowing top-edge filament lamp bar */}
-              <div className="tv-nav-lamp-track" ref={lampTrackRef} aria-hidden="true">
-                <span className="tv-nav-lamp-bar" />
-                <span className="tv-nav-lamp-halo" />
+              <div className="tv-pill-side tv-pill-side--left">
+                {LEFT_LINKS.map(renderLink)}
               </div>
 
-              <div className="tv-island-links">
-                {NAV_ITEMS.map((item) => {
-                  const isActive = activeHref === item.href;
-                  const isLit = desktopLightHref === item.href;
-                  return (
-                    <a
-                      key={item.href}
-                      ref={(el) => {
-                        desktopItemRefs.current[item.href] = el;
-                      }}
-                      href={item.href}
-                      aria-label={item.label}
-                      aria-current={isActive ? 'location' : undefined}
-                      title={item.label}
-                      className={`tv-nav-link${isActive ? ' is-active' : ''}${isLit ? ' is-lit' : ''}`}
-                      onFocus={() => setHoveredHref(item.href)}
-                      onBlur={() => setHoveredHref(null)}
-                      onClick={() => handleNavClick(item.href)}
-                    >
-                      <span className="tv-spot-content">
-                        <NavIcon kind={item.kind} />
-                        <span className="tv-spot-label-clip" aria-hidden="true">
-                          <span className="tv-spot-label">{item.label}</span>
-                        </span>
-                      </span>
-                    </a>
-                  );
-                })}
+              {/* Sculpted Center Glass Notch cradling the silver-glass N medallion */}
+              <div className="tv-pill-notch">
+                <NotchCradleShell />
+                <a
+                  href="#introTrack"
+                  className="tv-pill-logo"
+                  aria-label="Technovation home"
+                  onClick={() => handleNavClick('#introTrack')}
+                >
+                  <span className="tv-pill-logo-sheen" aria-hidden="true" />
+                  <SilverGlassNLogo />
+                </a>
+              </div>
+
+              <div className="tv-pill-side tv-pill-side--right">
+                {RIGHT_LINKS.map(renderLink)}
               </div>
             </nav>
           </div>
@@ -575,7 +409,7 @@ export default function SiteHeader() {
         </div>
       </header>
 
-      {/* Fullscreen / Mobile More Sheet Drawer */}
+      {/* Mobile More Sheet Drawer */}
       <div
         className={`tv-mobile-drawer${mobileOpen ? ' is-open' : ''}`}
         aria-hidden={!mobileOpen}
@@ -596,7 +430,7 @@ export default function SiteHeader() {
             </button>
           </div>
           <nav className="tv-mobile-nav" aria-label="Mobile sections">
-            {NAV_ITEMS.map((item) => (
+            {ALL_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
@@ -625,69 +459,40 @@ export default function SiteHeader() {
         </div>
       </div>
 
-      {/* Mobile-only Slim Floating Liquid-Glass Spotlight Tab Bar */}
+      {/* Simple Mobile Dark Glassmorphism Bottom Pill */}
       <nav
         className="tv-mobile-tabbar"
         id="mobileTabBar"
         ref={mobileBarRef}
         aria-label="Quick section tabs"
       >
-        <div className="tv-nav-glass-stage" aria-hidden="true">
-          <div className="tv-nav-glass-sheen" />
-          <div className="tv-nav-glass-grain" />
-          <div className="tv-nav-beam-track" ref={mobileBeamTrackRef}>
-            <span className="tv-nav-beam-cone" />
-            <span className="tv-nav-beam-pool" />
-            <span className="tv-nav-beam-rim" />
-          </div>
+        <div className="tv-mobile-pill-links">
+          {MOBILE_LINKS.map((item) => {
+            const isActive = !mobileOpen && activeHref === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? 'location' : undefined}
+                className={`tv-tab-btn${isActive ? ' is-active' : ''}`}
+                onClick={() => {
+                  handleNavClick(item.href);
+                  setMobileOpen(false);
+                }}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </div>
-        <div className="tv-nav-lamp-track" ref={mobileLampTrackRef} aria-hidden="true">
-          <span className="tv-nav-lamp-bar" />
-          <span className="tv-nav-lamp-halo" />
-        </div>
-
-        {TAB_ITEMS.map((item) => {
-          const isActive = !mobileOpen && activeHref === item.href;
-          return (
-            <a
-              key={item.href}
-              ref={(el) => {
-                mobileItemRefs.current[item.href] = el;
-              }}
-              href={item.href}
-              aria-label={item.label}
-              aria-current={isActive ? 'location' : undefined}
-              className={`tv-tab-btn${isActive ? ' is-active is-lit' : ''}`}
-              onClick={() => {
-                handleNavClick(item.href);
-                setMobileOpen(false);
-              }}
-            >
-              <span className="tv-spot-content">
-                <NavIcon kind={item.kind} className="tv-tab-icon" />
-                <span className="tv-spot-label-clip" aria-hidden="true">
-                  <span className="tv-tab-label">{item.label}</span>
-                </span>
-              </span>
-            </a>
-          );
-        })}
         <button
           type="button"
-          ref={(el) => {
-            mobileItemRefs.current.__more__ = el;
-          }}
-          className={`tv-tab-btn${mobileOpen || !activeTabMatchesMobile ? ' is-active is-lit' : ''}`}
+          className={`tv-mobile-pill-cta${mobileOpen ? ' is-open' : ''}`}
           aria-expanded={mobileOpen}
           aria-label="More sections"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
-          <span className="tv-spot-content">
-            <NavIcon kind="more" className="tv-tab-icon" />
-            <span className="tv-spot-label-clip" aria-hidden="true">
-              <span className="tv-tab-label">More</span>
-            </span>
-          </span>
+          More
         </button>
       </nav>
     </>
