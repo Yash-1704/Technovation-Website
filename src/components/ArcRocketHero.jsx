@@ -198,10 +198,17 @@ function ArcRocketHero() {
         if (!greetStarted) startGreetingSequence();
         const hdr = document.getElementById('siteHeader');
         if (hdr && completed) {
-          hdr.classList.add('is-visible');
-          if (!hdr.classList.contains('is-below-hero')) hdr.classList.remove('is-hidden');
-          document.body.classList.toggle('is-header-active', !hdr.classList.contains('is-hidden'));
-          document.body.classList.add('is-rail-ready');
+          if (!hdr.classList.contains('is-visible')) hdr.classList.add('is-visible');
+          if (!hdr.classList.contains('is-below-hero') && hdr.classList.contains('is-hidden')) {
+            hdr.classList.remove('is-hidden');
+          }
+          const nextHeaderActive = !hdr.classList.contains('is-hidden');
+          if (document.body.classList.contains('is-header-active') !== nextHeaderActive) {
+            document.body.classList.toggle('is-header-active', nextHeaderActive);
+          }
+          if (!document.body.classList.contains('is-rail-ready')) {
+            document.body.classList.add('is-rail-ready');
+          }
         }
       } else if (!active && (dp ?? 0) < 0.15 && (greetStarted || greetDone)) {
         resetGreetingSequence();
@@ -241,16 +248,23 @@ function ArcRocketHero() {
       const showChrome = landing || pastHero;
       const header = document.getElementById('siteHeader');
       if (header) {
-        header.classList.toggle('is-visible', showChrome);
-        if (landing && !pastHero && !header.classList.contains('is-below-hero')) {
+        if (header.classList.contains('is-visible') !== showChrome) {
+          header.classList.toggle('is-visible', showChrome);
+        }
+        if (header.inert !== !showChrome) {
+          header.inert = !showChrome;
+        }
+        if (landing && !pastHero && !header.classList.contains('is-below-hero') && header.classList.contains('is-hidden')) {
           header.classList.remove('is-hidden');
         }
-        document.body.classList.toggle(
-          'is-header-active',
-          showChrome && !header.classList.contains('is-hidden')
-        );
+        const nextHeaderActive = showChrome && !header.classList.contains('is-hidden');
+        if (document.body.classList.contains('is-header-active') !== nextHeaderActive) {
+          document.body.classList.toggle('is-header-active', nextHeaderActive);
+        }
       }
-      document.body.classList.toggle('is-rail-ready', showChrome);
+      if (document.body.classList.contains('is-rail-ready') !== showChrome) {
+        document.body.classList.toggle('is-rail-ready', showChrome);
+      }
     };
 
     // Scrolling can get ahead of the extended cruise. Reveal each element
