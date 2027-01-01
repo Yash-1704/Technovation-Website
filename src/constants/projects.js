@@ -83,7 +83,7 @@ export const PROJECTS = [
     tabSide: 'center',
     peekSide: 'right',
     peekTag: 'WINTER EDITION',
-    image: '/assets/proj-secret-santa.jpg',
+    image: '/assets/proj-secret-santa.png',
     url: 'https://technovation-secretsanta.vercel.app/#home',
     // Remote deployment sends X-Frame-Options: DENY & CSP frame-ancestors 'none'
     allowIframe: false,

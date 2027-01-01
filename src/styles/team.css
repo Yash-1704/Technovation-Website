@@ -352,6 +352,7 @@
 
 /* Generous 3D Perspective Viewport (Prevents ALL hover/scale clipping!) */
 .team-carousel-viewport {
+  --carousel-edge-room: clamp(32px, 4vh, 44px);
   position: relative;
   z-index: 2;
   flex: 1 1 auto;
@@ -365,7 +366,8 @@
   -webkit-overflow-scrolling: touch;
   perspective: 1300px;
   perspective-origin: 50% 46%;
-  padding: 0 0 clamp(10px, 1.6vh, 18px);
+  margin-top: calc(0px - var(--carousel-edge-room));
+  padding: var(--carousel-edge-room) 0;
   outline: none;
 }
 

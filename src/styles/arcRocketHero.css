@@ -129,7 +129,7 @@ html.is-low-end .ar-space-grain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.02em;
+  gap: 0.01em;
   /* Heavy sculptural Space Grotesk normalized by min(vw, vh/dvh) for cross-OS parity */
   font-family: 'Space Grotesk', var(--font-sans);
   font-weight: 800;
@@ -152,6 +152,10 @@ html.is-low-end .ar-space-grain {
   position: relative;
   display: inline-block;
   z-index: 0;
+}
+
+.ar-word-seg--left {
+  left: 0.037em;
 }
 
 /* Invisible sizing fallback keeps exact flex width & #arOSlot position locked across font load/resize;
@@ -188,7 +192,9 @@ html.is-low-end .ar-space-grain {
 }
 
 .ar-word-seg--right {
-  margin-left: 0.012em;
+  position: relative;
+  left: -0.037em;
+  margin-left: 0;
 }
 
 /* Exact circular slot matching footer Space Grotesk reactor proportions; 3D Arc Reactor lands dead-center inside! */
@@ -198,7 +204,7 @@ html.is-low-end .ar-space-grain {
   justify-content: center;
   width: 0.92em;
   height: 0.92em;
-  margin: 0 0.048em 0 0.012em;
+  margin: 0 0.012em;
   color: transparent;
   user-select: none;
   position: relative;

@@ -2863,6 +2863,8 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
   let lastHorizRoll = 0;
   let lastDismantle = 0;
 
+  const FINAL_O_SCALE_FACTOR = 0.84;
+  const FINAL_O_VERTICAL_OFFSET_PX = 10;
   const oTarget = { cx: 0, cy: 0, size: 64, valid: false };
   const ndcVec = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
@@ -3039,14 +3041,20 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     // 4. Exact pixel-projected "O" landing coordinates inside enlarged brushed-titanium Space Grotesk TECHN[◎]VATION
     let worldOX = 0;
     let worldOY = 0;
+    let dockedWorldOY = 0;
     let worldOScale = 0.3;
     if (oTarget.valid) {
       const wp = projectScreenToWorld(oTarget.cx, oTarget.cy, 0);
       worldOX = wp.x;
       worldOY = wp.y;
+      dockedWorldOY = projectScreenToWorld(
+        oTarget.cx,
+        oTarget.cy - FINAL_O_VERTICAL_OFFSET_PX,
+        0
+      ).y;
       const wpEdge = projectScreenToWorld(oTarget.cx + oTarget.size * 0.5, oTarget.cy, 0);
       const targetRadius = Math.max(0.08, Math.abs(wpEdge.x - wp.x));
-      worldOScale = (targetRadius / 1.22) * (isPortrait ? 0.96 : 0.98);
+      worldOScale = (targetRadius / 1.22) * (isPortrait ? 0.96 : 0.98) * FINAL_O_SCALE_FACTOR;
     }
 
     // Weightless zero-G magnetic float damped smoothly to 0 on landing
@@ -3131,7 +3139,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
       vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
       vx = worldOX * landT;
       const centerLift = buildScale * 1.48 * assembleCamT * (1 - pitchIntoScreenT) * (1 - frontReturnT);
-      vy = (centerLift + floatBob * straightLock) * (1 - landT) + worldOY * landT;
+      vy = (centerLift + floatBob * straightLock) * (1 - landT) + dockedWorldOY * landT;
       rocketVehicle.position.set(vx, vy, vz);
       rocketVehicle.scale.setScalar(finalScale);
       if (frontReturnT > 0.001) {
