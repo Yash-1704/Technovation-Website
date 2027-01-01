@@ -1171,6 +1171,12 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (reactor3D) {
         reactor3D.setActive(currentExitT < 0.94);
       }
+      if (mainSiteEl) {
+        mainSiteEl.classList.toggle('is-revealed', currentExitT > 0.02);
+        mainSiteEl.style.opacity = smoothstep(0.06, 0.96, currentExitT).toFixed(3);
+        mainSiteEl.style.visibility = currentExitT > 0.001 ? 'visible' : 'hidden';
+        mainSiteEl.style.pointerEvents = currentExitT >= 0.55 ? 'auto' : 'none';
+      }
       if (stageEl) {
         if (currentExitT <= 0.001) {
           stageEl.style.opacity = '1';

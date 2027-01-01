@@ -366,6 +366,10 @@ function ArcRocketHero() {
             if (disposed) return;
             applyShockwaveMask(state);
           },
+          onWake: (wakeState) => {
+            if (disposed) return;
+            window.dispatchEvent(new CustomEvent('technovation:rocket-wake', { detail: wakeState }));
+          },
           onReady: () => {
             stageEl.classList.add('has-webgl');
             syncTargetORect();

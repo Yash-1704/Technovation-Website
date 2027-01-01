@@ -99,7 +99,7 @@ const HeroParticleWord = memo(function HeroParticleWord({
       const repulseR = Math.max(72, width * 0.14);
       const repulseR2 = repulseR * repulseR;
       const invR = 1 / repulseR;
-      const hasPtr = s.pointerActive && s.active;
+      const hasPtr = (s.pointerActive && s.active) || Boolean(s.wakeActive);
       const px = s.pointerX;
       const py = s.pointerY;
 
@@ -322,10 +322,34 @@ const HeroParticleWord = memo(function HeroParticleWord({
       resizeTimer = setTimeout(sampleText, 140);
     };
 
+    const onRocketWake = (e) => {
+      if (s.reduced) return;
+      const d = e.detail;
+      const isTargeted = d && d.active && (!d.target || d.target === 'ALL' || d.target === text);
+      if (!isTargeted) {
+        if (s.wakeActive) {
+          s.wakeActive = false;
+          if (!s.pointerActive) {
+            s.pointerX = -9999;
+            s.pointerY = -9999;
+          }
+          wake();
+        }
+        return;
+      }
+      syncRect();
+      s.wakeActive = true;
+      s.pointerX = d.x - s.rectLeft;
+      s.pointerY = d.y - s.rectTop;
+      s.pointerActive = true;
+      wake();
+    };
+
     wrap.addEventListener('pointerenter', onPointerEnter, { passive: true });
     wrap.addEventListener('pointermove', onPointerMove, { passive: true });
     wrap.addEventListener('pointerleave', onPointerLeave, { passive: true });
     wrap.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('technovation:rocket-wake', onRocketWake);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
@@ -346,6 +370,7 @@ const HeroParticleWord = memo(function HeroParticleWord({
       wrap.removeEventListener('pointermove', onPointerMove);
       wrap.removeEventListener('pointerleave', onPointerLeave);
       wrap.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('technovation:rocket-wake', onRocketWake);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);

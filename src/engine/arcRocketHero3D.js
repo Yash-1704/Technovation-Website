@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isLowEndDevice, clamp } from '../utils/device';
+import { isLowEndDevice, clamp, easeOutCubic } from '../utils/device';
 import {
   COIL_COUNT,
   splitMark1PhotoMaps,
@@ -2202,7 +2202,7 @@ function buildSmokePool(smokeTex, lowEnd) {
   return { group, puffs };
 }
 
-export function initArcRocketHero3D(container, { onReady, getORect, onShockwave } = {}) {
+export function initArcRocketHero3D(container, { onReady, getORect, onShockwave, onWake } = {}) {
   if (!container || typeof window === 'undefined') return null;
   const lowEnd = isLowEndDevice();
 
@@ -2811,6 +2811,31 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
   // Weld all 4 stabilizer fins directly onto S-IC booster so they roll & tumble flush with it during horizontal separation!
   stages.finAssemblies.forEach((f) => stages.s1Group.add(f.wrap));
 
+  const detachedFrontSection = new THREE.Group();
+  const detachedRearSection = new THREE.Group();
+  scene.add(detachedFrontSection, detachedRearSection);
+  const frontSectionGroups = [stages.s4Group, stages.lmCore, stages.lmAdapterSub, stages.cmLesSub];
+  const rearSectionGroups = [
+    stages.s2AdapterGroup,
+    stages.s2Group,
+    stages.interstageGroup,
+    stages.s1Group,
+    stages.engineGroup,
+  ];
+  const detachedRearRotations = rearSectionGroups.map((group, index) => ({
+    group,
+    initial: new THREE.Quaternion(),
+    axis: new THREE.Vector3(0, 0, 1),
+    delta: new THREE.Quaternion(),
+    factor: [0.22, 0.30, 0.36, 0.44, 0.48][index],
+  }));
+  let sectionsDetached = false;
+  let detachedDismantleT = 0;
+  let detachedNoseOffset = 0;
+  let detachedSepBack = 0;
+  let detachedDropGravity = 0;
+  let detachedScale = 1;
+
   const smokePool = buildSmokePool(smokeTex, lowEnd);
   scene.add(smokePool.group);
 
@@ -2916,11 +2941,10 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     const hyperFactor = smoothstep01((p - 0.43) / 0.07) * (1 - smoothstep01((p - 0.61) / 0.06));
     lastHyper = hyperFactor;
     const standBackUpT = easeInOutCubic((p - 0.65) / 0.09);
-    // Hold rocket stages clear off-screen while the dust ripple is visibly opening or rewinding!
-    const effDismantleP = Math.max(p, autoLandP > 0.001 || rippleP > 0.02 ? 0.89 : 0);
+    // Stage separation starts after the return flight, and follows timeline progress in both directions.
+    const dismantleT = smoothstep01((p - 0.85) / 0.085);
     const horizRollT = easeInOutCubic((p - 0.74) / 0.07);
     lastHorizRoll = horizRollT;
-    const dismantleT = smoothstep01((effDismantleP - 0.79) / 0.085);
     lastDismantle = dismantleT;
     const frontReturnT = easeInOutCubic((effP - 0.85) / 0.075);
     const landT = easeInOutCubic((effP - 0.86) / 0.085);
@@ -3035,24 +3059,119 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     const hoverScale = startScale * (1 - assembleCamT) + buildScale * assembleCamT;
     const finalScale = hoverScale * (1 - landT) + worldOScale * landT;
 
-    // Rocket flies DEAD-STRAIGHT into -Z (zero tilt, zero bank, zero side drift!) -> stands upright -> rolls horizontal -> unwinds for "O"!
-    const pitch = -pitchInto * (Math.PI * 0.44) + curPy * 0.025 * straightLock * (1 - landT);
+    // Continuous tangent-aligned fly-by (p = 0.54..0.80):
+    // Local +Y is the rocket nosecone! Using a quaternion derived from the curve's velocity tangent
+    // guarantees the nose ALWAYS leads the motion (no sideways strafing, no upright vertical flip).
+    const evalFlyByPos = (pp) => {
+      const jt = smoothstep01((pp - 0.44) / 0.24);
+      const cr = smoothstep01((pp - 0.54) / 0.13);
+      const sl = smoothstep01((pp - 0.67) / 0.13);
+      const zVal = -Math.sin(jt * Math.PI) * (isPortrait ? 4.8 : 7.8);
+      const rightX = (isPortrait ? 2.6 : 4.6) * cr * (1 - sl);
+      const leftX = -(isPortrait ? 0.5 : 0.8) * Math.sin(sl * Math.PI);
+      return { x: rightX + leftX, y: 0, z: zVal };
+    };
+
+    // Three-phase cinematic fly-by with tilt-first exit & ~1s off-screen dwell (14s auto-scroll -> 0.075 ≈ 1.05s):
+    //  Phase A (0.52..0.64): Bank/tilt RIGHT first, then accelerate X-translation off the right edge.
+    //  Phase B (0.64..0.715): ~1.05s off-screen dwell outside right edge, pre-oriented for leftward flight.
+    //  Phase C (0.715..0.85): Re-enter briskly from right pointing LEFT (-X), decelerating smoothly into #arOSlot.
+    const bankT = smoothstep01((p - 0.52) / 0.065);
+    const moveRightT = easeInOutCubic((p - 0.555) / 0.085);
+    const reenterLinear = clamp((p - 0.715) / 0.135, 0, 1);
+    const reenterT = easeOutQuart(reenterLinear);
+    const inExitPhase = p >= 0.52 && p < 0.64;
+    const inDwellPhase = p >= 0.64 && p < 0.715;
+    const inReenterPhase = p >= 0.715 && dismantleT < 0.99;
+
     const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI;
-    const yaw = buildYaw * (1 - horizRollT) + curPx * 0.08 * straightLock * (1 - landT);
-    const roll =
-      floatRoll * straightLock +
-      horizRollT * (Math.PI * 0.5) * (1 - frontReturnT);
+    const offscreenRightX = isPortrait ? 12.0 : 17.5;
 
-    // Move straight deeper INTO -Z during Hyperdrive (vx = 0 — perfectly centered!), then glide onto "O"!
-    const vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
-    const burnLift = burnFrame * (isPortrait ? 2.0 : 1.65);
-    const centerLift = (buildScale * 1.48 * assembleCamT * (1 - pitchInto) * (1 - horizRollT) + burnLift) * (1 - frontReturnT);
-    const vx = worldOX * landT;
-    const vy = (centerLift + floatBob * straightLock) * (1 - landT) + worldOY * landT;
+    let vx;
+    let vy;
+    let vz;
 
-    rocketVehicle.position.set(vx, vy, vz);
-    rocketVehicle.rotation.set(pitch, yaw, roll);
-    rocketVehicle.scale.setScalar(finalScale);
+    if (inExitPhase) {
+      vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8);
+      // Tilt/bank visibly establishes heading FIRST before significant X-translation begins
+      vx = Math.pow(moveRightT, 1.5) * offscreenRightX;
+      vy = floatBob * straightLock;
+      rocketVehicle.position.set(vx, vy, vz);
+      rocketVehicle.scale.setScalar(finalScale);
+
+      const qFwd = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(-pitchIntoScreenT * (Math.PI * 0.44), buildYaw, floatRoll * straightLock)
+      );
+      const qExitDir = new THREE.Vector3(0.92 * bankT, 0, -Math.max(0.24, 1 - bankT * 0.74)).normalize();
+      const qExit = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), qExitDir);
+      qFwd.slerp(qExit, bankT);
+      rocketVehicle.quaternion.copy(qFwd);
+    } else if (inDwellPhase) {
+      // Hold completely outside right camera bounds, pre-oriented for seamless horizontal re-entry
+      vz = 0;
+      vx = offscreenRightX;
+      vy = worldOY;
+      rocketVehicle.position.set(vx, vy, vz);
+      rocketVehicle.scale.setScalar(finalScale);
+      rocketVehicle.rotation.set(0, 0, Math.PI * 0.5);
+    } else if (inReenterPhase) {
+      vz = 0;
+      vx = offscreenRightX * (1 - reenterT) + worldOX * reenterT;
+      vy = worldOY;
+      rocketVehicle.position.set(vx, vy, vz);
+      rocketVehicle.scale.setScalar(finalScale);
+      // Single deterministic shortest-path quaternion slerp from detached horizontal to upright "O"
+      const dockT = easeOutCubic(frontReturnT);
+      const qDetach = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI * 0.5));
+      const qFinal = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
+      if (qDetach.dot(qFinal) < 0) qFinal.set(-qFinal.x, -qFinal.y, -qFinal.z, -qFinal.w);
+      rocketVehicle.quaternion.copy(qDetach).slerp(qFinal, dockT);
+    } else {
+      vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
+      vx = worldOX * landT;
+      const centerLift = buildScale * 1.48 * assembleCamT * (1 - pitchIntoScreenT) * (1 - frontReturnT);
+      vy = (centerLift + floatBob * straightLock) * (1 - landT) + worldOY * landT;
+      rocketVehicle.position.set(vx, vy, vz);
+      rocketVehicle.scale.setScalar(finalScale);
+      if (frontReturnT > 0.001) {
+        // Exact same shortest-path slerp target as inReenterPhase -> zero branch-switch jump
+        const dockT = easeOutCubic(frontReturnT);
+        const qDetach = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI * 0.5));
+        const qFinal = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
+        if (qDetach.dot(qFinal) < 0) qFinal.set(-qFinal.x, -qFinal.y, -qFinal.z, -qFinal.w);
+        rocketVehicle.quaternion.copy(qDetach).slerp(qFinal, dockT);
+      } else {
+        const pitch = -pitchIntoScreenT * (Math.PI * 0.44) + curPy * 0.025 * straightLock * (1 - landT);
+        const yaw = buildYaw + curPx * 0.08 * straightLock * (1 - landT);
+        const roll = floatRoll * straightLock;
+        rocketVehicle.rotation.set(pitch, yaw, roll);
+      }
+    }
+
+    if (typeof onWake === 'function') {
+      const hostRect = container.getBoundingClientRect();
+      if (inReenterPhase && p >= 0.72 && dismantleT < 0.08) {
+        // Phase A: right-to-left entry across VATION
+        const wakeWorld = rocketVehicle.position.clone().project(camera);
+        const wx = hostRect.left + (wakeWorld.x * 0.5 + 0.5) * width;
+        const wy = hostRect.top + (-wakeWorld.y * 0.5 + 0.5) * height;
+        onWake({ active: true, target: 'VATION', x: wx, y: wy });
+      } else if (dismantleT >= 0.08 && dismantleT < 0.98 && stages.s4Group) {
+        // Phase B: track live world position of departing front nosecone across TECHN
+        const noseWorld = new THREE.Vector3();
+        stages.s4Group.getWorldPosition(noseWorld);
+        noseWorld.project(camera);
+        const wx = hostRect.left + (noseWorld.x * 0.5 + 0.5) * width;
+        const wy = hostRect.top + (-noseWorld.y * 0.5 + 0.5) * height;
+        if (wx > hostRect.left - 120) {
+          onWake({ active: true, target: 'TECHN', x: wx, y: wy });
+        } else {
+          onWake({ active: false, target: 'ALL' });
+        }
+      } else {
+        onWake({ active: false, target: 'ALL' });
+      }
+    }
 
     // Beat 0: Front face straight at us (PI/2)! Beat 1..6: Vertical along rocket spine (0)! Beat 7: Front face into "O" (PI/2)!
     const baseHeadTilt = (Math.PI / 2) * (1 - tiltUpT);
@@ -3071,8 +3190,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     verticalCage.position.y = (1 - cageFactor) * 0.18;
     cageMats.glow.uniforms.uOpacity.value = cageVis ? clamp(powerState.coreP * 0.98, 0, 1.0) : 0;
 
-    // 6. STAGGERED 9-PIECE ASSEMBLY (0.14..0.44) + INVERTED HORIZONTAL SEPARATION (0.79..0.88)!
-    // When rocketVehicle.rotation.z = +PI/2: local +Y = WORLD LEFT (-X), local -Y = WORLD RIGHT (+X), local -X = WORLD DOWN (-Y)!
+    // 6. STAGGERED 9-PIECE ASSEMBLY (0.14..0.44) + WORLD-SPACE SECTION SEPARATION (0.85..0.935)!
     const s2AdIn = easeInOutCubic((p - 0.14) / 0.10);
     const s4In = easeInOutCubic((p - 0.17) / 0.10);
     const s2In = easeInOutCubic((p - 0.20) / 0.10);
@@ -3096,15 +3214,36 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     const sepBack = dismantleT * 20.5;
     const dropGravity = dismantleT * dismantleT * 18.0;
 
-    // INTACT FRONT/FACE ASSEMBLY stays bolted together, cold-detaches, ignites thruster & rockets straight LEFT (+Y local = -X world)!
-    stages.s4Group.position.set(0, (1 - s4In) * 4.4 + noseFlyOffset, 0);
-    stages.s4Group.rotation.z = 0;
-    stages.lmCore.position.set(0, (1 - lmIn) * 3.6 + noseFlyOffset, 0);
-    stages.lmCore.rotation.z = 0;
-    stages.lmAdapterSub.position.set(0, (1 - slaIn) * 5.2 + noseFlyOffset, 0);
-    stages.lmAdapterSub.rotation.z = 0;
-    stages.cmLesSub.position.set(0, (1 - cmIn) * 6.6 + noseFlyOffset, 0);
-    stages.cmLesSub.rotation.z = 0;
+    if (sectionsDetached && dismantleT <= 0) {
+      frontSectionGroups.forEach((group) => rocketVehicle.attach(group));
+      rearSectionGroups.forEach((group) => rocketVehicle.attach(group));
+      detachedFrontSection.position.set(0, 0, 0);
+      detachedRearSection.position.set(0, 0, 0);
+      sectionsDetached = false;
+    }
+
+    if (!sectionsDetached) {
+      stages.s4Group.position.set(0, (1 - s4In) * 4.4 + noseFlyOffset, 0);
+      stages.s4Group.rotation.z = 0;
+      stages.lmCore.position.set(0, (1 - lmIn) * 3.6 + noseFlyOffset, 0);
+      stages.lmCore.rotation.z = 0;
+      stages.lmAdapterSub.position.set(0, (1 - slaIn) * 5.2 + noseFlyOffset, 0);
+      stages.lmAdapterSub.rotation.z = 0;
+      stages.cmLesSub.position.set(0, (1 - cmIn) * 6.6 + noseFlyOffset, 0);
+      stages.cmLesSub.rotation.z = 0;
+    } else {
+      detachedFrontSection.position.x = -(noseFlyOffset - detachedNoseOffset) * detachedScale;
+      detachedRearSection.position.set(
+        (sepBack - detachedSepBack) * detachedScale,
+        -(dropGravity - detachedDropGravity) * detachedScale,
+        0
+      );
+      const dismantleDelta = dismantleT - detachedDismantleT;
+      detachedRearRotations.forEach(({ group, initial, axis, delta, factor }) => {
+        delta.setFromAxisAngle(axis, -dismantleDelta * factor);
+        group.quaternion.copy(initial).multiply(delta);
+      });
+    }
 
     // Reveal J-2 nozzle cleanly once clear of Arc Reactor, then blast cryo-blue Mach-diamond thrust!
     stages.nosePlumeRig.bell.visible = partsVis && dismantleT > 0.04;
@@ -3117,17 +3256,30 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     stages.nosePlumeRig.exitGlowMat.uniforms.uTime.value = nowSec;
     stages.nosePlumeRig.light.intensity = noseIgnite * (7.2 + 1.4 * Math.sin(nowSec * 40.0));
 
-    // REAR TAIL / BOOSTER HALF dismantles RIGHT (-Y local = +X world) & tumbles/drops DOWN (-X local = -Y world)!
-    stages.s2AdapterGroup.position.set(-dropGravity * 0.72, -(1 - s2AdIn) * 3.8 - sepBack * 0.68, 0);
-    stages.s2AdapterGroup.rotation.z = -dismantleT * 0.22;
-    stages.s2Group.position.set(-dropGravity * 0.84, -(1 - s2In) * 5.6 - sepBack * 0.88, 0);
-    stages.s2Group.rotation.z = -dismantleT * 0.30;
-    stages.interstageGroup.position.set(-dropGravity * 0.94, -(1 - isIn) * 6.4 - sepBack * 1.02, 0);
-    stages.interstageGroup.rotation.z = -dismantleT * 0.36;
-    stages.s1Group.position.set(-dropGravity * 1.08, -(1 - s1In) * 7.8 - sepBack * 1.24, 0);
-    stages.s1Group.rotation.z = -dismantleT * 0.44;
-    stages.engineGroup.position.set(-dropGravity * 1.16, -(1 - engIn) * 6.2 - sepBack * 1.38, 0);
-    stages.engineGroup.rotation.z = -dismantleT * 0.48;
+    if (!sectionsDetached) {
+      stages.s2AdapterGroup.position.set(-dropGravity * 0.72, -(1 - s2AdIn) * 3.8 - sepBack * 0.68, 0);
+      stages.s2AdapterGroup.rotation.z = -dismantleT * 0.22;
+      stages.s2Group.position.set(-dropGravity * 0.84, -(1 - s2In) * 5.6 - sepBack * 0.88, 0);
+      stages.s2Group.rotation.z = -dismantleT * 0.30;
+      stages.interstageGroup.position.set(-dropGravity * 0.94, -(1 - isIn) * 6.4 - sepBack * 1.02, 0);
+      stages.interstageGroup.rotation.z = -dismantleT * 0.36;
+      stages.s1Group.position.set(-dropGravity * 1.08, -(1 - s1In) * 7.8 - sepBack * 1.24, 0);
+      stages.s1Group.rotation.z = -dismantleT * 0.44;
+      stages.engineGroup.position.set(-dropGravity * 1.16, -(1 - engIn) * 6.2 - sepBack * 1.38, 0);
+      stages.engineGroup.rotation.z = -dismantleT * 0.48;
+    }
+
+    if (!sectionsDetached && dismantleT > 0) {
+      detachedDismantleT = dismantleT;
+      detachedNoseOffset = noseFlyOffset;
+      detachedSepBack = sepBack;
+      detachedDropGravity = dropGravity;
+      detachedScale = finalScale;
+      frontSectionGroups.forEach((group) => detachedFrontSection.attach(group));
+      rearSectionGroups.forEach((group) => detachedRearSection.attach(group));
+      detachedRearRotations.forEach(({ group, initial }) => initial.copy(group.quaternion));
+      sectionsDetached = true;
+    }
     stages.finAssemblies.forEach((f) => {
       f.wrap.position.set(0, 0, 0);
       f.wrap.rotation.z = 0;
