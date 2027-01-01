@@ -167,6 +167,7 @@ function TeamSection() {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isZoneActive, setIsZoneActive] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [carouselReady, setCarouselReady] = useState(false);
 
   // Full console-reader state machine managed by TeamConsoleScanner:
   // 'idle' | 'card-selected' | 'console-entering' | 'card-inserting' | 'scanning' | 'profile-revealed' | 'ejecting'
@@ -186,7 +187,7 @@ function TeamSection() {
   const transitionTimerRef = useRef(0);
   const centeredIndexRef = useRef(0);
   const hasInteractedRef = useRef(false);
-  const isInViewRef = useRef(true);
+  const isInViewRef = useRef(false);
   const scannerPreloadedRef = useRef(false);
   const reducedMotionRef = useRef(false);
   const metricsRef = useRef([]);
@@ -450,13 +451,17 @@ function TeamSection() {
           if (!entry) return;
           isInViewRef.current = entry.isIntersecting;
           if (entry.isIntersecting) {
+            setCarouselReady(true);
             preloadScanner();
           }
           applyPauseState();
         },
-        { rootMargin: '160px 0px' }
+        { rootMargin: '500px 0px' }
       );
       io.observe(section);
+    } else {
+      isInViewRef.current = true;
+      setCarouselReady(true);
     }
 
     document.addEventListener('visibilitychange', applyPauseState);
@@ -469,6 +474,7 @@ function TeamSection() {
   // Always initialize & reset department carousel to the MIDDLE member
   // so members appear on BOTH the left and right sides.
   useIsomorphicLayoutEffect(() => {
+    if (!carouselReady) return;
     cardRefs.current.length = filteredMembers.length;
     metricsRef.current = [];
     cardVisualCacheRef.current = [];
@@ -484,11 +490,11 @@ function TeamSection() {
       syncArcTransforms(false);
     });
     return () => cancelAnimationFrame(frameId);
-  }, [activeGroup, filteredMembers.length, measureMetrics, scrollToIndex, syncArcTransforms]);
+  }, [carouselReady, activeGroup, filteredMembers.length, measureMetrics, scrollToIndex, syncArcTransforms]);
 
   useEffect(() => {
     const vp = viewportRef.current;
-    if (!vp) return undefined;
+    if (!carouselReady || !vp) return undefined;
 
     const onScroll = () => {
       scheduleSync();
@@ -560,7 +566,7 @@ function TeamSection() {
       if (ro) ro.disconnect();
       stopMotionLoops();
     };
-  }, [markInteracted, measureMetrics, scheduleSync, scrollToIndex, stopMotionLoops]);
+  }, [carouselReady, markInteracted, measureMetrics, scheduleSync, scrollToIndex, stopMotionLoops]);
 
   const stepCarousel = useCallback((delta) => {
     if (!filteredMembers.length) return;

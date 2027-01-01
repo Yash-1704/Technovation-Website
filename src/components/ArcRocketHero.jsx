@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { signalHeroReady } from '../engine/appLoader';
+import { createFlightTimeline, WORDMARK_START } from '../engine/rocketFlight';
 import { clamp, easeOutCubic, smoothstep } from '../utils/device';
 import HeroParticleWord from './HeroParticleWord.jsx';
 
@@ -64,8 +65,8 @@ const GREETING_SEQUENCE = [
  * - Beat 0 (Auto-boot): Centered photoreal Mk-I Arc Reactor (slowly rotating around fixed behind-glass "N") inside white ring.
  * - Beat 1 (p=0.06..0.18): Tilt vertical revealing solid ribbed turbine cage.
  * - Beat 2 (p=0.14..0.44): Staggered 9-piece solid 360° Saturn V assembly locks along the vertical spine.
- * - Beat 3 (p=0.42..0.68): Rocket pitches into screen through dense F-1 plasma, Milky Way, Aurora Borealis & planets.
- * - Beat 4 (p=0.66..0.80): Upright blazing orange flame while stars & aurora remain behind TECHNOVATION.
+ * - Beat 3 (p=0.42..0.52): Pitch into the star tunnel and cruise straight ahead.
+ * - Beat 4 (p=0.52..0.85): Bank right as TECHNOVATION appears, exit, then return from the right.
  * - Beat 5 (p=0.84..0.96): Retrograde landing inside "O" with temporary dust ripple + iPhone-style multilingual greetings -> The Networking Club!
  */
 function ArcRocketHero() {
@@ -103,13 +104,15 @@ function ArcRocketHero() {
     let curScrollP = 0;
     const slotLevels = new Array(10).fill(0);
 
+    const trackEl = document.getElementById('introTrack') || stageEl;
+    let heroSpan = Math.max(1, trackEl.offsetHeight - window.innerHeight);
     const readScrollProgress = () => {
-      const trackEl = document.getElementById('introTrack') || stageEl;
       const rect = trackEl.getBoundingClientRect();
+      heroSpan = Math.max(1, rect.height - window.innerHeight);
       const isMobile = window.innerWidth <= 768;
       // Reserve an end-hold buffer (140vh desktop / 100vh mobile) where progress stays clamped at 1.0
       const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
-      const span = Math.max(1, rect.height - window.innerHeight - holdPx);
+      const span = Math.max(1, heroSpan - holdPx);
       return clamp(-rect.top / span, 0, 1);
     };
 
@@ -195,21 +198,28 @@ function ArcRocketHero() {
         if (!greetStarted) startGreetingSequence();
         const hdr = document.getElementById('siteHeader');
         if (hdr && completed) {
-          hdr.classList.add('is-visible');
-          if (!hdr.classList.contains('is-below-hero')) hdr.classList.remove('is-hidden');
-          document.body.classList.toggle('is-header-active', !hdr.classList.contains('is-hidden'));
-          document.body.classList.add('is-rail-ready');
+          if (!hdr.classList.contains('is-visible')) hdr.classList.add('is-visible');
+          if (!hdr.classList.contains('is-below-hero') && hdr.classList.contains('is-hidden')) {
+            hdr.classList.remove('is-hidden');
+          }
+          const nextHeaderActive = !hdr.classList.contains('is-hidden');
+          if (document.body.classList.contains('is-header-active') !== nextHeaderActive) {
+            document.body.classList.toggle('is-header-active', nextHeaderActive);
+          }
+          if (!document.body.classList.contains('is-rail-ready')) {
+            document.body.classList.add('is-rail-ready');
+          }
         }
       } else if (!active && (dp ?? 0) < 0.15 && (greetStarted || greetDone)) {
         resetGreetingSequence();
       }
     };
 
-    const applyVisualState = () => {
-      const sp = curScrollP;
-
-      // Reverted: "TECHNOVATION" emerges smoothly during the void journey (already written!), dust ripple acts strictly around the "O"
-      const wordIn = smoothstep(0.56, 0.74, sp);
+    let lastWordIn = -1;
+    const applyWordmark = (flightProgress) => {
+      const wordIn = smoothstep(WORDMARK_START, 0.74, flightProgress);
+      if (wordIn === lastWordIn) return;
+      lastWordIn = wordIn;
       const wordY = (1 - wordIn) * 28;
       const wordScale = 0.88 + wordIn * 0.12;
       if (wordmarkWrapRef.current) {
@@ -217,15 +227,10 @@ function ArcRocketHero() {
         wordmarkWrapRef.current.style.visibility = wordIn > 0.01 ? 'visible' : 'hidden';
         wordmarkWrapRef.current.style.transform = `translate3d(-50%, calc(-50% + ${wordY.toFixed(1)}px), 0) scale(${wordScale.toFixed(4)})`;
       }
-      const nextInteractive = sp >= 0.72;
+      const nextInteractive = flightProgress >= 0.72;
       if (nextInteractive !== wordInteractiveRef.current) {
         wordInteractiveRef.current = nextInteractive;
         setWordInteractive(nextInteractive);
-      }
-      const nextShowEnter = sp <= 0.015;
-      if (nextShowEnter !== showEnterBtnRef.current) {
-        showEnterBtnRef.current = nextShowEnter;
-        setShowEnterBtn(nextShowEnter);
       }
       if (leftTextRef.current) {
         leftTextRef.current.style.transform = `translate3d(${((1 - wordIn) * -22).toFixed(1)}px, 0, 0)`;
@@ -233,31 +238,62 @@ function ArcRocketHero() {
       if (rightTextRef.current) {
         rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 22).toFixed(1)}px, 0, 0)`;
       }
-      if (sp < 0.84 && (greetStarted || greetDone)) resetGreetingSequence();
-      const subIn = smoothstep(0.86, 0.91, sp);
-      if (subTextRef.current) {
+      // The reveal can finish after scrolling stops. Measure the final landing slot.
+      if (wordIn === 1) syncTargetORect();
+    };
+
+    let pastHero = false;
+    let landing = false;
+    const updateChrome = () => {
+      const showChrome = landing || pastHero;
+      const header = document.getElementById('siteHeader');
+      if (header) {
+        if (header.classList.contains('is-visible') !== showChrome) {
+          header.classList.toggle('is-visible', showChrome);
+        }
+        if (header.inert !== !showChrome) {
+          header.inert = !showChrome;
+        }
+        if (landing && !pastHero && !header.classList.contains('is-below-hero') && header.classList.contains('is-hidden')) {
+          header.classList.remove('is-hidden');
+        }
+        const nextHeaderActive = showChrome && !header.classList.contains('is-hidden');
+        if (document.body.classList.contains('is-header-active') !== nextHeaderActive) {
+          document.body.classList.toggle('is-header-active', nextHeaderActive);
+        }
+      }
+      if (document.body.classList.contains('is-rail-ready') !== showChrome) {
+        document.body.classList.toggle('is-rail-ready', showChrome);
+      }
+    };
+
+    // Scrolling can get ahead of the extended cruise. Reveal each element
+    // with its rendered flight phase, even if the scroll has already stopped.
+    let lastSubIn = -1;
+    const applyFlightProgress = (p) => {
+      applyWordmark(p);
+      if (p < 0.84 && (greetStarted || greetDone)) resetGreetingSequence();
+      const subIn = smoothstep(0.86, 0.91, p);
+      if (subIn !== lastSubIn && subTextRef.current) {
+        lastSubIn = subIn;
         subTextRef.current.style.opacity = subIn.toFixed(3);
         subTextRef.current.style.setProperty('--ar-sub-y', `${((1 - subIn) * 14).toFixed(1)}px`);
       }
-
-      // Dynamic pastHero threshold matching responsive 1020vh desktop / 760vh mobile track heights!
-      const trackEl = document.getElementById('introTrack') || stageEl;
-      const heroSpan = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-      const pastHero = window.scrollY > heroSpan * 0.92;
-      const showChrome = sp >= 0.88 || pastHero;
-      const header = document.getElementById('siteHeader');
-      if (header) {
-        header.classList.toggle('is-visible', showChrome);
-        if (showChrome && sp >= 0.88 && !pastHero && !header.classList.contains('is-below-hero')) {
-          header.classList.remove('is-hidden');
-        }
-        document.body.classList.toggle(
-          'is-header-active',
-          showChrome && !header.classList.contains('is-hidden')
-        );
+      if (landing !== (p >= 0.88)) {
+        landing = p >= 0.88;
+        updateChrome();
       }
-      document.body.classList.toggle('is-rail-ready', showChrome);
-      syncTargetORect();
+    };
+
+    const applyVisualState = () => {
+      pastHero = window.scrollY > heroSpan * 0.92;
+      const nextShowEnter = curScrollP <= 0.015;
+      if (nextShowEnter !== showEnterBtnRef.current) {
+        showEnterBtnRef.current = nextShowEnter;
+        setShowEnterBtn(nextShowEnter);
+      }
+      if (!engineRef.current || reducedMotion) applyFlightProgress(curScrollP);
+      updateChrome();
     };
 
     let curCoreP = 0;
@@ -307,6 +343,7 @@ function ArcRocketHero() {
     const runBootSequence = () => {
       if (bootStarted || disposed) return;
       bootStarted = true;
+      engineRef.current?.setActive(isVisible);
       if (reducedMotion || readScrollProgress() > 0.04) {
         applySettledState();
         return;
@@ -329,16 +366,12 @@ function ArcRocketHero() {
         }
         curRingPower = evalRingFlicker(t);
         curUiPower = smoothstep(1.24, 1.78, t);
-        curScrollP = readScrollProgress();
         const done = t >= 1.85;
         curBreath = done ? 0.2 : 0;
 
         pushPowerToEngine();
-        syncTargetORect();
-        engineRef.current?.setScrollProgress(curScrollP);
         stageEl.classList.toggle('is-lit', curRingPower >= 0.95);
         stageEl.classList.toggle('is-settled', done);
-        applyVisualState();
 
         if (!done) bootRaf = requestAnimationFrame(step);
         else startBreathLoop();
@@ -348,20 +381,14 @@ function ArcRocketHero() {
 
     applyVisualState();
 
-    import('../engine/arcRocketHero3D')
-      .then(({ initArcRocketHero3D }) => {
+    const rendererController = new AbortController();
+    import('../engine/rocketRenderer')
+      .then(async ({ mountRocketRenderer }) => {
         if (disposed) return;
-        const api = initArcRocketHero3D(canvasHost, {
-          getORect: () => {
-            if (!oSlotRef.current) return null;
-            const rect = oSlotRef.current.getBoundingClientRect();
-            return {
-              left: rect.left,
-              top: rect.top,
-              width: rect.width,
-              height: rect.height,
-            };
-          },
+        const api = await mountRocketRenderer(canvasHost, {
+          signal: rendererController.signal,
+          reducedMotion,
+          onFlightProgress: reducedMotion ? undefined : applyFlightProgress,
           onShockwave: (state) => {
             if (disposed) return;
             applyShockwaveMask(state);
@@ -372,12 +399,13 @@ function ArcRocketHero() {
           },
           onReady: () => {
             stageEl.classList.add('has-webgl');
-            syncTargetORect();
             signalHeroReady();
           },
         });
+        if (disposed) return;
         engineRef.current = api;
         if (api) {
+          api.setActive(isVisible && bootStarted);
           window.__tvMk1Metrics = () => api.getMetrics();
           syncTargetORect();
           // Push latest powerState immediately so reactor & ring NEVER remain dark if boot finished during import!
@@ -427,8 +455,6 @@ function ArcRocketHero() {
 
     // Smooth one-shot bidirectional auto-scroll controller (Start <-> Settled TECHN[O]VATION)
     const FULL_DURATION_MS = 14000;
-    // Responsive gentle ease-out blended with linear: immediate motion from t=0, smooth landing at end
-    const easeOutGentle = (t) => 0.45 * t + 0.55 * (1 - Math.pow(1 - t, 2));
     const autoScroll = {
       isAnimating: false,
       dir: 0,
@@ -436,7 +462,6 @@ function ArcRocketHero() {
       startY: 0,
       targetY: 0,
       startTs: 0,
-      duration: FULL_DURATION_MS,
       touchStartY: null,
       touchTriggered: false,
     };
@@ -483,18 +508,18 @@ function ArcRocketHero() {
       autoScroll.startY = startY;
       autoScroll.targetY = targetY;
       autoScroll.startTs = performance.now() - 16;
-      autoScroll.duration = Math.max(
+      const duration = Math.max(
         400,
         Math.round((Math.abs(targetY - startY) / Math.max(1, endY)) * FULL_DURATION_MS)
       );
+      const timeline = createFlightTimeline(startY / endY, targetY / endY, duration);
 
       const step = (now) => {
         if (disposed || !autoScroll.isAnimating) return;
-        const u = clamp((now - autoScroll.startTs) / Math.max(1, autoScroll.duration), 0, 1);
-        const eased = easeOutGentle(u);
+        const eased = timeline(now - autoScroll.startTs);
         const nextY = autoScroll.startY + (autoScroll.targetY - autoScroll.startY) * eased;
-        window.scrollTo(0, u >= 1 ? autoScroll.targetY : nextY);
-        if (u < 1) {
+        window.scrollTo(0, nextY);
+        if (eased < 1) {
           autoScroll.rafId = requestAnimationFrame(step);
         } else {
           stopAutoScroll();
@@ -570,13 +595,12 @@ function ArcRocketHero() {
       if (!disposed) syncTargetORect();
     });
 
-    const trackEl = document.getElementById('introTrack') || stageEl;
     const io = typeof IntersectionObserver !== 'undefined'
       ? new IntersectionObserver(
           (entries) => {
             const vis = entries.some((entry) => entry.isIntersecting);
             isVisible = vis;
-            engineRef.current?.setActive(vis);
+            engineRef.current?.setActive(vis && bootStarted);
             if (vis && stageEl.classList.contains('is-settled')) startBreathLoop();
             else if (!vis && breathRaf) {
               cancelAnimationFrame(breathRaf);
@@ -606,7 +630,7 @@ function ArcRocketHero() {
       if (bootRaf) cancelAnimationFrame(bootRaf);
       if (breathRaf) cancelAnimationFrame(breathRaf);
       if (window.__tvMk1Metrics) delete window.__tvMk1Metrics;
-      engineRef.current?.dispose();
+      rendererController.abort();
       engineRef.current = null;
     };
   }, []);

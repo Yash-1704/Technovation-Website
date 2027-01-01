@@ -63,7 +63,7 @@ function ssrPrerenderAndInlineCssPlugin() {
               {
                 name: 'ssr-stub-client-scripts',
                 setup(build) {
-                  build.onResolve({ filter: /^\.\/engine\/|\.css$/ }, (args) => ({
+                  build.onResolve({ filter: /^\.\/engine\/|\/engine\/rocketRenderer$|\.css$/ }, (args) => ({
                     path: args.path,
                     namespace: 'ssr-stub',
                   }));
@@ -104,7 +104,7 @@ function ssrPrerenderAndInlineCssPlugin() {
       for (const [fileName, chunk] of Object.entries(bundle)) {
         if (chunk.type !== 'chunk') continue;
         if (
-          /^(assets\/)?(App|arcRocketHero3D|three-vendor|smoothScroll|ScrollTrigger|lenis-vendor)-/.test(fileName)
+          /^(assets\/)?(App|rocketRenderer|smoothScroll|ScrollTrigger|lenis-vendor)-/.test(fileName)
         ) {
           const href = `/${fileName}`;
           if (!html.includes(`href="${href}"`)) {
