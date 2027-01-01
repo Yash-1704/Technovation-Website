@@ -8,7 +8,7 @@
    ============================================================ */
 
 .intro-track.is-arc-rocket-hero {
-  height: 1020vh;
+  height: 1160vh;
   background: transparent;
 }
 
@@ -20,7 +20,7 @@ body:has(.ar-stage) .hud-sound {
 .intro-track.is-arc-rocket-hero + .about-dept-combo {
   position: relative;
   z-index: 10;
-  margin-top: 0;
+  margin-top: -100vh;
 }
 
 .ar-stage {
@@ -129,13 +129,14 @@ html.is-low-end .ar-space-grain {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.02em;
-  /* Heavy sculptural Space Grotesk 700 with machined 3D steel extrusion & beveled titanium face */
+  gap: 0.01em;
+  /* Heavy sculptural Space Grotesk normalized by min(vw, vh/dvh) for cross-OS parity */
   font-family: 'Space Grotesk', var(--font-sans);
-  font-weight: 700;
-  font-size: clamp(30px, 9.5vw, 146px);
-  line-height: 0.96;
-  letter-spacing: 0.068em;
+  font-weight: 800;
+  font-size: clamp(36px, min(12.2vw, 20.5vh), 216px);
+  font-size: clamp(36px, min(12.2vw, 20.5dvh), 216px);
+  line-height: 0.94;
+  letter-spacing: 0.052em;
   text-transform: uppercase;
   color: #f4f7fb;
   text-shadow: none;
@@ -143,59 +144,57 @@ html.is-low-end .ar-space-grain {
   isolation: isolate;
 }
 
+.ar-wordmark-wrap.is-interactive {
+  pointer-events: auto;
+}
+
 .ar-word-seg {
   position: relative;
   display: inline-block;
   z-index: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f1f6fd 28%, #cfd9e8 54%, #9aa8bc 76%, #d8e2ef 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+}
+
+.ar-word-seg--left {
+  left: 0.037em;
+}
+
+/* Invisible sizing fallback keeps exact flex width & #arOSlot position locked across font load/resize;
+   strictly invisible so zero solid text ever shows behind the pure particle canvas. */
+.ar-word-seg-sizer {
   color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0.018em rgba(240, 246, 255, 0.36);
-  paint-order: stroke fill;
+  opacity: 0;
   text-shadow: none;
+  display: inline-block;
+  pointer-events: none;
+  user-select: none;
 }
 
-/* Chiseled bevel rim layer (adds solid weight/boldness + crisp machined shoulder around every letter) */
+.ar-word-seg::before,
 .ar-word-seg::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  color: #dfe8f4;
-  -webkit-text-fill-color: #dfe8f4;
-  -webkit-text-stroke: 0.036em #92a0b4;
-  background: none;
-  pointer-events: none;
+  content: none !important;
+  display: none !important;
 }
 
-/* 8-step solid steel 3D extrusion slab + grounded depth shadow (zero blur filter cost!) */
-.ar-word-seg::before {
-  content: attr(data-text);
+/* Particle canvas overlay positioned cleanly over the invisible sizer span */
+.ar-particle-word {
   position: absolute;
   inset: 0;
-  z-index: -2;
-  color: #36404f;
-  -webkit-text-fill-color: #36404f;
-  -webkit-text-stroke: 0.038em #3a4454;
-  background: none;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.ar-particle-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  text-shadow:
-    0 1px 0 #7a889d,
-    0 2px 0 #657286,
-    0 3px 0 #525e70,
-    0 4px 0 #414b5b,
-    0 5px 0 #333c49,
-    0 6px 0 #262e39,
-    0 7px 0 #1c222b,
-    0 8px 0 #13171e,
-    0 10px 14px rgba(0, 0, 0, 0.72),
-    0 20px 34px rgba(0, 0, 0, 0.90);
 }
 
 .ar-word-seg--right {
-  margin-left: 0.012em;
+  position: relative;
+  left: -0.037em;
+  margin-left: 0;
 }
 
 /* Exact circular slot matching footer Space Grotesk reactor proportions; 3D Arc Reactor lands dead-center inside! */
@@ -205,45 +204,60 @@ html.is-low-end .ar-space-grain {
   justify-content: center;
   width: 0.92em;
   height: 0.92em;
-  margin: 0 0.048em 0 0.012em;
+  margin: 0 0.012em;
   color: transparent;
   user-select: none;
   position: relative;
 }
 
 .ar-greeting-slot {
-  min-height: clamp(34px, 4.2vw, 52px);
-  margin-top: clamp(24px, 3.2vw, 38px);
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: clamp(46px, 6dvh, 72px);
+  margin-top: clamp(20px, 3.2dvh, 42px);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.ar-greeting-slot .ar-sub {
+  position: relative;
+  left: var(--ar-o-center-x, 50%);
+  transform: translate3d(-50%, var(--ar-sub-y, 14px), 0) scale(1);
 }
 
 .ar-sub {
   margin: 0;
   font-family: 'Space Grotesk', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', var(--font-sans);
-  font-size: clamp(13px, 1.35vw, 19px);
+  font-size: clamp(16px, min(1.85vw, 3.0dvh), 26px);
   font-weight: 500;
-  letter-spacing: 0.26em;
-  text-indent: 0.26em;
+  line-height: 1.2;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
   text-transform: uppercase;
-  color: rgba(232, 238, 248, 0.88);
+  color: rgba(232, 238, 248, 0.90);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.78);
   opacity: 0;
-  transform: translate3d(0, var(--ar-sub-y, 14px), 0) scale(1);
+  transform: translate3d(-50%, var(--ar-sub-y, 14px), 0) scale(1);
   transition: opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, font-size 0.3s ease, letter-spacing 0.3s ease, text-shadow 0.3s ease;
   will-change: transform, opacity;
+  white-space: nowrap;
 }
 
 .ar-sub.is-switching {
   opacity: 0 !important;
-  transform: translate3d(0, calc(var(--ar-sub-y, 0px) - 8px), 0) scale(0.96);
+  transform: translate3d(-50%, calc(var(--ar-sub-y, 0px) - 8px), 0) scale(0.96);
 }
 
 /* Centerpiece Devanagari greeting — prominent iPhone-Hello hero moment! */
 .ar-sub.is-namaste {
-  font-size: clamp(24px, 2.9vw, 40px);
+  font-size: clamp(28px, 3.4vw, 48px);
   font-weight: 600;
+  line-height: 1.15;
   letter-spacing: 0.04em;
   text-indent: 0;
   text-transform: none;
@@ -255,11 +269,12 @@ html.is-low-end .ar-space-grain {
 
 .ar-sub.is-final {
   font-family: 'Space Grotesk', var(--font-sans);
-  font-size: clamp(12px, 1.15vw, 16px);
-  font-weight: 500;
-  letter-spacing: 0.34em;
-  text-indent: 0.34em;
-  color: rgba(236, 242, 250, 0.92);
+  font-size: clamp(16px, min(1.75vw, 2.8dvh), 24px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgba(242, 246, 252, 0.94);
 }
 
 /* Real-time 3D WebGL canvas above wordmark so reactor core & smoke physically interact with "O" */
@@ -277,23 +292,79 @@ html.is-low-end .ar-space-grain {
   display: block;
 }
 
+/* Minimal bottom-right ENTER button on the initial Arc Reactor Hero view */
+.ar-enter-btn {
+  position: absolute;
+  right: clamp(1.5rem, 3vw, 2.75rem);
+  bottom: clamp(1.5rem, 3vw, 2.75rem);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(8, 10, 15, 0.62);
+  color: rgba(244, 247, 251, 0.92);
+  font-family: 'Space Grotesk', var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+  transition: opacity 280ms ease, transform 280ms ease, border-color 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.ar-enter-btn.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.ar-enter-btn:hover {
+  border-color: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.ar-enter-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 3px;
+}
+
+.ar-enter-arrow {
+  display: inline-block;
+  text-indent: 0;
+  transition: transform 200ms ease;
+}
+
+.ar-enter-btn:hover .ar-enter-arrow {
+  transform: translateX(3px);
+}
+
 @media (max-width: 768px) {
   .intro-track.is-arc-rocket-hero {
-    height: 760vh;
+    height: 860vh;
   }
 
   .ar-wordmark {
-    font-size: clamp(24px, 7.6vw, 44px);
-    letter-spacing: 0.052em;
+    font-size: clamp(28px, 9.0vw, 54px);
+    letter-spacing: 0.042em;
   }
 
   .ar-word-seg::before {
     text-shadow:
-      0 1px 0 #7a889d,
-      0 2px 0 #5b677a,
-      0 3px 0 #3a4454,
-      0 4px 0 #202731,
-      0 8px 16px rgba(0, 0, 0, 0.88);
+      0 0.012em 0 #7a889d,
+      0 0.024em 0 #5b677a,
+      0 0.036em 0 #3a4454,
+      0 0.048em 0 #202731,
+      0 0.11em 0.22em rgba(0, 0, 0, 0.88);
   }
 
   .ar-o-slot {
@@ -303,23 +374,23 @@ html.is-low-end .ar-space-grain {
   }
 
   .ar-greeting-slot {
-    min-height: 36px;
+    height: 44px;
     margin-top: 18px;
   }
 
   .ar-sub {
-    font-size: 11.5px;
-    letter-spacing: 0.20em;
-    text-indent: 0.20em;
+    font-size: 13.5px;
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
   }
 
   .ar-sub.is-namaste {
-    font-size: 24px;
+    font-size: 26px;
     letter-spacing: 0.02em;
   }
 
   .ar-sub.is-final {
-    font-size: 10.5px;
+    font-size: 12.5px;
     letter-spacing: 0.22em;
     text-indent: 0.22em;
   }

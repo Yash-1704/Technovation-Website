@@ -1001,7 +1001,7 @@
 .tc-dossier-shell {
   width: min(1040px, 100%);
   max-width: 94vw;
-  height: clamp(560px, 79dvh, 660px);
+  height: clamp(460px, 79dvh, 660px);
   flex: none;
   margin: auto;
   display: flex;
@@ -1071,19 +1071,6 @@
   transition-duration: 55ms;
 }
 
-@keyframes tc-member-enter {
-  from { opacity: 0; translate: var(--member-offset) 0; }
-  to { opacity: 1; translate: 0 0; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .tc-dossier-wrap.is-interactive .tc-dossier-portrait-col,
-  .tc-dossier-wrap.is-interactive .tc-dossier-info-col {
-    animation: tc-member-enter 380ms cubic-bezier(.2,.8,.2,1) both;
-  }
-  .tc-dossier-wrap.is-interactive .tc-dossier-info-col { animation-delay: 45ms; }
-}
-
 .tc-dossier-back:focus-visible,
 .tc-dossier-step:focus-visible {
   outline: 2px solid #38bdf8;
@@ -1105,52 +1092,123 @@
   text-align: center;
 }
 
-.tc-portal[data-phase="profile-revealed"] .tc-stage-glow,
-.tc-portal[data-phase="profile-revealed"] .tc-backdrop::after {
+.tc-portal[data-phase="profile-revealed"] .tc-stage-glow {
   display: none;
 }
 
 .tc-portal[data-phase="profile-revealed"] .tc-backdrop {
-  background: #0b0c0e;
+  background:
+    radial-gradient(ellipse 42% 54% at 13% 24%, rgba(114, 119, 126, 0.13), transparent 78%),
+    radial-gradient(ellipse 48% 58% at 88% 78%, rgba(71, 76, 83, 0.15), transparent 76%),
+    radial-gradient(ellipse 68% 76% at 51% 46%, rgba(28, 31, 35, 0.12), transparent 78%),
+    linear-gradient(135deg, rgba(8, 10, 12, 0.56), rgba(4, 5, 7, 0.62));
+  backdrop-filter: blur(15px) saturate(0.86);
+  -webkit-backdrop-filter: blur(15px) saturate(0.86);
+}
+
+.tc-portal[data-phase="profile-revealed"] .tc-backdrop::after {
+  opacity: 0.12;
+  background:
+    linear-gradient(rgba(172, 177, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(172, 177, 184, 0.09) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.4) 100%);
+  background-size: 88px 88px, 88px 88px, 100% 100%;
 }
 
 .tc-dossier-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
-  gap: clamp(26px, 4vw, 56px);
-  padding: clamp(20px, 2.2vw, 30px);
+  grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+  gap: clamp(20px, 3.6vw, 56px);
+  padding: clamp(16px, 2.2vw, 30px);
   flex: 1;
   min-height: 0;
+  min-width: 0;
   border-radius: 24px;
+  box-sizing: border-box;
+  clip-path: polygon(0 24px, 24px 0, calc(100% - 24px) 0, 100% 24px, 100% calc(100% - 24px), calc(100% - 24px) 100%, 24px 100%, 0 calc(100% - 24px));
   background:
-    repeating-linear-gradient(0deg, #ffffff0b 0 1px, #13161a07 1px 2px, transparent 2px 4px),
-    linear-gradient(112deg, #8c9198 0%, #e1e3e6 18%, #999ea5 35%, #c9cdd1 50%, #e8eaec 64%, #babec3 79%, #969ba2 100%);
-  color: #17191c;
-  box-shadow: inset 0 2px 2px #fffe, inset 0 -3px 5px #0003,
-    inset 1px 0 2px #ffffffa6, 0 4px #75797f, 0 7px #414448,
-    0 12px 14px #0008, 0 28px 60px -10px #000c;
+    linear-gradient(90deg,
+      #b7babf 0 30px, #484b50 30px 36px,
+      #74777c 36px 66px, #34373b 66px 72px,
+      #9a9da1 72px 102px, #34373b 102px 108px,
+      #717479 108px 138px, #34373b 138px 144px,
+      #a0a3a7 144px 174px, #414448 174px 180px,
+      #62656a 180px 210px) 50% 2px / 210px 3px no-repeat,
+    linear-gradient(145deg, #777a7e 0%, #414448 23%, #8b8e92 50%, #3b3e42 78%, #686b70 100%);
+  color: #eceef1;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.64),
+    inset 0 1px rgba(245, 247, 250, 0.48),
+    inset 1px 0 rgba(232, 235, 240, 0.20);
   overflow: hidden;
   isolation: isolate;
 }
 
+/* Recessed display face sits inside the chamfered metallic perimeter. */
+.tc-dossier-card::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  clip-path: polygon(0 17px, 17px 0, calc(100% - 17px) 0, 100% 17px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 17px 100%, 0 calc(100% - 17px));
+  box-sizing: border-box;
+  border: 1px solid rgba(164, 168, 173, 0.45);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 38% at 52% 0%, rgba(137, 141, 146, 0.15), transparent 100%),
+    radial-gradient(ellipse 34% 48% at 71% 58%, rgba(88, 92, 97, 0.07), transparent 100%),
+    linear-gradient(125deg, transparent 0 57%, rgba(181, 185, 190, 0.018) 57.1%, transparent 57.35%),
+    linear-gradient(35deg, transparent 0 73%, rgba(181, 185, 190, 0.014) 73.1%, transparent 73.35%),
+    radial-gradient(ellipse 36% 42% at 94% 76%, rgba(77, 81, 86, 0.10), transparent 100%),
+    radial-gradient(ellipse 30% 44% at 8% 74%, rgba(66, 70, 75, 0.11), transparent 100%),
+    linear-gradient(155deg, #242629 0%, #17191b 43%, #111214 100%);
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.78),
+    inset 0 1px rgba(229, 232, 237, 0.11),
+    inset 1px 0 rgba(185, 189, 194, 0.045);
+}
+
+/* Fine corner geometry and low contrast surface grain remain behind the content. */
+.tc-dossier-card::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 7px;
+  clip-path: polygon(0 17px, 17px 0, calc(100% - 17px) 0, 100% 17px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 17px 100%, 0 calc(100% - 17px));
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 1000 700' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23a0a4a9' stroke-opacity='.42' stroke-width='1'%3E%3Cpath d='M22 106V36L40 18h92M978 106V36L960 18h-92M22 594v70l18 18h92M978 594v70l-18 18h-92'/%3E%3Cpath d='M23 142v34m0 350v34M977 142v34m0 350v34' stroke-opacity='.23'/%3E%3Cpath d='M144 19h48m616 0h48M144 681h48m616 0h48' stroke-opacity='.18'/%3E%3C/g%3E%3Cg fill='none' stroke='%238a8e94' stroke-opacity='.12' stroke-width='1'%3E%3Cpath d='M620 38h150l22 22h140M710 662l58-58h160M820 140h80v72M182 560h92l18-18h88'/%3E%3Ccircle cx='792' cy='60' r='2' fill='%239da1a6' fill-opacity='.17'/%3E%3Ccircle cx='768' cy='604' r='2' fill='%239da1a6' fill-opacity='.14'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.08'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 256px 256px;
+  opacity: 0.82;
+}
+
 .tc-dossier-portrait-col {
   position: relative;
+  z-index: 3;
+  min-width: 0;
   min-height: 0;
 }
 
 .tc-dossier-portrait-frame {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 8px;
   border-radius: 18px;
-  background: linear-gradient(135deg, #fafafa, #969ba1 42%, #e2e4e7 70%, #84888e);
-  box-shadow: inset 0 2px 2px #ffffff9c, 0 4px #65666a,
-    0 6px 8px #0007, 6px 14px 24px #0006;
+  background: linear-gradient(145deg, #41454a 0%, #292c31 28%, #202226 62%, #34373c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(171, 176, 183, 0.30),
+    inset 0 2px 0 rgba(232, 235, 239, 0.10),
+    0 3px 0 rgba(7, 8, 10, 0.65),
+    0 12px 28px rgba(0, 0, 0, 0.36);
 }
 
 .tc-dossier-portrait-well {
   position: relative;
+  width: 100%;
   height: 100%;
   border-radius: 12px;
   overflow: hidden;
@@ -1167,7 +1225,8 @@
   pointer-events: none;
 }
 
-.tc-dossier-photo {
+.tc-dossier-photo,
+.tc-dossier-portrait-well .team-avatar-svg {
   position: relative;
   z-index: 2;
   display: block;
@@ -1178,12 +1237,15 @@
 }
 
 .tc-dossier-info-col {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
+  gap: clamp(8px, 1.2vh, 12px);
   min-width: 0;
-  padding-right: 2vw;
+  min-height: 0;
+  padding-right: clamp(0px, 2vw, 28px);
 }
 
 .tc-dossier-badge-row {
@@ -1203,36 +1265,35 @@
 }
 
 .tc-dossier-dept-pill {
-  background: #27292d;
+  background: #34373d;
   box-shadow: 0 2px 3px #0005;
-  color: #fafafa;
+  color: #e7e9ec;
   font-weight: 700;
 }
 
 .tc-dossier-group-pill {
-  border: 1px solid #34383e66;
-  color: #25282c;
+  border: 1px solid rgba(220, 225, 232, 0.16);
+  color: #b5bac2;
 }
 
 .tc-dossier-name {
   margin: 6px 0 0;
   font: 700 clamp(32px, 3.65vw, 52px)/1.14 'Space Grotesk', var(--font-sans);
   letter-spacing: -.04em;
-  color: #131518;
-  text-shadow: 0 1px 1px #ffffffa8;
+  color: #f0f1f3;
   overflow-wrap: anywhere;
 }
 
 .tc-dossier-role {
   margin: 0;
   font: 600 clamp(17px, 1.45vw, 21px)/1.45 var(--font-sans);
-  color: #32353a;
+  color: #c3c7ce;
 }
 
 .tc-dossier-bio {
   margin: 12px 0 0;
   font: 500 clamp(16px, 1.35vw, 18px)/1.65 var(--font-sans);
-  color: #25282c;
+  color: #d0d3d8;
   max-width: 49ch;
   text-wrap: pretty;
 }
@@ -1245,11 +1306,16 @@
   aspect-ratio: 1;
   object-fit: cover;
   object-position: 50% 38%;
-  border: 3px solid #eef0f2;
-  border-radius: 22%;
+  border: 3px solid #34373c;
+  border-radius: 18%;
   transform: rotate(-3deg);
-  box-shadow: 0 3px #73777e, 0 6px 9px #0004, 4px 12px 18px #0003;
+  box-shadow:
+    0 0 0 1px rgba(157, 162, 168, 0.58),
+    0 0 0 5px rgba(24, 26, 29, 0.84),
+    0 0 0 6px rgba(91, 95, 101, 0.34),
+    0 9px 22px rgba(0, 0, 0, 0.48);
   pointer-events: none;
+  z-index: 3;
 }
 
 .tc-dossier-specs {
@@ -1263,7 +1329,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: .1em;
-  color: #383c41;
+  color: #9ca2ab;
   margin-bottom: 6px;
 }
 
@@ -1272,7 +1338,7 @@
   font-family: var(--font-sans);
   font-size: 14.5px;
   font-weight: 600;
-  color: #15171a;
+  color: #e2e4e8;
 }
 
 .tc-dossier-socials {
@@ -1459,99 +1525,150 @@
   .tc-dossier-shell {
     width: min(100%, 510px);
     height: auto;
+    margin: auto;
     padding-bottom: 16px;
+    gap: 10px;
   }
   .tc-dossier-topbar {
-    gap: 6px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
     position: sticky;
     top: 0;
     z-index: 5;
   }
-  .tc-dossier-nav { gap: 4px; }
-  .tc-dossier-back { padding: 0 10px; }
-  .tc-dossier-counter { min-width: 52px; letter-spacing: 0; }
-  .tc-dossier-portrait-col { height: clamp(320px, 48dvh, 440px); }
-  .tc-dossier-info-col { padding: 12px; }
+  .tc-dossier-nav { gap: 6px; }
+  .tc-dossier-back {
+    height: 38px;
+    padding: 0 14px 0 11px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tc-dossier-step { width: 38px; height: 38px; }
+  .tc-dossier-counter { min-width: 48px; letter-spacing: 0.06em; font-size: 10.5px; }
+  .tc-dossier-portrait-col { height: clamp(270px, 44dvh, 420px); }
+  .tc-dossier-info-col { padding: 10px 8px 8px; gap: 8px; }
+  .tc-dossier-name { font-size: clamp(26px, 7vw, 36px); margin-top: 2px; }
+  .tc-dossier-role { font-size: clamp(14px, 3.8vw, 17px); }
+  .tc-dossier-bio { font-size: clamp(13.5px, 3.5vw, 15.5px); line-height: 1.5; margin-top: 4px; }
+  .tc-dossier-specs { gap: 28px; margin-top: 8px; flex-wrap: wrap; }
   .tc-dossier-card {
     grid-template-columns: 1fr;
     flex: none;
-    gap: 10px;
-    padding: 10px;
+    gap: 8px;
+    padding: 12px;
   }
 
   .tc-dossier-favorite-avatar {
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
+    right: 16px;
+    bottom: 16px;
   }
 
   .tc-dossier-card:has(.tc-dossier-favorite-avatar) .tc-dossier-specs {
-    margin-top: 28px;
-    padding-right: 78px;
+    margin-top: 20px;
+    padding-right: 76px;
     flex-wrap: wrap;
     gap: 12px 24px;
   }
+}
 
-
+@media (max-width: 960px) and (min-width: 769px) {
+  .tc-dossier-shell {
+    max-width: 96vw;
+  }
+  .tc-dossier-card {
+    grid-template-columns: minmax(200px, 40%) minmax(0, 1fr);
+    gap: clamp(18px, 3vw, 28px);
+    padding: 18px;
+  }
+  .tc-dossier-info-col {
+    padding-right: 8px;
+    gap: 8px;
+  }
+  .tc-dossier-name { font-size: clamp(28px, 4vw, 40px); }
+  .tc-dossier-role { font-size: clamp(15px, 2vw, 18px); }
+  .tc-dossier-bio { font-size: clamp(14px, 1.8vw, 16px); line-height: 1.55; }
+  .tc-dossier-specs { gap: clamp(24px, 4vw, 48px); margin-top: 10px; }
 }
 
 @media (max-height: 760px) and (min-width: 769px) {
   .tc-dossier-wrap {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding: 10px clamp(16px, 3vw, 32px);
   }
 
   .tc-dossier-shell {
-    width: min(900px, 92vw);
+    width: min(940px, 92vw);
     max-width: 92vw;
-    gap: 8px;
+    height: clamp(380px, 84dvh, 580px);
+    gap: 10px;
   }
 
   .tc-dossier-topbar {
-    min-height: 36px;
+    flex: 0 0 38px;
+  }
+
+  .tc-dossier-back,
+  .tc-dossier-step {
+    height: 38px;
+  }
+
+  .tc-dossier-step {
+    width: 38px;
   }
 
   .tc-dossier-card {
-    grid-template-columns: minmax(250px, 0.78fr) minmax(0, 1.22fr);
-    gap: 18px;
-    padding: 12px;
+    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+    gap: clamp(20px, 3.2vw, 40px);
+    padding: clamp(14px, 2vh, 22px);
   }
 
   .tc-dossier-portrait-frame {
-    gap: 5px;
-    padding: 8px 8px 10px;
+    padding: 7px;
   }
 
   .tc-dossier-portrait-well {
-    aspect-ratio: 4 / 2.8;
+    width: 100%;
+    height: 100%;
   }
 
   .tc-dossier-info-col {
-    gap: 6px;
+    gap: 8px;
   }
 
   .tc-dossier-name {
-    font-size: clamp(28px, 3.5vw, 44px);
+    font-size: clamp(28px, 3.4vw, 44px);
+    margin-top: 2px;
+  }
+
+  .tc-dossier-role {
+    font-size: clamp(15px, 1.4vw, 18px);
   }
 
   .tc-dossier-bio {
-    font-size: 15px;
-    line-height: 1.45;
+    font-size: clamp(14px, 1.3vw, 16px);
+    line-height: 1.5;
+    margin-top: 6px;
   }
 
   .tc-dossier-specs {
     margin-top: 10px;
+    gap: clamp(28px, 5vw, 60px);
+  }
+
+  .tc-dossier-favorite-avatar {
+    width: clamp(64px, 7vw, 84px);
   }
 
   .tc-dossier-socials {
-    gap: 5px;
+    gap: 6px;
+    margin-top: 8px;
   }
 
   .tc-dossier-social-link {
-    padding: 5px 10px;
+    padding: 5px 12px;
   }
-
-
-
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@ import SoundHud from './components/SoundHud.jsx';
 import SiteHeader from './components/SiteHeader.jsx';
 import PersistentSectionRail from './components/PersistentSectionRail.jsx';
 import ArcRocketHero from './components/ArcRocketHero.jsx';
+import HeroSection from './components/HeroSection.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import DepartmentsSection from './components/DepartmentsSection.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
@@ -107,6 +108,7 @@ function App() {
         </section>
 
         <div className="about-dept-combo" id="aboutDeptCombo">
+          <HeroSection />
           <AboutSection />
           <DepartmentsSection />
         </div>

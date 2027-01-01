@@ -20,10 +20,10 @@ const DEPARTMENTS = [
   { id: 'ALL', label: 'ALL' },
   { id: 'Core Team', label: 'CORE TEAM' },
   { id: 'Technical', label: 'TECHNICAL' },
+  { id: 'Content', label: 'CONTENT' },
   { id: 'Graphics', label: 'GRAPHICS' },
   { id: 'Production', label: 'PRODUCTION' },
   { id: 'Events', label: 'EVENTS' },
-  { id: 'Content', label: 'CONTENT' },
   { id: 'PR & Outreach', label: 'PR & OUTREACH' },
   { id: 'Advisory Board', label: 'ADVISORY BOARD' },
 ];
@@ -31,10 +31,10 @@ const DEPARTMENTS = [
 const DEPARTMENT_ORDER = [
   'Core Team',
   'Technical',
+  'Content',
   'Graphics',
   'Production',
   'Events',
-  'Content',
   'PR & Outreach',
   'Advisory Board',
 ];
@@ -761,12 +761,13 @@ function TeamSection() {
   const isIsolating = dossierPhase !== 'idle' && scannerMounted;
 
   return (
-    <section
-      ref={sectionRef}
-      className="team-section"
-      id="teamSection"
-      aria-label="Meet the Team"
-    >
+    <div className="team-track" id="teamTrack">
+      <section
+        ref={sectionRef}
+        className="team-section"
+        id="teamSection"
+        aria-label="Meet the Team"
+      >
       <div className="team-ambient-grid" aria-hidden="true" />
 
       <div className="team-shell">
@@ -883,7 +884,8 @@ function TeamSection() {
           />
         </Suspense>
       )}
-    </section>
+      </section>
+    </div>
   );
 }
 

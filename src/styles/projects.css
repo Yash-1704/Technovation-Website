@@ -1913,10 +1913,11 @@
   background: transparent;
   border: none;
   border-radius: 26px;
-  padding: clamp(24px, 3.4vh, 38px) clamp(24px, 3.4vw, 42px);
+  padding: clamp(44px, 5.8vh, 58px) clamp(26px, 3.2vw, 44px) clamp(40px, 5.2vh, 52px);
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 2.6vh, 28px);
+  gap: clamp(18px, 2.4vh, 26px);
+  box-sizing: border-box;
 }
 
 .proj-modal .proj-modal-sheet::before {
@@ -1925,24 +1926,32 @@
 
 .proj-holo-top {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: clamp(22px, 3.2vw, 40px);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(24px, 3.2vw, 44px);
   align-items: center;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-/* Glowing holographic showcase frame with instant image fallback beneath iframe */
+/* Crisp media frame sized cleanly inside the curved bezel */
 .proj-modal .proj-media-frame {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  min-height: 260px;
+  max-height: 52dvh;
+  min-height: 0;
+  height: auto;
   margin: 0;
-  border-radius: 0;
+  border-radius: 14px;
   clip-path: none;
   overflow: hidden;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+  background: #0a0b0f;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.proj-modal .proj-media-frame::after {
+  display: none;
 }
 
 .proj-modal .proj-media-img {
@@ -2035,28 +2044,28 @@
   }
 
   .proj-modal .proj-modal-board {
-    min-height: 86dvh;
+    min-height: min(84dvh, 780px);
     transform: none;
-    /* Inward monitor curve: top dips and bottom rises toward the center. */
+    /* Refined symmetric inward monitor bow */
     border-radius: 0;
     clip-path: polygon(
       0 0,
-      16% 1.4%, 32% 3.2%, 46% 4.4%, 50% 4.7%,
-      54% 4.4%, 68% 3.2%, 84% 1.4%, 100% 0,
+      10% 0.6%, 20% 1.4%, 30% 2.3%, 40% 3.0%, 50% 3.4%,
+      60% 3.0%, 70% 2.3%, 80% 1.4%, 90% 0.6%, 100% 0,
       100% 100%,
-      84% 98.6%, 68% 96.8%, 54% 95.6%, 50% 95.3%,
-      46% 95.6%, 32% 96.8%, 16% 98.6%, 0 100%
+      90% 99.4%, 80% 98.6%, 70% 97.7%, 60% 97.0%, 50% 96.6%,
+      40% 97.0%, 30% 97.7%, 20% 98.6%, 10% 99.4%, 0 100%
     );
     overflow: hidden;
     background:
       radial-gradient(ellipse 74% 78% at 50% 46%, rgba(8, 9, 12, 0.34) 0%, rgba(52, 57, 66, 0.14) 54%, rgba(207, 213, 223, 0.08) 100%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(9, 10, 13, 0.26));
     box-shadow:
-      inset 0 24px 46px rgba(0, 0, 0, 0.42),
-      inset 0 -24px 46px rgba(0, 0, 0, 0.46),
-      inset 34px 0 46px rgba(255, 255, 255, 0.05),
-      inset -34px 0 46px rgba(255, 255, 255, 0.05),
-      0 28px 68px rgba(0, 0, 0, 0.92);
+      inset 0 22px 44px rgba(0, 0, 0, 0.44),
+      inset 0 -22px 44px rgba(0, 0, 0, 0.48),
+      inset 32px 0 44px rgba(255, 255, 255, 0.045),
+      inset -32px 0 44px rgba(255, 255, 255, 0.045),
+      0 28px 68px rgba(0, 0, 0, 0.90);
   }
 
   .proj-modal .proj-modal-board:hover {
@@ -2066,28 +2075,63 @@
   .proj-modal .proj-modal-board::after {
     content: '';
     position: absolute;
-    inset: 12px;
+    inset: 10px;
     z-index: 0;
     pointer-events: none;
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.11);
     border-radius: 0;
     clip-path: polygon(
       0 0,
-      16% 1.4%, 32% 3.2%, 46% 4.4%, 50% 4.7%,
-      54% 4.4%, 68% 3.2%, 84% 1.4%, 100% 0,
+      10% 0.6%, 20% 1.4%, 30% 2.3%, 40% 3.0%, 50% 3.4%,
+      60% 3.0%, 70% 2.3%, 80% 1.4%, 90% 0.6%, 100% 0,
       100% 100%,
-      84% 98.6%, 68% 96.8%, 54% 95.6%, 50% 95.3%,
-      46% 95.6%, 32% 96.8%, 16% 98.6%, 0 100%
+      90% 99.4%, 80% 98.6%, 70% 97.7%, 60% 97.0%, 50% 96.6%,
+      40% 97.0%, 30% 97.7%, 20% 98.6%, 10% 99.4%, 0 100%
     );
     box-shadow:
-      inset 0 14px 30px rgba(0, 0, 0, 0.34),
-      inset 0 -14px 30px rgba(0, 0, 0, 0.38);
+      inset 0 12px 26px rgba(0, 0, 0, 0.34),
+      inset 0 -12px 26px rgba(0, 0, 0, 0.38);
   }
 
   .proj-modal .proj-modal-sheet {
-    min-height: 84dvh;
+    min-height: min(84dvh, 780px);
     justify-content: space-between;
     font-family: var(--font-body);
+  }
+
+  /* Match inner panels to the curved inward monitor perspective */
+  .proj-holo-top {
+    perspective: 1200px;
+  }
+
+  .proj-modal .proj-media-frame {
+    transform-origin: left center;
+    transform: rotateY(4.5deg) skewY(0.8deg);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .proj-holo-copy {
+    transform-origin: right center;
+    transform: rotateY(-4.5deg) skewY(-0.8deg);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .proj-holo-cards {
+    perspective: 1200px;
+  }
+
+  .proj-holo-tile:nth-child(1) {
+    transform-origin: left center;
+    transform: rotateY(3.5deg) skewY(-0.8deg);
+  }
+
+  .proj-holo-tile:nth-child(2) {
+    transform: translateY(-6px);
+  }
+
+  .proj-holo-tile:nth-child(3) {
+    transform-origin: right center;
+    transform: rotateY(-3.5deg) skewY(0.8deg);
   }
 }
 
@@ -2140,10 +2184,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: clamp(10px, 1.5vh, 16px);
   background: transparent;
   border: none;
   padding: 0;
+  box-sizing: border-box;
 }
 
 .proj-holo-eyebrow {
@@ -2214,24 +2260,27 @@
     0 10px 22px rgba(0, 0, 0, 0.28);
 }
 
-/* Clean 3 Rounded Frosted Glass Tiles Along Bottom (mirrors reference!) */
+/* Clean 3 Rounded Dark Glass Tiles Along Bottom matching the curved bezel */
 .proj-holo-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 1.8vw, 20px);
+  gap: clamp(12px, 1.6vw, 20px);
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .proj-holo-tile {
   padding: clamp(14px, 1.8vh, 18px) clamp(16px, 2vw, 22px);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .proj-holo-tile-label {
@@ -2240,7 +2289,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(226, 249, 255, 0.72);
+  color: rgba(226, 249, 255, 0.62);
 }
 
 .proj-holo-tile-value {
@@ -2249,14 +2298,22 @@
   font-weight: 600;
   color: #ffffff;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 900px) {
   .proj-holo-top {
     grid-template-columns: 1fr;
   }
+  .proj-modal .proj-media-frame::after {
+    background: linear-gradient(180deg, transparent 58%, rgba(10, 12, 16, 0.94) 100%);
+  }
+  .proj-holo-copy {
+    padding: 20px 18px 22px;
+  }
   .proj-holo-cards {
     grid-template-columns: 1fr;
+    padding: 0 18px 20px;
   }
 }
 

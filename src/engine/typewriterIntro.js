@@ -1013,6 +1013,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const HERO_REST_P = 0.975 * DIVE_START_P;
 
   let currentExitT = 0;
+  // arcRocketHero3D enters its fully off-screen dwell at this progress.
+  const ARC_ROCKET_EXIT_COMPLETE_P = 0.64;
+  const getArcRocketScrollSpan = () => {
+    if (!track) return 1;
+    const isMobile = window.innerWidth <= 768;
+    const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
+    return Math.max(1, track.offsetHeight - window.innerHeight - holdPx);
+  };
+  const getArcRocketBoundaryY = () => {
+    if (!track) return 0;
+    return Math.max(0, Math.round(track.offsetTop + getArcRocketScrollSpan()));
+  };
+  const getArcRocketProgress = () =>
+    track ? clamp(-track.getBoundingClientRect().top / getArcRocketScrollSpan(), 0, 1) : 0;
+  let arcRocketScrollLocked = isArcRocket && getArcRocketProgress() >= ARC_ROCKET_EXIT_COMPLETE_P;
+  let arcRocketReachedBoundary = isArcRocket && window.scrollY >= getArcRocketBoundaryY() - 2;
   let lastHeaderScrollY = window.scrollY;
   let headerScrollAnchorY = window.scrollY;
   let headerScrollDir = 0;
@@ -1170,6 +1186,12 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     if (rhStage || mrStage) {
       if (reactor3D) {
         reactor3D.setActive(currentExitT < 0.94);
+      }
+      if (mainSiteEl) {
+        mainSiteEl.classList.toggle('is-revealed', currentExitT > 0.02);
+        mainSiteEl.style.opacity = smoothstep(0.06, 0.96, currentExitT).toFixed(3);
+        mainSiteEl.style.visibility = currentExitT > 0.001 ? 'visible' : 'hidden';
+        mainSiteEl.style.pointerEvents = currentExitT >= 0.55 ? 'auto' : 'none';
       }
       if (stageEl) {
         if (currentExitT <= 0.001) {
@@ -1365,6 +1387,69 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhStage) renderFrame(1);
       applyHeroExit(1);
     }
+  }
+
+  if (isArcRocket && track) {
+    let touchY = null;
+    const updateArcRocketScrollLock = () => {
+      if (!arcRocketScrollLocked && getArcRocketProgress() >= ARC_ROCKET_EXIT_COMPLETE_P) {
+        arcRocketScrollLocked = true;
+      }
+    };
+    const atArcRocketBoundary = () => {
+      updateArcRocketScrollLock();
+      return arcRocketScrollLocked && window.scrollY <= getArcRocketBoundaryY() + 2;
+    };
+    const onArcRocketBoundaryScroll = () => {
+      const boundaryY = getArcRocketBoundaryY();
+      updateArcRocketScrollLock();
+      if (window.scrollY >= boundaryY - 2) {
+        arcRocketReachedBoundary = true;
+        return;
+      }
+      if (!arcRocketScrollLocked || !arcRocketReachedBoundary) return;
+      if (lenis) lenis.scrollTo(boundaryY, { immediate: true, force: true });
+      else window.scrollTo(0, boundaryY);
+    };
+    const onArcRocketBoundaryWheel = (e) => {
+      if (e.deltaY >= 0 || e.ctrlKey || e.metaKey || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onArcRocketBoundaryTouchStart = (e) => {
+      touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    };
+    const onArcRocketBoundaryTouchMove = (e) => {
+      if (touchY === null || e.touches.length !== 1) return;
+      const nextY = e.touches[0].clientY;
+      const scrollingUp = nextY > touchY;
+      touchY = nextY;
+      if (!scrollingUp || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onArcRocketBoundaryKeyDown = (e) => {
+      const isUpwardScrollKey =
+        e.key === 'ArrowUp' ||
+        e.key === 'PageUp' ||
+        e.key === 'Home' ||
+        (e.key === ' ' && e.shiftKey);
+      const target = e.target;
+      const isEditable =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'));
+      if (!isUpwardScrollKey || isEditable || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+
+    window.addEventListener('scroll', onArcRocketBoundaryScroll, { passive: true });
+    window.addEventListener('wheel', onArcRocketBoundaryWheel, { capture: true, passive: false });
+    window.addEventListener('touchstart', onArcRocketBoundaryTouchStart, { capture: true, passive: true });
+    window.addEventListener('touchmove', onArcRocketBoundaryTouchMove, { capture: true, passive: false });
+    window.addEventListener('touchend', () => { touchY = null; }, { capture: true, passive: true });
+    window.addEventListener('touchcancel', () => { touchY = null; }, { capture: true, passive: true });
+    window.addEventListener('keydown', onArcRocketBoundaryKeyDown, { capture: true });
   }
 
   // Only register blocking non-passive capture wheel & legacy touch listeners for the old typewriter/origami hero
@@ -1605,7 +1690,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
-      const teamEl = document.getElementById('teamSection');
+      const teamEl = document.getElementById('teamTrack') || document.getElementById('teamSection');
       if (teamEl) {
         const teamTarget =
           window.innerWidth <= 768
@@ -1636,7 +1721,9 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const projObserverEl = document.getElementById('projectsSection');
   const legacyTrackEl = document.getElementById('legacyTrack');
   const legacyObserverEl = document.getElementById('legacySection');
+  const teamTrackEl = document.getElementById('teamTrack');
   const teamObserverEl = document.getElementById('teamSection');
+  const footerObserverEl = document.getElementById('siteFooter');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
@@ -1822,11 +1909,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     }
 
     // Continuous handoff: Our Legacy dissolves upward while Meet The Team glides seamlessly in
-    if (teamObserverEl) {
+    if ((teamTrackEl || teamObserverEl) && teamObserverEl) {
       const teamTl = gsap.timeline({
         defaults: { force3D: true },
         scrollTrigger: {
-          trigger: teamObserverEl,
+          trigger: teamTrackEl || teamObserverEl,
           start: 'top bottom',
           end: 'top top',
           scrub: scrubMode,
@@ -1860,6 +1947,36 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
           { y: 18, opacity: 0.5 },
           { y: 0, opacity: 1, stagger: 0.06, duration: 0.48, ease: 'power2.out' },
           0.50
+        );
+      }
+    }
+
+    // Continuous handoff: Meet The Team settles inside .team-track, then dissolves upward while Footer glides seamlessly in
+    if (teamObserverEl && footerObserverEl) {
+      const footerPanels = footerObserverEl.querySelectorAll('.ft-showcase-band, .ft-lower-shelf');
+      const footerTl = gsap.timeline({
+        defaults: { force3D: true },
+        scrollTrigger: {
+          trigger: footerObserverEl,
+          start: 'top bottom',
+          end: () => `top ${Math.max(0, Math.round(window.innerHeight - footerObserverEl.offsetHeight))}px`,
+          scrub: scrubMode,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      if (teamShell) {
+        footerTl.fromTo(teamShell,
+          { y: 0, scale: 1, autoAlpha: 1 },
+          { y: -56, scale: 0.945, autoAlpha: 0, duration: 0.56, ease: 'power2.inOut', immediateRender: false },
+          0
+        );
+      }
+      if (footerPanels.length) {
+        footerTl.fromTo(footerPanels,
+          { y: 54, autoAlpha: 0.01 },
+          { y: 0, autoAlpha: 1, duration: 0.70, ease: 'power3.out' },
+          0.24
         );
       }
     }
