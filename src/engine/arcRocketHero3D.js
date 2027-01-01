@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { isLowEndDevice, clamp, easeOutCubic } from '../utils/device';
+import { clamp, easeOutCubic } from '../utils/device';
+import { textureCanvas } from './textureCanvas';
+import { advanceFlightProgress, flightApproach, hyperdriveStrength } from './rocketFlight';
 import {
   COIL_COUNT,
   splitMark1PhotoMaps,
@@ -40,6 +42,9 @@ function easeInOutCubic(x) {
 }
 
 function loadImage(url) {
+  if (typeof Image === 'undefined') {
+    return fetch(url).then(response => response.blob()).then(blob => createImageBitmap(blob)).catch(() => null);
+  }
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -57,17 +62,17 @@ function loadImage(url) {
  */
 function createAerospaceStainlessMaps(size = 1024) {
   const rng = makeRng(2026);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const rCanvas = document.createElement('canvas');
+  const rCanvas = textureCanvas();
   rCanvas.width = size;
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -196,12 +201,12 @@ function createAerospaceStainlessMaps(size = 1024) {
 
 function createTitaniumHeatMaps(size = 512) {
   const rng = makeRng(8088);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -274,17 +279,17 @@ function drawAerospaceRivet(ctx, bCtx, rx, ry, r) {
  */
 function createSaturnS1Maps(size = 1024) {
   const rng = makeRng(2601);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const rCanvas = document.createElement('canvas');
+  const rCanvas = textureCanvas();
   rCanvas.width = size;
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -446,17 +451,17 @@ function createSaturnS1Maps(size = 1024) {
  */
 function createSaturnS2Maps(size = 1024) {
   const rng = makeRng(2602);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const rCanvas = document.createElement('canvas');
+  const rCanvas = textureCanvas();
   rCanvas.width = size;
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -546,12 +551,12 @@ function createSaturnS2Maps(size = 1024) {
  * corrugated rings between stages so crisp directional rim light catches every rib).
  */
 function createCorrugatedStringerMaps(size = 512) {
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -597,12 +602,12 @@ function createCorrugatedStringerMaps(size = 512) {
  */
 function createKaptonGoldFoilMaps(size = 256) {
   const rng = makeRng(2604);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const ctx = cCanvas.getContext('2d');
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -645,7 +650,7 @@ function createKaptonGoldFoilMaps(size = 256) {
 
 function createSmokePuffTexture(size = 256) {
   const rng = makeRng(9123);
-  const c = document.createElement('canvas');
+  const c = textureCanvas();
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
@@ -1429,7 +1434,7 @@ function buildStarfield(lowEnd) {
       uOpacity: { value: 0 },
       uTime: { value: 0 },
       uTravelZ: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+      uPixelRatio: { value: 1 },
     },
     vertexShader: `
       attribute float aSeed;
@@ -1473,7 +1478,7 @@ function buildStarfield(lowEnd) {
  * so it sits physically behind the curved sapphire glass lens inside the Arc Reactor!
  */
 function createNLogoTexture(size = 512) {
-  const c = document.createElement('canvas');
+  const c = textureCanvas();
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
@@ -1526,7 +1531,7 @@ function createNLogoTexture(size = 512) {
 /** Procedural banded gas giant texture for the deep-space Milky Way journey */
 function createGasGiantTexture(size = 512) {
   const rng = makeRng(6101);
-  const c = document.createElement('canvas');
+  const c = textureCanvas();
   c.width = size;
   c.height = size / 2;
   const ctx = c.getContext('2d');
@@ -1557,7 +1562,7 @@ function createGasGiantTexture(size = 512) {
 /** Procedural cratered cool-slate exoplanet moon texture with crisp rims & maria */
 function createCraterMoonTexture(size = 256) {
   const rng = makeRng(6102);
-  const c = document.createElement('canvas');
+  const c = textureCanvas();
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
@@ -1607,7 +1612,7 @@ function buildSpaceJourneyEnvironment(lowEnd) {
   // 0 & 1) Pre-baked localized deep-space Nebula & slim Milky Way over PURE PITCH-BLACK obsidian (ZERO bluish background wash!)
   const bakeNebulaTexture = (w = 512, h = 256) => {
     const rng = makeRng(4099);
-    const cv = document.createElement('canvas');
+    const cv = textureCanvas();
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, w, h);
@@ -1648,7 +1653,7 @@ function buildSpaceJourneyEnvironment(lowEnd) {
 
   const bakeMilkyWayTexture = (w = 512, h = 256) => {
     const rng = makeRng(7331);
-    const cv = document.createElement('canvas');
+    const cv = textureCanvas();
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, w, h);
@@ -2202,13 +2207,14 @@ function buildSmokePool(smokeTex, lowEnd) {
   return { group, puffs };
 }
 
-export function initArcRocketHero3D(container, { onReady, getORect, onShockwave, onWake } = {}) {
-  if (!container || typeof window === 'undefined') return null;
-  const lowEnd = isLowEndDevice();
+export function initArcRocketHero3D(canvas, {
+  bounds, lowEnd, onReady, onShockwave, onFlightProgress, reducedMotion, onWake,
+}) {
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
+      canvas,
       antialias: !lowEnd,
       alpha: true,
       powerPreference: 'high-performance',
@@ -2218,19 +2224,19 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
   }
 
   const maxDpr = lowEnd ? 1.2 : 1.5;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+  renderer.setPixelRatio(Math.min(bounds.dpr, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  renderer.domElement.className = 'ar-canvas';
-  container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   // EXACT photoreal dark museum studio environment from mk1PedestalReactor3D.js!
   const envTarget = buildMuseumMetalEnvironment(renderer);
   scene.environment = envTarget.texture;
 
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 140);
+  const baseFov = 34;
+  const halfFovTan = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  const camera = new THREE.PerspectiveCamera(baseFov, 1, 0.1, 140);
   camera.position.set(0, 0.56, 10.0);
   camera.lookAt(0, -0.04, 0);
 
@@ -2838,10 +2844,15 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
 
   const smokePool = buildSmokePool(smokeTex, lowEnd);
   scene.add(smokePool.group);
+  const wakePoint = new THREE.Vector3();
+  const noseAxis = new THREE.Vector3(0, 1, 0);
+  const exitDirection = new THREE.Vector3();
+  const exitRotation = new THREE.Quaternion();
 
   let width = 1;
   let height = 1;
-  let isActive = true;
+  let isActive = false;
+  let ready = false;
   let disposed = false;
   let rafId = 0;
   let targetScrollP = 0;
@@ -2885,25 +2896,21 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     breath: 0,
   };
 
-  const resize = () => {
-    const rect = container.getBoundingClientRect();
+  // Limit the pixel workload on high-resolution displays. Scale only the
+  // WebGL buffer, leaving text, layout and landing coordinates in CSS pixels.
+  let renderScale = 1;
+  let slowFrames = 0;
+  const resize = (rect) => {
+    bounds = rect;
     width = Math.max(1, Math.round(rect.width));
     height = Math.max(1, Math.round(rect.height));
-    const nextDpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.2 : 1.5);
+    const pixelBudget = lowEnd ? 1600000 : 3800000;
+    const nextDpr = Math.min(bounds.dpr, maxDpr, Math.sqrt(pixelBudget / (width * height))) * renderScale;
     if (renderer.getPixelRatio() !== nextDpr) renderer.setPixelRatio(nextDpr);
-    starfield.mat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.75);
+    starfield.mat.uniforms.uPixelRatio.value = nextDpr;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    if (typeof getORect === 'function' && rect.width > 0 && rect.height > 0) {
-      const liveRect = getORect();
-      if (liveRect && liveRect.width > 0 && liveRect.height > 0) {
-        oTarget.cx = liveRect.left - rect.left + liveRect.width * 0.5;
-        oTarget.cy = liveRect.top - rect.top + liveRect.height * 0.5;
-        oTarget.size = Math.min(liveRect.width, liveRect.height);
-        oTarget.valid = true;
-      }
-    }
   };
 
   const rMatList = Object.values(rMats);
@@ -2940,7 +2947,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     const assembleCamT = smoothstep01((p - 0.12) / 0.22);
     const pitchIntoScreenT = easeInOutCubic((p - 0.42) / 0.12);
     const journeyT = smoothstep01((p - 0.44) / 0.24);
-    const hyperFactor = smoothstep01((p - 0.43) / 0.07) * (1 - smoothstep01((p - 0.61) / 0.06));
+    const hyperFactor = hyperdriveStrength(p);
     lastHyper = hyperFactor;
     const standBackUpT = easeInOutCubic((p - 0.65) / 0.09);
     // Stage separation starts after the return flight, and follows timeline progress in both directions.
@@ -2955,7 +2962,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     const straightLock = 1 - pitchInto;
 
     // 1. Camera choreography + Hyperdrive FOV punch (34° -> 43° -> 34°!)
-    const targetFov = 34 + hyperFactor * 9.0;
+    const targetFov = baseFov + hyperFactor * 9.0;
     if (Math.abs(camera.fov - targetFov) > 0.02) {
       camera.fov = targetFov;
       camera.updateProjectionMatrix();
@@ -3067,106 +3074,54 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     const hoverScale = startScale * (1 - assembleCamT) + buildScale * assembleCamT;
     const finalScale = hoverScale * (1 - landT) + worldOScale * landT;
 
-    // Continuous tangent-aligned fly-by (p = 0.54..0.80):
-    // Local +Y is the rocket nosecone! Using a quaternion derived from the curve's velocity tangent
-    // guarantees the nose ALWAYS leads the motion (no sideways strafing, no upright vertical flip).
-    const evalFlyByPos = (pp) => {
-      const jt = smoothstep01((pp - 0.44) / 0.24);
-      const cr = smoothstep01((pp - 0.54) / 0.13);
-      const sl = smoothstep01((pp - 0.67) / 0.13);
-      const zVal = -Math.sin(jt * Math.PI) * (isPortrait ? 4.8 : 7.8);
-      const rightX = (isPortrait ? 2.6 : 4.6) * cr * (1 - sl);
-      const leftX = -(isPortrait ? 0.5 : 0.8) * Math.sin(sl * Math.PI);
-      return { x: rightX + leftX, y: 0, z: zVal };
-    };
+    const { turn, exit, hidden, returning, glide } = flightApproach(p);
+    // Preserve the original fly-by distances, extending them on wide screens
+    // so the whole vehicle clears the right edge before it reverses.
+    const entryX = Math.max(
+      isPortrait ? 12 : 17.5,
+      (baseCamZ + flightZoom + 2.6) * aspect * halfFovTan + 7 * buildScale
+    );
+    rocketVehicle.visible = !hidden;
+    rocketVehicle.scale.setScalar(finalScale);
 
-    // Three-phase cinematic fly-by with tilt-first exit & ~1s off-screen dwell (14s auto-scroll -> 0.075 ≈ 1.05s):
-    //  Phase A (0.52..0.64): Bank/tilt RIGHT first, then accelerate X-translation off the right edge.
-    //  Phase B (0.64..0.715): ~1.05s off-screen dwell outside right edge, pre-oriented for leftward flight.
-    //  Phase C (0.715..0.85): Re-enter briskly from right pointing LEFT (-X), decelerating smoothly into #arOSlot.
-    const bankT = smoothstep01((p - 0.52) / 0.065);
-    const moveRightT = easeInOutCubic((p - 0.555) / 0.085);
-    const reenterLinear = clamp((p - 0.715) / 0.135, 0, 1);
-    const reenterT = easeOutQuart(reenterLinear);
-    const inExitPhase = p >= 0.52 && p < 0.64;
-    const inDwellPhase = p >= 0.64 && p < 0.715;
-    const inReenterPhase = p >= 0.715 && dismantleT < 0.99;
-
-    const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI;
-    const offscreenRightX = isPortrait ? 12.0 : 17.5;
-    const exitTargetX = offscreenRightX + Math.max(3.5, aspect * 2.2);
-
-    let vx;
-    let vy;
-    let vz;
-
-    if (inExitPhase) {
-      vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8);
-      // Tilt/bank visibly establishes heading FIRST before significant X-translation begins
-      vx = Math.pow(moveRightT, 1.5) * exitTargetX;
-      vy = floatBob * straightLock;
-      rocketVehicle.position.set(vx, vy, vz);
-      rocketVehicle.scale.setScalar(finalScale);
-
-      const qFwd = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(-pitchIntoScreenT * (Math.PI * 0.44), buildYaw, floatRoll * straightLock)
+    if (!hidden && !returning) {
+      const flyDepth = Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8);
+      const exitX = entryX + Math.max(3.5, aspect * 2.2);
+      const centerLift = buildScale * 1.48 * assembleCamT * (1 - pitchIntoScreenT);
+      const steering = straightLock * (1 - smoothstep01((p - 0.42) / 0.08));
+      rocketVehicle.position.set(exitX * exit, centerLift + floatBob * steering, -flyDepth);
+      const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI;
+      rocketVehicle.rotation.set(
+        -pitchIntoScreenT * (Math.PI * 0.44) + curPy * 0.025 * steering,
+        buildYaw + curPx * 0.08 * steering,
+        floatRoll * steering
       );
-      const qExitDir = new THREE.Vector3(0.92 * bankT, 0, -Math.max(0.24, 1 - bankT * 0.74)).normalize();
-      const qExit = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), qExitDir);
-      qFwd.slerp(qExit, bankT);
-      rocketVehicle.quaternion.copy(qFwd);
-    } else if (inDwellPhase) {
-      // Hold completely outside right camera bounds, pre-oriented for seamless horizontal re-entry
-      vz = 0;
-      vx = offscreenRightX;
-      vy = worldOY;
-      rocketVehicle.position.set(vx, vy, vz);
-      rocketVehicle.scale.setScalar(finalScale);
-      rocketVehicle.rotation.set(0, 0, Math.PI * 0.5);
-    } else if (inReenterPhase) {
-      vz = 0;
-      vx = offscreenRightX * (1 - reenterT) + worldOX * reenterT;
-      vy = worldOY;
-      rocketVehicle.position.set(vx, vy, vz);
-      rocketVehicle.scale.setScalar(finalScale);
-      // Single deterministic shortest-path quaternion slerp from detached horizontal to upright "O"
-      const dockT = easeOutCubic(frontReturnT);
-      const qDetach = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI * 0.5));
-      const qFinal = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
-      if (qDetach.dot(qFinal) < 0) qFinal.set(-qFinal.x, -qFinal.y, -qFinal.z, -qFinal.w);
-      rocketVehicle.quaternion.copy(qDetach).slerp(qFinal, dockT);
-    } else {
-      vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8) * (1 - landT);
-      vx = worldOX * landT;
-      const centerLift = buildScale * 1.48 * assembleCamT * (1 - pitchIntoScreenT) * (1 - frontReturnT);
-      vy = (centerLift + floatBob * straightLock) * (1 - landT) + dockedWorldOY * landT;
-      rocketVehicle.position.set(vx, vy, vz);
-      rocketVehicle.scale.setScalar(finalScale);
-      if (frontReturnT > 0.001) {
-        // Exact same shortest-path slerp target as inReenterPhase -> zero branch-switch jump
-        const dockT = easeOutCubic(frontReturnT);
-        const qDetach = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI * 0.5));
-        const qFinal = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
-        if (qDetach.dot(qFinal) < 0) qFinal.set(-qFinal.x, -qFinal.y, -qFinal.z, -qFinal.w);
-        rocketVehicle.quaternion.copy(qDetach).slerp(qFinal, dockT);
-      } else {
-        const pitch = -pitchIntoScreenT * (Math.PI * 0.44) + curPy * 0.025 * straightLock * (1 - landT);
-        const yaw = buildYaw + curPx * 0.08 * straightLock * (1 - landT);
-        const roll = floatRoll * straightLock;
-        rocketVehicle.rotation.set(pitch, yaw, roll);
+      if (turn > 0) {
+        // Blend from the current launch pose, keeping the deployed bank path.
+        exitDirection.set(0.92 * turn, 0, -(1 - turn * 0.74)).normalize();
+        exitRotation.setFromUnitVectors(noseAxis, exitDirection);
+        rocketVehicle.quaternion.slerp(exitRotation, turn);
       }
+    } else {
+      // Reverse out of sight, re-enter nose first and ease to a stop at the O.
+      rocketVehicle.position.set(
+        THREE.MathUtils.lerp(entryX, worldOX, glide),
+        THREE.MathUtils.lerp(worldOY, dockedWorldOY, landT),
+        0
+      );
+      rocketVehicle.rotation.set(0, 0, Math.PI * 0.5 * (1 - easeOutCubic(frontReturnT)));
     }
 
     if (typeof onWake === 'function') {
-      const hostRect = container.getBoundingClientRect();
-      if (inReenterPhase && p >= 0.72 && dismantleT < 0.08) {
-        // Phase A: right-to-left entry across VATION
-        const wakeWorld = rocketVehicle.position.clone().project(camera);
+      if (returning && p >= 0.72 && dismantleT < 0.08) {
+        const hostRect = bounds;
+        const wakeWorld = wakePoint.copy(rocketVehicle.position).project(camera);
         const wx = hostRect.left + (wakeWorld.x * 0.5 + 0.5) * width;
         const wy = hostRect.top + (-wakeWorld.y * 0.5 + 0.5) * height;
         onWake({ active: true, target: 'VATION', x: wx, y: wy });
       } else if (dismantleT >= 0.08 && dismantleT < 0.98 && stages.s4Group) {
         // Phase B: track live world position of departing front nosecone across TECHN
+        const hostRect = bounds;
         const noseWorld = new THREE.Vector3();
         stages.s4Group.getWorldPosition(noseWorld);
         noseWorld.project(camera);
@@ -3300,7 +3255,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     const bodyAlpha = partsVis ? smoothstep01((p - 0.13) / 0.06) : 0;
     updateRocketOpacity(bodyAlpha);
 
-    // ULTRA-REALISTIC DUAL-MODE FLAME (exact v13 flame — cuts out cleanly before horizontal roll!)
+    // Keep the blue burn through the exit and the orange burn on re-entry.
     const plumePower = smoothstep01((p - 0.40) / 0.06) * (1 - smoothstep01((p - 0.74) / 0.04));
     const heatBlend = smoothstep01((p - 0.62) / 0.09);
     lastHeatBlend = heatBlend;
@@ -3320,10 +3275,10 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     stages.plumeRig.plumeLight.intensity = plumePower * (5.2 + heatBlend * 4.0) * plumeFlicker;
     stages.plumeRig.plumeLight.color.setHex(heatBlend > 0.45 ? 0xff7b1f : 0x6ac8ff);
 
-    // 7. Subtle exhaust wake strictly during active rocket burn (exact v13 wake, zero lingering smoke!)
-    const smokeAscent = smoothstep01((p - 0.44) / 0.07) * (1 - smoothstep01((p - 0.74) / 0.04));
+    const smokeAscent = hidden ? 0 : smoothstep01((p - 0.44) / 0.07) * plumePower;
     smokePool.group.visible = smokeAscent > 0.01;
     if (smokeAscent > 0.01) {
+      const { x: vx, y: vy, z: vz } = rocketVehicle.position;
       smokePool.puffs.forEach((pf) => {
         const cycle = (pf.phase + nowSec * 0.48) % 1;
         const x = vx + pf.side * cycle * 0.38 * pf.spread;
@@ -3424,17 +3379,23 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
   const renderLoop = (now) => {
     rafId = 0;
     if (disposed || !isActive) return;
-    const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTs) * 0.001));
+    const dt = Math.min(0.125, Math.max(0.004, (now - lastFrameTs) * 0.001));
     lastFrameTs = now;
     simTime += dt;
+    // Ignore transient stalls. Back off only if the GPU consistently misses
+    // a 30 fps frame budget, without changing the flight timeline.
+    slowFrames = dt > 0.034 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    if (slowFrames >= 24 && renderScale > 0.75) {
+      renderScale = Math.max(0.75, renderScale - 0.125);
+      slowFrames = 0;
+      resize(bounds);
+    }
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
-    // Slew-capped damping governor: prevents wild flicks from blinking past the rocket while staying responsive!
-    const rawStep = (targetScrollP - curScrollP) * 0.11;
-    const maxStep = dt * 0.58;
-    curScrollP += clamp(rawStep, -maxStep, maxStep);
-    if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
+    const previousP = curScrollP;
+    curScrollP = advanceFlightProgress(curScrollP, targetScrollP, dt, reducedMotion);
+    if (curScrollP !== previousP) onFlightProgress?.(curScrollP);
 
     // Auto-place Arc Reactor flush into "O" once visitor enters landing zone (p >= 0.875) & reversibly rewind on scroll-back (< 0.865)!
     if (curScrollP >= 0.875) {
@@ -3451,7 +3412,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     }
 
     // Continuous velocity-integrated star & hyperdrive drift (zero jump, zero jitter across entire scroll!)
-    const hVel = smoothstep01((curScrollP - 0.43) / 0.07) * (1 - smoothstep01((curScrollP - 0.61) / 0.06));
+    const hVel = hyperdriveStrength(curScrollP);
     starTravelZ += dt * (0.55 + hVel * 38.0);
     warpTravelZ += dt * (2.0 + hVel * 68.0);
 
@@ -3471,17 +3432,12 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
   };
 
   const startLoop = () => {
-    if (disposed || !isActive || rafId) return;
+    if (disposed || !ready || !isActive || rafId) return;
     lastFrameTs = performance.now();
     rafId = requestAnimationFrame(renderLoop);
   };
 
-  resize();
-  applyFrame(0);
-  renderer.render(scene, camera);
-
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
-  ro?.observe(container);
+  resize(bounds);
 
   Promise.all([
     loadImage('/assets/hero-reactor-mark1.jpg'),
@@ -3504,14 +3460,19 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
       mats.copperCoil3D.needsUpdate = true;
       textures.push(muted.map, muted.bumpMap);
     }
+    mark1Img?.close?.();
+    copperImg?.close?.();
     applyFrame(simTime);
     renderer.render(scene, camera);
-    try { renderer.compile(scene, camera); } catch {}
+    // Prepare materials used later in flight while the loader is still up.
+    if (typeof document === 'undefined') renderer.compile(scene, camera);
+    ready = true;
     startLoop();
     if (typeof onReady === 'function') onReady();
   });
 
   return {
+    resize,
     setPowerState(next = {}) {
       if (Array.isArray(next.slotLevels)) {
         for (let i = 0; i < COIL_COUNT; i += 1) {
@@ -3530,11 +3491,14 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     },
     setScrollProgress(p, immediate = false) {
       targetScrollP = clamp(p, 0, 1);
-      if (immediate) curScrollP = targetScrollP;
+      if (immediate) {
+        curScrollP = targetScrollP;
+        onFlightProgress?.(curScrollP);
+      }
     },
     setTargetORect(rect) {
       if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      const hostRect = container.getBoundingClientRect();
+      const hostRect = bounds;
       oTarget.cx = rect.left - hostRect.left + rect.width * 0.5;
       oTarget.cy = rect.top - hostRect.top + rect.height * 0.5;
       oTarget.size = Math.min(rect.width, rect.height);
@@ -3588,7 +3552,6 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
       disposed = true;
       isActive = false;
       if (rafId) cancelAnimationFrame(rafId);
-      ro?.disconnect();
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();
         if (obj.material) {
@@ -3611,9 +3574,6 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
       dustRipple.mat.dispose();
       envTarget.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
     },
   };
 }
