@@ -224,7 +224,7 @@ const LegacyCard = memo(function LegacyCard({
   );
 
   return (
-    <article
+    <div
       role="listitem"
       ref={setRef}
       className="leg-era-card leg-era-card--single"
@@ -291,7 +291,7 @@ const LegacyCard = memo(function LegacyCard({
           </button>
         )}
       </div>
-    </article>
+    </div>
   );
 });
 

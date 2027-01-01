@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { textureCanvas } from './textureCanvas';
 import { isLowEndDevice, clamp } from '../utils/device';
 
 export const COIL_COUNT = 10;
@@ -37,7 +38,7 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
   const srcH = image.naturalHeight || image.height || 1024;
   const size = Math.min(maxSize, srcW, srcH);
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -45,7 +46,7 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
   const src = bCtx.getImageData(0, 0, size, size);
   const bd = src.data;
 
-  const gCanvas = document.createElement('canvas');
+  const gCanvas = textureCanvas();
   gCanvas.width = size;
   gCanvas.height = size;
   const gCtx = gCanvas.getContext('2d');
@@ -53,7 +54,7 @@ export function splitMark1PhotoMaps(image, maxSize = 1024) {
   const gd = gImg.data;
 
   const rSize = Math.min(512, size);
-  const bmpCanvas = document.createElement('canvas');
+  const bmpCanvas = textureCanvas();
   bmpCanvas.width = rSize;
   bmpCanvas.height = rSize;
   const bmpCtx = bmpCanvas.getContext('2d');
@@ -168,7 +169,7 @@ export function buildMutedCopperMaps(image, maxSize = 512) {
   const srcH = image.naturalHeight || image.height || 512;
   const size = Math.min(maxSize, srcW, srcH);
 
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const cCtx = cCanvas.getContext('2d');
@@ -176,7 +177,7 @@ export function buildMutedCopperMaps(image, maxSize = 512) {
   const img = cCtx.getImageData(0, 0, size, size);
   const d = img.data;
 
-  const bCanvas = document.createElement('canvas');
+  const bCanvas = textureCanvas();
   bCanvas.width = size;
   bCanvas.height = size;
   const bCtx = bCanvas.getContext('2d');
@@ -219,14 +220,14 @@ export function buildMutedCopperMaps(image, maxSize = 512) {
 
 export function createLinearBrushedMaps(size = 512) {
   const rng = makeRng(1337);
-  const cCanvas = document.createElement('canvas');
+  const cCanvas = textureCanvas();
   cCanvas.width = size;
   cCanvas.height = size;
   const cCtx = cCanvas.getContext('2d');
   const cImg = cCtx.createImageData(size, size);
   const cd = cImg.data;
 
-  const rCanvas = document.createElement('canvas');
+  const rCanvas = textureCanvas();
   rCanvas.width = size;
   rCanvas.height = size;
   const rCtx = rCanvas.getContext('2d');
@@ -291,7 +292,7 @@ export function createLinearBrushedMaps(size = 512) {
 }
 
 export function createKnurlBump(size = 256) {
-  const canvas = document.createElement('canvas');
+  const canvas = textureCanvas();
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -319,7 +320,7 @@ export function createKnurlBump(size = 256) {
 }
 
 export function createBraidedWireBump(size = 256) {
-  const canvas = document.createElement('canvas');
+  const canvas = textureCanvas();
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -347,7 +348,7 @@ export function createBraidedWireBump(size = 256) {
 }
 
 export function createProceduralFallbackFace(size = 512) {
-  const c = document.createElement('canvas');
+  const c = textureCanvas();
   c.width = c.height = size;
   const ctx = c.getContext('2d');
   const cx = size / 2;
@@ -364,7 +365,7 @@ export function createProceduralFallbackFace(size = 512) {
 }
 
 export function createGlowSpriteTexture(size = 256, coreAlpha = 0.92) {
-  const canvas = document.createElement('canvas');
+  const canvas = textureCanvas();
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
@@ -382,7 +383,7 @@ export function createGlowSpriteTexture(size = 256, coreAlpha = 0.92) {
 }
 
 export function createContactShadowTexture(size = 256) {
-  const canvas = document.createElement('canvas');
+  const canvas = textureCanvas();
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');

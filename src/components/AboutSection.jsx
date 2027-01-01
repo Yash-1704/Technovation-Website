@@ -800,6 +800,7 @@ function clamp01(v) {
  *    as you scroll.
  */
 function AboutSection() {
+  const [prepareAbout, setPrepareAbout] = useState(false);
   const trackRef = useRef(null);
   const sectionRef = useRef(null);
   const laptopStageRef = useRef(null);
@@ -1093,7 +1094,26 @@ function AboutSection() {
     return () => window.removeEventListener('technovation:dept-active', onDeptActive);
   }, []);
 
+  // Preserve the prerendered section and its scroll geometry, but wait to
+  // initialize the drawing engine and particle canvases until they are near.
   useEffect(() => {
+    const combo = sectionRef.current?.parentElement;
+    if (!combo || typeof IntersectionObserver === 'undefined' || window.location.hash ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setPrepareAbout(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      setPrepareAbout(true);
+    }, { rootMargin: '1600px 0px' });
+    observer.observe(combo);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!prepareAbout) return;
     const track = trackRef.current;
     const section = sectionRef.current;
     const laptopStage = laptopStageRef.current;
@@ -1247,7 +1267,7 @@ function AboutSection() {
 
     let raf = 0;
     const onScroll = () => {
-      if (raf) return;
+      if (raf || !inViewRef.current) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         deckRectRef.current = null;
@@ -1370,7 +1390,7 @@ function AboutSection() {
       engineRef.current?.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [prepareAbout]);
 
   const jumpToSlide = useCallback((idx) => {
     const track = trackRef.current;
@@ -1405,7 +1425,7 @@ function AboutSection() {
     <>
       <section
         ref={sectionRef}
-        className={`about-section${reduced ? ' is-reduced' : ''}`}
+        className={`about-section${reduced ? ' is-reduced' : ''}${prepareAbout ? '' : ' is-about-offscreen is-combo-offscreen'}`}
         id="aboutSection"
         aria-label="About Technovation"
       >
@@ -1586,9 +1606,13 @@ function AboutSection() {
             aria-hidden={!storyRevealed}
           >
             <div className="about-typo-backdrop" />
-            <AboutMeteorShower revealed={storyRevealed} />
-            <AboutParticleDino revealed={storyRevealed} />
-            <AboutParticleEarth revealed={storyRevealed} />
+            {prepareAbout && (
+              <>
+                <AboutMeteorShower revealed={storyRevealed} />
+                <AboutParticleDino revealed={storyRevealed} />
+                <AboutParticleEarth revealed={storyRevealed} />
+              </>
+            )}
             <div className="about-typo-stage about-ed-stage">
               <AboutEditorialCopy revealed={storyRevealed} />
             </div>

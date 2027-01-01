@@ -33,7 +33,8 @@ if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'fu
 }
 
 const hasDeepScroll =
-  typeof window !== 'undefined' && (window.scrollY > 4 || Boolean(window.location.hash));
+  typeof window !== 'undefined' &&
+  (Boolean(window.location.hash) || (navEntry?.type === 'back_forward' && window.scrollY > 4));
 
 startBootLoader({ isAdmin: isAdminRoute, hasScrollBoot: hasDeepScroll });
 
@@ -99,8 +100,7 @@ function onFirstEvent(e) {
 if (isAdminRoute) {
   mountAdminApp();
 } else if (
-  window.scrollY > 4 ||
-  window.location.hash ||
+  hasDeepScroll ||
   document.getElementById('arcRocketHero') ||
   document.getElementById('metallicReactorHero') ||
   document.getElementById('reactorHeroStage')
