@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { usesStackedSections } from '../engine/sectionLayout';
 
 const KEY_ROWS = [
   [
@@ -118,8 +119,7 @@ function DeptDiscDrive({ dept, onStepNext, onInspect, discTriggerRef }) {
   const isFirstRenderRef = useRef(true);
 
   useEffect(() => {
-    // Hidden via display: none on desktop (> 768px) — skip GSAP timelines completely there
-    if (typeof window === 'undefined' || window.innerWidth > 768) return undefined;
+    if (!usesStackedSections()) return undefined;
     const reduced =
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;

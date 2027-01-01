@@ -3,6 +3,7 @@ import { DEPARTMENTS } from '../constants/departments';
 import AboutParticleTitle from './AboutParticleTitle.jsx';
 import AboutPretextCopy from './AboutPretextCopy.jsx';
 import AboutRunnerGame from './AboutRunnerGame.jsx';
+import { usesStackedSections } from '../engine/sectionLayout';
 import { AboutMeteorShower, AboutParticleDino, AboutParticleEarth } from './AboutSideParticles.jsx';
 
 const SLIDE_PROGRESS_STOPS = [0.16, 0.40, 0.88];
@@ -1136,9 +1137,8 @@ function AboutSection() {
 
     let vw = window.innerWidth;
     let vh = Math.max(1, window.innerHeight);
-    let endPx = Math.max(vh, track.offsetHeight - vh);
-    let sectionRect = section.getBoundingClientRect();
-    let deptTrackEl = document.getElementById('deptTrack');
+    const deptTrackEl = document.getElementById('deptTrack');
+    let trackTop, endPx, deptStart;
     const ghostRects = [];
     const ghostMxCache = [];
     const ghostMyCache = [];
@@ -1146,28 +1146,19 @@ function AboutSection() {
     const cacheMetrics = () => {
       vw = window.innerWidth;
       vh = Math.max(1, window.innerHeight);
-      endPx = Math.max(vh, track.offsetHeight - vh);
-      sectionRect = section.getBoundingClientRect();
+      const rect = track.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
+      endPx = Math.max(vh, rect.height - vh);
+      deptStart = deptTrackEl && !usesStackedSections()
+        ? deptTrackEl.getBoundingClientRect().top + window.scrollY - vh * 0.14
+        : Infinity;
       deckRectRef.current = null;
-      if (!deptTrackEl || !deptTrackEl.isConnected) {
-        deptTrackEl = document.getElementById('deptTrack');
-      }
     };
+    cacheMetrics();
 
     const computeState = () => {
-      const rect = track.getBoundingClientRect();
-      const p = clamp01(-rect.top / Math.max(1, endPx));
-
-      // Trigger smooth automatic tray open -> Technical disc insert -> play
-      // the moment Our Departments settles into view (never stuck half-open!).
-      let deptReady = false;
-      if (!deptTrackEl || !deptTrackEl.isConnected) {
-        deptTrackEl = document.getElementById('deptTrack');
-      }
-      if (deptTrackEl && vw > 768) {
-        const dRect = deptTrackEl.getBoundingClientRect();
-        deptReady = dRect.top <= vh * 0.14;
-      }
+      const p = clamp01((window.scrollY - trackTop) / endPx);
+      const deptReady = window.scrollY >= deptStart;
       return { p, deptReady };
     };
 
@@ -1265,19 +1256,15 @@ function AboutSection() {
       s.rafId = requestAnimationFrame(tickGhostSpot);
     };
 
-    let raf = 0;
     const onScroll = () => {
-      if (raf || !inViewRef.current) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        deckRectRef.current = null;
-        const st = computeState();
-        engineRef.current?.update({ p: st.p, deptReady: st.deptReady });
-        const s = ghostSpotRef.current;
-        if (s.active && s.initialized && aboutInViewRef.current && !tabHiddenRef.current && !storyRevealedRef.current && !section.classList.contains('is-bay-docked')) {
-          applyGhostSpot();
-        }
-      });
+      if (!inViewRef.current || tabHiddenRef.current) return;
+      deckRectRef.current = null;
+      // The engine already schedules a single render per frame.
+      engineRef.current?.update(computeState());
+      const s = ghostSpotRef.current;
+      if (s.active && s.initialized && !s.rafId && aboutInViewRef.current && !storyRevealedRef.current) {
+        s.rafId = requestAnimationFrame(tickGhostSpot);
+      }
     };
 
     const onResize = () => {
@@ -1293,6 +1280,7 @@ function AboutSection() {
           else visibleTargets.delete(e.target);
         });
         const vis = visibleTargets.size > 0;
+        if (vis && !inViewRef.current) cacheMetrics();
         inViewRef.current = vis;
         aboutInViewRef.current = visibleTargets.has(track);
         syncOffscreenClasses();
@@ -1321,9 +1309,8 @@ function AboutSection() {
     const onPointerMove = (e) => {
       if (vw <= 900 || !inViewRef.current || tabHiddenRef.current) return;
       if (engineRef.current) {
-        const r = sectionRect;
-        const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-        const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+        const nx = (e.clientX / vw - 0.5) * 2;
+        const ny = (e.clientY / vh - 0.5) * 2;
         engineRef.current.update({ pointerX: nx, pointerY: ny });
       }
       if (!aboutInViewRef.current || storyRevealedRef.current || section.classList.contains('is-bay-docked')) return;
@@ -1376,7 +1363,6 @@ function AboutSection() {
     return () => {
       disposed = true;
       storyObs?.disconnect();
-      if (raf) cancelAnimationFrame(raf);
       if (ghostSpotRef.current.rafId) {
         cancelAnimationFrame(ghostSpotRef.current.rafId);
         ghostSpotRef.current.rafId = 0;
@@ -1398,7 +1384,7 @@ function AboutSection() {
     const p = SLIDE_PROGRESS_STOPS[idx] ?? 0.57;
     const vh = Math.max(1, window.innerHeight);
     const endPx = Math.max(vh, track.offsetHeight - vh);
-    const y = Math.max(0, Math.round(track.offsetTop + p * endPx));
+    const y = Math.max(0, Math.round(window.scrollY + track.getBoundingClientRect().top + p * endPx));
     window.scrollTo({ top: y, behavior: 'smooth' });
   }, []);
 

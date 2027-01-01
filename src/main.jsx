@@ -16,10 +16,7 @@ if (typeof window !== 'undefined' && !isAdminRoute) {
   if ('scrollRestoration' in window.history) {
     window.history.scrollRestoration = 'manual';
   }
-  if (isReload) {
-    if (typeof window.history?.replaceState === 'function') {
-      window.history.replaceState(null, '', '/');
-    }
+  if (isReload && !window.location.hash) {
     window.scrollTo(0, 0);
   }
 }

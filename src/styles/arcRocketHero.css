@@ -300,7 +300,7 @@ html.is-low-end .ar-space-grain {
 .ar-enter-btn {
   position: absolute;
   right: clamp(1.5rem, 3vw, 2.75rem);
-  bottom: clamp(1.5rem, 3vw, 2.75rem);
+  bottom: max(clamp(1.5rem, 3vw, 2.75rem), env(safe-area-inset-bottom));
   z-index: 20;
   display: inline-flex;
   align-items: center;
@@ -358,7 +358,7 @@ html.is-low-end .ar-space-grain {
   }
 
   .ar-wordmark {
-    font-size: clamp(28px, 9.0vw, 54px);
+    font-size: min(11.6vw, 18dvh);
     letter-spacing: 0.042em;
   }
 

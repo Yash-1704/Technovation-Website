@@ -22,7 +22,7 @@ export function initSmoothScroll() {
     window.matchMedia &&
     window.matchMedia('(pointer: coarse)').matches;
 
-  if (isTouchPrimary || isLowEndDevice()) {
+  if (isTouchPrimary || isLowEndDevice() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return null;
   }
 
@@ -33,6 +33,7 @@ export function initSmoothScroll() {
     touchMultiplier: 1,
     autoResize: true,
     smoothWheel: true,
+    virtualScroll: ({ event }) => !event.defaultPrevented,
     syncTouch: false,
   });
 

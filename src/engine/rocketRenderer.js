@@ -39,8 +39,10 @@ function startWorker(canvas, options, callbacks, signal) {
 
 export async function mountRocketRenderer(host, { signal, reducedMotion, ...callbacks }) {
   const measure = () => {
-    const { width, height, left, top } = host.getBoundingClientRect();
-    return { width, height, left, top, dpr: window.devicePixelRatio || 1 };
+    // On a deep link the hidden stage is scaled to 97%. Keep projection
+    // and the landing slot in the same untransformed layout coordinates.
+    const { left, top } = host.getBoundingClientRect();
+    return { width: host.clientWidth, height: host.clientHeight, left, top, dpr: window.devicePixelRatio || 1 };
   };
   const options = { bounds: measure(), lowEnd: isLowEndDevice(), reducedMotion };
   let canvas = document.createElement('canvas');

@@ -4,6 +4,7 @@ import { DEPARTMENTS } from '../constants/departments';
 import DeptCollageStage, { DeptStickerEmblem } from './DeptCollageStage';
 import DeptCassetteList from './DeptCassetteList';
 import DeptDiscDrive from './DeptDiscDrive';
+import { usesStackedSections } from '../engine/sectionLayout';
 
 function DepartmentProfileBody({ department }) {
   const images = useRef(new Map());
@@ -146,6 +147,7 @@ export default function DepartmentsSection() {
     const trackEl = trackRef.current;
     if (!trackEl) return undefined;
 
+    let near = false;
     let rafId = 0;
     const syncFromScroll = () => {
       rafId = 0;
@@ -177,7 +179,7 @@ export default function DepartmentsSection() {
     };
 
     const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(syncFromScroll);
+      if (near && !rafId) rafId = requestAnimationFrame(syncFromScroll);
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -187,8 +189,14 @@ export default function DepartmentsSection() {
       setSelectedIdx(0);
     };
     window.addEventListener('technovation:reset-dept', handleResetDept);
-    syncFromScroll();
+    const observer = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      sectionRef.current?.classList.toggle('is-offscreen', !near);
+      if (near) syncFromScroll();
+    }, { rootMargin: '300px 0px' });
+    observer.observe(trackEl);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('technovation:reset-dept', handleResetDept);
       if (rafId) cancelAnimationFrame(rafId);
@@ -210,7 +218,7 @@ export default function DepartmentsSection() {
       const rect = trackEl.getBoundingClientRect();
       const vh = Math.max(1, window.innerHeight);
       // Only auto-advance once settled inside Our Departments with tray open & Technical playing
-      const waitDesktop = window.innerWidth > 768 ? vh * 0.14 : 0;
+      const waitDesktop = usesStackedSections() ? 0 : vh * 0.14;
       if (-rect.top < waitDesktop || rect.top > 40 || rect.bottom < vh * 0.8) return;
       setSelectedIdx((prev) => {
         const next = (prev + 1) % DEPARTMENTS.length;
@@ -291,27 +299,36 @@ export default function DepartmentsSection() {
       }
     };
 
+    const projects = document.getElementById('projectsTrack');
+    let frame = 0;
+    let wasActive = false;
+    let beamDirty = true;
     const syncBeamAndVisibility = () => {
+      frame = 0;
       const vh = Math.max(1, window.innerHeight);
       const tRect = track.getBoundingClientRect();
-      const projEl = document.getElementById('projTrack') || document.getElementById('projectsSection');
-      const projRect = projEl ? projEl.getBoundingClientRect() : null;
-      const coveredByProjects = projRect ? projRect.top <= vh * 0.94 : false;
+      const coveredByProjects = tRect.top <= vh * 0.08 && projects &&
+        projects.getBoundingClientRect().top <= vh * 0.94;
 
       // Active ONLY once #departmentsSection has fully locked at top: 0 AND before #projTrack enters!
-      const isDesktop = window.innerWidth > 768;
+      const isDesktop = !usesStackedSections();
       const activeRange =
         isDesktop &&
         tRect.top <= vh * 0.08 &&
         tRect.bottom >= vh * 0.85 &&
         !coveredByProjects;
 
-      setArmVisible(activeRange);
-      if (activeRange) {
-        startSequence();
-      } else if (isDesktop) {
-        resetSequence();
+      if (activeRange !== wasActive) {
+        wasActive = activeRange;
+        setArmVisible(activeRange);
+        if (activeRange) startSequence();
+        else resetSequence();
+        beamDirty = true;
       }
+      // The projector and its screen are pinned together. Their geometry
+      // is constant while scrolling through the active department.
+      if (!activeRange || !beamDirty) return;
+      beamDirty = false;
 
       // Compute 100% CONSTANT volumetric beam from exact lens pupil -> STATIONARY center display slot!
       // NEVER reads the rotating `.dept-wall-panel.is-active` rect so the beam NEVER drifts or skews!
@@ -370,18 +387,29 @@ export default function DepartmentsSection() {
       }
     };
 
-    syncBeamAndVisibility();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncBeamAndVisibility) : null;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(syncBeamAndVisibility);
+    };
+    const remeasure = () => {
+      beamDirty = true;
+      schedule();
+    };
+    const nearObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) window.addEventListener('scroll', schedule, { passive: true });
+      else window.removeEventListener('scroll', schedule);
+      remeasure();
+    }, { rootMargin: '300px 0px' });
+    nearObserver.observe(track);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(remeasure) : null;
     if (sectionRef.current) ro?.observe(sectionRef.current);
-    window.addEventListener('scroll', syncBeamAndVisibility, { passive: true });
-    window.addEventListener('resize', syncBeamAndVisibility, { passive: true });
-    const settleTimer = window.setTimeout(syncBeamAndVisibility, 900);
+    window.addEventListener('resize', remeasure, { passive: true });
 
     return () => {
+      nearObserver.disconnect();
+      if (frame) cancelAnimationFrame(frame);
       ro?.disconnect();
-      window.removeEventListener('scroll', syncBeamAndVisibility);
-      window.removeEventListener('resize', syncBeamAndVisibility);
-      window.clearTimeout(settleTimer);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', remeasure);
       projTimersRef.current.forEach(clearTimeout);
       projTimersRef.current = [];
       hasPlayedProjRef.current = false;

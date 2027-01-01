@@ -1,4 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { observeTrackPositions } from '../engine/sectionNavigation';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -11,7 +12,7 @@ const LEFT_LINKS = [
 const RIGHT_LINKS = [
   { href: '#projectsSection', track: '#projectsTrack', label: 'Projects' },
   { href: '#legacySection', track: '#legacyTrack', label: 'Events' },
-  { href: '#teamSection', track: '#teamSection', label: 'Team' },
+  { href: '#teamSection', track: '#teamTrack', label: 'Team' },
 ];
 
 const ALL_LINKS = [...LEFT_LINKS, ...RIGHT_LINKS];
@@ -254,11 +255,16 @@ function SiteHeader() {
   const lastSliderRectRef = useRef({ left: -1, width: -1 });
 
   const mobileBarRef = useRef(null);
-  const clickLockUntilRef = useRef(0);
   const scrollRafRef = useRef(0);
   const activeHrefRef = useRef('#introTrack');
 
   const litHref = hoveredHref || activeHref;
+
+  // The scroll controller owns visibility and the below-hero classes. Keep
+  // them intact when the navigation changes from light to dark or back.
+  useIsomorphicLayoutEffect(() => {
+    headerRef.current?.classList.toggle('is-on-light', isOnLight);
+  }, [isOnLight]);
 
   const positionSlider = useCallback((instant = false) => {
     const cap = capsuleRef.current;
@@ -328,105 +334,34 @@ function SiteHeader() {
     };
   }, []);
 
-  // Track active section continuously on scroll with cached DOM refs & single-pass rect reads
+  // Track active section and header contrast using the stationary scroll tracks.
   useEffect(() => {
-    let cachedTargets = [];
-    let footerEl = null;
-    let teamEl = null;
-    let legEl = null;
-    let projEl = null;
-    let deptEl = null;
-    let aboutTrackEl = null;
-    let aboutSecEl = null;
+    const cachedTargets = ALL_LINKS.map((item) => ({
+      href: item.href,
+      el: document.querySelector(item.track) || document.querySelector(item.href),
+    })).filter(entry => entry.el);
+    const footerEl = document.getElementById('siteFooter');
+    const aboutSecEl = document.getElementById('aboutSection');
     let lastLight = false;
-    let cachedVH = Math.max(1, window.innerHeight);
-
-    const refreshRefs = () => {
-      cachedVH = Math.max(1, window.innerHeight);
-      cachedTargets = ALL_LINKS.map((item) => ({
-        href: item.href,
-        el: document.querySelector(item.track) || document.querySelector(item.href),
-      })).filter((entry) => entry.el);
-      footerEl = document.getElementById('siteFooter');
-      teamEl = document.getElementById('teamSection');
-      legEl = document.getElementById('legacyTrack') || document.getElementById('legacySection');
-      projEl = document.getElementById('projectsTrack') || document.getElementById('projectsSection');
-      deptEl = document.getElementById('deptTrack') || document.getElementById('departmentsSection');
-      aboutTrackEl = document.getElementById('aboutTrack') || document.getElementById('aboutSection');
-      aboutSecEl = document.getElementById('aboutSection');
-    };
-
-    const ensureRefs = () => {
-      if (
-        cachedTargets.length !== ALL_LINKS.length ||
-        cachedTargets.some((entry) => !entry.el || !entry.el.isConnected) ||
-        (footerEl && !footerEl.isConnected) ||
-        (teamEl && !teamEl.isConnected) ||
-        (legEl && !legEl.isConnected) ||
-        (projEl && !projEl.isConnected) ||
-        (deptEl && !deptEl.isConnected) ||
-        (aboutTrackEl && !aboutTrackEl.isConnected) ||
-        (aboutSecEl && !aboutSecEl.isConnected) ||
-        !footerEl ||
-        !aboutSecEl
-      ) {
-        refreshRefs();
-      }
-    };
-
-    const rectTopMap = new Map();
-    const getTopOnce = (el) => {
-      if (!el) return Infinity;
-      let top = rectTopMap.get(el);
-      if (top === undefined) {
-        top = el.getBoundingClientRect().top;
-        rectTopMap.set(el, top);
-      }
-      return top;
-    };
+    let cachedVH = window.innerHeight;
 
     const updateFromScroll = () => {
       scrollRafRef.current = 0;
-      if (performance.now() < clickLockUntilRef.current) return;
 
-      ensureRefs();
       if (!cachedTargets.length) return;
 
-      rectTopMap.clear();
-      const scrollBottom = window.scrollY + cachedVH;
-      const docHeight = document.documentElement.scrollHeight;
-      let chosen = cachedTargets[0].href;
-      if (docHeight - scrollBottom <= 48) {
-        chosen = '#teamSection';
-      } else {
-        const probeY = cachedVH * 0.36;
-        for (let i = 0; i < cachedTargets.length; i += 1) {
-          const entry = cachedTargets[i];
-          if (getTopOnce(entry.el) <= probeY) {
-            chosen = entry.href;
-          }
-        }
+      const probeY = cachedVH * 0.36;
+      const hdrProbeY = window.innerWidth <= 768 ? 68 : 48;
+      let chosen = '#introTrack';
+      let behind = '#introTrack';
+      for (const { href, el } of cachedTargets) {
+        const top = positions.top(el);
+        if (top <= probeY) chosen = href;
+        if (top <= hdrProbeY) behind = href;
       }
-
-      // Detect whether the section directly behind the top header bar is light/silver or dark
-      const hdrProbeY = 48;
-      let nextLight = false;
-      if (footerEl && getTopOnce(footerEl) <= hdrProbeY) {
-        nextLight = false;
-      } else if (teamEl && getTopOnce(teamEl) <= hdrProbeY) {
-        nextLight = false;
-      } else if (legEl && getTopOnce(legEl) <= hdrProbeY) {
-        nextLight = false;
-      } else if (projEl && getTopOnce(projEl) <= hdrProbeY) {
-        nextLight = true;
-      } else if (deptEl && getTopOnce(deptEl) <= hdrProbeY) {
-        nextLight = false;
-      } else if (aboutTrackEl && getTopOnce(aboutTrackEl) <= hdrProbeY) {
-        const bayT = aboutSecEl ? parseFloat(aboutSecEl.style.getPropertyValue('--about-bay-t') || '0') : 0;
-        nextLight = !(Number.isFinite(bayT) && bayT > 0.45);
-      } else {
-        nextLight = false;
-      }
+      const bayT = Number(aboutSecEl?.style.getPropertyValue('--about-bay-t') || 0);
+      const nextLight = positions.top(footerEl) > hdrProbeY &&
+        (behind === '#projectsSection' || (behind === '#aboutSection' && bayT <= 0.45));
 
       if (chosen !== activeHrefRef.current || nextLight !== lastLight) {
         activeHrefRef.current = chosen;
@@ -445,11 +380,11 @@ function SiteHeader() {
     };
     const onResize = () => {
       cachedVH = Math.max(1, window.innerHeight);
-      refreshRefs();
+      positions.measure();
       onScroll();
     };
 
-    refreshRefs();
+    const positions = observeTrackPositions([...cachedTargets.map(entry => entry.el), footerEl], onScroll);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     updateFromScroll();
@@ -457,17 +392,26 @@ function SiteHeader() {
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      positions.disconnect();
       if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
     };
   }, []);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
     const onKey = (e) => {
       if (e.key === 'Escape') setMobileOpen(false);
     };
+    desktop.addEventListener('change', closeOnDesktop);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [mobileOpen]);
 
   const registerLinkRef = useCallback((href, el) => {
@@ -475,14 +419,12 @@ function SiteHeader() {
   }, []);
 
   const handleNavClick = useCallback((href) => {
-    clickLockUntilRef.current = performance.now() + 900;
     activeHrefRef.current = href;
     setActiveHref(href);
     setHoveredHref(null);
   }, []);
 
   const handleNavClickAndClose = useCallback((href) => {
-    clickLockUntilRef.current = performance.now() + 900;
     activeHrefRef.current = href;
     setActiveHref(href);
     setHoveredHref(null);
@@ -515,7 +457,7 @@ function SiteHeader() {
   return (
     <>
       <header
-        className={`site-header${isOnLight ? ' is-on-light' : ''}`}
+        className="site-header"
         id="siteHeader"
         ref={headerRef}
         aria-label="Primary navigation"

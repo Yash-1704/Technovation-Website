@@ -498,12 +498,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const isBayDocked = bayT >= 0.999;
     const maxZoomT = story1Z;
 
-    setCssVar(section, secCache, '--about-p', p.toFixed(4));
     setCssVar(section, secCache, '--about-open-t', openT.toFixed(4));
-    setCssVar(section, secCache, '--about-zoom-t', maxZoomT.toFixed(4));
     setCssVar(section, secCache, '--about-bay-t', bayT.toFixed(4));
-    setCssVar(section, secCache, '--about-tray-t', trayT.toFixed(4));
-    setCssVar(section, secCache, '--about-disc-t', discInsertT.toFixed(4));
     setCssVar(section, secCache, '--about-par-x', smoothPX.toFixed(4));
     setCssVar(section, secCache, '--about-par-y', smoothPY.toFixed(4));
     if (classCache.discPlaying !== isDiscPlaying) {
@@ -825,15 +821,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
-    // Plush weighted scroll interpolation tightly coupled to Lenis smooth wheel
-    const deltaP = targetP - curP;
-    if (Math.abs(deltaP) > 0.42) {
-      curP = targetP;
-    } else if (Math.abs(deltaP) > 0.0001) {
-      curP += deltaP * Math.min(1, dt * 8.0);
-    } else {
-      curP = targetP;
-    }
+    // Lenis and touch momentum already interpolate the scroll position.
+    curP = targetP;
 
     // Automatic mechanical open -> disc drop -> play sequence (never stuck half-open!)
     if (deptReady) {
@@ -854,7 +843,6 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     renderFrame(curP, dt, now);
 
     const pMult = isMobile ? 0 : 1;
-    const scrollMoving = Math.abs(targetP - curP) > 0.00015;
     const pointerMoving =
       Math.abs(pointerNX * pMult - smoothPX) > 0.0012 ||
       Math.abs(pointerNY * pMult - smoothPY) > 0.0012;
@@ -869,7 +857,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     if (
       active &&
       !tabHidden &&
-      (scrollMoving || pointerMoving || bayMoving || sparksAlive || heatAlive || isArmIdleBreathing || isLaptopFloating)
+      (pointerMoving || bayMoving || sparksAlive || heatAlive || isArmIdleBreathing || isLaptopFloating)
     ) {
       rafId = requestAnimationFrame(loop);
     }
@@ -917,6 +905,8 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
 
   return {
     update({ p, deptReady: nextReady, pointerX, pointerY, isActive, isTabHidden } = {}) {
+      if (p === targetP && nextReady === deptReady && isActive === undefined &&
+          isTabHidden === undefined && pointerX === undefined && pointerY === undefined) return;
       if (typeof p === 'number') targetP = clamp01(p);
       if (typeof nextReady === 'boolean') deptReady = nextReady;
       if (typeof pointerX === 'number') pointerNX = clamp(pointerX, -1, 1);
