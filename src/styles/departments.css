@@ -88,7 +88,7 @@
 
     /* Desktop shows "Our Departments." directly on the attached laptop screen bottom-right;
        keep header height reserved with visibility:hidden so #deptDriveSlot & keyboard stay at exact coordinates! */
-    @media (min-width: 769px) {
+    @media (width > 1024px) and (height > 640px) {
       .dept-header {
         visibility: hidden;
         pointer-events: none;
@@ -1045,7 +1045,7 @@
     }
 
     /* Vertically Centered Right Wall Board (tracks centered .dept-shell & keeps arm beam clear) */
-    @media (min-width: 769px) {
+    @media (width > 1024px) and (height > 640px) {
       .dept-wall-board {
         position: absolute;
         top: calc(50% + 14px);
@@ -1626,7 +1626,7 @@
       }
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1024px), (max-height: 640px) {
       .dept-proj-ceiling {
         display: none;
       }
@@ -3006,7 +3006,7 @@
       }
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1024px), (max-height: 640px) {
       .dept-drive-slot {
         height: auto;
         width: 100%;
@@ -3315,7 +3315,7 @@
 
 /* Keep #departmentsSection transparent on desktop so the shared About->Departments
    laptop keyboard in #aboutSection renders cleanly unclipped inside #deptDriveSlot! */
-@media (min-width: 769px) {
+@media (width > 1024px) and (height > 640px) {
   #departmentsSection {
     background: transparent;
   }
@@ -3341,7 +3341,7 @@
 
 /* Desktop displays "Our Departments." strictly inside the attached laptop screen;
    vertically center the whole composition so the laptop lid, disc bay, cassette shelf & right wall board sit balanced in the viewport! */
-@media (min-width: 769px) {
+@media (width > 1024px) and (height > 640px) {
   #departmentsSection {
     align-items: center;
     padding-top: clamp(36px, 5vh, 64px);

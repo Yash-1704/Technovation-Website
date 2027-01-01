@@ -32,7 +32,7 @@
   -webkit-user-select: none;
 }
 
-@media (min-width: 769px) {
+@media (width > 1024px) and (height > 640px) {
   .team-track {
     height: 148vh;
   }
@@ -76,7 +76,7 @@
   box-sizing: border-box;
 }
 
-@media (min-width: 769px) {
+@media (width > 1024px) and (height > 640px) {
   .team-shell {
     padding-left: clamp(68px, 5.6vw, 88px);
     padding-right: clamp(24px, 3vw, 44px);

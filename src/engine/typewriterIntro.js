@@ -14,6 +14,8 @@ import {
   smoothstep,
 } from '../utils/device';
 import { createAudioEngine } from './audioEngine';
+import { remapScroll, sectionScrollDuration, sectionStops, sectionTarget } from './sectionNavigation';
+import { PINNED_LAYOUT } from './sectionLayout';
 import { createZipGeometryController } from './zipGeometry';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -1019,14 +1021,14 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     if (!track) return 1;
     const isMobile = window.innerWidth <= 768;
     const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
-    return Math.max(1, track.offsetHeight - window.innerHeight - holdPx);
+    return Math.max(1, cachedScrollable - holdPx);
   };
   const getArcRocketBoundaryY = () => {
     if (!track) return 0;
-    return Math.max(0, Math.round(track.offsetTop + getArcRocketScrollSpan()));
+    return Math.max(0, Math.round(cachedTrackTop + getArcRocketScrollSpan()));
   };
   const getArcRocketProgress = () =>
-    track ? clamp(-track.getBoundingClientRect().top / getArcRocketScrollSpan(), 0, 1) : 0;
+    track ? clamp((window.scrollY - cachedTrackTop) / getArcRocketScrollSpan(), 0, 1) : 0;
   let arcRocketScrollLocked = isArcRocket && getArcRocketProgress() >= ARC_ROCKET_EXIT_COMPLETE_P;
   let arcRocketReachedBoundary = isArcRocket && window.scrollY >= getArcRocketBoundaryY() - 2;
   let lastHeaderScrollY = window.scrollY;
@@ -1034,6 +1036,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   let headerScrollDir = 0;
   let wasBelowHero = false;
   let suppressHeaderNav = false;
+  let sectionTween = null;
 
   const DETAIL_OVERLAY_SELECTOR = [
     '.leg-section.is-project-open',
@@ -1082,7 +1085,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     let shouldHide = siteHeaderEl.classList.contains('is-hidden');
     if (hasOpenOverlayCache) {
       shouldHide = true;
-    } else if (isArcRocket && !isBelowHero) {
+    } else if (sectionTween || (isArcRocket && !isBelowHero)) {
       // During the rocket launch sequence, ArcRocketHero controls deferred reveal via .is-visible (p >= 0.80)
       suppressHeaderNav = false;
       shouldHide = false;
@@ -1350,7 +1353,7 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     },
     onUpdate: () => {
       if (mrStage) {
-        const pastEnd = track && track.getBoundingClientRect().bottom <= window.innerHeight + 2;
+        const pastEnd = window.scrollY >= cachedHeroEndY - 2;
         const exitStart = isArcRocket ? 0.95 : 0.84;
         const exitT = pastEnd ? 1 : smoothstep(exitStart, 1.0, scrollState.p);
         applyHeroExit(exitT);
@@ -1533,13 +1536,42 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     );
   }
 
+  // A layout correction is not a scroll gesture. Re-anchor the navbar too,
+  // so rotating a device doesn't leave the new navigation controls hidden.
+  function placeAtSection(y) {
+    suppressHeaderNav = false;
+    headerScrollDir = 0;
+    lastHeaderScrollY = headerScrollAnchorY = y;
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo({ top: y, behavior: 'instant' });
+    ScrollTrigger.update();
+    if (!hasOpenOverlayCache) siteHeaderEl?.classList.remove('is-hidden');
+    scheduleHeaderUpdate();
+  }
+
   let resizeTimer = 0;
+  let layoutWidth = window.innerWidth;
+  let pinned = window.matchMedia(PINNED_LAYOUT).matches;
+  let beforeResizeY;
   window.addEventListener('resize', () => {
+    beforeResizeY ??= lastHeaderScrollY;
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
-      const wasAtHero = (currentProgress >= 0.96 && currentExitT <= 0.05) || window.location.hash === '#mainSite';
+      const currentPinned = window.matchMedia(PINNED_LAYOUT).matches;
+      const changedLayout = layoutWidth !== window.innerWidth || pinned !== currentPinned;
+      if (changedLayout) cancelSectionScroll();
+      layoutWidth = window.innerWidth;
+      pinned = currentPinned;
+      const wasAtHero = !isArcRocket && ((currentProgress >= 0.96 && currentExitT <= 0.05) || window.location.hash === '#mainSite');
       updateLayoutCache();
       ScrollTrigger.refresh();
+      if (isArcRocket) {
+        const stops = sectionStops(getArcRocketBoundaryY(), reducedMotion);
+        const y = changedLayout && beforeResizeY != null ? remapScroll(beforeResizeY, layoutStops, stops) : null;
+        layoutStops = stops;
+        if (y !== null) placeAtSection(y);
+      }
+      beforeResizeY = undefined;
       if (wasAtHero) {
         applyHeroExit(0);
         scrollToHomepage(false);
@@ -1587,131 +1619,94 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     scrollToTarget(Math.max(0, Math.round(cachedTrackTop + cachedScrollable * restP)), smooth);
   }
 
-  document.querySelectorAll('a[href="#mainSite"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      scrollToHomepage(true);
-      history.replaceState(null, '', '#mainSite');
-    });
-  });
-
-  document.querySelectorAll('a[href="#introTrack"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      scrollToTarget(0, true);
-      history.replaceState(null, '', '#introTrack');
-    });
-  });
-
-  function getAboutTargetY() {
-    const aboutTrack = document.getElementById('aboutTrack');
-    const aboutEl = document.getElementById('aboutSection');
-    if (aboutTrack) {
-      const vh = Math.max(1, window.innerHeight);
-      const isMobile = window.innerWidth <= 768;
-      const endPx = Math.max(vh, aboutTrack.offsetHeight - vh);
-      return Math.max(0, Math.round(aboutTrack.offsetTop + endPx * 0.40));
+  let transition;
+  let navigationId = 0;
+  function cancelSectionScroll() {
+    if (transition) {
+      transition.skipTransition();
+      transition = null;
+      delete document.documentElement.dataset.sectionSlide;
     }
-    return aboutEl || 0;
+    if (!sectionTween) return;
+    sectionTween.kill();
+    sectionTween = null;
+    headerScrollDir = 0;
+    lastHeaderScrollY = headerScrollAnchorY = window.scrollY;
   }
-
-  document.querySelectorAll('a[href="#aboutSection"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      scrollToTarget(getAboutTargetY(), true, false);
-      history.replaceState(null, '', '#aboutSection');
-    });
+  window.addEventListener('wheel', cancelSectionScroll, { passive: true });
+  window.addEventListener('touchstart', cancelSectionScroll, { passive: true });
+  window.addEventListener('keydown', event => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+      cancelSectionScroll();
+    }
   });
 
-  function getDeptTargetY() {
-    const deptTrack = document.getElementById('deptTrack');
-    const deptEl = document.getElementById('departmentsSection');
-    if (window.innerWidth <= 768 && deptEl) {
-      return Math.max(0, Math.round(deptEl.getBoundingClientRect().top + window.scrollY - 62));
-    }
-    if (deptTrack) {
-      // Land cleanly where Our Departments locks in and the tray automatically opens & plays 01 Technical!
-      return Math.round(deptTrack.offsetTop + 16);
-    }
-    return deptEl || 0;
-  }
-
-  function getProjTargetY() {
-    const projTrack = document.getElementById('projectsTrack');
-    const projEl = document.getElementById('projectsSection');
-    if (window.innerWidth <= 768 && projEl) {
-      return Math.max(0, Math.round(projEl.getBoundingClientRect().top + window.scrollY - 62));
-    }
-    if (projTrack) {
-      return Math.round(projTrack.offsetTop + window.innerHeight * 0.18);
-    }
-    return projEl || 0;
-  }
-
-  document.querySelectorAll('a[href="#departmentsSection"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent('technovation:reset-dept'));
-      scrollToTarget(getDeptTargetY(), true, true);
-      history.replaceState(null, '', '#departmentsSection');
-    });
-  });
-
-  document.querySelectorAll('a[href="#projectsSection"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      scrollToTarget(getProjTargetY(), true, true);
-      history.replaceState(null, '', '#projectsSection');
-    });
-  });
-
-  function getLegacyTargetY() {
-    const legTrack = document.getElementById('legacyTrack');
-    const legEl = document.getElementById('legacySection');
-    if (window.innerWidth <= 768 && legEl) {
-      return Math.max(0, Math.round(legEl.getBoundingClientRect().top + window.scrollY - 62));
-    }
-    if (legTrack) {
-      return Math.round(legTrack.offsetTop + window.innerHeight * 0.18);
-    }
-    return legEl || 0;
-  }
-
-  document.querySelectorAll('a[href="#legacySection"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
-      scrollToTarget(getLegacyTargetY(), true, true);
-      history.replaceState(null, '', '#legacySection');
-    });
-  });
-
-  document.querySelectorAll('a[href="#teamSection"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (typeof onNeedTeamGallery === 'function') onNeedTeamGallery();
-      const teamEl = document.getElementById('teamTrack') || document.getElementById('teamSection');
-      if (teamEl) {
-        const teamTarget =
-          window.innerWidth <= 768
-            ? Math.max(0, Math.round(teamEl.getBoundingClientRect().top + window.scrollY - 62))
-            : teamEl;
-        scrollToTarget(teamTarget, true, true);
-        history.replaceState(null, '', '#teamSection');
+  function navigateSection(hash, animate) {
+    const home = isArcRocket ? getArcRocketBoundaryY() : 0;
+    const y = sectionTarget(hash, home, reducedMotion);
+    if (y === null) return false;
+    const id = ++navigationId;
+    cancelSectionScroll();
+    const moving = animate && !reducedMotion && Math.abs(y - window.scrollY) > 2;
+    const duration = moving ? sectionScrollDuration(hash, y) : 0;
+    const prepare = () => {
+      window.dispatchEvent(new Event('technovation:section-jump'));
+      if (hash === '#departmentsSection') window.dispatchEvent(new Event('technovation:reset-dept'));
+      if (hash === '#legacySection') onNeedLegacyGallery?.();
+      beforeResizeY = undefined;
+    };
+    const arrive = () => {
+      if (id !== navigationId) return;
+      sectionTween = null;
+      placeAtSection(y);
+      if (isArcRocket) applyHeroExit(y <= home ? 0 : 1);
+    };
+    const jump = () => {
+      if (id !== navigationId) return;
+      prepare();
+      arrive();
+    };
+    if (duration) {
+      prepare();
+      const position = { y: window.scrollY };
+      sectionTween = gsap.to(position, {
+        y, duration, ease: 'sine.inOut',
+        onUpdate() {
+          // Use one easing curve on both native touch scrolling and Lenis.
+          if (lenis) lenis.scrollTo(position.y, { immediate: true, force: true });
+          else window.scrollTo({ top: position.y, behavior: 'instant' });
+        },
+        onComplete: arrive,
+      });
+    } else if (moving && document.startViewTransition) {
+      // Slide directly between distant destinations without scrolling
+      // through the intervening scenes. Keep Team's short direct dissolve.
+      if (hash !== '#teamSection') {
+        document.documentElement.dataset.sectionSlide = y > window.scrollY ? 'down' : 'up';
       }
-    });
-  });
+      transition = document.startViewTransition(jump);
+      transition.ready.catch(() => {}); // Rapid clicks can skip a pending snapshot.
+      transition.finished.then(() => {
+        if (id !== navigationId) return;
+        transition = null;
+        delete document.documentElement.dataset.sectionSlide;
+      });
+    } else {
+      jump();
+    }
+    return true;
+  }
 
-  document.querySelectorAll('a[href="#footerContact"]').forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const contactEl = document.getElementById('footerContact');
-      if (contactEl) {
-        e.preventDefault();
-        scrollToTarget(Math.max(0, Math.round(contactEl.getBoundingClientRect().top + window.scrollY - 68)), true, false);
-        history.replaceState(null, '', '#footerContact');
-      }
-    });
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link || link.hasAttribute('download') || link.target === '_blank') return;
+    const hash = link.getAttribute('href');
+    if (!navigateSection(hash, true)) return;
+    event.preventDefault();
+    history.replaceState(history.state, '', hash);
   });
+  window.addEventListener('hashchange', () => navigateSection(window.location.hash, false));
 
   const aboutTrackEl = document.getElementById('aboutTrack');
   const aboutObserverEl = document.getElementById('aboutSection');
@@ -1726,8 +1721,10 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const footerObserverEl = document.getElementById('siteFooter');
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const useDesktopStickyScroll = !reducedMotion && window.innerWidth > 768;
-  if (useDesktopStickyScroll) {
+  // Revert desktop transforms and scroll triggers when rotating into a
+  // stacked layout, and recreate them when the full scenes fit again.
+  gsap.matchMedia().add(PINNED_LAYOUT, () => {
+    if (reducedMotion) return;
     const deptShell = deptObserverEl ? deptObserverEl.querySelector('.dept-shell') : null;
     const projCabinet = projObserverEl ? projObserverEl.querySelector('.proj-cabinet') : null;
     const legShell = legacyObserverEl ? legacyObserverEl.querySelector('.leg-shell') : null;
@@ -1980,46 +1977,15 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
         );
       }
     }
-  }
+  });
 
-  if (window.location.hash === '#mainSite') {
-    updateLayoutCache();
-    ScrollTrigger.refresh();
-    applyHeroExit(0);
-    scrollToHomepage(false);
-    renderFrame(0.975);
-    requestAnimationFrame(() => {
-      updateLayoutCache();
-      applyHeroExit(0);
-      renderFrame(0.975);
-    });
-  } else if (window.location.hash === '#aboutSection' && (aboutTrackEl || aboutObserverEl)) {
-    updateLayoutCache();
-    renderFrame(1);
-    applyHeroExit(1);
-    scrollToTarget(getAboutTargetY(), false);
-  } else if (window.location.hash === '#departmentsSection' && (deptTrackEl || deptObserverEl)) {
-    updateLayoutCache();
-    renderFrame(1);
-    applyHeroExit(1);
-    scrollToTarget(getDeptTargetY(), false);
-  } else if (window.location.hash === '#projectsSection' && (projTrackEl || projObserverEl)) {
-    updateLayoutCache();
-    renderFrame(1);
-    applyHeroExit(1);
-    scrollToTarget(getProjTargetY(), false);
-  } else if (window.location.hash === '#legacySection' && (legacyTrackEl || legacyObserverEl)) {
-    if (typeof onNeedLegacyGallery === 'function') onNeedLegacyGallery();
-    updateLayoutCache();
-    renderFrame(1);
-    applyHeroExit(1);
-    scrollToTarget(getLegacyTargetY(), false);
-  } else {
-    updateLayoutCache();
+  updateLayoutCache();
+  let layoutStops = isArcRocket ? sectionStops(getArcRocketBoundaryY(), reducedMotion) : [];
+  if (!navigateSection(window.location.hash, false)) {
     applyHeroExit(0);
     if (window.scrollY > 0) {
-      window.scrollTo(0, 0);
       if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+      else window.scrollTo(0, 0);
     }
     renderFrame(0);
   }

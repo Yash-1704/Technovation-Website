@@ -105,32 +105,37 @@ function ArcRocketHero() {
     const slotLevels = new Array(10).fill(0);
 
     const trackEl = document.getElementById('introTrack') || stageEl;
-    let heroSpan = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-    const readScrollProgress = () => {
+    let heroSpan, trackTop, flightSpan;
+    const measureTrack = () => {
       const rect = trackEl.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
       heroSpan = Math.max(1, rect.height - window.innerHeight);
-      const isMobile = window.innerWidth <= 768;
-      // Reserve an end-hold buffer (140vh desktop / 100vh mobile) where progress stays clamped at 1.0
-      const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
-      const span = Math.max(1, heroSpan - holdPx);
-      return clamp(-rect.top / span, 0, 1);
+      const holdPx = window.innerHeight * (window.innerWidth <= 768 ? 1 : 1.4);
+      flightSpan = Math.max(1, heroSpan - holdPx);
     };
+    measureTrack();
+    isVisible = window.scrollY < trackTop + heroSpan;
+    const readScrollProgress = () => clamp((window.scrollY - trackTop) / flightSpan, 0, 1);
 
     const syncTargetORect = () => {
-      if (!oSlotRef.current || !wordmarkWrapRef.current) return;
-      const rect = oSlotRef.current.getBoundingClientRect();
-      const wrapRect = wordmarkWrapRef.current.getBoundingClientRect();
-      // Center the greeting text directly beneath the rotating Arc Reactor "O"
-      const oCenterOffset = rect.left + rect.width * 0.5 - wrapRect.left;
-      wordmarkWrapRef.current.style.setProperty('--ar-o-center-x', `${oCenterOffset.toFixed(1)}px`);
-      if (engineRef.current) {
-        engineRef.current.setTargetORect({
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height,
-        });
-      }
+      const slot = oSlotRef.current;
+      const word = wordmarkRef.current;
+      const wrap = wordmarkWrapRef.current;
+      if (!slot || !word || !wrap) return;
+      // Layout offsets ignore the title's temporary translateY(28px) and scale.
+      // Use its final, centered position from the first frame of re-entry.
+      const left = word.offsetLeft + slot.offsetLeft;
+      const top = word.offsetTop + slot.offsetTop;
+      const width = slot.offsetWidth;
+      const height = slot.offsetHeight;
+      const target = {
+        left: (stageEl.clientWidth - wrap.offsetWidth) / 2 + left,
+        top: (stageEl.clientHeight - wrap.offsetHeight) / 2 + top,
+        width,
+        height,
+      };
+      wrap.style.setProperty('--ar-o-center-x', `${left + width / 2}px`);
+      engineRef.current?.setTargetORect(target);
     };
 
     let greetStarted = false;
@@ -238,8 +243,6 @@ function ArcRocketHero() {
       if (rightTextRef.current) {
         rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 22).toFixed(1)}px, 0, 0)`;
       }
-      // The reveal can finish after scrolling stops. Measure the final landing slot.
-      if (wordIn === 1) syncTargetORect();
     };
 
     let pastHero = false;
@@ -286,7 +289,7 @@ function ArcRocketHero() {
     };
 
     const applyVisualState = () => {
-      pastHero = window.scrollY > heroSpan * 0.92;
+      pastHero = window.scrollY > trackTop + heroSpan * 0.92;
       const nextShowEnter = curScrollP <= 0.015;
       if (nextShowEnter !== showEnterBtnRef.current) {
         showEnterBtnRef.current = nextShowEnter;
@@ -436,6 +439,15 @@ function ArcRocketHero() {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const onScroll = () => {
+      // The sticky canvas fades out a viewport before its tall track leaves
+      // the screen. Stop GPU work as soon as About covers it.
+      const visible = window.scrollY < trackTop + heroSpan;
+      if (visible !== isVisible) {
+        isVisible = visible;
+        engineRef.current?.setActive(visible && bootStarted);
+        if (visible && stageEl.classList.contains('is-settled')) startBreathLoop();
+      }
+      if (pastHero && curScrollP === 1 && window.scrollY > trackTop + heroSpan * 0.92) return;
       curScrollP = readScrollProgress();
       if (curScrollP > 0.04 && !stageEl.classList.contains('is-settled')) {
         curRingPower = 1;
@@ -449,6 +461,12 @@ function ArcRocketHero() {
       applyVisualState();
     };
     const onResize = () => {
+      const oldSpan = flightSpan;
+      measureTrack();
+      if (autoScroll.isAnimating && oldSpan !== flightSpan) {
+        autoScroll.startY *= flightSpan / oldSpan;
+        autoScroll.targetY = autoScroll.dir === 1 ? getHeroEndY() : 0;
+      }
       syncTargetORect();
       onScroll();
     };
@@ -466,13 +484,7 @@ function ArcRocketHero() {
       touchTriggered: false,
     };
 
-    const getHeroEndY = () => {
-      const el = document.getElementById('introTrack') || stageEl;
-      const isMobile = window.innerWidth <= 768;
-      const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
-      const span = Math.max(1, el.offsetHeight - window.innerHeight - holdPx);
-      return Math.max(0, Math.round(el.offsetTop + span));
-    };
+    const getHeroEndY = () => Math.max(0, Math.round(trackTop + flightSpan));
 
     const stopAutoScroll = () => {
       if (autoScroll.rafId) {
@@ -585,6 +597,14 @@ function ArcRocketHero() {
       handleScrollIntent(dir, e);
     };
 
+    const onSectionJump = () => {
+      stopAutoScroll();
+      curScrollP = 1;
+      engineRef.current?.setScrollProgress(1, true);
+      applyFlightProgress(1);
+      applyVisualState();
+    };
+    window.addEventListener('technovation:section-jump', onSectionJump);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -595,29 +615,13 @@ function ArcRocketHero() {
       if (!disposed) syncTargetORect();
     });
 
-    const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(
-          (entries) => {
-            const vis = entries.some((entry) => entry.isIntersecting);
-            isVisible = vis;
-            engineRef.current?.setActive(vis && bootStarted);
-            if (vis && stageEl.classList.contains('is-settled')) startBreathLoop();
-            else if (!vis && breathRaf) {
-              cancelAnimationFrame(breathRaf);
-              breathRaf = 0;
-            }
-          },
-          { threshold: 0.01 }
-        )
-      : null;
-    io?.observe(trackEl);
-
     return () => {
       disposed = true;
       document.body.classList.remove('has-metallic-hero', 'has-arc-rocket-hero');
       window.removeEventListener('technovation:hero-boot', onBoot);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('technovation:section-jump', onSectionJump);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('scroll', onScroll);
@@ -625,7 +629,6 @@ function ArcRocketHero() {
       window.visualViewport?.removeEventListener('resize', onResize);
       stopAutoScroll();
       startForwardRef.current = () => {};
-      io?.disconnect();
       clearGreetTimers();
       if (bootRaf) cancelAnimationFrame(bootRaf);
       if (breathRaf) cancelAnimationFrame(breathRaf);

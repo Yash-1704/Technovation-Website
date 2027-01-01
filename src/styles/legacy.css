@@ -439,6 +439,10 @@
     }
 
     /* 90s analog grainy film overlay on Legacy media to balance low-res footage */
+    .leg-section.is-offscreen .leg-stage-frame::after {
+      animation-play-state: paused;
+    }
+
     .leg-stage-frame::after {
       content: '';
       position: absolute;
@@ -1135,7 +1139,7 @@
       }
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 1024px), (max-height: 640px) {
       .leg-track {
         margin-top: 0;
         height: auto;
@@ -2143,7 +2147,7 @@
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px), (max-height: 640px) {
   #legacySection {
     padding: 96px 16px 28px;
   }

@@ -1,5 +1,6 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LEGACY_CHAPTERS } from '../constants/legacy';
+import { usesStackedSections } from '../engine/sectionLayout';
 import {
   LEGACY_FLAG_KEY,
   STORE_EVENT,
@@ -540,6 +541,7 @@ function LegacySection() {
       const visible = intersecting && !styleHidden;
       if (visible === lastVisible) return;
       lastVisible = visible;
+      secEl.classList.toggle('is-offscreen', !visible);
       setIsLegacyInView(visible);
       document.body.classList.toggle('in-legacy-section', visible);
     };
@@ -769,7 +771,7 @@ function LegacySection() {
       vh,
       startHold,
       endHold,
-      isMobile: window.innerWidth <= 768,
+      isMobile: usesStackedSections(),
     };
   }, []);
 
@@ -789,13 +791,17 @@ function LegacySection() {
       targetProgressRef.current = Math.min(maxIdx, whole + easeStepWithDwell(frac));
     };
 
-    const tick = () => {
+    let lastFrame = 0;
+    const tick = (now) => {
       rafRef.current = 0;
       if (!isNearViewRef.current || !isTabVisibleRef.current) return;
       const cur = currentProgressRef.current;
       const target = targetProgressRef.current;
-      const next = reducedMotionRef.current ? target : cur + (target - cur) * 0.16;
+      const dt = lastFrame ? Math.min(64, now - lastFrame) : 1000 / 60;
+      lastFrame = now;
+      const next = reducedMotionRef.current ? target : cur + (target - cur) * (1 - Math.exp(-dt / 52));
       if (Math.abs(target - next) < 0.0005) {
+        lastFrame = 0;
         currentProgressRef.current = target;
         applyDeckTransforms(target);
         return;
@@ -889,7 +895,7 @@ function LegacySection() {
     (idx, forceCount, instant = false) => {
       const targetTotal = forceCount || scrollChapterCount;
       const clampedIdx = clamp(idx, 0, Math.max(0, targetTotal - 1));
-      if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      if (usesStackedSections()) {
         targetProgressRef.current = clampedIdx;
         if (rafRef.current) cancelAnimationFrame(rafRef.current);
         if (instant) {
@@ -979,22 +985,6 @@ function LegacySection() {
   const handleToggleSound = useCallback(() => {
     setSoundOn((prev) => !prev);
   }, []);
-
-  const scrollToNextSection = useCallback(() => {
-    const teamEl = document.getElementById('teamSection');
-    if (teamEl) {
-      const targetY = Math.round(teamEl.getBoundingClientRect().top + window.scrollY);
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-      history.replaceState(null, '', '#teamSection');
-      return;
-    }
-    updateLayoutCache();
-    const lc = layoutCacheRef.current;
-    if (trackRef.current) {
-      const fallbackY = Math.round(lc.trackTop + lc.trackHeight - lc.vh);
-      window.scrollTo({ top: fallbackY, behavior: 'smooth' });
-    }
-  }, [updateLayoutCache]);
 
   const trackStyle = useMemo(
     () => ({ '--leg-chapters': scrollChapterCount }),
@@ -1086,15 +1076,14 @@ function LegacySection() {
 
         {/* Bottom-right small circular down-arrow to jump to next section once user chose "Continue viewing" */}
         {showAll && (
-          <button
-            type="button"
+          <a
+            href="#teamSection"
             className="leg-skip-next-btn"
-            aria-label="Scroll to next section"
+            aria-label="Skip to Team"
             title="Skip to Meet The Team"
-            onClick={scrollToNextSection}
           >
             {SKIP_NEXT_SVG}
-          </button>
+          </a>
         )}
       </section>
     </div>

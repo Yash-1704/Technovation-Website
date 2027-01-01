@@ -1,4 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import { observeTrackPositions } from '../engine/sectionNavigation';
 
 const SECTION_ITEMS = [
   { href: '#introTrack', id: 'introTrack', label: 'Hero', lightHint: false },
@@ -116,7 +117,7 @@ function PersistentSectionRail() {
     const refreshRefs = () => {
       cachedVH = Math.max(1, window.innerHeight);
       footerEl = document.getElementById('siteFooter');
-      teamEl = document.getElementById('teamSection');
+      teamEl = document.getElementById('teamTrack') || document.getElementById('teamSection');
       legSecEl = document.getElementById('legacySection');
       legEl = document.getElementById('legacyTrack') || legSecEl;
       projSecEl = document.getElementById('projectsSection');
@@ -128,19 +129,7 @@ function PersistentSectionRail() {
       heroEl = document.getElementById('arcRocketHero') || document.getElementById('metallicReactorHero');
     };
 
-    const ensureRefs = () => {
-      if (
-        !footerEl || !footerEl.isConnected ||
-        !teamEl || !teamEl.isConnected ||
-        !legEl || !legEl.isConnected ||
-        !projEl || !projEl.isConnected ||
-        !deptEl || !deptEl.isConnected ||
-        !aboutEl || !aboutEl.isConnected ||
-        (heroEl && !heroEl.isConnected)
-      ) {
-        refreshRefs();
-      }
-    };
+    // Section elements stay mounted throughout the page lifecycle.
 
     const getCachedBgLight = (el) => {
       if (!el) return null;
@@ -158,29 +147,28 @@ function PersistentSectionRail() {
 
     const computeActive = () => {
       rafId = 0;
-      ensureRefs();
       const vh = cachedVH;
       const probeY = vh * 0.42;
 
       let nextHref = '#introTrack';
       let activeBgEl = heroEl;
 
-      if (footerEl && footerEl.getBoundingClientRect().top <= probeY + vh * 0.25) {
+      if (positions.top(footerEl) <= probeY + vh * 0.25) {
         nextHref = '#siteFooter';
         activeBgEl = footerEl;
-      } else if (teamEl && teamEl.getBoundingClientRect().top <= probeY) {
+      } else if (positions.top(teamEl) <= probeY) {
         nextHref = '#teamSection';
         activeBgEl = teamEl;
-      } else if (legEl && legEl.getBoundingClientRect().top <= probeY) {
+      } else if (positions.top(legEl) <= probeY) {
         nextHref = '#legacySection';
         activeBgEl = legSecEl || legEl;
-      } else if (projEl && projEl.getBoundingClientRect().top <= probeY) {
+      } else if (positions.top(projEl) <= probeY) {
         nextHref = '#projectsSection';
         activeBgEl = projSecEl || projEl;
-      } else if (deptEl && deptEl.getBoundingClientRect().top <= probeY) {
+      } else if (positions.top(deptEl) <= probeY) {
         nextHref = '#departmentsSection';
         activeBgEl = deptSecEl || deptEl;
-      } else if (aboutEl && aboutEl.getBoundingClientRect().top <= probeY) {
+      } else if (positions.top(aboutEl) <= probeY) {
         nextHref = '#aboutSection';
         activeBgEl = aboutSecEl || aboutEl;
       }
@@ -221,11 +209,12 @@ function PersistentSectionRail() {
     const onResize = () => {
       cachedVH = Math.max(1, window.innerHeight);
       bgCache = new WeakMap();
-      refreshRefs();
+      positions.measure();
       schedule();
     };
 
     refreshRefs();
+    const positions = observeTrackPositions([aboutEl, deptEl, projEl, legEl, teamEl, footerEl], schedule);
     computeActive();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -245,6 +234,7 @@ function PersistentSectionRail() {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', onResize);
       mo.disconnect();
+      positions.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);

@@ -2994,9 +2994,12 @@ export function initArcRocketHero3D(canvas, {
     camera.updateMatrixWorld(true);
 
     // 2. Minimal single white glowing halo ring frames front reactor at Beat 0, expands & fades on tilt-up
+    // On tall phones the height-based projection can put the halo outside
+    // the screen. Fit the opening pose to the width until assembly takes over.
+    const launchFit = isPortrait ? Math.min(1, aspect / 0.58) : 1;
     const ringFade = 1 - smoothstep01((p - 0.06) / 0.12);
     studioRing.ringGroup.position.set(0, 0.0, -1.75 - tiltUpT * 2.6);
-    studioRing.ringGroup.scale.setScalar((isPortrait ? 0.78 : 0.98) * (1 + tiltUpT * 0.38));
+    studioRing.ringGroup.scale.setScalar((isPortrait ? 0.78 * launchFit : 0.98) * (1 + tiltUpT * 0.38));
     studioRing.setOpacity(powerState.ringRimP * ringFade);
 
     // 3. Stars, Nebula, Milky Way & Aurora Borealis LIVE throughout entire hero (ZERO jitter via continuous accumulators!)
@@ -3063,7 +3066,7 @@ export function initArcRocketHero3D(canvas, {
       worldOY = wp.y;
       dockedWorldOY = projectScreenToWorld(
         oTarget.cx,
-        oTarget.cy - FINAL_O_VERTICAL_OFFSET_PX,
+        oTarget.cy - Math.min(FINAL_O_VERTICAL_OFFSET_PX, oTarget.size * 0.074),
         0
       ).y;
       const wpEdge = projectScreenToWorld(oTarget.cx + oTarget.size * 0.5, oTarget.cy, 0);
@@ -3076,7 +3079,7 @@ export function initArcRocketHero3D(canvas, {
     const floatBob = Math.sin(nowSec * 1.15) * 0.09 * floatWeight;
     const floatRoll = Math.sin(nowSec * 0.72) * 0.018 * floatWeight;
 
-    const startScale = isPortrait ? 0.84 : 1.02;
+    const startScale = isPortrait ? 0.84 * launchFit : 1.02;
     const buildScale = isPortrait ? 0.56 : 0.72;
     const hoverScale = startScale * (1 - assembleCamT) + buildScale * assembleCamT;
     const finalScale = hoverScale * (1 - landT) + worldOScale * landT;
@@ -3544,9 +3547,9 @@ export function initArcRocketHero3D(canvas, {
     },
     setTargetORect(rect) {
       if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      const hostRect = bounds;
-      oTarget.cx = rect.left - hostRect.left + rect.width * 0.5;
-      oTarget.cy = rect.top - hostRect.top + rect.height * 0.5;
+      // The target is already in stage coordinates, independent of page scroll.
+      oTarget.cx = rect.left + rect.width * 0.5;
+      oTarget.cy = rect.top + rect.height * 0.5;
       oTarget.size = Math.min(rect.width, rect.height);
       oTarget.valid = true;
     },

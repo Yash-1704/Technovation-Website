@@ -1945,6 +1945,7 @@
       }
       .tv-mobile-cta .tv-btn-reactor {
         width: 100%;
+    color: #111318;
         min-height: 48px;
         height: 48px;
         font-size: 14px;
@@ -1960,15 +1961,14 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        width: fit-content;
-        max-width: calc(100vw - 24px);
+    gap: 4px;
+    width: min(100% - 24px, 390px);
         margin: 0 auto;
-        height: 46px;
+    height: 52px;
         padding: 4px;
         border-radius: 9999px;
         overflow: hidden;
-        background: rgba(10, 11, 14, 0.68);
+    background: rgba(10, 11, 14, 0.88);
         border: 1px solid rgba(255, 255, 255, 0.24);
         backdrop-filter: blur(22px) saturate(140%);
         -webkit-backdrop-filter: blur(22px) saturate(140%);
@@ -1987,23 +1987,26 @@
       }
       .tv-mobile-pill-links {
         display: inline-flex;
+    flex: 1;
+    min-width: 0;
         align-items: center;
-        gap: 14px;
-        padding: 0 12px 0 16px;
+    justify-content: space-evenly;
+    padding-inline: 3px;
       }
       .tv-tab-btn {
         position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 36px;
+    height: 44px;
+    flex: 1 0 auto;
         padding: 0;
         border: none;
         background: transparent;
-        color: rgba(255, 255, 255, 0.48);
+    color: rgba(255, 255, 255, 0.78);
         text-decoration: none;
         font-family: var(--font-sans);
-        font-size: 12.5px;
+    font-size: clamp(11px, 3.5vw, 14px);
         font-weight: 500;
         white-space: nowrap;
         cursor: pointer;
@@ -2018,8 +2021,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        height: 36px;
-        padding: 0 16px;
+    height: 42px;
+    padding: 0 clamp(12px, 4vw, 18px);
         border: none;
         border-radius: 9999px;
         background: #ffffff;
