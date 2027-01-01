@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isLowEndDevice, clamp } from '../utils/device';
+import { advanceFlightProgress } from './rocketFlight';
 import {
   COIL_COUNT,
   splitMark1PhotoMaps,
@@ -2202,7 +2203,7 @@ function buildSmokePool(smokeTex, lowEnd) {
   return { group, puffs };
 }
 
-export function initArcRocketHero3D(container, { onReady, getORect, onShockwave } = {}) {
+export function initArcRocketHero3D(container, { onReady, getORect, onShockwave, onFlightProgress, reducedMotion } = {}) {
   if (!container || typeof window === 'undefined') return null;
   const lowEnd = isLowEndDevice();
 
@@ -3264,11 +3265,9 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
 
     curPx += (targetPx - curPx) * 0.085;
     curPy += (targetPy - curPy) * 0.085;
-    // Slew-capped damping governor: prevents wild flicks from blinking past the rocket while staying responsive!
-    const rawStep = (targetScrollP - curScrollP) * 0.11;
-    const maxStep = dt * 0.58;
-    curScrollP += clamp(rawStep, -maxStep, maxStep);
-    if (Math.abs(targetScrollP - curScrollP) < 0.0004) curScrollP = targetScrollP;
+    const previousP = curScrollP;
+    curScrollP = advanceFlightProgress(curScrollP, targetScrollP, dt, reducedMotion);
+    if (curScrollP !== previousP) onFlightProgress?.(curScrollP);
 
     // Auto-place Arc Reactor flush into "O" once visitor enters landing zone (p >= 0.875) & reversibly rewind on scroll-back (< 0.865)!
     if (curScrollP >= 0.875) {
@@ -3364,7 +3363,10 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave 
     },
     setScrollProgress(p, immediate = false) {
       targetScrollP = clamp(p, 0, 1);
-      if (immediate) curScrollP = targetScrollP;
+      if (immediate) {
+        curScrollP = targetScrollP;
+        onFlightProgress?.(curScrollP);
+      }
     },
     setTargetORect(rect) {
       if (!rect || rect.width <= 0 || rect.height <= 0) return;

@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { signalHeroReady } from '../engine/appLoader';
+import { WORDMARK_START } from '../engine/rocketFlight';
 import { clamp, easeOutCubic, smoothstep } from '../utils/device';
 
 /**
@@ -190,11 +191,11 @@ function ArcRocketHero() {
       }
     };
 
-    const applyVisualState = () => {
-      const sp = curScrollP;
-
-      // Reverted: "TECHNOVATION" emerges smoothly during the void journey (already written!), dust ripple acts strictly around the "O"
-      const wordIn = smoothstep(0.56, 0.74, sp);
+    let lastWordIn = -1;
+    const applyWordmark = (flightProgress) => {
+      const wordIn = smoothstep(WORDMARK_START, 0.74, flightProgress);
+      if (wordIn === lastWordIn) return;
+      lastWordIn = wordIn;
       const wordY = (1 - wordIn) * 28;
       const wordScale = 0.88 + wordIn * 0.12;
       if (wordmarkWrapRef.current) {
@@ -208,6 +209,13 @@ function ArcRocketHero() {
       if (rightTextRef.current) {
         rightTextRef.current.style.transform = `translate3d(${((1 - wordIn) * 22).toFixed(1)}px, 0, 0)`;
       }
+      // The reveal can finish after scrolling stops. Measure the final landing slot.
+      if (wordIn === 1) syncTargetORect();
+    };
+
+    const applyVisualState = () => {
+      const sp = curScrollP;
+      if (!engineRef.current || reducedMotion) applyWordmark(sp);
       if (sp < 0.84 && (greetStarted || greetDone)) resetGreetingSequence();
       const subIn = smoothstep(0.86, 0.91, sp);
       if (subTextRef.current) {
@@ -327,6 +335,8 @@ function ArcRocketHero() {
       .then(({ initArcRocketHero3D }) => {
         if (disposed) return;
         const api = initArcRocketHero3D(canvasHost, {
+          reducedMotion,
+          onFlightProgress: reducedMotion ? undefined : applyWordmark,
           getORect: () => {
             if (!oSlotRef.current) return null;
             const rect = oSlotRef.current.getBoundingClientRect();
