@@ -3086,6 +3086,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
 
     const buildYaw = easeInOutCubic((p - 0.14) / 0.28) * Math.PI;
     const offscreenRightX = isPortrait ? 12.0 : 17.5;
+    const exitTargetX = offscreenRightX + Math.max(3.5, aspect * 2.2);
 
     let vx;
     let vy;
@@ -3094,7 +3095,7 @@ export function initArcRocketHero3D(container, { onReady, getORect, onShockwave,
     if (inExitPhase) {
       vz = -Math.sin(journeyT * Math.PI) * (isPortrait ? 4.8 : 7.8);
       // Tilt/bank visibly establishes heading FIRST before significant X-translation begins
-      vx = Math.pow(moveRightT, 1.5) * offscreenRightX;
+      vx = Math.pow(moveRightT, 1.5) * exitTargetX;
       vy = floatBob * straightLock;
       rocketVehicle.position.set(vx, vy, vz);
       rocketVehicle.scale.setScalar(finalScale);
