@@ -626,13 +626,26 @@ export const TEAM_MEMBERS = [
     tilt: 2.2,
     cordDrop: 24,
   },
+  {
+    id: 'aalia-idris',
+    num: '47',
+    name: 'Aalia Idris',
+    role: 'Content Member',
+    group: 'Content',
+    department: 'Content',
+    year: '2026',
+    bio: 'Chasing horizons, collecting wonders, and chasing little moments of magic. ✨',
+    photo: '/assets/team/alia-idris.webp',
+    tilt: -2.1,
+    cordDrop: 44,
+  },
 
   // ============================================================
   // GRAPHICS (4)
   // ============================================================
   {
     id: 'ananya-singh',
-    num: '47',
+    num: '48',
     name: 'Ananya Singh',
     role: 'Graphics Member',
     group: 'Graphics',
@@ -645,7 +658,7 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'ridah-abbasi',
-    num: '48',
+    num: '49',
     name: 'Ridah Abbasi',
     role: 'Graphics Member',
     group: 'Graphics',
@@ -658,7 +671,7 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'aaniya-singh',
-    num: '49',
+    num: '50',
     name: 'Aaniya Singh',
     role: 'Graphics Member',
     group: 'Graphics',
@@ -671,7 +684,7 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'shifa',
-    num: '50',
+    num: '51',
     name: 'Shifa',
     role: 'Graphics Member',
     group: 'Graphics',
@@ -684,7 +697,7 @@ export const TEAM_MEMBERS = [
   },
   {
     id: 'anshita',
-    num: '51',
+    num: '52',
     name: 'Anshita',
     role: 'Graphics Member',
     group: 'Graphics',
