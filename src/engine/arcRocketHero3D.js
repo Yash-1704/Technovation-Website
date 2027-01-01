@@ -2625,7 +2625,9 @@ export function initArcRocketHero3D(canvas, {
 
   const underGlowLight = new THREE.PointLight(0x3ba8ff, 0, 7.6, 1.7);
   underGlowLight.position.set(0, -1.0, 0.9);
-  head.add(underGlowLight);
+  // Keep dynamic lights directly on scene so parent visibility toggles never change NUM_POINT_LIGHTS
+  // and trigger full-scene shader recompilation mid-animation.
+  scene.add(faceLight, underGlowLight);
 
   // Subtle machined rear turbine cap underneath core (visible only when cage retracts for "O" landing)
   const rearCap = new THREE.Mesh(
@@ -2844,7 +2846,12 @@ export function initArcRocketHero3D(canvas, {
 
   const smokePool = buildSmokePool(smokeTex, lowEnd);
   scene.add(smokePool.group);
+  // Reparent plume lights directly to scene so toggling plume groups never changes NUM_POINT_LIGHTS.
+  scene.add(stages.plumeRig.plumeLight, stages.nosePlumeRig.light);
   const wakePoint = new THREE.Vector3();
+  const noseWorldVec = new THREE.Vector3();
+  const shockCenterVec = new THREE.Vector3();
+  const shockEdgeVec = new THREE.Vector3();
   const noseAxis = new THREE.Vector3(0, 1, 0);
   const exitDirection = new THREE.Vector3();
   const exitRotation = new THREE.Quaternion();
@@ -3122,11 +3129,10 @@ export function initArcRocketHero3D(canvas, {
       } else if (dismantleT >= 0.08 && dismantleT < 0.98 && stages.s4Group) {
         // Phase B: track live world position of departing front nosecone across TECHN
         const hostRect = bounds;
-        const noseWorld = new THREE.Vector3();
-        stages.s4Group.getWorldPosition(noseWorld);
-        noseWorld.project(camera);
-        const wx = hostRect.left + (noseWorld.x * 0.5 + 0.5) * width;
-        const wy = hostRect.top + (-noseWorld.y * 0.5 + 0.5) * height;
+        stages.s4Group.getWorldPosition(noseWorldVec);
+        noseWorldVec.project(camera);
+        const wx = hostRect.left + (noseWorldVec.x * 0.5 + 0.5) * width;
+        const wy = hostRect.top + (-noseWorldVec.y * 0.5 + 0.5) * height;
         if (wx > hostRect.left - 120) {
           onWake({ active: true, target: 'TECHN', x: wx, y: wy });
         } else {
@@ -3321,8 +3327,8 @@ export function initArcRocketHero3D(canvas, {
         onShockwave({ active: false, completed: true, cx: oTarget.cx, cy: oTarget.cy, radiusPx: 9999, dp: 1 });
       } else if (dp > 0.004) {
         // Project exact 3D shockwave circle crest -> CSS px so letters appear/retract STRICTLY inside the dust ripple ring!
-        const pCenter = new THREE.Vector3(worldOX, worldOY, -0.15).project(camera);
-        const pEdge = new THREE.Vector3(worldOX + worldRippleR, worldOY, -0.15).project(camera);
+        const pCenter = shockCenterVec.set(worldOX, worldOY, -0.15).project(camera);
+        const pEdge = shockEdgeVec.set(worldOX + worldRippleR, worldOY, -0.15).project(camera);
         const cxPx = ((pCenter.x + 1) * 0.5) * width;
         const cyPx = ((-pCenter.y + 1) * 0.5) * height;
         const rPx = Math.max(0, Math.abs((((pEdge.x + 1) * 0.5) * width) - cxPx));
@@ -3356,9 +3362,29 @@ export function initArcRocketHero3D(canvas, {
     nInnerHalo.material.opacity = clamp(coreP * 0.68 * (1 + breath * 0.06), 0, 0.76);
 
     const internalPower = avgSlot * 0.65 + coreP * 0.35;
-    faceLight.intensity = internalPower * 7.2 * (1 + breath * 0.05);
-    underGlowLight.intensity = internalPower * (1 - tiltUpT) * 3.2 * (1 + breath * 0.04);
+    const headLightGate = hidden ? 0 : 1;
+    faceLight.intensity = internalPower * 7.2 * (1 + breath * 0.05) * headLightGate;
+    underGlowLight.intensity = internalPower * (1 - tiltUpT) * 3.2 * (1 + breath * 0.04) * headLightGate;
     rearGlowRing.material.opacity = internalPower * (cageVis ? 0 : 0.25);
+
+    // Sync world positions for scene-level dynamic lights (keeps NUM_POINT_LIGHTS constant).
+    if (faceLight.intensity > 0 || underGlowLight.intensity > 0) {
+      head.updateWorldMatrix(true, false);
+      if (faceLight.intensity > 0) {
+        faceLight.position.set(0, 0.94, 0.14).applyMatrix4(head.matrixWorld);
+      }
+      if (underGlowLight.intensity > 0) {
+        underGlowLight.position.set(0, -1.0, 0.9).applyMatrix4(head.matrixWorld);
+      }
+    }
+    if (stages.plumeRig.plumeLight.intensity > 0) {
+      stages.engineGroup.updateWorldMatrix(true, false);
+      stages.plumeRig.plumeLight.position.set(0, -8.8, 0.4).applyMatrix4(stages.engineGroup.matrixWorld);
+    }
+    if (stages.nosePlumeRig.light.intensity > 0) {
+      stages.s4Group.updateWorldMatrix(true, false);
+      stages.nosePlumeRig.light.position.set(0, -0.55, 0.45).applyMatrix4(stages.s4Group.matrixWorld);
+    }
 
     const activeRim = Math.max(ringRimP * ringFade, smoothstep01((p - 0.10) / 0.24) * 0.30);
     const rocketLit = smoothstep01((p - 0.08) / 0.16) * (1 - smoothstep01((p - 0.84) / 0.05));
@@ -3463,9 +3489,29 @@ export function initArcRocketHero3D(canvas, {
     mark1Img?.close?.();
     copperImg?.close?.();
     applyFrame(simTime);
+    // Pre-upload all textures, compile all shader programs, and run one hidden warmup draw
+    // while the boot loader covers the canvas so later flight stages never stall on first reveal.
+    for (let i = 0; i < textures.length; i += 1) {
+      renderer.initTexture(textures[i]);
+    }
+    const savedState = [];
+    scene.traverse((obj) => {
+      if (obj === spaceJourney.milkyMesh) return;
+      if (!obj.visible || obj.frustumCulled) {
+        savedState.push(obj, obj.visible, obj.frustumCulled);
+        obj.visible = true;
+        obj.frustumCulled = false;
+      }
+    });
+    renderer.compile(scene, camera);
     renderer.render(scene, camera);
-    // Prepare materials used later in flight while the loader is still up.
-    if (typeof document === 'undefined') renderer.compile(scene, camera);
+    for (let i = 0; i < savedState.length; i += 3) {
+      const obj = savedState[i];
+      obj.visible = savedState[i + 1];
+      obj.frustumCulled = savedState[i + 2];
+    }
+    applyFrame(simTime);
+    renderer.render(scene, camera);
     ready = true;
     startLoop();
     if (typeof onReady === 'function') onReady();
