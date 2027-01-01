@@ -248,8 +248,7 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
   }
 
   function applyMoltenStyle(meta) {
-    // Quantize thermal glow steps so Skia doesn't re-rasterize stacked text-shadows for tiny float deltas
-    const h = meta.heat <= 0.015 ? 0 : Math.round(meta.heat * 20) / 20;
+    const h = meta.heat;
     let color;
     let shadow;
     if (h <= 0.015) {
@@ -499,10 +498,14 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const isBayDocked = bayT >= 0.999;
     const maxZoomT = story1Z;
 
-    setCssVar(section, secCache, '--about-open-t', openT.toFixed(3));
-    setCssVar(section, secCache, '--about-bay-t', bayT.toFixed(3));
-    setCssVar(section, secCache, '--about-par-x', smoothPX.toFixed(3));
-    setCssVar(section, secCache, '--about-par-y', smoothPY.toFixed(3));
+    setCssVar(section, secCache, '--about-p', p.toFixed(4));
+    setCssVar(section, secCache, '--about-open-t', openT.toFixed(4));
+    setCssVar(section, secCache, '--about-zoom-t', maxZoomT.toFixed(4));
+    setCssVar(section, secCache, '--about-bay-t', bayT.toFixed(4));
+    setCssVar(section, secCache, '--about-tray-t', trayT.toFixed(4));
+    setCssVar(section, secCache, '--about-disc-t', discInsertT.toFixed(4));
+    setCssVar(section, secCache, '--about-par-x', smoothPX.toFixed(4));
+    setCssVar(section, secCache, '--about-par-y', smoothPY.toFixed(4));
     if (classCache.discPlaying !== isDiscPlaying) {
       classCache.discPlaying = isDiscPlaying;
       section.classList.toggle('is-disc-playing', isDiscPlaying);
@@ -822,13 +825,12 @@ export function initAboutLaptopEngine(refs, callbacks = {}) {
     const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
     lastTime = now;
 
-    // Frame-locked scrub when Lenis already smooths wheel scroll (avoids double-smoothing lag)
-    const lenisActive = document.documentElement.classList.contains('lenis');
+    // Plush weighted scroll interpolation tightly coupled to Lenis smooth wheel
     const deltaP = targetP - curP;
-    if (lenisActive || Math.abs(deltaP) > 0.42) {
+    if (Math.abs(deltaP) > 0.42) {
       curP = targetP;
     } else if (Math.abs(deltaP) > 0.0001) {
-      curP += deltaP * Math.min(1, dt * 14.0);
+      curP += deltaP * Math.min(1, dt * 8.0);
     } else {
       curP = targetP;
     }

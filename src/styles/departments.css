@@ -136,6 +136,9 @@
       margin-left: auto;
       margin-right: clamp(8px, 1.2vw, 20px);
       border-radius: 14px;
+      filter:
+        drop-shadow(6px 8px 0 #04060b)
+        drop-shadow(0 24px 40px rgba(0, 0, 0, 0.85));
       overflow: visible;
     }
 
@@ -580,22 +583,29 @@
       cursor: pointer;
       text-align: left;
       overflow: hidden;
-      box-shadow: 0 14px 22px rgba(0, 0, 0, 0.72);
+      filter:
+        drop-shadow(4px 6px 0 #04060b)
+        drop-shadow(0 16px 24px rgba(0, 0, 0, 0.88));
       transition:
         flex 0.48s cubic-bezier(0.22, 1, 0.36, 1),
         max-width 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.28s ease;
     }
 
     .dept-jewel-item:not(.is-active):hover {
       transform: translateY(-7px);
-      box-shadow: 0 18px 24px rgba(0, 0, 0, 0.84), 0 0 12px rgba(124, 135, 152, 0.38);
+      filter:
+        drop-shadow(0 18px 24px rgba(0, 0, 0, 0.88))
+        drop-shadow(0 0 12px rgba(124, 135, 152, 0.45));
     }
 
     .dept-jewel-item.is-active {
       flex: 1 1 206px;
       max-width: 222px;
-      box-shadow: 0 20px 28px rgba(0, 0, 0, 0.88), 0 0 16px rgba(124, 135, 152, 0.26);
+      filter:
+        drop-shadow(0 20px 28px rgba(0, 0, 0, 0.92))
+        drop-shadow(0 0 16px rgba(124, 135, 152, 0.28));
     }
 
     .dept-jewel-item:focus-visible {
@@ -1048,16 +1058,18 @@
         /* Hidden until projector arm fires the beam — materializes top-to-bottom out of light! */
         opacity: 0;
         clip-path: inset(0% 0% 100% 0%);
+        filter: brightness(1.75) saturate(1.15);
         pointer-events: none;
-        will-change: clip-path, opacity;
         transition:
           clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1),
-          opacity 0.28s ease;
+          opacity 0.28s ease,
+          filter 0.62s cubic-bezier(0.23, 1, 0.32, 1);
       }
 
       .dept-section.is-screen-on .dept-wall-board {
         opacity: 1;
         clip-path: inset(0% 0% 0% 0%);
+        filter: brightness(1) saturate(1);
         pointer-events: auto;
       }
 
@@ -1107,8 +1119,9 @@
       z-index: 2;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 64% 96% at 48% 18%, rgba(124, 135, 152, 0.28) 0%, rgba(124, 135, 152, 0.10) 44%, transparent 74%),
-        radial-gradient(ellipse 30% 76% at 62% 22%, rgba(182, 187, 194, 0.14) 0%, transparent 72%);
+        radial-gradient(ellipse 64% 96% at 48% 18%, rgba(124, 135, 152, 0.32) 0%, rgba(124, 135, 152, 0.11) 44%, transparent 74%),
+        radial-gradient(ellipse 30% 76% at 62% 22%, rgba(182, 187, 194, 0.18) 0%, transparent 72%);
+      filter: blur(12px);
     }
 
     /* 3D Cylindrical Rotor centered inside transparent stage */
