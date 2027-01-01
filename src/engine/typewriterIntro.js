@@ -1013,6 +1013,22 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
   const HERO_REST_P = 0.975 * DIVE_START_P;
 
   let currentExitT = 0;
+  // arcRocketHero3D enters its fully off-screen dwell at this progress.
+  const ARC_ROCKET_EXIT_COMPLETE_P = 0.64;
+  const getArcRocketScrollSpan = () => {
+    if (!track) return 1;
+    const isMobile = window.innerWidth <= 768;
+    const holdPx = window.innerHeight * (isMobile ? 1.0 : 1.4);
+    return Math.max(1, track.offsetHeight - window.innerHeight - holdPx);
+  };
+  const getArcRocketBoundaryY = () => {
+    if (!track) return 0;
+    return Math.max(0, Math.round(track.offsetTop + getArcRocketScrollSpan()));
+  };
+  const getArcRocketProgress = () =>
+    track ? clamp(-track.getBoundingClientRect().top / getArcRocketScrollSpan(), 0, 1) : 0;
+  let arcRocketScrollLocked = isArcRocket && getArcRocketProgress() >= ARC_ROCKET_EXIT_COMPLETE_P;
+  let arcRocketReachedBoundary = isArcRocket && window.scrollY >= getArcRocketBoundaryY() - 2;
   let lastHeaderScrollY = window.scrollY;
   let headerScrollAnchorY = window.scrollY;
   let headerScrollDir = 0;
@@ -1371,6 +1387,69 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       if (rhStage) renderFrame(1);
       applyHeroExit(1);
     }
+  }
+
+  if (isArcRocket && track) {
+    let touchY = null;
+    const updateArcRocketScrollLock = () => {
+      if (!arcRocketScrollLocked && getArcRocketProgress() >= ARC_ROCKET_EXIT_COMPLETE_P) {
+        arcRocketScrollLocked = true;
+      }
+    };
+    const atArcRocketBoundary = () => {
+      updateArcRocketScrollLock();
+      return arcRocketScrollLocked && window.scrollY <= getArcRocketBoundaryY() + 2;
+    };
+    const onArcRocketBoundaryScroll = () => {
+      const boundaryY = getArcRocketBoundaryY();
+      updateArcRocketScrollLock();
+      if (window.scrollY >= boundaryY - 2) {
+        arcRocketReachedBoundary = true;
+        return;
+      }
+      if (!arcRocketScrollLocked || !arcRocketReachedBoundary) return;
+      if (lenis) lenis.scrollTo(boundaryY, { immediate: true, force: true });
+      else window.scrollTo(0, boundaryY);
+    };
+    const onArcRocketBoundaryWheel = (e) => {
+      if (e.deltaY >= 0 || e.ctrlKey || e.metaKey || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onArcRocketBoundaryTouchStart = (e) => {
+      touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    };
+    const onArcRocketBoundaryTouchMove = (e) => {
+      if (touchY === null || e.touches.length !== 1) return;
+      const nextY = e.touches[0].clientY;
+      const scrollingUp = nextY > touchY;
+      touchY = nextY;
+      if (!scrollingUp || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const onArcRocketBoundaryKeyDown = (e) => {
+      const isUpwardScrollKey =
+        e.key === 'ArrowUp' ||
+        e.key === 'PageUp' ||
+        e.key === 'Home' ||
+        (e.key === ' ' && e.shiftKey);
+      const target = e.target;
+      const isEditable =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'));
+      if (!isUpwardScrollKey || isEditable || !atArcRocketBoundary()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+
+    window.addEventListener('scroll', onArcRocketBoundaryScroll, { passive: true });
+    window.addEventListener('wheel', onArcRocketBoundaryWheel, { capture: true, passive: false });
+    window.addEventListener('touchstart', onArcRocketBoundaryTouchStart, { capture: true, passive: true });
+    window.addEventListener('touchmove', onArcRocketBoundaryTouchMove, { capture: true, passive: false });
+    window.addEventListener('touchend', () => { touchY = null; }, { capture: true, passive: true });
+    window.addEventListener('touchcancel', () => { touchY = null; }, { capture: true, passive: true });
+    window.addEventListener('keydown', onArcRocketBoundaryKeyDown, { capture: true });
   }
 
   // Only register blocking non-passive capture wheel & legacy touch listeners for the old typewriter/origami hero
