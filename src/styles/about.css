@@ -236,21 +236,23 @@
   flex-direction: column;
   align-items: center;
   transform-style: preserve-3d;
-  will-change: transform, opacity;
+  will-change: transform;
 }
 
-/* Opened Laptop Lid & Screen Bezel — fixed box geometry so unfolding is 100% compositor-only
-   (no per-frame padding/border-radius/box-shadow layout & Skia blur thrashing!). */
+/* Opened Laptop Lid & Screen Bezel — COMPLETELY INVISIBLE while robot writes (openT = 0)! */
 .about-laptop-lid {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9.6;
-  border-radius: 26px;
-  padding: 15px 15px 28px;
+  border-radius: calc(12px + var(--about-open-t) * 14px);
+  padding: calc(0px + var(--about-open-t) * 15px) calc(0px + var(--about-open-t) * 15px) calc(0px + var(--about-open-t) * 28px);
   box-sizing: border-box;
   background: transparent;
-  border: none;
-  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, calc(var(--about-open-t) * 0.34));
+  box-shadow:
+    0 calc(var(--about-open-t) * 38px) calc(var(--about-open-t) * 90px) rgba(0, 0, 0, calc(var(--about-open-t) * 0.90)),
+    0 0 calc(var(--about-open-t) * 48px) rgba(135, 145, 160, calc(var(--about-open-t) * 0.11)),
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--about-open-t) * 0.45));
   transform-style: preserve-3d;
 }
 
@@ -261,21 +263,16 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.34);
   background:
     radial-gradient(rgba(255, 255, 255, 0.04) 0.5px, transparent 0.6px) 0 0 / 2.5px 2.5px,
     linear-gradient(128deg, rgba(226, 232, 240, 0.16) 0%, rgba(255, 255, 255, 0.03) 20%, transparent 46%, rgba(186, 194, 206, 0.09) 85%, rgba(255, 255, 255, 0.10) 100%),
     linear-gradient(155deg, #2b2f38 0%, #17191f 34%, #0d0f13 70%, #07080a 100%);
   box-shadow:
-    0 38px 90px rgba(0, 0, 0, 0.90),
-    0 0 48px rgba(135, 145, 160, 0.11),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 0 0 1px rgba(214, 220, 230, 0.28),
     inset 0 2px 4px rgba(255, 255, 255, 0.18),
     inset 0 -3px 10px rgba(0, 0, 0, 0.9),
     inset 0 0 0 5px rgba(5, 6, 8, 0.92);
   opacity: var(--about-open-t);
-  will-change: opacity;
   z-index: 0;
 }
 
@@ -416,9 +413,9 @@
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 9px;
+  border-radius: calc(var(--about-open-t) * 9px);
   background: transparent;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, calc(var(--about-open-t) * 0.22));
   /* The two story panels are one continuous page inside this display mask. */
   overflow: hidden;
   isolation: isolate;
@@ -846,7 +843,7 @@
   gap: 10px;
 }
 
-/* Static raster grain replaces live feTurbulence SVG inside the 3D-transformed deck */
+/* True Procedural feTurbulence Anodized Aluminum Micro-Grain (eliminates repeating dot grid!) */
 .about-deck-noise {
   position: absolute;
   inset: 0;
@@ -854,9 +851,9 @@
   pointer-events: none;
   contain: layout paint style;
   z-index: 1;
-  opacity: 0.10;
-  mix-blend-mode: normal;
-  background-image: url('/assets/grain.webp');
+  opacity: 0.24;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
 
@@ -873,10 +870,10 @@
   background: radial-gradient(
     280px 160px at var(--kbd-mx) var(--kbd-my),
     rgba(255, 255, 255, 0.14) 0%,
-    rgba(191, 219, 240, 0.07) 38%,
+    rgba(191, 219, 254, 0.08) 38%,
     transparent 74%
   );
-  mix-blend-mode: normal;
+  mix-blend-mode: screen;
 }
 
 /* Right-Edge Optical Drive Seam + Activity LED matching Space-Black laptop */
@@ -1641,9 +1638,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.06;
-  mix-blend-mode: normal;
-  background-image: url('/assets/grain.webp');
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
   background-size: 120px 120px;
 }
 
@@ -1655,9 +1652,10 @@
   height: 54%;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 46% 68% at 44% 12%, rgba(146, 153, 163, 0.22) 0%, transparent 72%),
-    radial-gradient(ellipse 26% 60% at 86% 18%, rgba(170, 176, 184, 0.18) 0%, transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 55%, transparent 100%);
+    radial-gradient(ellipse 46% 68% at 44% 12%, rgba(146, 153, 163, 0.26) 0%, transparent 72%),
+    radial-gradient(ellipse 26% 60% at 86% 18%, rgba(170, 176, 184, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 55%, transparent 100%);
+  filter: blur(5px);
   transform: translateX(calc(var(--about-par-x, 0) * -10px));
 }
 
@@ -1673,9 +1671,10 @@
   z-index: 1;
   opacity: calc(var(--about-open-t) * 0.62);
   background:
-    radial-gradient(ellipse 30% 80% at 62% 0%, rgba(182, 187, 194, 0.14) 0%, transparent 75%),
-    radial-gradient(ellipse 28% 80% at 24% 0%, rgba(135, 145, 160, 0.10) 0%, transparent 75%),
-    linear-gradient(180deg, rgba(148, 163, 184, 0.18) 0%, rgba(30, 41, 59, 0.08) 34%, transparent 100%);
+    radial-gradient(ellipse 30% 80% at 62% 0%, rgba(182, 187, 194, 0.16) 0%, transparent 75%),
+    radial-gradient(ellipse 28% 80% at 24% 0%, rgba(135, 145, 160, 0.12) 0%, transparent 75%),
+    linear-gradient(180deg, rgba(148, 163, 184, 0.20) 0%, rgba(30, 41, 59, 0.09) 34%, transparent 100%);
+  filter: blur(6px);
   transform: translateX(calc(var(--about-par-x, 0) * -6px)) scaleY(0.95);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.18) 52%, transparent 100%);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.18) 52%, transparent 100%);
@@ -3142,7 +3141,7 @@
   .about-laptop-lid {
     aspect-ratio: 4 / 3.95;
     min-height: 360px;
-    padding: 14px 10px 18px;
+    padding: calc(0px + var(--about-open-t) * 14px) calc(0px + var(--about-open-t) * 10px) calc(0px + var(--about-open-t) * 18px);
   }
 
   .about-lid-chin {
