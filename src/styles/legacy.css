@@ -2070,6 +2070,54 @@
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
+#legacySection .leg-volume-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(14, 16, 22, 0.48);
+  color: #f5f2eb;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+}
+
+#legacySection .leg-volume-control input {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: clamp(64px, 7vw, 92px);
+  min-width: 64px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-x;
+  accent-color: #d6dce7;
+  cursor: pointer;
+}
+
+#legacySection .leg-volume-control {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+#legacySection .leg-volume-value {
+  min-width: 28px;
+  color: rgba(245, 242, 235, 0.72);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#legacySection .leg-volume-control input:focus-visible {
+  outline: 2px solid #aeb5bf;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 #legacySection .leg-stage-sound:hover {
   background: rgba(255, 255, 255, 0.18);
   border-color: rgba(255, 255, 255, 0.4);

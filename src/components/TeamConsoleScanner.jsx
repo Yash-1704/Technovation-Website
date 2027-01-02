@@ -866,8 +866,8 @@ export default function TeamConsoleScanner({
 
               <dl className="tc-dossier-specs">
                 <div className="tc-dossier-spec">
-                  <dt>ID NUMBER</dt>
-                  <dd>{cardCode}</dd>
+                  <dt>DOB</dt>
+                  <dd>{member.dob || '—'}</dd>
                 </div>
                 <div className="tc-dossier-spec">
                   <dt>BATCH</dt>

@@ -384,6 +384,11 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
     });
   }
 
+  window.addEventListener('technovation:volume', (event) => {
+    const nextVolume = Number(event.detail?.volume);
+    if (Number.isFinite(nextVolume)) audio.setVolume(nextVolume);
+  });
+
   let manualPaperOffset = 0;
   let userTypedText = null;
 

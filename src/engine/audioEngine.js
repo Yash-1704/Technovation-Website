@@ -4,8 +4,17 @@
  */
 export function createAudioEngine() {
   let audioCtx = null;
+  let masterGain = null;
   let noiseBuffer = null;
   let enabled = false;
+  let volume = 0.35;
+
+  try {
+    const saved = Number(window.localStorage.getItem('technovation:volume'));
+    if (Number.isFinite(saved)) volume = Math.min(1, Math.max(0, saved / 100));
+  } catch {
+    // Storage can be unavailable in privacy modes.
+  }
 
   function ensureContext() {
     if (!audioCtx) {
@@ -19,6 +28,9 @@ export function createAudioEngine() {
       for (let i = 0; i < len; i++) {
         data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
       }
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
     return true;
@@ -30,6 +42,12 @@ export function createAudioEngine() {
 
   return {
     isEnabled: () => enabled,
+    setVolume(next) {
+      volume = Math.min(1, Math.max(0, Number(next) || 0));
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.015);
+      }
+    },
     setEnabled(next) {
       enabled = Boolean(next);
       if (enabled) ensureContext();
@@ -53,7 +71,7 @@ export function createAudioEngine() {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(masterGain);
       noise.start(now);
 
       const osc = audioCtx.createOscillator();
@@ -64,7 +82,7 @@ export function createAudioEngine() {
       oscGain.gain.setValueAtTime(0.15, now);
       oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
       osc.connect(oscGain);
-      oscGain.connect(audioCtx.destination);
+      oscGain.connect(masterGain);
       osc.start(now);
       osc.stop(now + 0.04);
 
@@ -76,7 +94,7 @@ export function createAudioEngine() {
         bellGain.gain.setValueAtTime(0.06, now);
         bellGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
         bell.connect(bellGain);
-        bellGain.connect(audioCtx.destination);
+        bellGain.connect(masterGain);
         bell.start(now);
         bell.stop(now + 0.29);
       }
@@ -104,7 +122,7 @@ export function createAudioEngine() {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(masterGain);
       src.start(now);
     },
     playZipperTick() {
@@ -121,7 +139,7 @@ export function createAudioEngine() {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(masterGain);
       src.start(now);
     },
   };

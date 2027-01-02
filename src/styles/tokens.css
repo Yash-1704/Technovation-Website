@@ -353,12 +353,97 @@
       display: none;
     }
 
-    /* Floating HUD (Sound Toggle Only) */
+    /* Compact floating volume and sound HUD */
     .hud {
       position: fixed;
       top: max(18px, env(safe-area-inset-top));
       right: max(18px, env(safe-area-inset-right));
       z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-volume {
+      width: 56px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      opacity: 0.82;
+      transition: opacity 140ms ease;
+    }
+
+    .hud-volume:hover,
+    .hud-volume:focus-within {
+      opacity: 1;
+    }
+
+    .hud-volume input {
+      width: 56px;
+      height: 16px;
+      margin: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .hud-volume input::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #cfd5df var(--volume), rgba(207, 213, 223, 0.28) var(--volume));
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-volume input::-webkit-slider-thumb {
+      width: 9px;
+      height: 9px;
+      margin-top: -3px;
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      background: #aeb5bf;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-volume input::-moz-range-track {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(207, 213, 223, 0.28);
+    }
+
+    .hud-volume input::-moz-range-progress {
+      height: 3px;
+      border-radius: 999px;
+      background: #cfd5df;
+    }
+
+    .hud-volume input::-moz-range-thumb {
+      width: 9px;
+      height: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      background: #aeb5bf;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-volume input:focus-visible {
+      outline: 2px solid rgba(207, 213, 223, 0.78);
+      outline-offset: 5px;
+      border-radius: 999px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     .hud-btn {
@@ -597,6 +682,11 @@
         top: max(7px, env(safe-area-inset-top));
         right: max(16px, env(safe-area-inset-right));
         z-index: 56;
+        gap: 6px;
+      }
+      .hud-volume,
+      .hud-volume input {
+        width: 44px;
       }
       .hud-btn {
         width: 44px;

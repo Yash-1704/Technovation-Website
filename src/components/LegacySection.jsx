@@ -119,14 +119,22 @@ const LegacyStageMedia = memo(function LegacyStageMedia({
   shouldMountVideo,
   shouldPlay,
   soundOn,
+  volume,
 }) {
   const videoRef = useRef(null);
   const isVideo = item.mediaType === 'video' && Boolean(item.videoUrl);
 
   useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isVideo) return;
+    video.volume = Math.max(0, Math.min(1, volume));
+    video.muted = !shouldPlay || !soundOn || volume === 0;
+  }, [volume, shouldPlay, soundOn, isVideo, item.videoUrl]);
+
+  useEffect(() => {
     const vid = videoRef.current;
     if (!vid || !isVideo) return;
-    vid.muted = !(shouldPlay && soundOn);
+    vid.muted = !(shouldPlay && soundOn) || volume === 0;
     if (shouldPlay) {
       const playPromise = vid.play();
       if (playPromise && typeof playPromise.catch === 'function') {
@@ -207,12 +215,14 @@ const LegacyCard = memo(function LegacyCard({
   shouldMountVideo,
   shouldPlayVideo,
   soundOn,
+  volume,
   showContinueSplit,
   isContinueGateCard,
   showAll,
   remainingCount,
   registerCardRef,
   onToggleSound,
+  onVolumeChange,
   onRevealAll,
 }) {
   const isVideoItem = chapter.media.mediaType === 'video' && Boolean(chapter.media.videoUrl);
@@ -237,6 +247,7 @@ const LegacyCard = memo(function LegacyCard({
           shouldMountVideo={shouldMountVideo}
           shouldPlay={shouldPlayVideo}
           soundOn={soundOn}
+          volume={volume}
         />
 
         {/* Masked bottom-to-top progressive blur + seamless shadow scrim (zero hard line!) */}
@@ -262,6 +273,22 @@ const LegacyCard = memo(function LegacyCard({
                   {soundOn ? SOUND_ON_SVG : SOUND_OFF_SVG}
                   <span>{soundOn ? 'Sound' : 'Muted'}</span>
                 </button>
+              )}
+              {isVideoItem && soundOn && (
+                <label className="leg-volume-control">
+                  <span className="leg-volume-label">Volume</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={volume}
+                    aria-label={`${chapter.title} video volume`}
+                    onInput={(event) => onVolumeChange(Number(event.currentTarget.value))}
+                    onChange={(event) => onVolumeChange(Number(event.currentTarget.value))}
+                  />
+                  <span className="leg-volume-value">{Math.round(volume * 100)}%</span>
+                </label>
               )}
             </div>
           )}
@@ -476,6 +503,7 @@ function LegacySection() {
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [prefersReducedOrSaveData, setPrefersReducedOrSaveData] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [volume, setVolume] = useState(0.7);
   const [showAll, setShowAll] = useState(false);
 
   const pendingJumpRef = useRef(null);
@@ -986,6 +1014,16 @@ function LegacySection() {
     setSoundOn((prev) => !prev);
   }, []);
 
+  const handleVolumeChange = useCallback((nextVolume) => {
+    const safeVolume = Math.max(0, Math.min(1, nextVolume));
+    setVolume(safeVolume);
+    const activeVideo = cardRefs.current[activeDotIndex]?.querySelector('.leg-stage-video');
+    if (activeVideo instanceof HTMLVideoElement) {
+      activeVideo.volume = safeVolume;
+      activeVideo.muted = safeVolume === 0;
+    }
+  }, [activeDotIndex]);
+
   const trackStyle = useMemo(
     () => ({ '--leg-chapters': scrollChapterCount }),
     [scrollChapterCount]
@@ -1032,12 +1070,14 @@ function LegacySection() {
                       shouldMountVideo={shouldMountVideo}
                       shouldPlayVideo={shouldPlayVideo}
                       soundOn={isActive ? soundOn : false}
+                      volume={volume}
                       showContinueSplit={showContinueSplit}
                       isContinueGateCard={isContinueGateCard}
                       showAll={showAll}
                       remainingCount={remainingCount}
                       registerCardRef={registerCardRef}
                       onToggleSound={handleToggleSound}
+                      onVolumeChange={handleVolumeChange}
                       onRevealAll={handleRevealAll}
                     />
                   );
