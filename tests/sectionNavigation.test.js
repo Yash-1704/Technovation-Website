@@ -54,7 +54,7 @@ test('navbar destinations use document positions regardless of origin or nested 
     viewport.scrollY = sectionTarget(source, 9200);
     for (const [to, target] of links.entries()) {
       const seconds = sectionScrollDuration(target, sectionTarget(target, 9200));
-      const shouldScroll = Math.abs(from - to) === 1 && target !== '#teamSection';
+      const shouldScroll = Math.abs(from - to) === 1;
       if (shouldScroll) assert.ok(seconds > 1 && seconds <= 2, `${source} → ${target}`);
       else assert.equal(seconds, 0, `${source} → ${target}`);
     }
@@ -67,7 +67,7 @@ test('navbar destinations use document positions regardless of origin or nested 
     assert.equal(sectionTarget('#legacySection', 9200), 20080);
     assert.equal(sectionTarget('#teamSection', 9200), 23580);
     viewport.scrollY = 20080;
-    assert.equal(sectionScrollDuration('#teamSection', 23580), 0);
+    assert.ok(sectionScrollDuration('#teamSection', 23580) > 1);
     assert.ok(sectionScrollDuration('#projectsSection', 18380) > 1);
   }
 });

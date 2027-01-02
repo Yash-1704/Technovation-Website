@@ -1680,10 +1680,8 @@ export function initTypewriterIntro(lenis, callbacks = {}) {
       });
     } else if (moving && document.startViewTransition) {
       // Slide directly between distant destinations without scrolling
-      // through the intervening scenes. Keep Team's short direct dissolve.
-      if (hash !== '#teamSection') {
-        document.documentElement.dataset.sectionSlide = y > window.scrollY ? 'down' : 'up';
-      }
+      // through the intervening scenes.
+      document.documentElement.dataset.sectionSlide = y > window.scrollY ? 'down' : 'up';
       transition = document.startViewTransition(jump);
       transition.ready.catch(() => {}); // Rapid clicks can skip a pending snapshot.
       transition.finished.then(() => {

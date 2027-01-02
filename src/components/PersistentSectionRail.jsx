@@ -241,7 +241,7 @@ function PersistentSectionRail() {
 
   return (
     <nav
-      className={`tv-persist-rail${isOnLight ? ' is-on-light' : ''}${isHiddenByModal ? ' is-suppressed' : ''}`}
+      className={`tv-persist-rail${activeHref === '#introTrack' ? ' is-home' : ''}${isOnLight ? ' is-on-light' : ''}${isHiddenByModal ? ' is-suppressed' : ''}`}
       id="persistentSectionRail"
       aria-label="Page section navigation"
     >

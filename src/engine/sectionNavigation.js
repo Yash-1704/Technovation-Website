@@ -62,10 +62,8 @@ export function sectionTarget(hash, homeY, reducedMotion) {
   return Math.max(0, Math.round(window.scrollY + rect.top + offset));
 }
 
-// Ease between adjacent sections. Team always skips the scroll, even
-// from Events, so the archive doesn't cycle through its entire deck.
+// Ease between adjacent sections; distant destinations use a direct view transition.
 export function sectionScrollDuration(hash, targetY) {
-  if (hash === '#teamSection') return 0;
   const destination = sections.indexOf(hash === '#mainSite' ? '#introTrack' : hash === '#footerContact' ? '#siteFooter' : hash);
   if (destination < 0) return 0;
 
